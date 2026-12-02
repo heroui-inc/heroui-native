@@ -3,6 +3,7 @@
   "exclude": [
     "example/**/*",
     "node_modules",
-    "lib"
+    "lib",
+    "nitro-ui"
   ]
 }

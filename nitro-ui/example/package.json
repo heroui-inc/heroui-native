@@ -1,0 +1,27 @@
+{
+  "name": "heroui-nitro-ui-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "nitro-ui prepare",
+    "start": "nitro-ui start",
+    "ios": "nitro-ui ios",
+    "android": "nitro-ui android",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "nitro-ui-core": "0.3.0",
+    "nitro-ui-renderer": "0.3.0",
+    "nitro-ui-navigation": "0.3.0",
+    "nitro-ui-glass": "0.3.0",
+    "nitro-ui-cli": "0.3.0",
+    "react": "19.3.0",
+    "heroui-nitro-ui": "workspace:*",
+    "uniwind": "file:../vendor/uniwind-1.14.0-nitro-ui.7afb2b52.tgz",
+    "tailwindcss": "4.3.3"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}

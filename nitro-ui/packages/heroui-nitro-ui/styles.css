@@ -1,0 +1,9 @@
+/*
+ * The heroui-native theme and component classes, shared with the React Native
+ * library: variables.css, theme.css and every components/*.css BEM class.
+ * Uniwind compiles them for NitroUI exactly as it does for React Native.
+ */
+@import '../../../src/styles/index.css';
+
+/* Class names used by the NitroUI components */
+@source './src';

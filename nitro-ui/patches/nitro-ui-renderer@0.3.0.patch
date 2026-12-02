@@ -1,0 +1,649 @@
+diff --git a/Sources/NitroUIRenderer/Components/AssetFonts.swift b/Sources/NitroUIRenderer/Components/AssetFonts.swift
+index 7bf5af3fcbe48ef9077e939b251d19934646cc64..f0324bd0f287a8afc4b31d6d3547379eb0fe6eaf 100644
+--- a/Sources/NitroUIRenderer/Components/AssetFonts.swift
++++ b/Sources/NitroUIRenderer/Components/AssetFonts.swift
+@@ -1,8 +1,9 @@
+ internal import CoreText
+ internal import NitroModules
+-internal import UIKit
++public import UIKit
+ 
+-enum AssetFonts {
++/// Public so other NitroUI packages (navigation headers) can use the app's bundled fonts.
++public enum AssetFonts {
+   // The UIKit renderer accesses the font cache on the main thread.
+   private static var descriptors: [String: CTFontDescriptor] = [:]
+ 
+@@ -13,7 +14,7 @@ enum AssetFonts {
+     descriptors[name] = descriptor
+   }
+ 
+-  static func load(name: String, size: CGFloat) throws -> UIFont {
++  public static func load(name: String, size: CGFloat) throws -> UIFont {
+     let descriptor: CTFontDescriptor
+     if let cached = descriptors[name] {
+       descriptor = cached
+diff --git a/Sources/NitroUIRenderer/Components/List/HybridListView.swift b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
+index 3122a9f5f8f05dd5aa5e01d36ad246a2efcb1962..3d038a215bbd7691fcae999a2f400933830777fb 100644
+--- a/Sources/NitroUIRenderer/Components/List/HybridListView.swift
++++ b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
+@@ -20,6 +20,25 @@ final class HybridListView: HybridListViewSpec {
+     self?.applyPendingUpdates()
+   }
+ 
++  var pagingEnabled: Bool {
++    get { view.collectionView.isPagingEnabled }
++    set { view.collectionView.isPagingEnabled = newValue }
++  }
++
++  func setOnScroll(onScroll: any Callback<(Double), Void>) throws {
++    view.collectionView.onScroll = { offset in
++      do {
++        try onScroll.callSync(Double(offset))
++      } catch {
++        UIErrorHandler.report(error)
++      }
++    }
++  }
++
++  func clearOnScroll() throws {
++    view.collectionView.onScroll = nil
++  }
++
+   var showsVerticalScrollIndicator: Bool {
+     get { view.collectionView.showsVerticalScrollIndicator }
+     set { view.collectionView.showsVerticalScrollIndicator = newValue }
+diff --git a/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift b/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
+index a48e0c60f771618bb1aa32484a32289e46fd1cab..510c3ef1fd726880bf9e48728915830618d60ffe 100644
+--- a/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
++++ b/Sources/NitroUIRenderer/Components/List/NativeListCollectionView.swift
+@@ -57,6 +57,14 @@ final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate
+     anchorId = nil
+   }
+ 
++  /** Receives the content offset along the scroll axis, in points. */
++  var onScroll: ((CGFloat) -> Void)?
++
++  func scrollViewDidScroll(_ scrollView: UIScrollView) {
++    guard let onScroll else { return }
++    onScroll(isHorizontal ? contentOffset.x : contentOffset.y)
++  }
++
+   func scrollViewShouldScrollToTop(_ scrollView: UIScrollView) -> Bool {
+     anchorId = nil
+     return true
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/AssetFonts.kt b/android/src/main/java/com/margelo/nitro/renderer/AssetFonts.kt
+index 00167f19bb9f2d09a8accdfd18e71645c56de1c7..9a5c16f0f749fa47724c124cadc32123e6f93da6 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/AssetFonts.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/AssetFonts.kt
+@@ -4,11 +4,12 @@ import android.graphics.Typeface
+ import java.io.File
+ import java.nio.ByteBuffer
+ 
+-internal object AssetFonts {
++// Public so other NitroUI packages (navigation headers) can use the app's bundled fonts.
++object AssetFonts {
+   // Labels and registration both run on the main Looper.
+   private val registered = mutableMapOf<String, Typeface>()
+ 
+-  fun registerFont(name: String, data: ByteBuffer) {
++  internal fun registerFont(name: String, data: ByteBuffer) {
+     // Typeface reads fonts from files, not from memory.
+     val directory = File(AndroidHost.context.cacheDir, "fonts")
+     directory.mkdirs()
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
+index e0e8bc31b66e9a6494dc6d9c4e5f993fc0770987..ea63c92c143bf210bb78d7ab8aca09a51e563680 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
+@@ -6,6 +6,7 @@ import android.view.ViewGroup
+ import androidx.recyclerview.widget.DefaultItemAnimator
+ import androidx.recyclerview.widget.DiffUtil
+ import androidx.recyclerview.widget.LinearLayoutManager
++import androidx.recyclerview.widget.PagerSnapHelper
+ import android.graphics.Color
+ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+ import androidx.recyclerview.widget.RecyclerView
+@@ -47,6 +48,8 @@ class HybridListView private constructor(
+   private var nextItemId = 0L
+   private val viewTypes = mutableMapOf<String, Int>()
+   private val applyUpdate = Runnable { applyPendingUpdates() }
++  private var pagerSnapHelper: PagerSnapHelper? = null
++  private var onScroll: Callback<(offset: Double) -> Unit>? = null
+ 
+   init {
+     nativeState.bind(this)
+@@ -58,6 +61,12 @@ class HybridListView private constructor(
+         anchorId = null
+         anchorPosition = RecyclerView.NO_POSITION
+       }
++
++      override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
++        val listener = onScroll ?: return
++        val pixels = if (horizontal) recyclerView.computeHorizontalScrollOffset() else recyclerView.computeVerticalScrollOffset()
++        listener.callSync(pixels / nativeState.density.toDouble())
++      }
+     })
+     recyclerView.clipToPadding = false
+     recyclerView.isVerticalScrollBarEnabled = true
+@@ -72,6 +81,26 @@ class HybridListView private constructor(
+     }
+   }
+ 
++  override var pagingEnabled: Boolean
++    get() = pagerSnapHelper != null
++    set(value) {
++      if (value == (pagerSnapHelper != null)) return
++      if (value) {
++        pagerSnapHelper = PagerSnapHelper().also { it.attachToRecyclerView(recyclerView) }
++      } else {
++        pagerSnapHelper?.attachToRecyclerView(null)
++        pagerSnapHelper = null
++      }
++    }
++
++  override fun setOnScroll(onScroll: Callback<(offset: Double) -> Unit>) {
++    this.onScroll = onScroll
++  }
++
++  override fun clearOnScroll() {
++    onScroll = null
++  }
++
+   override var showsVerticalScrollIndicator: Boolean
+     get() = recyclerView.isVerticalScrollBarEnabled
+     set(value) { recyclerView.isVerticalScrollBarEnabled = value }
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
+index ba7162b0091699dfc424f778fcc7e47239a2dd69..4277f91bad2a4afb74cd9905730f80948bc51dbd 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
+@@ -288,14 +288,11 @@ class ViewState(
+     val height = pixelHeight.coerceAtLeast(0)
+     val widthSpec = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY)
+     val heightSpec = View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+-    val group = view as? NitroViewGroup
+-    group?.measuresChildren = false
+-    try {
+-      view.measure(widthSpec, heightSpec)
+-    } finally {
+-      group?.measuresChildren = true
+-    }
+-    view.layout(left, top, left + width, top + height)
++    // Request the parents' layout pass before laying this view out, not after. When this runs during a
++    // parent's layout pass, the request stops at the parent, which then clears its own flag, so a request
++    // made after view.layout() leaves this view flagged for good. That stale flag holds the Android splash
++    // screen indefinitely (HybridWindow.hasPendingLayout). The padding is applied before measuring too.
++    view.requestLayout()
+     if (textInsets != null) {
+       layoutNode.readInsets(textInsets)
+       val insetLeft = (textInsets[3] * density).roundToInt()
+@@ -304,7 +301,14 @@ class ViewState(
+       val insetBottom = (textInsets[2] * density).roundToInt()
+       view.setPadding(insetLeft, insetTop, insetRight, insetBottom)
+     }
+-    view.requestLayout()
++    val group = view as? NitroViewGroup
++    group?.measuresChildren = false
++    try {
++      view.measure(widthSpec, heightSpec)
++    } finally {
++      group?.measuresChildren = true
++    }
++    view.layout(left, top, left + width, top + height)
+   }
+ 
+   override fun appendChild(child: HybridViewSpec) {
+diff --git a/nitrogen/generated/android/NitroUIRendererOnLoad.cpp b/nitrogen/generated/android/NitroUIRendererOnLoad.cpp
+index d59f3dff0ccfa65a4ebf695f58185d8c8532adaa..1b918fea873e3e9dd43625b40aefd26df4d5497f 100644
+--- a/nitrogen/generated/android/NitroUIRendererOnLoad.cpp
++++ b/nitrogen/generated/android/NitroUIRendererOnLoad.cpp
+@@ -37,6 +37,7 @@
+ #include <NitroUIRenderer/private/JHybridKeyboardSpec.hpp>
+ #include <NitroUIRenderer/private/JHybridLabelSpec.hpp>
+ #include <NitroUIRenderer/private/JHybridListViewSpec.hpp>
++#include <NitroUIRenderer/private/JCallback_void_double.hpp>
+ #include <NitroUIRenderer/private/JCallback_void_double_std__shared_ptr_HybridViewSpec__std__string_double.hpp>
+ #include <NitroUIRenderer/private/JCallback_void_Callback_void___.hpp>
+ #include <NitroUIRenderer/private/JHybridMaskedViewSpec.hpp>
+@@ -46,7 +47,6 @@
+ #include <NitroUIRenderer/private/JCallback_std__string_TextInputEdit.hpp>
+ #include <NitroUIRenderer/private/JCallback_void_TextInputChange.hpp>
+ #include <NitroUIRenderer/private/JHybridViewControllerSpec.hpp>
+-#include <NitroUIRenderer/private/JCallback_void_double.hpp>
+ #include <NitroUIRenderer/private/JCallback_void_EdgeInsets.hpp>
+ #include <NitroUIRenderer/private/JCallback_void_Size.hpp>
+ 
+@@ -82,6 +82,7 @@ namespace margelo::nitro::renderer {
+     margelo::nitro::renderer::JHybridKeyboardSpec::CxxPart::registerNatives();
+     margelo::nitro::renderer::JHybridLabelSpec::CxxPart::registerNatives();
+     margelo::nitro::renderer::JHybridListViewSpec::CxxPart::registerNatives();
++    margelo::nitro::renderer::JCallback_void_double::registerNatives();
+     margelo::nitro::renderer::JCallback_void_double_std__shared_ptr_HybridViewSpec__std__string_double::registerNatives();
+     margelo::nitro::renderer::JCallback_void_Callback_void___::registerNatives();
+     margelo::nitro::renderer::JHybridMaskedViewSpec::CxxPart::registerNatives();
+@@ -91,7 +92,6 @@ namespace margelo::nitro::renderer {
+     margelo::nitro::renderer::JCallback_std__string_TextInputEdit::registerNatives();
+     margelo::nitro::renderer::JCallback_void_TextInputChange::registerNatives();
+     margelo::nitro::renderer::JHybridViewControllerSpec::CxxPart::registerNatives();
+-    margelo::nitro::renderer::JCallback_void_double::registerNatives();
+     margelo::nitro::renderer::JCallback_void_EdgeInsets::registerNatives();
+     margelo::nitro::renderer::JCallback_void_Size::registerNatives();
+ 
+diff --git a/nitrogen/generated/android/c++/JHybridListViewSpec.cpp b/nitrogen/generated/android/c++/JHybridListViewSpec.cpp
+index b30b2e95004b9cb2c044c860e234f15fbf46d0dd..48185f315f430b997ff7b2b399a6a717e09a05ab 100644
+--- a/nitrogen/generated/android/c++/JHybridListViewSpec.cpp
++++ b/nitrogen/generated/android/c++/JHybridListViewSpec.cpp
+@@ -15,6 +15,7 @@
+ #include <NitroModules/JNIConverter+String.hpp>
+ #include <NitroModules/JSIConverter+JString.hpp>
+ #include <NitroUIRenderer/private/JEdgeInsets.hpp>
++#include <NitroUIRenderer/private/JCallback_void_double.hpp>
+ #include <NitroUIRenderer/private/JListItemDescriptor.hpp>
+ #include <NitroModules/JNIConverter+Array.hpp>
+ #include <NitroModules/JSIConverter+JArrayClass.hpp>
+@@ -37,6 +38,7 @@ namespace margelo::nitro::renderer {
+ 
+   const std::shared_ptr<const HybridClass>& JHybridListViewSpec::Class::get() {
+     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
++      clazz.registerHybridProperty("pagingEnabled", &JHybridListViewSpec::getPagingEnabled, &JHybridListViewSpec::setPagingEnabled);
+       clazz.registerHybridProperty("showsVerticalScrollIndicator", &JHybridListViewSpec::getShowsVerticalScrollIndicator, &JHybridListViewSpec::setShowsVerticalScrollIndicator);
+       clazz.registerHybridProperty("showsHorizontalScrollIndicator", &JHybridListViewSpec::getShowsHorizontalScrollIndicator, &JHybridListViewSpec::setShowsHorizontalScrollIndicator);
+       clazz.registerHybridMethod("setHorizontal", &JHybridListViewSpec::setHorizontal);
+@@ -45,6 +47,8 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridMethod("setEstimatedItemSize", &JHybridListViewSpec::setEstimatedItemSize);
+       clazz.registerHybridMethod("setAnchorItemId", &JHybridListViewSpec::setAnchorItemId);
+       clazz.registerHybridMethod("setContentPadding", &JHybridListViewSpec::setContentPadding);
++      clazz.registerHybridMethod("setOnScroll", &JHybridListViewSpec::setOnScroll);
++      clazz.registerHybridMethod("clearOnScroll", &JHybridListViewSpec::clearOnScroll);
+       clazz.registerHybridMethod("applySnapshot", &JHybridListViewSpec::applySnapshot);
+       clazz.registerHybridMethod("clearDataSource", &JHybridListViewSpec::clearDataSource);
+       clazz.registerHybridConstructor(&JHybridListViewSpec::constructor);
+@@ -86,6 +90,15 @@ namespace margelo::nitro::renderer {
+   }
+ 
+   // Properties
++  jboolean JHybridListViewSpec::getPagingEnabled() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getPagingEnabled");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridListViewSpec::setPagingEnabled(jboolean pagingEnabled) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* pagingEnabled */)>("setPagingEnabled");
++    __method(_javaPart, CxxPart::getClass(), pagingEnabled);
++  }
+   jboolean JHybridListViewSpec::getShowsVerticalScrollIndicator() {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getShowsVerticalScrollIndicator");
+     auto __result = __method(_javaPart, CxxPart::getClass());
+@@ -130,6 +143,14 @@ namespace margelo::nitro::renderer {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JEdgeInsets> /* padding */)>("setContentPadding");
+     __method(_javaPart, CxxPart::getClass(), padding);
+   }
++  void JHybridListViewSpec::setOnScroll(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void_double::JavaPart>>& onScroll) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void_double::JavaPart>> /* onScroll */)>("setOnScroll");
++    __method(_javaPart, CxxPart::getClass(), onScroll);
++  }
++  void JHybridListViewSpec::clearOnScroll() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("clearOnScroll");
++    __method(_javaPart, CxxPart::getClass());
++  }
+   void JHybridListViewSpec::applySnapshot(const jni::local_ref<jni::JArrayClass<JListItemDescriptor>>& items, jboolean animated, const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void_double_std__shared_ptr_HybridViewSpec__std__string_double::JavaPart>>& renderer, const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>>& onApplied) {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JArrayClass<JListItemDescriptor>> /* items */, jboolean /* animated */, jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void_double_std__shared_ptr_HybridViewSpec__std__string_double::JavaPart>> /* renderer */, jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>> /* onApplied */)>("applySnapshot");
+     __method(_javaPart, CxxPart::getClass(), items, animated, renderer, onApplied);
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp
+index 0aa3acd11d3407c3734b372bcf3b1d7f749069e5..e58bac85a1dba46edc236f065f9140284920a30b 100644
+--- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp
++++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp
+@@ -21,6 +21,7 @@
+ #include <NitroModules/JNIConverter+String.hpp>
+ #include <NitroModules/JSIConverter+JString.hpp>
+ #include <NitroUIRenderer/private/JEdgeInsets.hpp>
++#include <NitroUIRenderer/private/JCallback_void_double.hpp>
+ #include <NitroUIRenderer/private/JListItemDescriptor.hpp>
+ #include <NitroModules/JNIConverter+Array.hpp>
+ #include <NitroModules/JSIConverter+JArrayClass.hpp>
+@@ -79,6 +80,8 @@ namespace margelo::nitro::renderer {
+ 
+   public:
+     // Properties
++    jboolean getPagingEnabled();
++    void setPagingEnabled(jboolean pagingEnabled);
+     jboolean getShowsVerticalScrollIndicator();
+     void setShowsVerticalScrollIndicator(jboolean showsVerticalScrollIndicator);
+     jboolean getShowsHorizontalScrollIndicator();
+@@ -92,6 +95,8 @@ namespace margelo::nitro::renderer {
+     void setEstimatedItemSize(const jni::local_ref<JOptional<jni::JDouble>>& size);
+     void setAnchorItemId(const jni::local_ref<JOptional<jni::JString>>& id, const jni::local_ref<JOptional<jni::JDouble>>& alignment);
+     void setContentPadding(const jni::local_ref<JEdgeInsets>& padding);
++    void setOnScroll(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void_double::JavaPart>>& onScroll);
++    void clearOnScroll();
+     void applySnapshot(const jni::local_ref<jni::JArrayClass<JListItemDescriptor>>& items, jboolean animated, const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void_double_std__shared_ptr_HybridViewSpec__std__string_double::JavaPart>>& renderer, const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>>& onApplied);
+     void clearDataSource();
+ 
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt
+index 88a83cf65230924531a71b07afafb1e5f615d52f..74e92b1434ee4c458b043a6dbb333399d65fe0fd 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt
+@@ -28,6 +28,12 @@ import com.margelo.nitro.core.HybridObject
+ )
+ abstract class HybridListViewSpec: HybridViewSpec() {
+   // Properties
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var pagingEnabled: Boolean
++
+   @get:DoNotStrip
+   @get:Keep
+   @set:DoNotStrip
+@@ -65,6 +71,14 @@ abstract class HybridListViewSpec: HybridViewSpec() {
+   @Keep
+   abstract fun setContentPadding(padding: EdgeInsets): Unit
+ 
++  @DoNotStrip
++  @Keep
++  abstract fun setOnScroll(onScroll: Callback<(offset: Double) -> Unit>): Unit
++
++  @DoNotStrip
++  @Keep
++  abstract fun clearOnScroll(): Unit
++
+   @DoNotStrip
+   @Keep
+   abstract fun applySnapshot(items: Array<ListItemDescriptor>, animated: Boolean, renderer: Callback<(cellId: Double, container: HybridViewSpec, itemId: String, index: Double) -> Unit>, onApplied: Callback<() -> Unit>): Unit
+diff --git a/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp b/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp
+index 3f66f5aef3384dd36a13a41b5f3d47119e0d04ce..3c2e4a8f0be9895bb1dfd9932fd316fc05bca0e6 100644
+--- a/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp
++++ b/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp
+@@ -682,6 +682,24 @@ namespace margelo::nitro::renderer::swift_bridge {
+     return value;
+   }
+ 
++  Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_double(const Callback_void_double& callback, double param0) noexcept {
++    try {
++      callback.callSync(param0);
++      return Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>::withValue();
++    } catch (...) {
++      return Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>::withError(std::current_exception());
++    }
++  }
++
++  Callback_void_double create_Callback_void_double(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(double param0)> closure) {
++    return Callback_void_double::make([closure = std::move(closure)](double param0) -> void {
++      auto __result = closure(param0);
++      if (__result.hasError()) [[unlikely]] {
++        std::rethrow_exception(__result.error());
++      }
++    });
++  }
++
+   Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3) noexcept {
+     try {
+       callback.callSync(param0, NitroModules::copySwiftValue<::NitroUIRenderer::HybridViewSpec_cxx>(param1), NitroModules::copySwiftValue<swift::String>(param2), param3);
+@@ -851,24 +869,6 @@ namespace margelo::nitro::renderer::swift_bridge {
+     return wrapper->getSwiftPart().toUnsafe();
+   }
+ 
+-  Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_double(const Callback_void_double& callback, double param0) noexcept {
+-    try {
+-      callback.callSync(param0);
+-      return Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>::withValue();
+-    } catch (...) {
+-      return Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>::withError(std::current_exception());
+-    }
+-  }
+-
+-  Callback_void_double create_Callback_void_double(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(double param0)> closure) {
+-    return Callback_void_double::make([closure = std::move(closure)](double param0) -> void {
+-      auto __result = closure(param0);
+-      if (__result.hasError()) [[unlikely]] {
+-        std::rethrow_exception(__result.error());
+-      }
+-    });
+-  }
+-
+   Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void___NitroUIRenderer__EdgeInsets(const Callback_void___NitroUIRenderer__EdgeInsets& callback, const void* NON_NULL param0) noexcept {
+     try {
+       callback.callSync(NitroModules::copySwiftValue<::NitroUIRenderer::EdgeInsets>(param0));
+diff --git a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
+index f6b848d792e73dad659e5a41decc9a0792bb5e5d..714970a601c0e4fa111bd2a8284cd83495691d31 100644
+--- a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
++++ b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
+@@ -435,6 +435,9 @@ namespace margelo::nitro::renderer::swift_bridge {
+   std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_(void* NON_NULL pointer);
+   void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_(const std::shared_ptr<HybridObject>& value);
+   std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ListView_to_View(const std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_& value);
++  using Callback_void_double = Callback<void(double)>;
++  Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_double(const Callback_void_double& callback, double param0) noexcept;
++  Callback_void_double create_Callback_void_double(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(double param0)> closure);
+   using Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double = Callback<void(double, const ::NitroUIRenderer::HybridViewSpec_cxx&, const swift::String&, double)>;
+   Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3) noexcept;
+   Promise<void> callAsync_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3);
+@@ -491,9 +494,6 @@ namespace margelo::nitro::renderer::swift_bridge {
+   }
+   std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(void* NON_NULL pointer);
+   void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(const std::shared_ptr<HybridObject>& value);
+-  using Callback_void_double = Callback<void(double)>;
+-  Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_double(const Callback_void_double& callback, double param0) noexcept;
+-  Callback_void_double create_Callback_void_double(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(double param0)> closure);
+   using Callback_void___NitroUIRenderer__EdgeInsets = Callback<void(const ::NitroUIRenderer::EdgeInsets&)>;
+   Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void___NitroUIRenderer__EdgeInsets(const Callback_void___NitroUIRenderer__EdgeInsets& callback, const void* NON_NULL param0) noexcept;
+   Promise<void> callAsync_Callback_void___NitroUIRenderer__EdgeInsets(const Callback_void___NitroUIRenderer__EdgeInsets& callback, const void* NON_NULL param0);
+diff --git a/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp
+index de5fad3f1ddd8c587c21af7c11be3c48fb3bc6e3..c42208e6415332e7ee4501d2559cf2137512f384 100644
+--- a/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp
+@@ -18,6 +18,14 @@ namespace margelo::nitro::renderer {
+ 
+   // Properties
+ 
++  bool HybridListViewSpecSwift::getPagingEnabled() {
++    return _swiftPart.getPagingEnabled();
++  }
++
++  void HybridListViewSpecSwift::setPagingEnabled(bool pagingEnabled) {
++    return _swiftPart.setPagingEnabled(pagingEnabled);
++  }
++
+   bool HybridListViewSpecSwift::getShowsVerticalScrollIndicator() {
+     return _swiftPart.getShowsVerticalScrollIndicator();
+   }
+@@ -80,6 +88,22 @@ namespace margelo::nitro::renderer {
+     }
+   }
+ 
++  void HybridListViewSpecSwift::setOnScroll(const Callback<void(double)>& onScroll) {
++    auto __result = ([&](const void* onScroll) {
++      return _swiftPart.setOnScroll(onScroll);
++    })(std::addressof(onScroll));
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++  }
++
++  void HybridListViewSpecSwift::clearOnScroll() {
++    auto __result = _swiftPart.clearOnScroll();
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++  }
++
+   void HybridListViewSpecSwift::applySnapshot(const swift::Array<::NitroUIRenderer::ListItemDescriptor>& items, bool animated, const Callback<void(double, const ::NitroUIRenderer::HybridViewSpec_cxx&, const swift::String&, double)>& renderer, const Callback<void()>& onApplied) {
+     auto __result = ([&](const void* renderer) {
+       return ([&](const void* onApplied) {
+@@ -112,6 +136,7 @@ namespace margelo::nitro::renderer {
+ 
+   const std::shared_ptr<const HybridClass>& HybridListViewSpecSwift::Class::get() {
+     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
++      clazz.registerHybridProperty("pagingEnabled", &HybridListViewSpecSwift::getPagingEnabled, &HybridListViewSpecSwift::setPagingEnabled);
+       clazz.registerHybridProperty("showsVerticalScrollIndicator", &HybridListViewSpecSwift::getShowsVerticalScrollIndicator, &HybridListViewSpecSwift::setShowsVerticalScrollIndicator);
+       clazz.registerHybridProperty("showsHorizontalScrollIndicator", &HybridListViewSpecSwift::getShowsHorizontalScrollIndicator, &HybridListViewSpecSwift::setShowsHorizontalScrollIndicator);
+       clazz.registerHybridMethod("setHorizontal", &HybridListViewSpecSwift::setHorizontal);
+@@ -120,6 +145,8 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridMethod("setEstimatedItemSize", &HybridListViewSpecSwift::setEstimatedItemSize);
+       clazz.registerHybridMethod("setAnchorItemId", &HybridListViewSpecSwift::setAnchorItemId);
+       clazz.registerHybridMethod("setContentPadding", &HybridListViewSpecSwift::setContentPadding);
++      clazz.registerHybridMethod("setOnScroll", &HybridListViewSpecSwift::setOnScroll);
++      clazz.registerHybridMethod("clearOnScroll", &HybridListViewSpecSwift::clearOnScroll);
+       clazz.registerHybridMethod("applySnapshot", &HybridListViewSpecSwift::applySnapshot);
+       clazz.registerHybridMethod("clearDataSource", &HybridListViewSpecSwift::clearDataSource);
+       clazz.registerHybridConstructor(&HybridListViewSpecSwift::constructor);
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp
+index cf982808a97b52256c05da5d66b57f91cb69720a..ddfc2c626434bb1e8ebba22e798ec451540eff31 100644
+--- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp
+@@ -56,6 +56,8 @@ namespace margelo::nitro::renderer {
+     std::string toString() override;
+ 
+     // Properties
++    bool getPagingEnabled();
++    void setPagingEnabled(bool pagingEnabled);
+     bool getShowsVerticalScrollIndicator();
+     void setShowsVerticalScrollIndicator(bool showsVerticalScrollIndicator);
+     bool getShowsHorizontalScrollIndicator();
+@@ -67,6 +69,8 @@ namespace margelo::nitro::renderer {
+     void setEstimatedItemSize(const swift::Optional<double>& size);
+     void setAnchorItemId(const swift::Optional<swift::String>& id, const swift::Optional<double>& alignment);
+     void setContentPadding(const ::NitroUIRenderer::EdgeInsets& padding);
++    void setOnScroll(const Callback<void(double)>& onScroll);
++    void clearOnScroll();
+     void applySnapshot(const swift::Array<::NitroUIRenderer::ListItemDescriptor>& items, bool animated, const Callback<void(double, const ::NitroUIRenderer::HybridViewSpec_cxx&, const swift::String&, double)>& renderer, const Callback<void()>& onApplied);
+     void clearDataSource();
+     // Constructor
+diff --git a/nitrogen/generated/apple/swift/HybridListViewSpec.swift b/nitrogen/generated/apple/swift/HybridListViewSpec.swift
+index fe7467a95b5da00cdbe7221e4a743865e1102bca..67f07125758012a0828f72ff74ebe1e39bd02d76 100644
+--- a/nitrogen/generated/apple/swift/HybridListViewSpec.swift
++++ b/nitrogen/generated/apple/swift/HybridListViewSpec.swift
+@@ -13,6 +13,7 @@ public protocol HybridListViewSpec_protocol: HybridListViewSpec_base, HybridObje
+   init(queueMicrotask: any Callback<(/* apply */ any Callback<(), Void>), Void>) throws
+ 
+   // Properties
++  var pagingEnabled: Bool { get set }
+   var showsVerticalScrollIndicator: Bool { get set }
+   var showsHorizontalScrollIndicator: Bool { get set }
+ 
+@@ -23,6 +24,8 @@ public protocol HybridListViewSpec_protocol: HybridListViewSpec_base, HybridObje
+   func setEstimatedItemSize(size: Double?) throws -> Void
+   func setAnchorItemId(id: String?, alignment: Double?) throws -> Void
+   func setContentPadding(padding: EdgeInsets) throws -> Void
++  func setOnScroll(onScroll: any Callback<(/* offset */ Double), Void>) throws -> Void
++  func clearOnScroll() throws -> Void
+   func applySnapshot(items: [ListItemDescriptor], animated: Bool, renderer: any Callback<(/* cellId */ Double, /* container */ (any HybridViewSpec), /* itemId */ String, /* index */ Double), Void>, onApplied: any Callback<(), Void>) throws -> Void
+   func clearDataSource() throws -> Void
+ 
+diff --git a/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift
+index 0f34b840d7ad3735cef40dcf25db2b3019abaa9d..c9c5b93c963453f20744449d212dafe0b2bce51b 100644
+--- a/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridListViewSpec_cxx.swift
+@@ -133,6 +133,15 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
+ 
+   // Properties
+ 
++  public final func getPagingEnabled() -> Bool {
++    let value = __implementation.pagingEnabled
++    return value
++  }
++
++  public final func setPagingEnabled(pagingEnabled: Bool) -> Void {
++    __implementation.pagingEnabled = pagingEnabled
++  }
++
+   public final func getShowsVerticalScrollIndicator() -> Bool {
+     let value = __implementation.showsVerticalScrollIndicator
+     return value
+@@ -207,6 +216,24 @@ public final class HybridListViewSpec_cxx: HybridViewSpec_cxx {
+     }
+   }
+ 
++  public final func setOnScroll(onScroll: UnsafeRawPointer) -> bridge.Result_void {
++    do {
++      try __implementation.setOnScroll(onScroll: onScroll.load(as: margelo.nitro.renderer.swift_bridge.Callback_void_double.self))
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
++  public final func clearOnScroll() -> bridge.Result_void {
++    do {
++      try __implementation.clearOnScroll()
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
++
+   public final func applySnapshot(items: [ListItemDescriptor], animated: Bool, renderer: UnsafeRawPointer, onApplied: UnsafeRawPointer) -> bridge.Result_void {
+     do {
+       try __implementation.applySnapshot(items: items, animated: animated, renderer: renderer.load(as: margelo.nitro.renderer.swift_bridge.Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double.self), onApplied: onApplied.load(as: margelo.nitro.renderer.swift_bridge.Callback_void.self))
+diff --git a/src/components/List/List.tsx b/src/components/List/List.tsx
+index 9bc7e81f45086005f5f9b4debdb17df793918b17..e9eff07ef670a54dd2e8f0252c0482dc5b374303 100644
+--- a/src/components/List/List.tsx
++++ b/src/components/List/List.tsx
+@@ -57,6 +57,14 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
+    * Missing edges default to zero. Include safe-area insets here if the list extends into them.
+    */
+   contentPadding?: Partial<EdgeInsets>
++  /**
++   * Stops scrolling on whole pages of the list's size along the scroll axis. Give items
++   * that size (`height` in a vertical list, `width` in a horizontal one) for one item per page.
++   * Defaults to false.
++   */
++  pagingEnabled?: boolean
++  /** Called as the list scrolls, with the content offset along the scroll axis in points. */
++  onScroll?: (offset: number) => void
+   /** Enables native pull-to-refresh on vertical lists. Removing it disables the gesture. */
+   refreshControl?: RefreshControl
+   /** Shows the vertical scroll indicator. Defaults to true; removing the prop restores it. */
+diff --git a/src/components/List/ListHost.ts b/src/components/List/ListHost.ts
+index 0cae7921eced687f01cbddd2bde492b88af52779..ca0f47038105ab934673c4ea3a5185a00aaaa83b 100644
+--- a/src/components/List/ListHost.ts
++++ b/src/components/List/ListHost.ts
+@@ -15,6 +15,8 @@ export type ListHostProps = Omit<SharedViewProps, 'children'> & {
+   contentPadding?: Partial<EdgeInsets>
+   showsVerticalScrollIndicator?: boolean
+   showsHorizontalScrollIndicator?: boolean
++  pagingEnabled?: boolean
++  onScroll?: (offset: number) => void
+ }
+ 
+ export const ListHost = registerView('ListView', (props) => {
+@@ -69,6 +71,17 @@ export const ListHost = registerView('ListView', (props) => {
+   showsHorizontalScrollIndicator(list, value) {
+     list.showsHorizontalScrollIndicator = value ?? true
+   },
++  pagingEnabled(list, value) {
++    list.pagingEnabled = value ?? false
++  },
++  onScroll(list, value, previous) {
++    if (value === previous) return
++    if (value === undefined) {
++      list.clearOnScroll()
++      return
++    }
++    list.setOnScroll(value)
++  },
+   estimatedItemSize(list, value) {
+     list.setEstimatedItemSize(value)
+   },
+diff --git a/src/specs/ListView.nitro.ts b/src/specs/ListView.nitro.ts
+index 0d01ba478d9c7a0ed8c6fd1b0e76b5b113e7e888..60e5ad75627d814e24601e98e4e3925c3aa16dd0 100644
+--- a/src/specs/ListView.nitro.ts
++++ b/src/specs/ListView.nitro.ts
+@@ -40,6 +40,17 @@ export declare class ListView extends View {
+   /** Sets scrollable space inside the list in points. Each edge must be finite and non-negative. */
+   setContentPadding(padding: EdgeInsets): void
+ 
++  /**
++   * Stops scrolling on multiples of the list's size along the scroll axis, one page per
++   * full-size item. UICollectionView `isPagingEnabled` on iOS, a PagerSnapHelper on Android.
++   * Defaults to false.
++   */
++  pagingEnabled: boolean
++
++  /** Calls `onScroll` with the content offset along the scroll axis in points as the list scrolls. */
++  setOnScroll(onScroll: (offset: number) => void): void
++  clearOnScroll(): void
++
+   /** Whether the vertical scroll indicator can be shown. Defaults to true. */
+   showsVerticalScrollIndicator: boolean
+ 

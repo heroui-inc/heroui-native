@@ -1,0 +1,26 @@
+{
+  "name": "heroui-nitro-ui-monorepo",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "example",
+    "example/Modules/*"
+  ],
+  "scripts": {
+    "example": "bun run --cwd example",
+    "generate:tokens": "bun run --cwd packages/heroui-nitro-ui generate:tokens",
+    "typecheck": "bun run --cwd packages/heroui-nitro-ui typecheck && bun run --cwd example typecheck"
+  },
+  "trustedDependencies": [
+    "@tailwindcss/oxide"
+  ],
+  "patchedDependencies": {
+    "nitro-ui-bundler@0.3.0": "patches/nitro-ui-bundler@0.3.0.patch",
+    "nitro-ui-cli@0.3.0": "patches/nitro-ui-cli@0.3.0.patch",
+    "nitro-ui-harness@0.3.0": "patches/nitro-ui-harness@0.3.0.patch",
+    "nitro-ui-renderer@0.3.0": "patches/nitro-ui-renderer@0.3.0.patch",
+    "nitro-ui-navigation@0.3.0": "patches/nitro-ui-navigation@0.3.0.patch",
+    "nitro-ui-runtime@0.3.0": "patches/nitro-ui-runtime@0.3.0.patch"
+  }
+}

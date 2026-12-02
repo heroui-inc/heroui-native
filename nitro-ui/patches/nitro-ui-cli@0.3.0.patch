@@ -1,0 +1,130 @@
+diff --git a/README.md b/README.md
+index b67c39383fb4f610bf618d9cfdac7006f600bdb9..668fc1b5e38b1b8cc593ce31b7a1bccc9267df91 100644
+--- a/README.md
++++ b/README.md
+@@ -120,6 +120,22 @@ Debug builds load JavaScript from the dev server started by `bun run start`, wit
+ 
+ Android variants default to `debug` and `release`. Set `android.project`, `android.module`, `android.debugVariant` or `android.releaseVariant` in `app.json` when customizing the native project, or pass `--variant <name>` for a build. The CLI reads APK paths and application IDs from Gradle build artifacts, including native application ID suffixes and product flavors. Release signing is configured in the app-owned Gradle project.
+ 
++### Bundler plugins
++
++List extra [Rolldown plugins](https://rolldown.rs/apis/plugin-api) under `bundler.plugins` in `app.json`. Each entry names a module, resolved from the app folder, with optional JSON options:
++
++```json
++{
++  "bundler": {
++    "plugins": ["./bundler/svg.ts", ["some-library/nitro-ui", { "verbose": true }]]
++  }
++}
++```
++
++The module's default export receives `{ root, platform, mode }` and the options, and returns plugins, as `BundlerPluginFactory` from `nitro-ui-bundler` describes. Every build creates its own plugins: Debug and Release bundles, each platform on the dev server, and `nitro-ui test`. `platform` is `ios` or `android`, or undefined for a `bundle` run without `--platform`, and `mode` is `development` or `production`. App plugins run before NitroUI's, in the order listed. Files and folders a plugin adds with `this.addWatchFile` trigger an update on the dev server; watch a folder to pick up new files. Keep to the hooks Rollup and Vite also support, such as `resolveId`, `load` and `transform`. A `load` hook that turns another file type into JavaScript returns `moduleType: 'js'`.
++
++Packages resolve with the `nitro-ui` export condition, so a library can ship a NitroUI build under its usual name. List it before `import` and `default` in the package's `exports`. The app's `tsconfig.json` sets the same condition for types.
++
+ ## Tests
+ 
+ ```sh
+diff --git a/android/gradle-plugin/src/main/kotlin/com/margelo/nitroui/gradle/NitroUIAppPlugin.kt b/android/gradle-plugin/src/main/kotlin/com/margelo/nitroui/gradle/NitroUIAppPlugin.kt
+index d1df99723af0a835b21a6bc5c42807c6c2daf59b..5b2502a428ea249de07c74b5e5968492680c9e6d 100644
+--- a/android/gradle-plugin/src/main/kotlin/com/margelo/nitroui/gradle/NitroUIAppPlugin.kt
++++ b/android/gradle-plugin/src/main/kotlin/com/margelo/nitroui/gradle/NitroUIAppPlugin.kt
+@@ -106,7 +106,7 @@ class NitroUIAppPlugin : Plugin<Project> {
+         task.inputs.property("bun", config.bun)
+         task.inputs.property("applicationRoot", applicationRoot.absolutePath)
+         val appSources = project.fileTree(applicationRoot) { tree ->
+-          tree.include("**/*.ts", "**/*.tsx", "**/*.js", "**/*.cjs", "**/*.mjs", "**/*.json", "**/*.svg", "**/*.png", "**/*.jpg", "**/*.jpeg")
++          tree.include("**/*.ts", "**/*.tsx", "**/*.js", "**/*.cjs", "**/*.mjs", "**/*.json", "**/*.css", "**/*.svg", "**/*.png", "**/*.jpg", "**/*.jpeg")
+           tree.include(fontSource)
+           tree.exclude("node_modules/**", ".nitro/**", "android/**", "ios/**", ".git/**")
+         }
+diff --git a/src/appConfig.ts b/src/appConfig.ts
+index da04d0a5d4b1e5ec60323e0e276f4d63cced354c..5b1c0b57fe78721f71d3c8a272f77355aef50383 100644
+--- a/src/appConfig.ts
++++ b/src/appConfig.ts
+@@ -7,6 +7,9 @@ export const appConfigSchema = z.object({
+   /** Runs the React Compiler on the app's own code. Set to false to turn it off. */
+   reactCompiler: z.boolean().default(true),
+   entry: z.string().min(1).default('src/index.tsx'),
++  bundler: z.object({
++    plugins: z.array(z.union([z.string().min(1), z.tuple([z.string().min(1), z.unknown()])])).default([]),
++  }).prefault({}),
+   modules: z.array(z.string().min(1)).default(['Modules/*']),
+   ios: z.object({
+     project: z.string().min(1).default('ios/NitroUI.xcodeproj'),
+diff --git a/src/bundleApp.ts b/src/bundleApp.ts
+index 52ec5ddb7a99c60dded25d57bd1d83a535240a2d..d88d2df92f03bd1aef349197f361f56093800e3a 100644
+--- a/src/bundleApp.ts
++++ b/src/bundleApp.ts
+@@ -21,6 +21,7 @@ export async function bundleApp(options: {
+   const config = await readAppConfig(root)
+   const entryPath = resolve(root, entry ?? config.entry)
+   const { reactCompiler } = config
++  const appPlugins = { root: root, entries: config.bundler.plugins }
+   if (xcode) {
+     const directory = process.env.TARGET_BUILD_DIR
+     const resources = process.env.UNLOCALIZED_RESOURCES_FOLDER_PATH
+@@ -33,10 +34,10 @@ export async function bundleApp(options: {
+     if (process.env.CONFIGURATION === 'Debug') {
+       const destination = join(directory, resources, 'main.js')
+       await writeChanged(frameworkSource, '')
+-      await bundle(entryPath, destination, { assetCatalog: assetCatalogPath, platform: 'ios', reactCompiler: reactCompiler })
++      await bundle(entryPath, destination, { assetCatalog: assetCatalogPath, platform: 'ios', reactCompiler: reactCompiler, appPlugins: appPlugins })
+     } else {
+       const destination = join(directory, resources, 'main.hbc')
+-      await bundleStaticFramework(entryPath, destination, frameworkSource, assetCatalogPath, 'ios', reactCompiler)
++      await bundleStaticFramework(entryPath, destination, frameworkSource, assetCatalogPath, 'ios', reactCompiler, appPlugins)
+     }
+     return
+   }
+@@ -52,10 +53,10 @@ export async function bundleApp(options: {
+       throw new Error('--static-framework-output requires an Android Release bundle with --android-assets-dir.')
+     }
+     const frameworkSource = resolve(root, staticFrameworkOutput)
+-    await bundleStaticFramework(entryPath, destination, frameworkSource, androidAssetsPath, 'android', reactCompiler)
++    await bundleStaticFramework(entryPath, destination, frameworkSource, androidAssetsPath, 'android', reactCompiler, appPlugins)
+   } else if (release) {
+-    await bundleRelease(entryPath, destination, assetCatalogPath, androidAssetsPath, platform, reactCompiler)
++    await bundleRelease(entryPath, destination, assetCatalogPath, androidAssetsPath, platform, reactCompiler, appPlugins)
+   } else {
+-    await bundle(entryPath, destination, { assetCatalog: assetCatalogPath, androidAssetsDirectory: androidAssetsPath, platform: platform, reactCompiler: reactCompiler })
++    await bundle(entryPath, destination, { assetCatalog: assetCatalogPath, androidAssetsDirectory: androidAssetsPath, platform: platform, reactCompiler: reactCompiler, appPlugins: appPlugins })
+   }
+ }
+diff --git a/src/start.ts b/src/start.ts
+index 6b74fb7f5b7ed25b3052cc1552fa220dbeb8c223..6bc70dbed5c67d1dfdc18a173b047dfbba59b60a 100644
+--- a/src/start.ts
++++ b/src/start.ts
+@@ -10,6 +10,8 @@ export async function start(root: string): Promise<void> {
+     '--ios-project', resolve(root, config.ios.project),
+     '--ios-scheme', config.ios.scheme,
+     '--react-compiler', String(config.reactCompiler),
++    '--root', root,
++    '--plugins', JSON.stringify(config.bundler.plugins),
+   ], { cwd: root, stdin: 'inherit', stdout: 'inherit', stderr: 'inherit' })
+   process.exitCode = await server.exited
+ }
+diff --git a/src/test.ts b/src/test.ts
+index a02843bd94747e0ef38220b1f6299d39198002be..55e13f6a77994efb921ec356d2958823cdb45512 100644
+--- a/src/test.ts
++++ b/src/test.ts
+@@ -161,6 +161,7 @@ export async function test(options: {
+       root: root,
+       entry: resolve(root, config.entry),
+       reactCompiler: config.reactCompiler,
++      plugins: config.bundler.plugins,
+       platform: platform,
+       patterns: patterns,
+       ignored: ignored,
+diff --git a/tsconfig.json b/tsconfig.json
+index d2dd36552d4972a90cf4d7bf40c19e91cfa3ef70..b07111d96a764fd932062414e11bd6628c850df9 100644
+--- a/tsconfig.json
++++ b/tsconfig.json
+@@ -3,6 +3,7 @@
+     "target": "ESNext",
+     "module": "ESNext",
+     "moduleResolution": "Bundler",
++    "customConditions": ["nitro-ui"],
+     "jsx": "react-jsx",
+     "lib": ["ESNext"],
+     "types": [],

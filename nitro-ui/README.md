@@ -1,0 +1,60 @@
+# HeroUI × NitroUI
+
+Early support for [NitroUI](https://nitro-ui.com) (Margelo): React rendering straight to UIKit and Android views, with no React Native.
+
+Components are styled by the **same CSS as heroui-native** (`src/styles/**`: theme variables, `color-mix` tokens, `@layer components` BEM classes). [Uniwind](https://uniwind.dev) compiles that CSS for NitroUI exactly as it does for React Native.
+
+```
+nitro-ui/                      bun workspace, separate from the yarn RN workspace
+├── packages/heroui-nitro-ui   the library (TS source, like the nitro-ui-* packages)
+│   ├── styles.css             @import '../../../src/styles/index.css' + @source './src'
+│   └── src/components         Button, Card, Chip, Separator, Surface, Text
+├── example                    create-nitro-ui app (iOS + Android projects are app-owned)
+├── vendor/                    uniwind built from uni-stack/uniwind@nitro-ui (7afb2b52)
+└── patches/                   nitro-ui-{bundler,cli,harness}@0.3.0 app bundler plugins
+```
+
+## Run
+
+Requirements: Bun ≥ 1.4, Xcode 27 (iOS), and JDK 17 + Android SDK 36 + NDK 29 (Android).
+
+```sh
+cd nitro-ui
+bun install
+bun run typecheck
+cd example
+bun run start                                  # dev server (press i / a)
+bun run ios --device <simulator-udid>
+bun run android --device <adb-serial>
+```
+
+## How a component is ported
+
+1. Copy the `tv()` definition from `src/components/<name>/<name>.styles.ts`. The BEM class names stay identical, so the CSS is shared.
+2. Render `View` / `Text` from `nitro-ui-renderer` with `className`. The `uniwind/nitro-ui` bundler plugin swaps them for wrappers that resolve classes into NitroUI's `layout` and `style` props.
+3. Replace React Native-only behaviour:
+   - `Pressable` → `usePress` (a zero-duration `LongPressGestureRecognizer`, with a native `view.animate` scale)
+   - Reanimated → `view.animate` / `animateSpring`
+   - `StyleSheet` `borderCurve` → `style={{ cornerCurve: 'continuous' }}`
+4. Slot text (labels, titles) uses the internal `HeroText` with no utility defaults. Tailwind utilities beat `@layer components`, so a default like `text-foreground` would override BEM colours.
+
+## Status (verified on an iOS 27 simulator, light and dark)
+
+| Component | Status |
+| --- | --- |
+| Button (all variants, sizes, icon-only, disabled, press scale) | ✅ |
+| Chip (4 variants × 5 colors, 3 sizes) | ✅ |
+| Card, Surface | ✅ (shadow applied natively in light mode) |
+| Separator | ✅ (`hairlineWidth()` = 1 until NitroUI exposes the pixel ratio) |
+| Text | ✅ |
+| Overlays (Dialog, Popover, Select, Menu, Toast, BottomSheet) | ⛔ needs a NitroUI portal/overlay API: see `nitro-ui-missing-api` / `nitro-ui-native-code` skills |
+| Inputs (TextField, InputOTP, SearchField) | 🔜 `TextInput` exists; Uniwind's `focus:` variants are unsupported |
+| Switch, Checkbox, Radio, Slider, Tabs, Accordion | 🔜 gestures + `view.animate` |
+
+## Known gaps (NitroUI 0.3.0 / Uniwind alpha)
+
+- **Accessibility**: NitroUI views have no accessibility props yet.
+- **Uniwind's NitroUI bridge drops**: `box-shadow`, per-corner radii, per-side borders and `fontFamily`. Responsive (`sm:`…) and RTL variants are inert because the host reports a 0×0 window and LTR.
+- **Unreleased dependencies**: `uniwind` is vendored from its `nitro-ui` branch, and the bundler-plugin patches mirror the open [margelo/nitro-ui#927](https://github.com/margelo/nitro-ui/pull/927). Drop both once they ship.
+- **Shared `tv` definitions**: these are copies for now. Moving heroui-native's `*.styles.ts` `StyleSheet` bits into separate files would let this package import them directly.
+- **Later option**: the patched bundler resolves a `nitro-ui` export condition, so `heroui-native` could ship this build under its own name.

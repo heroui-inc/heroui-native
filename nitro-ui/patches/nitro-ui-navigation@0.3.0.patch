@@ -1,0 +1,1284 @@
+diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
+index 4f57d30cf4068244b6e737486e198e021a1b5325..1b2c071825e276e28811563c1e9f6bcd0d6b8563 100644
+--- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
++++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
+@@ -49,6 +49,16 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+     didSet { needsHeaderTintUpdate = true }
+   }
+ 
++  /// UINavigationBar always centers its title, so iOS only stores this.
++  var headerTitleAlign: HeaderTitleAlign?
++
++  /// UINavigationController always pushes and pops with its own transition, so iOS only stores this.
++  var animation: StackAnimation?
++
++  var headerTitleFont: String? {
++    didSet { needsHeaderTintUpdate = true }
++  }
++
+   /// The tint shown while this screen is on top of a stack, or `nil` for the system color.
+   private(set) var headerTint: UIColor?
+   private var needsHeaderTintUpdate = false
+@@ -111,19 +121,30 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+ 
+   private func updateHeaderTint() throws {
+     let controller = viewController.viewController
++    var titleAttributes: [NSAttributedString.Key: Any] = [:]
++    var largeTitleAttributes: [NSAttributedString.Key: Any] = [:]
+     if let headerTintColor {
+       guard let rgba = UInt32(exactly: headerTintColor) else {
+         throw RuntimeError("Invalid header tint color.")
+       }
+       let color = UIColor(rgba: rgba)
+-      let appearance = UINavigationBarAppearance()
+-      appearance.titleTextAttributes = [.foregroundColor: color]
+-      appearance.largeTitleTextAttributes = [.foregroundColor: color]
++      titleAttributes[.foregroundColor] = color
++      largeTitleAttributes[.foregroundColor] = color
+       headerTint = color
+-      controller.navigationItem.standardAppearance = appearance
+     } else {
+       headerTint = nil
++    }
++    if let headerTitleFont {
++      // 17 points is the size of UINavigationBar's standard title.
++      titleAttributes[.font] = try AssetFonts.load(name: headerTitleFont, size: 17)
++    }
++    if titleAttributes.isEmpty {
+       controller.navigationItem.standardAppearance = nil
++    } else {
++      let appearance = UINavigationBarAppearance()
++      appearance.titleTextAttributes = titleAttributes
++      appearance.largeTitleTextAttributes = largeTitleAttributes
++      controller.navigationItem.standardAppearance = appearance
+     }
+     // The stack or split that shows the screen tints the back button for it.
+     (parentReference as? HybridNavigationStack)?.headerTintChanged(in: controller)
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
+index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..d27d16351da8f6fc5ea72f9b7fad8f4c7e3812ea 100644
+--- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
++++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
+@@ -54,6 +54,21 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+   internal var headerTintArgb: Int? = null
+     private set
+ 
++  override var headerTitleAlign: HeaderTitleAlign? = null
++    set(value) {
++      field = value
++      onOptionsChanged?.invoke()
++    }
++
++  override var headerTitleFont: String? = null
++    set(value) {
++      field = value
++      onOptionsChanged?.invoke()
++    }
++
++  // Read when the stack next pushes or pops this screen.
++  override var animation: StackAnimation? = null
++
+   override var headerShown: Boolean = true
+     set(value) {
+       field = value
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..5e77ccf776fa4544991e746923cae38cf66446b9 100644
+--- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
++++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
+@@ -398,6 +398,8 @@ private constructor(
+     val action = if (canGoBack && active) onToolbarBack else null
+     val visibilityChanged = surface.updateHeader(
+       screen.title, screen.headerTintArgb, screen.headerShown, canGoBack, action,
++      screen.headerTitleAlign == HeaderTitleAlign.CENTER,
++      screen.headerTitleFont?.let(com.margelo.nitro.renderer.AssetFonts::load),
+     )
+     val gesture = backGesture
+     if (visibilityChanged && gesture?.phase == BackGesturePhase.TRACKING &&
+@@ -453,8 +455,27 @@ private constructor(
+       } else {
+         null
+       }
+-    if (animated && content.isAttachedToWindow)
+-      transaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
++    if (animated && content.isAttachedToWindow) {
++      // A push shows a screen above the previous top one; a pop removes the previous top one.
++      // Like react-native-screens, a push uses the incoming screen's animation and a pop the outgoing one's.
++      val isPop = previous != null && previous !in cards
++      val animation = (if (isPop) previous else next)?.animation
++      if (animation == StackAnimation.SLIDE_FROM_RIGHT && sharedTransition == null) {
++        if (isPop) {
++          transaction.setCustomAnimations(
++            com.margelo.nitroui.runtime.R.anim.nitro_slide_in_left,
++            com.margelo.nitroui.runtime.R.anim.nitro_slide_out_right,
++          )
++        } else {
++          transaction.setCustomAnimations(
++            com.margelo.nitroui.runtime.R.anim.nitro_slide_in_right,
++            com.margelo.nitroui.runtime.R.anim.nitro_slide_out_left,
++          )
++        }
++      } else {
++        transaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
++      }
++    }
+     for (fragment in manager.fragments) {
+       if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
+     }
+diff --git a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
+index effd689d515c635b6acb4899d56199d7b12f768f..b6377133f9e28005c095f65e43b4d5c97d1e60e2 100644
+--- a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
++++ b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
+@@ -8,6 +8,10 @@ import android.view.MotionEvent
+ import android.view.View
+ import android.view.ViewGroup
+ import android.widget.LinearLayout
++import android.graphics.Typeface
++import android.util.TypedValue
++import android.view.Gravity
++import android.widget.TextView
+ import android.widget.Toolbar
+ import androidx.core.graphics.Insets
+ import androidx.core.view.ViewCompat
+@@ -36,14 +40,50 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+     }
+   }
+ 
++  // Toolbar's own title can't be centered or given a typeface, so those options use this view instead.
++  private var customTitle: TextView? = null
++  private val defaultTitleColor =
++    MaterialColors.getColor(context, android.R.attr.textColorPrimary, "NavigationStackScreen")
++
++  private fun updateTitle(title: String, tint: Int?, centered: Boolean, typeface: Typeface?) {
++    if (!centered && typeface == null) {
++      customTitle?.let { toolbar.removeView(it) }
++      customTitle = null
++      toolbar.title = headerTitle(title, tint)
++      return
++    }
++    toolbar.title = null
++    val view = customTitle ?: TextView(context).also {
++      it.setSingleLine()
++      it.ellipsize = android.text.TextUtils.TruncateAt.END
++      it.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
++      toolbar.addView(it)
++      customTitle = it
++    }
++    val gravity = if (centered) Gravity.CENTER else Gravity.START or Gravity.CENTER_VERTICAL
++    view.layoutParams = Toolbar.LayoutParams(
++      ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, gravity,
++    )
++    view.text = title
++    view.setTextColor(tint ?: defaultTitleColor)
++    view.typeface = typeface ?: defaultTitleTypeface
++  }
++
++  // Toolbar titles are medium weight. Weighted system typefaces need API 28; older versions use bold.
++  private val defaultTitleTypeface: Typeface =
++    if (android.os.Build.VERSION.SDK_INT >= 28) Typeface.create(Typeface.DEFAULT, 500, false)
++    else Typeface.DEFAULT_BOLD
++
+   fun updateHeader(
+     title: String?,
+     tint: Int?,
+     shown: Boolean,
+     canGoBack: Boolean,
+     onBack: View.OnClickListener?,
++    titleCentered: Boolean = false,
++    titleTypeface: Typeface? = null,
+   ): Boolean {
+-    toolbar.title = headerTitle(title.orEmpty(), tint)
++    updateTitle(title.orEmpty(), tint, titleCentered, titleTypeface)
+     if (canGoBack != (toolbar.navigationIcon != null) || (canGoBack && tint != navigationIconTint)) {
+       if (canGoBack) {
+         toolbar.setNavigationIcon(com.margelo.nitroui.runtime.R.drawable.nitro_arrow_back)
+diff --git a/nitrogen/generated/android/NitroUINavigation+autolinking.cmake b/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
+index d8b9f36aa16c0b26e17ac3aea67a6436f15cfa35..6b34e18447b1fadd2cd8a43864c12470fdc0b75f 100644
+--- a/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
++++ b/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
+@@ -22,6 +22,7 @@ target_sources(NitroUINavigation PRIVATE
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_SplitDisplayMode.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_bool.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_double.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHeaderTitleAlign.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationScreenSpec.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationSharedElementSpec.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationSplitSpec.cpp"
+@@ -31,6 +32,7 @@ target_sources(NitroUINavigation PRIVATE
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JScreenPresentation.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSplitBehavior.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSplitDisplayMode.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JStackAnimation.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTabBarImage.cpp"
+   "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/NitroUINavigationCxxModule.cpp"
+ )
+diff --git a/nitrogen/generated/android/c++/JHeaderTitleAlign.cpp b/nitrogen/generated/android/c++/JHeaderTitleAlign.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..1c106bada19a34b74ceeb6f0a85f7483f2d8af64
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JHeaderTitleAlign.cpp
+@@ -0,0 +1,52 @@
++///
++/// JHeaderTitleAlign.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/JHeaderTitleAlign.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::navigation::JHeaderTitleAlign> JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderTitleAlign>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::navigation::JHeaderTitleAlign::fromValue(valueFromJSI(runtime, value));
++  }
++
++  jni::alias_ref<margelo::nitro::navigation::JHeaderTitleAlign> JSIConverter<jni::alias_ref<margelo::nitro::navigation::JHeaderTitleAlign>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::navigation::JHeaderTitleAlign::borrowedFromValue(valueFromJSI(runtime, value));
++  }
++
++  int32_t JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderTitleAlign>>::valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("left"): return 0;
++      case hashString("center"): return 1;
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum HeaderTitleAlign - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderTitleAlign>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JHeaderTitleAlign> value) {
++    switch (value->value()) {
++      case 0: return createJSIString<"left">(runtime);
++      case 1: return createJSIString<"center">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert HeaderTitleAlign to JS - invalid value: " + std::to_string(value->value()) + "!");
++    }
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderTitleAlign>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("left"): return true;
++      case hashString("center"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
+index c26c8fcfee272ff60c705de7b02c7f89d820495d..492b2ce740c7050722413c157148c906d1f87f4c 100644
+--- a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
++++ b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
+@@ -21,6 +21,8 @@
+ #include <NitroUINavigation/private/JAndroidBackTransitionInput.hpp>
+ #include <NitroModules/JNIConverter+String.hpp>
+ #include <NitroModules/JSIConverter+JString.hpp>
++#include <NitroUINavigation/private/JHeaderTitleAlign.hpp>
++#include <NitroUINavigation/private/JStackAnimation.hpp>
+ #include <NitroUINavigation/private/JTabBarImage.hpp>
+ #include <NitroUIRenderer/private/JHybridImageSpec.hpp>
+ #include <NitroUIRenderer/private/JHybridImageLoaderSpec.hpp>
+@@ -47,6 +49,9 @@ namespace margelo::nitro::navigation {
+       clazz.registerHybridProperty("androidBackTransition", &JHybridNavigationScreenSpec::getAndroidBackTransition, &JHybridNavigationScreenSpec::setAndroidBackTransition);
+       clazz.registerHybridProperty("title", &JHybridNavigationScreenSpec::getTitle, &JHybridNavigationScreenSpec::setTitle);
+       clazz.registerHybridProperty("headerTintColor", &JHybridNavigationScreenSpec::getHeaderTintColor, &JHybridNavigationScreenSpec::setHeaderTintColor);
++      clazz.registerHybridProperty("headerTitleAlign", &JHybridNavigationScreenSpec::getHeaderTitleAlign, &JHybridNavigationScreenSpec::setHeaderTitleAlign);
++      clazz.registerHybridProperty("headerTitleFont", &JHybridNavigationScreenSpec::getHeaderTitleFont, &JHybridNavigationScreenSpec::setHeaderTitleFont);
++      clazz.registerHybridProperty("animation", &JHybridNavigationScreenSpec::getAnimation, &JHybridNavigationScreenSpec::setAnimation);
+       clazz.registerHybridProperty("sharedElementId", &JHybridNavigationScreenSpec::getSharedElementId, &JHybridNavigationScreenSpec::setSharedElementId);
+       clazz.registerHybridProperty("tabBarImage", &JHybridNavigationScreenSpec::getTabBarImage, &JHybridNavigationScreenSpec::setTabBarImage);
+       clazz.registerHybridProperty("tabBarSFSymbol", &JHybridNavigationScreenSpec::getTabBarSFSymbol, &JHybridNavigationScreenSpec::setTabBarSFSymbol);
+@@ -153,6 +158,33 @@ namespace margelo::nitro::navigation {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* headerTintColor */)>("setHeaderTintColor");
+     __method(_javaPart, CxxPart::getClass(), headerTintColor);
+   }
++  jni::local_ref<JOptional<JHeaderTitleAlign>> JHybridNavigationScreenSpec::getHeaderTitleAlign() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JHeaderTitleAlign>>()>("getHeaderTitleAlign");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setHeaderTitleAlign(const jni::local_ref<JOptional<JHeaderTitleAlign>>& headerTitleAlign) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JHeaderTitleAlign>> /* headerTitleAlign */)>("setHeaderTitleAlign");
++    __method(_javaPart, CxxPart::getClass(), headerTitleAlign);
++  }
++  jni::local_ref<JOptional<jni::JString>> JHybridNavigationScreenSpec::getHeaderTitleFont() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JString>>()>("getHeaderTitleFont");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setHeaderTitleFont(const jni::local_ref<JOptional<jni::JString>>& headerTitleFont) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JString>> /* headerTitleFont */)>("setHeaderTitleFont");
++    __method(_javaPart, CxxPart::getClass(), headerTitleFont);
++  }
++  jni::local_ref<JOptional<JStackAnimation>> JHybridNavigationScreenSpec::getAnimation() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JStackAnimation>>()>("getAnimation");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setAnimation(const jni::local_ref<JOptional<JStackAnimation>>& animation) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JStackAnimation>> /* animation */)>("setAnimation");
++    __method(_javaPart, CxxPart::getClass(), animation);
++  }
+   jni::local_ref<JOptional<jni::JString>> JHybridNavigationScreenSpec::getSharedElementId() {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JString>>()>("getSharedElementId");
+     auto __result = __method(_javaPart, CxxPart::getClass());
+diff --git a/nitrogen/generated/android/c++/JStackAnimation.cpp b/nitrogen/generated/android/c++/JStackAnimation.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..7a91e151e56ff15e1ff26a697955fec64e3ff58f
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JStackAnimation.cpp
+@@ -0,0 +1,52 @@
++///
++/// JStackAnimation.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/JStackAnimation.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::navigation::JStackAnimation> JSIConverter<jni::local_ref<margelo::nitro::navigation::JStackAnimation>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::navigation::JStackAnimation::fromValue(valueFromJSI(runtime, value));
++  }
++
++  jni::alias_ref<margelo::nitro::navigation::JStackAnimation> JSIConverter<jni::alias_ref<margelo::nitro::navigation::JStackAnimation>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::navigation::JStackAnimation::borrowedFromValue(valueFromJSI(runtime, value));
++  }
++
++  int32_t JSIConverter<jni::local_ref<margelo::nitro::navigation::JStackAnimation>>::valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("fade"): return 0;
++      case hashString("slide_from_right"): return 1;
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum StackAnimation - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::navigation::JStackAnimation>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JStackAnimation> value) {
++    switch (value->value()) {
++      case 0: return createJSIString<"fade">(runtime);
++      case 1: return createJSIString<"slide_from_right">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert StackAnimation to JS - invalid value: " + std::to_string(value->value()) + "!");
++    }
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::navigation::JStackAnimation>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("fade"): return true;
++      case hashString("slide_from_right"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderTitleAlign.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderTitleAlign.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..af91a232a408da2955b3f69ea7e7af3d1136fdab
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHeaderTitleAlign.hpp
+@@ -0,0 +1,72 @@
++///
++/// JHeaderTitleAlign.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <stdexcept>
++
++namespace margelo::nitro::navigation {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin enum HeaderTitleAlign. */
++  struct JHeaderTitleAlign final : public jni::JavaClass<JHeaderTitleAlign> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/HeaderTitleAlign;";
++
++    int32_t value() const {
++      static const auto field = javaClassStatic()->getField<jint>("value");
++      return getFieldValue(field);
++    }
++
++    static jni::local_ref<JHeaderTitleAlign> fromValue(int32_t value) {
++      return jni::make_local(borrowedFromValue(value));
++    }
++
++    static jni::alias_ref<JHeaderTitleAlign> borrowedFromValue(int32_t value) {
++      static const auto clazz = javaClassStatic();
++      switch (value) {
++        case 0: {
++          static const auto field_LEFT = clazz->getStaticField<JHeaderTitleAlign>("LEFT");
++          static const auto instance_LEFT = jni::make_global(clazz->getStaticFieldValue(field_LEFT));
++          return instance_LEFT;
++        }
++        case 1: {
++          static const auto field_CENTER = clazz->getStaticField<JHeaderTitleAlign>("CENTER");
++          static const auto instance_CENTER = jni::make_global(clazz->getStaticFieldValue(field_CENTER));
++          return instance_CENTER;
++        }
++        default: [[unlikely]]
++          throw std::invalid_argument("Invalid HeaderTitleAlign value: " + std::to_string(value));
++      }
++    }
++  };
++
++} // namespace margelo::nitro::navigation
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderTitleAlign>> {
++    static jni::local_ref<margelo::nitro::navigation::JHeaderTitleAlign> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JHeaderTitleAlign> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  protected:
++    static int32_t valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++  // These aliases borrow the immutable singleton owners in borrowedFromValue().
++  template <>
++  struct JSIConverter<jni::alias_ref<margelo::nitro::navigation::JHeaderTitleAlign>> : JSIConverter<jni::local_ref<margelo::nitro::navigation::JHeaderTitleAlign>> {
++    static jni::alias_ref<margelo::nitro::navigation::JHeaderTitleAlign> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
+index 32fad4470599418f12490fa86bd71fc170933c30..9ebb765033bd6e66b717d84993ebe7fa3fd8822a 100644
+--- a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
+@@ -27,6 +27,8 @@
+ #include <NitroUINavigation/private/JAndroidBackTransitionInput.hpp>
+ #include <NitroModules/JNIConverter+String.hpp>
+ #include <NitroModules/JSIConverter+JString.hpp>
++#include <NitroUINavigation/private/JHeaderTitleAlign.hpp>
++#include <NitroUINavigation/private/JStackAnimation.hpp>
+ #include <NitroUINavigation/private/JTabBarImage.hpp>
+ #include <NitroUIRenderer/private/JHybridImageSpecJavaPart.hpp>
+ #include <NitroUIRenderer/private/JHybridImageLoaderSpecJavaPart.hpp>
+@@ -95,6 +97,12 @@ namespace margelo::nitro::navigation {
+     void setTitle(const jni::local_ref<JOptional<jni::JString>>& title);
+     jni::local_ref<JOptional<jni::JDouble>> getHeaderTintColor();
+     void setHeaderTintColor(const jni::local_ref<JOptional<jni::JDouble>>& headerTintColor);
++    jni::local_ref<JOptional<JHeaderTitleAlign>> getHeaderTitleAlign();
++    void setHeaderTitleAlign(const jni::local_ref<JOptional<JHeaderTitleAlign>>& headerTitleAlign);
++    jni::local_ref<JOptional<jni::JString>> getHeaderTitleFont();
++    void setHeaderTitleFont(const jni::local_ref<JOptional<jni::JString>>& headerTitleFont);
++    jni::local_ref<JOptional<JStackAnimation>> getAnimation();
++    void setAnimation(const jni::local_ref<JOptional<JStackAnimation>>& animation);
+     jni::local_ref<JOptional<jni::JString>> getSharedElementId();
+     void setSharedElementId(const jni::local_ref<JOptional<jni::JString>>& sharedElementId);
+     jni::local_ref<JOptional<JTabBarImage>> getTabBarImage();
+diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JStackAnimation.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JStackAnimation.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..b0e24c6df74b6f6b28e6a49ad5cdfc218d5e45fa
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JStackAnimation.hpp
+@@ -0,0 +1,72 @@
++///
++/// JStackAnimation.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <stdexcept>
++
++namespace margelo::nitro::navigation {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin enum StackAnimation. */
++  struct JStackAnimation final : public jni::JavaClass<JStackAnimation> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/navigation/StackAnimation;";
++
++    int32_t value() const {
++      static const auto field = javaClassStatic()->getField<jint>("value");
++      return getFieldValue(field);
++    }
++
++    static jni::local_ref<JStackAnimation> fromValue(int32_t value) {
++      return jni::make_local(borrowedFromValue(value));
++    }
++
++    static jni::alias_ref<JStackAnimation> borrowedFromValue(int32_t value) {
++      static const auto clazz = javaClassStatic();
++      switch (value) {
++        case 0: {
++          static const auto field_FADE = clazz->getStaticField<JStackAnimation>("FADE");
++          static const auto instance_FADE = jni::make_global(clazz->getStaticFieldValue(field_FADE));
++          return instance_FADE;
++        }
++        case 1: {
++          static const auto field_SLIDE_FROM_RIGHT = clazz->getStaticField<JStackAnimation>("SLIDE_FROM_RIGHT");
++          static const auto instance_SLIDE_FROM_RIGHT = jni::make_global(clazz->getStaticFieldValue(field_SLIDE_FROM_RIGHT));
++          return instance_SLIDE_FROM_RIGHT;
++        }
++        default: [[unlikely]]
++          throw std::invalid_argument("Invalid StackAnimation value: " + std::to_string(value));
++      }
++    }
++  };
++
++} // namespace margelo::nitro::navigation
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::navigation::JStackAnimation>> {
++    static jni::local_ref<margelo::nitro::navigation::JStackAnimation> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::navigation::JStackAnimation> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  protected:
++    static int32_t valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++  // These aliases borrow the immutable singleton owners in borrowedFromValue().
++  template <>
++  struct JSIConverter<jni::alias_ref<margelo::nitro::navigation::JStackAnimation>> : JSIConverter<jni::local_ref<margelo::nitro::navigation::JStackAnimation>> {
++    static jni::alias_ref<margelo::nitro::navigation::JStackAnimation> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderTitleAlign.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderTitleAlign.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..1badafa20f313595a0afa2ddcc783e826472ae65
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HeaderTitleAlign.kt
+@@ -0,0 +1,46 @@
++///
++/// HeaderTitleAlign.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.navigation
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++/**
++ * Represents the JavaScript enum/union "HeaderTitleAlign".
++ */
++@DoNotStrip
++@Keep
++enum class HeaderTitleAlign(@DoNotStrip @Keep val value: Int) {
++  LEFT(0),
++  CENTER(1);
++
++  /**
++   * Get the String value this HeaderTitleAlign represents.
++   */
++  val stringValue: String
++    get() =
++      when (this) {
++        LEFT -> "left"
++        CENTER -> "center"
++      }
++
++  override fun toString(): String = stringValue
++
++  companion object {
++    /**
++     * Get a HeaderTitleAlign for the given String value, or
++     * return `null` if the given value was invalid/unknown.
++     */
++    fun fromString(value: String): HeaderTitleAlign? =
++      when (value) {
++        "left" -> LEFT
++        "center" -> CENTER
++        else -> null
++      }
++  }
++}
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
+index 0467de1121167d8e41bb96bb2586d4455703af75..389ee6e432010a260f11519bf2130c8a7047a2c6 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
+@@ -72,6 +72,24 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+   @set:Keep
+   abstract var headerTintColor: Double?
+ 
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var headerTitleAlign: HeaderTitleAlign?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var headerTitleFont: String?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var animation: StackAnimation?
++
+   @get:DoNotStrip
+   @get:Keep
+   @set:DoNotStrip
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/StackAnimation.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/StackAnimation.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..c8ccce135bb30478a283024272ce4306b639b09b
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/StackAnimation.kt
+@@ -0,0 +1,46 @@
++///
++/// StackAnimation.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.navigation
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++/**
++ * Represents the JavaScript enum/union "StackAnimation".
++ */
++@DoNotStrip
++@Keep
++enum class StackAnimation(@DoNotStrip @Keep val value: Int) {
++  FADE(0),
++  SLIDE_FROM_RIGHT(1);
++
++  /**
++   * Get the String value this StackAnimation represents.
++   */
++  val stringValue: String
++    get() =
++      when (this) {
++        FADE -> "fade"
++        SLIDE_FROM_RIGHT -> "slide_from_right"
++      }
++
++  override fun toString(): String = stringValue
++
++  companion object {
++    /**
++     * Get a StackAnimation for the given String value, or
++     * return `null` if the given value was invalid/unknown.
++     */
++    fun fromString(value: String): StackAnimation? =
++      when (value) {
++        "fade" -> FADE
++        "slide_from_right" -> SLIDE_FROM_RIGHT
++        else -> null
++      }
++  }
++}
+diff --git a/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h b/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
+index 324ffd73abfd7b069387d6042fab04bb209a6f69..9d7078c978399849d854f6618f51759f1f1233c9 100644
+--- a/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
++++ b/nitrogen/generated/apple/NitroUINavigationAppleCxx/include/NitroUINavigationAppleCxx/NitroUINavigationAppleCxx.h
+@@ -51,6 +51,10 @@ namespace NitroUINavigation { class AndroidBackSwipeEdge; }
+ // Forward declaration of `AndroidBackTransitionInput` to properly resolve imports.
+ namespace NitroUINavigation { class AndroidBackTransitionInput; }
+ namespace swift { class String; }
++// Forward declaration of `HeaderTitleAlign` to properly resolve imports.
++namespace NitroUINavigation { class HeaderTitleAlign; }
++// Forward declaration of `StackAnimation` to properly resolve imports.
++namespace NitroUINavigation { class StackAnimation; }
+ // Forward declaration of `HybridImageSpec_cxx` to properly resolve imports.
+ namespace NitroUIRenderer { class HybridImageSpec_cxx; }
+ // Forward declaration of `HybridImageLoaderSpec_cxx` to properly resolve imports.
+diff --git a/nitrogen/generated/apple/c++/HeaderTitleAlign-Swift.cpp b/nitrogen/generated/apple/c++/HeaderTitleAlign-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..e3157857f3ba33887970c4feca97e2e71672b6cd
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/HeaderTitleAlign-Swift.cpp
+@@ -0,0 +1,46 @@
++///
++/// HeaderTitleAlign-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/HeaderTitleAlign-Swift.hpp>
++#include <NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/NitroDefines.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUINavigation::HeaderTitleAlign JSIConverter<::NitroUINavigation::HeaderTitleAlign>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("left"): return ::NitroUINavigation::HeaderTitleAlign::fromRawValue(0);
++      case hashString("center"): return ::NitroUINavigation::HeaderTitleAlign::fromRawValue(1);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum HeaderTitleAlign - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<::NitroUINavigation::HeaderTitleAlign>::toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::HeaderTitleAlign& value) {
++    switch (value.getRawValue()) {
++      case 0: return createJSIString<"left">(runtime);
++      case 1: return createJSIString<"center">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert HeaderTitleAlign to JS - invalid value: " + std::to_string(value.getRawValue()) + "!");
++    }
++  }
++
++  bool JSIConverter<::NitroUINavigation::HeaderTitleAlign>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("left"): return true;
++      case hashString("center"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
+index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..7b9a3b5ec82f809e73bf42759b3577f7e91f6ca9 100644
+--- a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
+@@ -70,6 +70,30 @@ namespace margelo::nitro::navigation {
+     return _swiftPart.setHeaderTintColor(headerTintColor);
+   }
+ 
++  swift::Optional<::NitroUINavigation::HeaderTitleAlign> HybridNavigationScreenSpecSwift::getHeaderTitleAlign() {
++    return _swiftPart.getHeaderTitleAlign();
++  }
++
++  void HybridNavigationScreenSpecSwift::setHeaderTitleAlign(const swift::Optional<::NitroUINavigation::HeaderTitleAlign>& headerTitleAlign) {
++    return _swiftPart.setHeaderTitleAlign(headerTitleAlign);
++  }
++
++  swift::Optional<swift::String> HybridNavigationScreenSpecSwift::getHeaderTitleFont() {
++    return _swiftPart.getHeaderTitleFont();
++  }
++
++  void HybridNavigationScreenSpecSwift::setHeaderTitleFont(const swift::Optional<swift::String>& headerTitleFont) {
++    return _swiftPart.setHeaderTitleFont(headerTitleFont);
++  }
++
++  swift::Optional<::NitroUINavigation::StackAnimation> HybridNavigationScreenSpecSwift::getAnimation() {
++    return _swiftPart.getAnimation();
++  }
++
++  void HybridNavigationScreenSpecSwift::setAnimation(const swift::Optional<::NitroUINavigation::StackAnimation>& animation) {
++    return _swiftPart.setAnimation(animation);
++  }
++
+   swift::Optional<swift::String> HybridNavigationScreenSpecSwift::getSharedElementId() {
+     return _swiftPart.getSharedElementId();
+   }
+@@ -155,6 +179,9 @@ namespace margelo::nitro::navigation {
+       clazz.registerHybridProperty("androidBackTransition", &HybridNavigationScreenSpecSwift::getAndroidBackTransition, &HybridNavigationScreenSpecSwift::setAndroidBackTransition);
+       clazz.registerHybridProperty("title", &HybridNavigationScreenSpecSwift::getTitle, &HybridNavigationScreenSpecSwift::setTitle);
+       clazz.registerHybridProperty("headerTintColor", &HybridNavigationScreenSpecSwift::getHeaderTintColor, &HybridNavigationScreenSpecSwift::setHeaderTintColor);
++      clazz.registerHybridProperty("headerTitleAlign", &HybridNavigationScreenSpecSwift::getHeaderTitleAlign, &HybridNavigationScreenSpecSwift::setHeaderTitleAlign);
++      clazz.registerHybridProperty("headerTitleFont", &HybridNavigationScreenSpecSwift::getHeaderTitleFont, &HybridNavigationScreenSpecSwift::setHeaderTitleFont);
++      clazz.registerHybridProperty("animation", &HybridNavigationScreenSpecSwift::getAnimation, &HybridNavigationScreenSpecSwift::setAnimation);
+       clazz.registerHybridProperty("sharedElementId", &HybridNavigationScreenSpecSwift::getSharedElementId, &HybridNavigationScreenSpecSwift::setSharedElementId);
+       clazz.registerHybridProperty("tabBarImage", &HybridNavigationScreenSpecSwift::getTabBarImage, &HybridNavigationScreenSpecSwift::setTabBarImage);
+       clazz.registerHybridProperty("tabBarSFSymbol", &HybridNavigationScreenSpecSwift::getTabBarSFSymbol, &HybridNavigationScreenSpecSwift::setTabBarSFSymbol);
+diff --git a/nitrogen/generated/apple/c++/StackAnimation-Swift.cpp b/nitrogen/generated/apple/c++/StackAnimation-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..c9ee174c6a7056b22c8d8260204c8fbaf301d4d2
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/StackAnimation-Swift.cpp
+@@ -0,0 +1,46 @@
++///
++/// StackAnimation-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUINavigation/private/StackAnimation-Swift.hpp>
++#include <NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/NitroDefines.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUINavigation::StackAnimation JSIConverter<::NitroUINavigation::StackAnimation>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("fade"): return ::NitroUINavigation::StackAnimation::fromRawValue(0);
++      case hashString("slide_from_right"): return ::NitroUINavigation::StackAnimation::fromRawValue(1);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum StackAnimation - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<::NitroUINavigation::StackAnimation>::toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::StackAnimation& value) {
++    switch (value.getRawValue()) {
++      case 0: return createJSIString<"fade">(runtime);
++      case 1: return createJSIString<"slide_from_right">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert StackAnimation to JS - invalid value: " + std::to_string(value.getRawValue()) + "!");
++    }
++  }
++
++  bool JSIConverter<::NitroUINavigation::StackAnimation>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("fade"): return true;
++      case hashString("slide_from_right"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderTitleAlign-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderTitleAlign-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..28656cea447e7e50d90183e3e5a37cc8c42eeca2
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HeaderTitleAlign-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// HeaderTitleAlign-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `HeaderTitleAlign` to properly resolve imports.
++namespace NitroUINavigation { class HeaderTitleAlign; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUINavigation::HeaderTitleAlign> {
++    static ::NitroUINavigation::HeaderTitleAlign fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::HeaderTitleAlign& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
+index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..56b16b37f41dcdded4075643e2b5a6af320fc605 100644
+--- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
+@@ -69,6 +69,12 @@ namespace margelo::nitro::navigation {
+     void setTitle(const swift::Optional<swift::String>& title);
+     swift::Optional<double> getHeaderTintColor();
+     void setHeaderTintColor(const swift::Optional<double>& headerTintColor);
++    swift::Optional<::NitroUINavigation::HeaderTitleAlign> getHeaderTitleAlign();
++    void setHeaderTitleAlign(const swift::Optional<::NitroUINavigation::HeaderTitleAlign>& headerTitleAlign);
++    swift::Optional<swift::String> getHeaderTitleFont();
++    void setHeaderTitleFont(const swift::Optional<swift::String>& headerTitleFont);
++    swift::Optional<::NitroUINavigation::StackAnimation> getAnimation();
++    void setAnimation(const swift::Optional<::NitroUINavigation::StackAnimation>& animation);
+     swift::Optional<swift::String> getSharedElementId();
+     void setSharedElementId(const swift::Optional<swift::String>& sharedElementId);
+     swift::Optional<::NitroUINavigation::TabBarImage_cxx> getTabBarImage();
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
+index c3199d78e5d343ff3c21ce849b167f55cf2a4940..48ac5360584ac98f1924b63add86d7b48a2b35f7 100644
+--- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/NitroUINavigation-Swift-Cxx-Umbrella.hpp
+@@ -57,6 +57,8 @@
+ #include <NitroUINavigation/private/AndroidBackTransitionInput-Swift.hpp>
+ #include <NitroModules/NitroModules-Swift-Cxx-Umbrella.hpp>
+ #include <NitroModules/JSIConverter+SwiftString.hpp>
++#include <NitroUINavigation/private/HeaderTitleAlign-Swift.hpp>
++#include <NitroUINavigation/private/StackAnimation-Swift.hpp>
+ #include <NitroUIRenderer/private/HybridImageSpec_cxx-Swift.hpp>
+ #include <NitroUIRenderer/private/HybridImageLoaderSpec_cxx-Swift.hpp>
+ #include <NitroUINavigation/private/TabBarImage-Swift.hpp>
+diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/StackAnimation-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/StackAnimation-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..9b1c1de68e214dc049af2e02875710300aed884c
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/StackAnimation-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// StackAnimation-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `StackAnimation` to properly resolve imports.
++namespace NitroUINavigation { class StackAnimation; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUINavigation::StackAnimation> {
++    static ::NitroUINavigation::StackAnimation fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUINavigation::StackAnimation& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/swift/HeaderTitleAlign.swift b/nitrogen/generated/apple/swift/HeaderTitleAlign.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..5c52a9f2f1a87e28ff437fa6159408dd8927fbff
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/HeaderTitleAlign.swift
+@@ -0,0 +1,54 @@
++///
++/// HeaderTitleAlign.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++
++
++/**
++ * Represents the JS union `HeaderTitleAlign`.
++ */
++@_expose(Cxx)
++public enum HeaderTitleAlign: Int32, CaseIterable, Sendable, CustomStringConvertible {
++  case `left` = 0
++  case `center` = 1
++
++  public static func fromRawValue(_ value: Int32) -> Self {
++    return Self(rawValue: value)!
++  }
++}
++
++public extension HeaderTitleAlign {
++  /**
++   * Get a HeaderTitleAlign for the given String value, or
++   * return `nil` if the given value was invalid/unknown.
++   */
++  init?(fromString string: String) {
++    switch string {
++      case "left":
++        self = .left
++      case "center":
++        self = .center
++      default:
++        return nil
++    }
++  }
++
++  /**
++   * Get the String value this HeaderTitleAlign represents.
++   */
++  var stringValue: String {
++    switch self {
++      case .left:
++        return "left"
++      case .center:
++        return "center"
++    }
++  }
++
++  var description: String {
++    return stringValue
++  }
++}
+diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
+index c2e97a40e4d13761a46fae99cd33636673a23e15..a996744ae1939761e05a0abca07e824e25ec483e 100644
+--- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
++++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
+@@ -21,6 +21,9 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
+   var androidBackTransition: (any Callback<(/* input */ AndroidBackTransitionInput), AndroidBackTransitionFrame>)? { get set }
+   var title: String? { get set }
+   var headerTintColor: Double? { get set }
++  var headerTitleAlign: HeaderTitleAlign? { get set }
++  var headerTitleFont: String? { get set }
++  var animation: StackAnimation? { get set }
+   var sharedElementId: String? { get set }
+   var tabBarImage: TabBarImage? { get set }
+   var tabBarSFSymbol: String? { get set }
+diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
+index 1b21520dc0b39f7f1023052eedfb82fbe291c693..3461fd0465f86537076ea4406a2874cefa2588c8 100644
+--- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
+@@ -193,6 +193,33 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+     __implementation.headerTintColor = headerTintColor
+   }
+ 
++  public final func getHeaderTitleAlign() -> HeaderTitleAlign? {
++    let value = __implementation.headerTitleAlign
++    return value
++  }
++
++  public final func setHeaderTitleAlign(headerTitleAlign: HeaderTitleAlign?) -> Void {
++    __implementation.headerTitleAlign = headerTitleAlign
++  }
++
++  public final func getHeaderTitleFont() -> String? {
++    let value = __implementation.headerTitleFont
++    return value
++  }
++
++  public final func setHeaderTitleFont(headerTitleFont: String?) -> Void {
++    __implementation.headerTitleFont = headerTitleFont
++  }
++
++  public final func getAnimation() -> StackAnimation? {
++    let value = __implementation.animation
++    return value
++  }
++
++  public final func setAnimation(animation: StackAnimation?) -> Void {
++    __implementation.animation = animation
++  }
++
+   public final func getSharedElementId() -> String? {
+     let value = __implementation.sharedElementId
+     return value
+diff --git a/nitrogen/generated/apple/swift/StackAnimation.swift b/nitrogen/generated/apple/swift/StackAnimation.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..f5b12a241dd1715f2db31b478b6b6e6716b0b5b1
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/StackAnimation.swift
+@@ -0,0 +1,54 @@
++///
++/// StackAnimation.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++
++
++/**
++ * Represents the JS union `StackAnimation`.
++ */
++@_expose(Cxx)
++public enum StackAnimation: Int32, CaseIterable, Sendable, CustomStringConvertible {
++  case `fade` = 0
++  case `slideFromRight` = 1
++
++  public static func fromRawValue(_ value: Int32) -> Self {
++    return Self(rawValue: value)!
++  }
++}
++
++public extension StackAnimation {
++  /**
++   * Get a StackAnimation for the given String value, or
++   * return `nil` if the given value was invalid/unknown.
++   */
++  init?(fromString string: String) {
++    switch string {
++      case "fade":
++        self = .fade
++      case "slide_from_right":
++        self = .slideFromRight
++      default:
++        return nil
++    }
++  }
++
++  /**
++   * Get the String value this StackAnimation represents.
++   */
++  var stringValue: String {
++    switch self {
++      case .fade:
++        return "fade"
++      case .slideFromRight:
++        return "slide_from_right"
++    }
++  }
++
++  var description: String {
++    return stringValue
++  }
++}
+diff --git a/src/NativeScreenHost.ts b/src/NativeScreenHost.ts
+index bfc34cec265e52fca63765d7d64ede23c871f290..ad3006743039acc00314d6b494f16014f43a3870 100644
+--- a/src/NativeScreenHost.ts
++++ b/src/NativeScreenHost.ts
+@@ -1,11 +1,14 @@
+ import { processColor, registerView, viewPropsSetters, type ColorValue, type SharedViewProps } from 'nitro-ui-renderer'
+-import type { NavigationScreen, ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
++import type { HeaderTitleAlign, NavigationScreen, ScreenPresentation, StackAnimation, TabBarImage } from './specs/NavigationScreen.nitro'
+ 
+ interface NativeScreenHostProps extends SharedViewProps {
+   screen: NavigationScreen
+   title: string
+   headerShown: boolean
+   headerTintColor: ColorValue | undefined
++  headerTitleAlign?: HeaderTitleAlign
++  headerTitleFont?: string
++  animation?: StackAnimation
+   presentation: ScreenPresentation
+   sharedElementId: string | undefined
+   sheetAllowedDetents: number[] | undefined
+@@ -29,6 +32,9 @@ export const NativeScreenHost = registerView('NavigationScreen', (props) => prop
+   presentation: (screen, presentation) => { screen.presentation = presentation },
+   title: (screen, title) => { screen.title = title },
+   headerTintColor: (screen, color) => { screen.headerTintColor = color === undefined ? undefined : processColor(color) },
++  headerTitleAlign: (screen, align) => { screen.headerTitleAlign = align },
++  headerTitleFont: (screen, font) => { screen.headerTitleFont = font },
++  animation: (screen, animation) => { screen.animation = animation },
+   sharedElementId: (screen, id) => { screen.sharedElementId = id },
+   sheetAllowedDetents: (screen, detents) => { screen.sheetAllowedDetents = detents },
+   sheetInitialDetentIndex: (screen, index) => { screen.sheetInitialDetentIndex = index },
+diff --git a/src/StackNavigationOptions.ts b/src/StackNavigationOptions.ts
+index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..dc483f5d2a133f9df78f93f43c68c4c8c9291efb 100644
+--- a/src/StackNavigationOptions.ts
++++ b/src/StackNavigationOptions.ts
+@@ -1,8 +1,8 @@
+-import type { ColorValue } from 'nitro-ui-renderer'
++import type { ColorValue, FontAsset } from 'nitro-ui-renderer'
+ import type { createStackNavigator } from './createStackNavigator'
+ import type { SharedElement } from './SharedElement'
+ import type { AndroidBackTransition } from './specs/AndroidBackTransition'
+-import type { ScreenPresentation } from './specs/NavigationScreen.nitro'
++import type { HeaderTitleAlign, ScreenPresentation, StackAnimation } from './specs/NavigationScreen.nitro'
+ 
+ /** Screen options accepted by {@link createStackNavigator}. */
+ export interface StackNavigationOptions {
+@@ -16,6 +16,12 @@ export interface StackNavigationOptions {
+   title?: string
+   /** The color of the native navigation bar title and back button. Defaults to the system color, which follows light and dark mode. */
+   headerTintColor?: ColorValue
++  /** Android: `center` centers the toolbar title. iOS navigation bars always center it. Defaults to the platform's own. */
++  headerTitleAlign?: HeaderTitleAlign
++  /** A font face imported from a .ttf or .otf file for the header title. Defaults to the system font. */
++  headerTitleFont?: FontAsset
++  /** Android: how the screen is pushed and popped, `fade` (default) or `slide_from_right`. iOS uses UIKit's push. */
++  animation?: StackAnimation
+   /** `card` pushes the screen onto the stack. `modal` shows it as a sheet over the screens below: a page sheet on iOS and a bottom sheet on Android. Defaults to `card`. */
+   presentation?: ScreenPresentation
+   /** The ID of the {@link SharedElement} on both screens for the transition into and out of this screen. Available on iOS 18+ and Android. */
+diff --git a/src/StackScreen.tsx b/src/StackScreen.tsx
+index b645789f3f12e4e4c5ec070b6e9013dc6f855643..cd6c6d5d0e173bbcfac20f5af0a4527dacbc8e0c 100644
+--- a/src/StackScreen.tsx
++++ b/src/StackScreen.tsx
+@@ -1,15 +1,18 @@
+ import { useLayoutEffect, useState, type ReactNode } from 'react'
+-import { ViewControllerContext, type ColorValue } from 'nitro-ui-renderer'
++import { ViewControllerContext, type ColorValue, type FontAsset } from 'nitro-ui-renderer'
+ import { NativeScreenHost } from './NativeScreenHost'
+ import { useViewControllerSize } from './useViewControllerSize'
+ import type { AndroidBackTransition } from './specs/AndroidBackTransition'
+-import { NavigationScreen, type ScreenPresentation, type TabBarImage } from './specs/NavigationScreen.nitro'
++import { NavigationScreen, type HeaderTitleAlign, type ScreenPresentation, type StackAnimation, type TabBarImage } from './specs/NavigationScreen.nitro'
+ 
+ export function StackScreen({
+   children,
+   title,
+   headerShown,
+   headerTintColor,
++  headerTitleAlign,
++  headerTitleFont,
++  animation,
+   presentation,
+   onAndroidBackPress,
+   androidBackTransition,
+@@ -26,6 +29,9 @@ export function StackScreen({
+   title: string
+   headerShown: boolean
+   headerTintColor: ColorValue | undefined
++  headerTitleAlign?: HeaderTitleAlign
++  headerTitleFont?: FontAsset
++  animation?: StackAnimation
+   presentation: ScreenPresentation
+   onAndroidBackPress?: () => void
+   androidBackTransition?: AndroidBackTransition
+@@ -57,6 +63,9 @@ export function StackScreen({
+         title={title}
+         headerShown={headerShown}
+         headerTintColor={headerTintColor}
++        headerTitleAlign={headerTitleAlign}
++        headerTitleFont={headerTitleFont}
++        animation={animation}
+         presentation={presentation}
+         sharedElementId={sharedElementId}
+         sheetAllowedDetents={sheetAllowedDetents}
+diff --git a/src/createStackNavigator.tsx b/src/createStackNavigator.tsx
+index af85a3259746e4daf4203f4604b1dd98328448df..e1e2e6c26b8d5368cd40fe108ad9f64fd3681146 100644
+--- a/src/createStackNavigator.tsx
++++ b/src/createStackNavigator.tsx
+@@ -59,6 +59,9 @@ function StackNavigator(props: NavigatorProps) {
+         title={title}
+         headerShown={headerShown}
+         headerTintColor={descriptor.options.headerTintColor}
++        headerTitleAlign={descriptor.options.headerTitleAlign}
++        headerTitleFont={descriptor.options.headerTitleFont}
++        animation={descriptor.options.animation}
+         presentation={presentation}
+         onAndroidBackPress={descriptor.options.onAndroidBackPress}
+         androidBackTransition={androidBackTransition}
+diff --git a/src/index.ts b/src/index.ts
+index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..e06baf47ef4522b9881d1cc32ac540b510f039cc 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -15,7 +15,7 @@ export type { SplitNavigationOptions } from './SplitNavigationOptions'
+ export type { SplitNavigationProp } from './SplitNavigationProp'
+ export type { StackNavigationOptions } from './StackNavigationOptions'
+ export type { StackNavigationProp } from './StackNavigationProp'
+-export type { ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
++export type { HeaderTitleAlign, ScreenPresentation, StackAnimation, TabBarImage } from './specs/NavigationScreen.nitro'
+ export type { SplitBehavior, SplitDisplayMode } from './specs/NavigationSplit.nitro'
+ export type { TabBarIcon, TabBarSymbol, TabNavigationOptions } from './TabNavigationOptions'
+ export type { TabNavigationProp } from './TabNavigationProp'
+diff --git a/src/specs/NavigationScreen.nitro.ts b/src/specs/NavigationScreen.nitro.ts
+index a159b886476e7025df44a3a4501dd12d22fc0fbb..ab3c8dc89b49644435a2e6b95911dfc246d7b226 100644
+--- a/src/specs/NavigationScreen.nitro.ts
++++ b/src/specs/NavigationScreen.nitro.ts
+@@ -10,6 +10,12 @@ export type TabBarImage = Image | ImageLoader
+ /** How a stack shows a screen: pushed onto it, or presented as a sheet over the screens below. */
+ export type ScreenPresentation = 'card' | 'modal'
+ 
++/** Where the header title sits. iOS navigation bars always center it. */
++export type HeaderTitleAlign = 'left' | 'center'
++
++/** How a card screen enters and leaves an Android stack. iOS always uses UIKit's push. */
++export type StackAnimation = 'fade' | 'slide_from_right'
++
+ /** A React host view whose native placement is managed by the stack controller. */
+ @Android({
+   language: 'kotlin',
+@@ -35,6 +41,12 @@ export declare class NavigationScreen extends View {
+   title: string | undefined
+   /** The color of the navigation bar title and back button as an unsigned 32-bit 0xRRGGBBAA sRGB number. Defaults to the system color. */
+   headerTintColor: number | undefined
++  /** Android: `center` centers the toolbar title. iOS always centers it. Defaults to the platform's own. */
++  headerTitleAlign: HeaderTitleAlign | undefined
++  /** A bundled font face (an imported .ttf or .otf) for the header title. Defaults to the system font. */
++  headerTitleFont: string | undefined
++  /** Android: how this screen is pushed and popped. Defaults to `fade`. iOS uses UIKit's push. */
++  animation: StackAnimation | undefined
+   /** Identifies the view pair used when entering and leaving this screen. */
+   sharedElementId: string | undefined
+   /** The native tab bar image. */

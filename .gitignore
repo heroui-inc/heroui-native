@@ -94,3 +94,6 @@ nitrogen/
 example/dist
 
 
+
+# Argent screen recordings and local tooling state
+.argent/

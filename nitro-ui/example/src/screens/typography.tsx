@@ -1,7 +1,7 @@
 // Mirrors example/src/app/(home)/components/typography.tsx from the React Native example.
 // heroui-native's `Typography.Heading` / `.Paragraph` / `.Code` are `Text` with a `type` here.
 import { View } from 'nitro-ui-renderer'
-import { Text } from 'heroui-nitro-ui'
+import { Text } from 'heroui-nitro'
 import { UsageVariantList, type UsageVariant } from '../components/usage-variants'
 
 const TypesContent = () => (

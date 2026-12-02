@@ -1,8 +1,8 @@
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..10e427138859e41d02df0356e7114faa6682a278 100644
+index 4f57d30cf4068244b6e737486e198e021a1b5325..049994a114fef3ef44d00c05263c8123fec638c9 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-@@ -49,6 +49,22 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -49,6 +49,31 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      didSet { needsHeaderTintUpdate = true }
    }
  
@@ -18,6 +18,15 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..10e427138859e41d02df0356e7114faa
 +  /// The status bar follows the app's interface style on iOS, so iOS only stores this.
 +  var statusBarStyle: StatusBarStyle?
 +
++  /// Read when the trailing bar button is pressed.
++  var onHeaderRightPress: (any Callback<(), Void>)?
++
++  var headerRightImage: TabBarImage? {
++    didSet { needsHeaderRightUpdate = true }
++  }
++
++  private var needsHeaderRightUpdate = false
++
 +  var headerTitleFont: String? {
 +    didSet { needsHeaderTintUpdate = true }
 +  }
@@ -25,7 +34,54 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..10e427138859e41d02df0356e7114faa
    /// The tint shown while this screen is on top of a stack, or `nil` for the system color.
    private(set) var headerTint: UIColor?
    private var needsHeaderTintUpdate = false
-@@ -111,19 +127,30 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -107,24 +132,79 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+       needsTabBarIconUpdate = false
+       try updateTabBarIcon()
+     }
++    if needsHeaderRightUpdate {
++      needsHeaderRightUpdate = false
++      try updateHeaderRight()
++    }
++  }
++
++  private func updateHeaderRight() throws {
++    switch headerRightImage {
++    case .first(let image):
++      setHeaderRight(image.uiImage)
++    case .second(let loader):
++      let promise = try loader.loadImage()
++      Task { @MainActor [weak self] in
++        do {
++          let image = try await promise.await()
++          // The image can change while an earlier one is still loading, and that load must not replace it.
++          guard let self, case .second(let current) = self.headerRightImage, current === loader else { return }
++          self.setHeaderRight(image.uiImage)
++        } catch {
++          UIErrorHandler.report(error)
++        }
++      }
++    case nil:
++      setHeaderRight(nil)
++    }
++  }
++
++  private func setHeaderRight(_ image: UIImage?) {
++    let item = viewController.viewController.navigationItem
++    guard let image else {
++      item.rightBarButtonItem = nil
++      return
++    }
++    let press = UIAction { [weak self] _ in
++      do {
++        try self?.onHeaderRightPress?.callSync(())
++      } catch {
++        UIErrorHandler.report(error)
++      }
++    }
++    let button = UIBarButtonItem(image: image.withRenderingMode(.alwaysTemplate), primaryAction: press)
++    button.tintColor = headerTint
++    item.rightBarButtonItem = button
+   }
  
    private func updateHeaderTint() throws {
      let controller = viewController.viewController
@@ -58,13 +114,23 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..10e427138859e41d02df0356e7114faa
 +      appearance.largeTitleTextAttributes = largeTitleAttributes
 +      controller.navigationItem.standardAppearance = appearance
      }
++    controller.navigationItem.rightBarButtonItem?.tintColor = headerTint
      // The stack or split that shows the screen tints the back button for it.
      (parentReference as? HybridNavigationStack)?.headerTintChanged(in: controller)
+     (parentReference as? HybridNavigationSplit)?.headerTintChanged(in: controller)
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..8a795ad5d45b23c8bc9c5ef98cbc1dbdd443ac23 100644
+index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..ba990cd2fab50ec2fd98ef24fa65b4182228cdb9 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-@@ -54,6 +54,37 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -8,6 +8,7 @@ import androidx.fragment.app.FragmentActivity
+ import androidx.fragment.app.FragmentContainerView
+ import com.google.android.material.color.MaterialColors
+ import com.margelo.nitro.core.Callback
++import com.margelo.nitro.core.callOnUI
+ import com.margelo.nitro.core.ErrorSource
+ import com.margelo.nitro.core.GlobalErrorHandler
+ import com.margelo.nitro.core.RuntimeResources
+@@ -54,6 +55,37 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
    internal var headerTintArgb: Int? = null
      private set
  
@@ -102,23 +168,90 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..8a795ad5d45b23c8bc9c5ef98cbc1dbd
    override var headerShown: Boolean = true
      set(value) {
        field = value
+@@ -64,6 +96,20 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+ 
+   internal var onOptionsChanged: (() -> Unit)? = null
+ 
++  // Read when the trailing header button is pressed.
++  override var onHeaderRightPress: Callback<() -> Unit>? = null
++
++  override var headerRightImage: TabBarImage? = null
++    set(value) {
++      field = value
++      needsHeaderRightUpdate = true
++    }
++
++  internal var headerRightDrawable: Drawable? = null
++    private set
++
++  private var needsHeaderRightUpdate = false
++
+   override var tabBarImage: TabBarImage? = null
+     set(value) {
+       field = value
+@@ -159,11 +205,43 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+       checkSheetOptions()
+       onOptionsChanged?.invoke()
+     }
++    if (needsHeaderRightUpdate) {
++      needsHeaderRightUpdate = false
++      updateHeaderRight()
++    }
+     if (!needsTabBarIconUpdate) return
+     needsTabBarIconUpdate = false
+     updateTabBarIcon()
+   }
+ 
++  private fun updateHeaderRight() {
++    when (val image = headerRightImage) {
++      is TabBarImage.First -> setHeaderRight(image.value)
++      is TabBarImage.Second -> {
++        val loader = image.value
++        val result = loader.loadImage()
++        // The image can change while an earlier one is still loading, and that load must not replace it.
++        result.then { loaded ->
++          onMain {
++            val current = headerRightImage
++            if (current is TabBarImage.Second && current.value === loader) setHeaderRight(loaded)
++          }
++        }
++        result.catch { error -> onMain { GlobalErrorHandler.reportError(ErrorSource.UI_CALLBACK, error) } }
++      }
++      null -> setHeaderRight(null)
++    }
++  }
++
++  private fun setHeaderRight(image: HybridImageSpec?) {
++    headerRightDrawable = image?.makeDrawable()
++    onOptionsChanged?.invoke()
++  }
++
++  internal fun pressHeaderRight() {
++    onHeaderRightPress?.callOnUI()
++  }
++
+   private fun updateTabBarIcon() {
+     when (val image = tabBarImage) {
+       is TabBarImage.First -> setTabBarIcon(image.value)
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..a858bbb1f4812e438c215ee2e7c76157d0b3d259 100644
+index 55b13fcb840b4628175df882ef69dc7fa9d548c5..30c82b7dacbcdbc04196011256da0ecd449072ff 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-@@ -398,7 +398,11 @@ private constructor(
+@@ -398,7 +398,13 @@ private constructor(
      val action = if (canGoBack && active) onToolbarBack else null
      val visibilityChanged = surface.updateHeader(
        screen.title, screen.headerTintArgb, screen.headerShown, canGoBack, action,
 +      screen.headerTitleAlign == HeaderTitleAlign.CENTER,
 +      screen.headerTitleFont?.let(com.margelo.nitro.renderer.AssetFonts::load),
 +      screen.headerBackgroundArgb,
++      screen.headerRightDrawable,
++      screen::pressHeaderRight,
      )
 +    if (active) applyStatusBarStyle(screen.statusBarStyle)
      val gesture = backGesture
      if (visibilityChanged && gesture?.phase == BackGesturePhase.TRACKING &&
        (gesture.outgoing === screen || gesture.incoming === screen)) {
-@@ -407,6 +411,17 @@ private constructor(
+@@ -407,6 +413,17 @@ private constructor(
      }
    }
  
@@ -136,7 +269,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..a858bbb1f4812e438c215ee2e7c76157
    private fun updateBackEnabled(cards: List<HybridNavigationScreen>) {
      val screen = cards.lastOrNull()
      val resumed = boundFragment?.lifecycle?.currentState == Lifecycle.State.RESUMED
-@@ -453,8 +468,30 @@ private constructor(
+@@ -453,8 +470,30 @@ private constructor(
        } else {
          null
        }
@@ -170,13 +303,16 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..a858bbb1f4812e438c215ee2e7c76157
        if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
      }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
-index effd689d515c635b6acb4899d56199d7b12f768f..3297ae3402f09e7630657b7baf2cfd6b21f8a495 100644
+index effd689d515c635b6acb4899d56199d7b12f768f..8bf28a87a898ca5c97141bb653cb5f2b9a9bcc02 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
-@@ -8,6 +8,10 @@ import android.view.MotionEvent
+@@ -7,7 +7,13 @@ import android.text.style.ForegroundColorSpan
+ import android.view.MotionEvent
  import android.view.View
  import android.view.ViewGroup
++import android.widget.ImageButton
  import android.widget.LinearLayout
++import android.graphics.drawable.Drawable
 +import android.graphics.Typeface
 +import android.util.TypedValue
 +import android.view.Gravity
@@ -184,7 +320,7 @@ index effd689d515c635b6acb4899d56199d7b12f768f..3297ae3402f09e7630657b7baf2cfd6b
  import android.widget.Toolbar
  import androidx.core.graphics.Insets
  import androidx.core.view.ViewCompat
-@@ -36,14 +40,51 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+@@ -36,14 +42,54 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
      }
    }
  
@@ -231,13 +367,16 @@ index effd689d515c635b6acb4899d56199d7b12f768f..3297ae3402f09e7630657b7baf2cfd6b
 +    titleCentered: Boolean = false,
 +    titleTypeface: Typeface? = null,
 +    background: Int? = null,
++    rightIcon: Drawable? = null,
++    onRightPress: (() -> Unit)? = null,
    ): Boolean {
 -    toolbar.title = headerTitle(title.orEmpty(), tint)
 +    updateTitle(title.orEmpty(), tint, titleCentered, titleTypeface)
++    updateRightButton(rightIcon, tint, onRightPress)
      if (canGoBack != (toolbar.navigationIcon != null) || (canGoBack && tint != navigationIconTint)) {
        if (canGoBack) {
          toolbar.setNavigationIcon(com.margelo.nitroui.runtime.R.drawable.nitro_arrow_back)
-@@ -55,9 +96,10 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
+@@ -55,13 +101,38 @@ internal class NavigationStackScreenView(context: Context, val content: View) :
      }
      toolbar.setNavigationOnClickListener(onBack)
      val visibility = if (shown) VISIBLE else GONE
@@ -248,6 +387,34 @@ index effd689d515c635b6acb4899d56199d7b12f768f..3297ae3402f09e7630657b7baf2cfd6b
 -    if (shown) setBackgroundColor(headerBackground) else background = null
      updatePadding()
      return true
+   }
+ 
++  private var rightButton: ImageButton? = null
++
++  // A 48dp touch target at the toolbar's end, like a Material action item.
++  private fun updateRightButton(icon: Drawable?, tint: Int?, onPress: (() -> Unit)?) {
++    if (icon == null) {
++      rightButton?.let { toolbar.removeView(it) }
++      rightButton = null
++      return
++    }
++    val button = rightButton ?: ImageButton(context).also {
++      val size = (48 * resources.displayMetrics.density).toInt()
++      val outValue = TypedValue()
++      context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outValue, true)
++      it.setBackgroundResource(outValue.resourceId)
++      it.scaleType = android.widget.ImageView.ScaleType.CENTER
++      toolbar.addView(it, Toolbar.LayoutParams(size, size, Gravity.END or Gravity.CENTER_VERTICAL))
++      rightButton = it
++    }
++    if (button.drawable !== icon) button.setImageDrawable(icon)
++    val color = tint ?: defaultTitleColor
++    button.imageTintList = android.content.res.ColorStateList.valueOf(color)
++    button.setOnClickListener(onPress?.let { press -> View.OnClickListener { press() } })
++  }
++
+   fun clearBackAction() {
+     toolbar.setNavigationOnClickListener(null)
    }
 diff --git a/nitrogen/generated/android/NitroUINavigation+autolinking.cmake b/nitrogen/generated/android/NitroUINavigation+autolinking.cmake
 index d8b9f36aa16c0b26e17ac3aea67a6436f15cfa35..9a4c109c2fe386f79919a3eba2fec06a2b623f86 100644
@@ -329,7 +496,7 @@ index 0000000000000000000000000000000000000000..1c106bada19a34b74ceeb6f0a85f7483
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
-index c26c8fcfee272ff60c705de7b02c7f89d820495d..e8a6ef3b65334c8aaf037548e0609d8288d38108 100644
+index c26c8fcfee272ff60c705de7b02c7f89d820495d..6146ff4322defc89c9bb72075fabb076b67a5cbf 100644
 --- a/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridNavigationScreenSpec.cpp
 @@ -21,6 +21,9 @@
@@ -342,7 +509,7 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..e8a6ef3b65334c8aaf037548e0609d82
  #include <NitroUINavigation/private/JTabBarImage.hpp>
  #include <NitroUIRenderer/private/JHybridImageSpec.hpp>
  #include <NitroUIRenderer/private/JHybridImageLoaderSpec.hpp>
-@@ -47,6 +50,11 @@ namespace margelo::nitro::navigation {
+@@ -47,6 +50,13 @@ namespace margelo::nitro::navigation {
        clazz.registerHybridProperty("androidBackTransition", &JHybridNavigationScreenSpec::getAndroidBackTransition, &JHybridNavigationScreenSpec::setAndroidBackTransition);
        clazz.registerHybridProperty("title", &JHybridNavigationScreenSpec::getTitle, &JHybridNavigationScreenSpec::setTitle);
        clazz.registerHybridProperty("headerTintColor", &JHybridNavigationScreenSpec::getHeaderTintColor, &JHybridNavigationScreenSpec::setHeaderTintColor);
@@ -351,10 +518,12 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..e8a6ef3b65334c8aaf037548e0609d82
 +      clazz.registerHybridProperty("animation", &JHybridNavigationScreenSpec::getAnimation, &JHybridNavigationScreenSpec::setAnimation);
 +      clazz.registerHybridProperty("headerBackgroundColor", &JHybridNavigationScreenSpec::getHeaderBackgroundColor, &JHybridNavigationScreenSpec::setHeaderBackgroundColor);
 +      clazz.registerHybridProperty("statusBarStyle", &JHybridNavigationScreenSpec::getStatusBarStyle, &JHybridNavigationScreenSpec::setStatusBarStyle);
++      clazz.registerHybridProperty("headerRightImage", &JHybridNavigationScreenSpec::getHeaderRightImage, &JHybridNavigationScreenSpec::setHeaderRightImage);
++      clazz.registerHybridProperty("onHeaderRightPress", &JHybridNavigationScreenSpec::getOnHeaderRightPress, &JHybridNavigationScreenSpec::setOnHeaderRightPress);
        clazz.registerHybridProperty("sharedElementId", &JHybridNavigationScreenSpec::getSharedElementId, &JHybridNavigationScreenSpec::setSharedElementId);
        clazz.registerHybridProperty("tabBarImage", &JHybridNavigationScreenSpec::getTabBarImage, &JHybridNavigationScreenSpec::setTabBarImage);
        clazz.registerHybridProperty("tabBarSFSymbol", &JHybridNavigationScreenSpec::getTabBarSFSymbol, &JHybridNavigationScreenSpec::setTabBarSFSymbol);
-@@ -153,6 +161,51 @@ namespace margelo::nitro::navigation {
+@@ -153,6 +163,69 @@ namespace margelo::nitro::navigation {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* headerTintColor */)>("setHeaderTintColor");
      __method(_javaPart, CxxPart::getClass(), headerTintColor);
    }
@@ -402,6 +571,24 @@ index c26c8fcfee272ff60c705de7b02c7f89d820495d..e8a6ef3b65334c8aaf037548e0609d82
 +  void JHybridNavigationScreenSpec::setStatusBarStyle(const jni::local_ref<JOptional<JStatusBarStyle>>& statusBarStyle) {
 +    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JStatusBarStyle>> /* statusBarStyle */)>("setStatusBarStyle");
 +    __method(_javaPart, CxxPart::getClass(), statusBarStyle);
++  }
++  jni::local_ref<JOptional<JTabBarImage>> JHybridNavigationScreenSpec::getHeaderRightImage() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JTabBarImage>>()>("getHeaderRightImage");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setHeaderRightImage(const jni::local_ref<JOptional<JTabBarImage>>& headerRightImage) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JTabBarImage>> /* headerRightImage */)>("setHeaderRightImage");
++    __method(_javaPart, CxxPart::getClass(), headerRightImage);
++  }
++  jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>> JHybridNavigationScreenSpec::getOnHeaderRightPress() {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>>()>("getOnHeaderRightPress");
++    auto __result = __method(_javaPart, CxxPart::getClass());
++    return __result;
++  }
++  void JHybridNavigationScreenSpec::setOnHeaderRightPress(const jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>>& onHeaderRightPress) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>> /* onHeaderRightPress */)>("setOnHeaderRightPress");
++    __method(_javaPart, CxxPart::getClass(), onHeaderRightPress);
 +  }
    jni::local_ref<JOptional<jni::JString>> JHybridNavigationScreenSpec::getSharedElementId() {
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JString>>()>("getSharedElementId");
@@ -601,7 +788,7 @@ index 0000000000000000000000000000000000000000..af91a232a408da2955b3f69ea7e7af3d
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
-index 32fad4470599418f12490fa86bd71fc170933c30..64545d0e701f60fe5e19763dfa1e4c3f1e409304 100644
+index 32fad4470599418f12490fa86bd71fc170933c30..4ab9201830de2d26a35f55cf37ebf8a4c57cc046 100644
 --- a/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUINavigation/private/JHybridNavigationScreenSpec.hpp
 @@ -27,6 +27,9 @@
@@ -614,7 +801,7 @@ index 32fad4470599418f12490fa86bd71fc170933c30..64545d0e701f60fe5e19763dfa1e4c3f
  #include <NitroUINavigation/private/JTabBarImage.hpp>
  #include <NitroUIRenderer/private/JHybridImageSpecJavaPart.hpp>
  #include <NitroUIRenderer/private/JHybridImageLoaderSpecJavaPart.hpp>
-@@ -95,6 +98,16 @@ namespace margelo::nitro::navigation {
+@@ -95,6 +98,20 @@ namespace margelo::nitro::navigation {
      void setTitle(const jni::local_ref<JOptional<jni::JString>>& title);
      jni::local_ref<JOptional<jni::JDouble>> getHeaderTintColor();
      void setHeaderTintColor(const jni::local_ref<JOptional<jni::JDouble>>& headerTintColor);
@@ -628,6 +815,10 @@ index 32fad4470599418f12490fa86bd71fc170933c30..64545d0e701f60fe5e19763dfa1e4c3f
 +    void setHeaderBackgroundColor(const jni::local_ref<JOptional<jni::JDouble>>& headerBackgroundColor);
 +    jni::local_ref<JOptional<JStatusBarStyle>> getStatusBarStyle();
 +    void setStatusBarStyle(const jni::local_ref<JOptional<JStatusBarStyle>>& statusBarStyle);
++    jni::local_ref<JOptional<JTabBarImage>> getHeaderRightImage();
++    void setHeaderRightImage(const jni::local_ref<JOptional<JTabBarImage>>& headerRightImage);
++    jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>> getOnHeaderRightPress();
++    void setOnHeaderRightPress(const jni::local_ref<JOptional<JCallback<margelo::nitro::navigation::JCallback_void::JavaPart>>>& onHeaderRightPress);
      jni::local_ref<JOptional<jni::JString>> getSharedElementId();
      void setSharedElementId(const jni::local_ref<JOptional<jni::JString>>& sharedElementId);
      jni::local_ref<JOptional<JTabBarImage>> getTabBarImage();
@@ -840,10 +1031,10 @@ index 0000000000000000000000000000000000000000..1badafa20f313595a0afa2ddcc783e82
 +  }
 +}
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
-index 0467de1121167d8e41bb96bb2586d4455703af75..fe1c00305d693f291c133c690345fd7014cb4300 100644
+index 0467de1121167d8e41bb96bb2586d4455703af75..5c2fdf2ff7762487b4b4076a69f48d413a30aecd 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/navigation/HybridNavigationScreenSpec.kt
-@@ -72,6 +72,36 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
+@@ -72,6 +72,48 @@ abstract class HybridNavigationScreenSpec: com.margelo.nitro.renderer.HybridView
    @set:Keep
    abstract var headerTintColor: Double?
  
@@ -876,6 +1067,18 @@ index 0467de1121167d8e41bb96bb2586d4455703af75..fe1c00305d693f291c133c690345fd70
 +  @set:DoNotStrip
 +  @set:Keep
 +  abstract var statusBarStyle: StatusBarStyle?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var headerRightImage: TabBarImage?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
++  abstract var onHeaderRightPress: Callback<() -> Unit>?
 +
    @get:DoNotStrip
    @get:Keep
@@ -1054,10 +1257,10 @@ index 0000000000000000000000000000000000000000..e3157857f3ba33887970c4feca97e2e7
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
-index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..0f041e41846c3eb61acfa65a7420d6e8e94c6f1e 100644
+index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..a1bd405f82c196ab22bb39e99ff13af1d04f24fa 100644
 --- a/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridNavigationScreenSpecSwift.cpp
-@@ -70,6 +70,46 @@ namespace margelo::nitro::navigation {
+@@ -70,6 +70,62 @@ namespace margelo::nitro::navigation {
      return _swiftPart.setHeaderTintColor(headerTintColor);
    }
  
@@ -1101,10 +1304,26 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..0f041e41846c3eb61acfa65a7420d6e8
 +    return _swiftPart.setStatusBarStyle(statusBarStyle);
 +  }
 +
++  swift::Optional<::NitroUINavigation::TabBarImage_cxx> HybridNavigationScreenSpecSwift::getHeaderRightImage() {
++    return _swiftPart.getHeaderRightImage();
++  }
++
++  void HybridNavigationScreenSpecSwift::setHeaderRightImage(const swift::Optional<::NitroUINavigation::TabBarImage_cxx>& headerRightImage) {
++    return _swiftPart.setHeaderRightImage(headerRightImage);
++  }
++
++  swift::Optional<Callback<void()>> HybridNavigationScreenSpecSwift::getOnHeaderRightPress() {
++    return _swiftPart.getOnHeaderRightPress();
++  }
++
++  void HybridNavigationScreenSpecSwift::setOnHeaderRightPress(const swift::Optional<Callback<void()>>& onHeaderRightPress) {
++    return _swiftPart.setOnHeaderRightPress(onHeaderRightPress);
++  }
++
    swift::Optional<swift::String> HybridNavigationScreenSpecSwift::getSharedElementId() {
      return _swiftPart.getSharedElementId();
    }
-@@ -155,6 +195,11 @@ namespace margelo::nitro::navigation {
+@@ -155,6 +211,13 @@ namespace margelo::nitro::navigation {
        clazz.registerHybridProperty("androidBackTransition", &HybridNavigationScreenSpecSwift::getAndroidBackTransition, &HybridNavigationScreenSpecSwift::setAndroidBackTransition);
        clazz.registerHybridProperty("title", &HybridNavigationScreenSpecSwift::getTitle, &HybridNavigationScreenSpecSwift::setTitle);
        clazz.registerHybridProperty("headerTintColor", &HybridNavigationScreenSpecSwift::getHeaderTintColor, &HybridNavigationScreenSpecSwift::setHeaderTintColor);
@@ -1113,6 +1332,8 @@ index 0bdd7ac5ac87de624d23139b6a7d1eba59ae2076..0f041e41846c3eb61acfa65a7420d6e8
 +      clazz.registerHybridProperty("animation", &HybridNavigationScreenSpecSwift::getAnimation, &HybridNavigationScreenSpecSwift::setAnimation);
 +      clazz.registerHybridProperty("headerBackgroundColor", &HybridNavigationScreenSpecSwift::getHeaderBackgroundColor, &HybridNavigationScreenSpecSwift::setHeaderBackgroundColor);
 +      clazz.registerHybridProperty("statusBarStyle", &HybridNavigationScreenSpecSwift::getStatusBarStyle, &HybridNavigationScreenSpecSwift::setStatusBarStyle);
++      clazz.registerHybridProperty("headerRightImage", &HybridNavigationScreenSpecSwift::getHeaderRightImage, &HybridNavigationScreenSpecSwift::setHeaderRightImage);
++      clazz.registerHybridProperty("onHeaderRightPress", &HybridNavigationScreenSpecSwift::getOnHeaderRightPress, &HybridNavigationScreenSpecSwift::setOnHeaderRightPress);
        clazz.registerHybridProperty("sharedElementId", &HybridNavigationScreenSpecSwift::getSharedElementId, &HybridNavigationScreenSpecSwift::setSharedElementId);
        clazz.registerHybridProperty("tabBarImage", &HybridNavigationScreenSpecSwift::getTabBarImage, &HybridNavigationScreenSpecSwift::setTabBarImage);
        clazz.registerHybridProperty("tabBarSFSymbol", &HybridNavigationScreenSpecSwift::getTabBarSFSymbol, &HybridNavigationScreenSpecSwift::setTabBarSFSymbol);
@@ -1250,10 +1471,10 @@ index 0000000000000000000000000000000000000000..28656cea447e7e50d90183e3e5a37cc8
 +
 +} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
-index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..1eaf1d85c23a2fa7de7eec115c56dd3bf560791f 100644
+index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..7b14628c1443719e03c74e303846271c6468b9e0 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp
-@@ -69,6 +69,16 @@ namespace margelo::nitro::navigation {
+@@ -69,6 +69,20 @@ namespace margelo::nitro::navigation {
      void setTitle(const swift::Optional<swift::String>& title);
      swift::Optional<double> getHeaderTintColor();
      void setHeaderTintColor(const swift::Optional<double>& headerTintColor);
@@ -1267,6 +1488,10 @@ index 5f3938c2e47f6bd5e05d0559831450cdae9cdc3c..1eaf1d85c23a2fa7de7eec115c56dd3b
 +    void setHeaderBackgroundColor(const swift::Optional<double>& headerBackgroundColor);
 +    swift::Optional<::NitroUINavigation::StatusBarStyle> getStatusBarStyle();
 +    void setStatusBarStyle(const swift::Optional<::NitroUINavigation::StatusBarStyle>& statusBarStyle);
++    swift::Optional<::NitroUINavigation::TabBarImage_cxx> getHeaderRightImage();
++    void setHeaderRightImage(const swift::Optional<::NitroUINavigation::TabBarImage_cxx>& headerRightImage);
++    swift::Optional<Callback<void()>> getOnHeaderRightPress();
++    void setOnHeaderRightPress(const swift::Optional<Callback<void()>>& onHeaderRightPress);
      swift::Optional<swift::String> getSharedElementId();
      void setSharedElementId(const swift::Optional<swift::String>& sharedElementId);
      swift::Optional<::NitroUINavigation::TabBarImage_cxx> getTabBarImage();
@@ -1403,10 +1628,10 @@ index 0000000000000000000000000000000000000000..5c52a9f2f1a87e28ff437fa6159408dd
 +  }
 +}
 diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
-index c2e97a40e4d13761a46fae99cd33636673a23e15..d9bd3a80eb0170bcf8a0f266ca929cd9b4deb6cb 100644
+index c2e97a40e4d13761a46fae99cd33636673a23e15..0fb02f899b0439b1de02e5a08769401ff7366848 100644
 --- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec.swift
-@@ -21,6 +21,11 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
+@@ -21,6 +21,13 @@ public protocol HybridNavigationScreenSpec_protocol: HybridNavigationScreenSpec_
    var androidBackTransition: (any Callback<(/* input */ AndroidBackTransitionInput), AndroidBackTransitionFrame>)? { get set }
    var title: String? { get set }
    var headerTintColor: Double? { get set }
@@ -1415,14 +1640,16 @@ index c2e97a40e4d13761a46fae99cd33636673a23e15..d9bd3a80eb0170bcf8a0f266ca929cd9
 +  var animation: StackAnimation? { get set }
 +  var headerBackgroundColor: Double? { get set }
 +  var statusBarStyle: StatusBarStyle? { get set }
++  var headerRightImage: TabBarImage? { get set }
++  var onHeaderRightPress: (any Callback<(), Void>)? { get set }
    var sharedElementId: String? { get set }
    var tabBarImage: TabBarImage? { get set }
    var tabBarSFSymbol: String? { get set }
 diff --git a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
-index 1b21520dc0b39f7f1023052eedfb82fbe291c693..9f895fbcff872bff172e6b93bef3d681a6f64ba0 100644
+index 1b21520dc0b39f7f1023052eedfb82fbe291c693..b3f1102af4095435f3d6ed1acbd1c99bfe77691c 100644
 --- a/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridNavigationScreenSpec_cxx.swift
-@@ -193,6 +193,51 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
+@@ -193,6 +193,69 @@ public final class HybridNavigationScreenSpec_cxx: HybridViewSpec_cxx {
      __implementation.headerTintColor = headerTintColor
    }
  
@@ -1469,6 +1696,24 @@ index 1b21520dc0b39f7f1023052eedfb82fbe291c693..9f895fbcff872bff172e6b93bef3d681
 +
 +  public final func setStatusBarStyle(statusBarStyle: StatusBarStyle?) -> Void {
 +    __implementation.statusBarStyle = statusBarStyle
++  }
++
++  public final func getHeaderRightImage() -> TabBarImage_cxx? {
++    let value = __implementation.headerRightImage
++    return value.map { TabBarImage_cxx($0) }
++  }
++
++  public final func setHeaderRightImage(headerRightImage: TabBarImage_cxx?) -> Void {
++    __implementation.headerRightImage = headerRightImage.map { $0.value }
++  }
++
++  public final func getOnHeaderRightPress() -> (margelo.nitro.navigation.swift_bridge.Callback_void)? {
++    let value = __implementation.onHeaderRightPress
++    return value.map { $0.toCpp() }
++  }
++
++  public final func setOnHeaderRightPress(onHeaderRightPress: (margelo.nitro.navigation.swift_bridge.Callback_void)?) -> Void {
++    __implementation.onHeaderRightPress = onHeaderRightPress.map { $0 }
 +  }
 +
    public final func getSharedElementId() -> String? {
@@ -1595,10 +1840,10 @@ index 0000000000000000000000000000000000000000..ac262819977b1d507e3cac238780bc31
 +  }
 +}
 diff --git a/src/NativeScreenHost.ts b/src/NativeScreenHost.ts
-index bfc34cec265e52fca63765d7d64ede23c871f290..db68ca74f80fade0e085d72fb969f7046e99d442 100644
+index bfc34cec265e52fca63765d7d64ede23c871f290..af94132fc1ba04c28b9f8fe28f1287cc241f30ce 100644
 --- a/src/NativeScreenHost.ts
 +++ b/src/NativeScreenHost.ts
-@@ -1,11 +1,16 @@
+@@ -1,11 +1,17 @@
  import { processColor, registerView, viewPropsSetters, type ColorValue, type SharedViewProps } from 'nitro-ui-renderer'
 -import type { NavigationScreen, ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
 +import type { HeaderTitleAlign, NavigationScreen, ScreenPresentation, StackAnimation, StatusBarStyle, TabBarImage } from './specs/NavigationScreen.nitro'
@@ -1613,10 +1858,11 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..db68ca74f80fade0e085d72fb969f704
 +  animation?: StackAnimation
 +  headerBackgroundColor?: ColorValue
 +  statusBarStyle?: StatusBarStyle
++  headerRightImage?: TabBarImage
    presentation: ScreenPresentation
    sharedElementId: string | undefined
    sheetAllowedDetents: number[] | undefined
-@@ -29,6 +34,11 @@ export const NativeScreenHost = registerView('NavigationScreen', (props) => prop
+@@ -29,6 +35,12 @@ export const NativeScreenHost = registerView('NavigationScreen', (props) => prop
    presentation: (screen, presentation) => { screen.presentation = presentation },
    title: (screen, title) => { screen.title = title },
    headerTintColor: (screen, color) => { screen.headerTintColor = color === undefined ? undefined : processColor(color) },
@@ -1625,25 +1871,33 @@ index bfc34cec265e52fca63765d7d64ede23c871f290..db68ca74f80fade0e085d72fb969f704
 +  animation: (screen, animation) => { screen.animation = animation },
 +  headerBackgroundColor: (screen, color) => { screen.headerBackgroundColor = color === undefined ? undefined : processColor(color) },
 +  statusBarStyle: (screen, style) => { screen.statusBarStyle = style },
++  headerRightImage: (screen, image) => { screen.headerRightImage = image },
    sharedElementId: (screen, id) => { screen.sharedElementId = id },
    sheetAllowedDetents: (screen, detents) => { screen.sheetAllowedDetents = detents },
    sheetInitialDetentIndex: (screen, index) => { screen.sheetInitialDetentIndex = index },
 diff --git a/src/StackNavigationOptions.ts b/src/StackNavigationOptions.ts
-index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..6bad7f6cefa9d36f49458eb43f6ec1012cd435d5 100644
+index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..0f57e5b82600ddb6fd23d3def3bd30f4f6454a2d 100644
 --- a/src/StackNavigationOptions.ts
 +++ b/src/StackNavigationOptions.ts
-@@ -1,8 +1,8 @@
+@@ -1,8 +1,15 @@
 -import type { ColorValue } from 'nitro-ui-renderer'
 +import type { ColorValue, FontAsset } from 'nitro-ui-renderer'
  import type { createStackNavigator } from './createStackNavigator'
  import type { SharedElement } from './SharedElement'
  import type { AndroidBackTransition } from './specs/AndroidBackTransition'
 -import type { ScreenPresentation } from './specs/NavigationScreen.nitro'
-+import type { HeaderTitleAlign, ScreenPresentation, StackAnimation, StatusBarStyle } from './specs/NavigationScreen.nitro'
++import type { HeaderTitleAlign, ScreenPresentation, StackAnimation, StatusBarStyle, TabBarImage } from './specs/NavigationScreen.nitro'
++
++/** A button at the trailing end of the navigation bar. */
++export interface HeaderButton {
++  /** A template image, tinted with `headerTintColor`: an `Image` or an `ImageLoader`, like a tab icon. */
++  image: TabBarImage
++  onPress: () => void
++}
  
  /** Screen options accepted by {@link createStackNavigator}. */
  export interface StackNavigationOptions {
-@@ -16,6 +16,16 @@ export interface StackNavigationOptions {
+@@ -16,6 +23,18 @@ export interface StackNavigationOptions {
    title?: string
    /** The color of the native navigation bar title and back button. Defaults to the system color, which follows light and dark mode. */
    headerTintColor?: ColorValue
@@ -1655,16 +1909,18 @@ index 79c7b9cf38d37e837e54cda58ee7bfab764c7d8b..6bad7f6cefa9d36f49458eb43f6ec101
 +  animation?: StackAnimation
 +  /** Android: the toolbar's background color. Defaults to the theme's `colorBackground`. iOS keeps its bar material. */
 +  headerBackgroundColor?: ColorValue
++  /** A button at the trailing end of the navigation bar: a bar button item on iOS and a toolbar action on Android. */
++  headerRightButton?: HeaderButton
 +  /** Android: `light` or `dark` system bar content while this screen is on top. Defaults to the Activity theme's. */
 +  statusBarStyle?: StatusBarStyle
    /** `card` pushes the screen onto the stack. `modal` shows it as a sheet over the screens below: a page sheet on iOS and a bottom sheet on Android. Defaults to `card`. */
    presentation?: ScreenPresentation
    /** The ID of the {@link SharedElement} on both screens for the transition into and out of this screen. Available on iOS 18+ and Android. */
 diff --git a/src/StackScreen.tsx b/src/StackScreen.tsx
-index b645789f3f12e4e4c5ec070b6e9013dc6f855643..3d6ab82ed6db4adb00fd58a6cb9d79ab65f1ea0b 100644
+index b645789f3f12e4e4c5ec070b6e9013dc6f855643..ba1e33bd723f66bdfd8a63d04c7604efbff81591 100644
 --- a/src/StackScreen.tsx
 +++ b/src/StackScreen.tsx
-@@ -1,15 +1,20 @@
+@@ -1,17 +1,24 @@
  import { useLayoutEffect, useState, type ReactNode } from 'react'
 -import { ViewControllerContext, type ColorValue } from 'nitro-ui-renderer'
 +import { ViewControllerContext, type ColorValue, type FontAsset } from 'nitro-ui-renderer'
@@ -1686,8 +1942,12 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..3d6ab82ed6db4adb00fd58a6cb9d79ab
 +  statusBarStyle,
    presentation,
    onAndroidBackPress,
++  headerRightImage,
++  onHeaderRightPress,
    androidBackTransition,
-@@ -26,6 +31,11 @@ export function StackScreen({
+   sharedElementId,
+   sheetAllowedDetents,
+@@ -26,8 +33,15 @@ export function StackScreen({
    title: string
    headerShown: boolean
    headerTintColor: ColorValue | undefined
@@ -1698,8 +1958,24 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..3d6ab82ed6db4adb00fd58a6cb9d79ab
 +  statusBarStyle?: StatusBarStyle
    presentation: ScreenPresentation
    onAndroidBackPress?: () => void
++  headerRightImage?: TabBarImage
++  onHeaderRightPress?: () => void
    androidBackTransition?: AndroidBackTransition
-@@ -57,6 +67,11 @@ export function StackScreen({
+   sharedElementId: string | undefined
+   sheetAllowedDetents: number[] | undefined
+@@ -45,6 +59,11 @@ export function StackScreen({
+     screen.onAndroidBackPress = onAndroidBackPress
+     return () => { screen.onAndroidBackPress = undefined }
+   }, [screen, onAndroidBackPress])
++  useLayoutEffect(() => {
++    if (onHeaderRightPress === undefined) return
++    screen.onHeaderRightPress = onHeaderRightPress
++    return () => { screen.onHeaderRightPress = undefined }
++  }, [screen, onHeaderRightPress])
+   useLayoutEffect(() => {
+     if (androidBackTransition === undefined) return
+     screen.androidBackTransition = androidBackTransition
+@@ -57,6 +76,12 @@ export function StackScreen({
          title={title}
          headerShown={headerShown}
          headerTintColor={headerTintColor}
@@ -1708,14 +1984,15 @@ index b645789f3f12e4e4c5ec070b6e9013dc6f855643..3d6ab82ed6db4adb00fd58a6cb9d79ab
 +        animation={animation}
 +        headerBackgroundColor={headerBackgroundColor}
 +        statusBarStyle={statusBarStyle}
++        headerRightImage={headerRightImage}
          presentation={presentation}
          sharedElementId={sharedElementId}
          sheetAllowedDetents={sheetAllowedDetents}
 diff --git a/src/createStackNavigator.tsx b/src/createStackNavigator.tsx
-index af85a3259746e4daf4203f4604b1dd98328448df..2e40c5c703b899f6659624745dd61243c4edeb50 100644
+index af85a3259746e4daf4203f4604b1dd98328448df..80f111767fd96cda47bbf5e314aded5ea705d06f 100644
 --- a/src/createStackNavigator.tsx
 +++ b/src/createStackNavigator.tsx
-@@ -59,6 +59,11 @@ function StackNavigator(props: NavigatorProps) {
+@@ -59,8 +59,15 @@ function StackNavigator(props: NavigatorProps) {
          title={title}
          headerShown={headerShown}
          headerTintColor={descriptor.options.headerTintColor}
@@ -1726,14 +2003,21 @@ index af85a3259746e4daf4203f4604b1dd98328448df..2e40c5c703b899f6659624745dd61243
 +        statusBarStyle={descriptor.options.statusBarStyle}
          presentation={presentation}
          onAndroidBackPress={descriptor.options.onAndroidBackPress}
++        headerRightImage={descriptor.options.headerRightButton?.image}
++        onHeaderRightPress={descriptor.options.headerRightButton?.onPress}
          androidBackTransition={androidBackTransition}
+         sharedElementId={descriptor.options.sharedElementId}
+         sheetAllowedDetents={sheetAllowedDetents}
 diff --git a/src/index.ts b/src/index.ts
-index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..dbe5bc54af51b116a7bbcd75f64bbbcf47221ce1 100644
+index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..11e9561cd8a5d820013bc3f1ccc1f05e130b37c6 100644
 --- a/src/index.ts
 +++ b/src/index.ts
-@@ -15,7 +15,7 @@ export type { SplitNavigationOptions } from './SplitNavigationOptions'
+@@ -13,9 +13,9 @@ export {
+ export { SharedElement, type SharedElementProps } from './SharedElement'
+ export type { SplitNavigationOptions } from './SplitNavigationOptions'
  export type { SplitNavigationProp } from './SplitNavigationProp'
- export type { StackNavigationOptions } from './StackNavigationOptions'
+-export type { StackNavigationOptions } from './StackNavigationOptions'
++export type { HeaderButton, StackNavigationOptions } from './StackNavigationOptions'
  export type { StackNavigationProp } from './StackNavigationProp'
 -export type { ScreenPresentation, TabBarImage } from './specs/NavigationScreen.nitro'
 +export type { HeaderTitleAlign, ScreenPresentation, StackAnimation, StatusBarStyle, TabBarImage } from './specs/NavigationScreen.nitro'
@@ -1741,7 +2025,7 @@ index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..dbe5bc54af51b116a7bbcd75f64bbbcf
  export type { TabBarIcon, TabBarSymbol, TabNavigationOptions } from './TabNavigationOptions'
  export type { TabNavigationProp } from './TabNavigationProp'
 diff --git a/src/specs/NavigationScreen.nitro.ts b/src/specs/NavigationScreen.nitro.ts
-index a159b886476e7025df44a3a4501dd12d22fc0fbb..e1d49be7d59b0d9897f80be4c538583ef7bbf311 100644
+index a159b886476e7025df44a3a4501dd12d22fc0fbb..ecb741e018dd92ccdf8bb6015e960d1cdb15bac5 100644
 --- a/src/specs/NavigationScreen.nitro.ts
 +++ b/src/specs/NavigationScreen.nitro.ts
 @@ -10,6 +10,15 @@ export type TabBarImage = Image | ImageLoader
@@ -1760,7 +2044,7 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..e1d49be7d59b0d9897f80be4c538583e
  /** A React host view whose native placement is managed by the stack controller. */
  @Android({
    language: 'kotlin',
-@@ -35,6 +44,16 @@ export declare class NavigationScreen extends View {
+@@ -35,6 +44,20 @@ export declare class NavigationScreen extends View {
    title: string | undefined
    /** The color of the navigation bar title and back button as an unsigned 32-bit 0xRRGGBBAA sRGB number. Defaults to the system color. */
    headerTintColor: number | undefined
@@ -1774,6 +2058,10 @@ index a159b886476e7025df44a3a4501dd12d22fc0fbb..e1d49be7d59b0d9897f80be4c538583e
 +  headerBackgroundColor: number | undefined
 +  /** Android: the system bars' content color while this screen is on top. Defaults to the Activity theme's. */
 +  statusBarStyle: StatusBarStyle | undefined
++  /** An icon button at the trailing end of the header (UIBarButtonItem on iOS, a toolbar button on Android). */
++  headerRightImage: TabBarImage | undefined
++  /** Called when the header's trailing button is pressed. */
++  onHeaderRightPress?: () => void
    /** Identifies the view pair used when entering and leaving this screen. */
    sharedElementId: string | undefined
    /** The native tab bar image. */

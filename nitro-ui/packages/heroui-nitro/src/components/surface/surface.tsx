@@ -1,0 +1,36 @@
+import { createContext, useContext } from 'react';
+import { View } from 'nitro-ui-renderer';
+import { useUniwind } from 'uniwind';
+import { DISPLAY_NAME } from './surface.constants';
+import { LIGHT_SURFACE_SHADOW, surfaceClassNames } from './surface.styles';
+import type { SurfaceContextValue, SurfaceRootProps } from './surface.types';
+
+const SurfaceContext = createContext<SurfaceContextValue>({ variant: 'default' });
+
+// --------------------------------------------------
+
+function SurfaceRoot({ variant = 'default', className, style, children, ...rest }: SurfaceRootProps) {
+  const { theme } = useUniwind();
+  const hasShadow = variant !== 'transparent' && theme !== 'dark' && !theme.endsWith('-dark');
+  return (
+    <SurfaceContext.Provider value={{ variant }}>
+      <View
+        className={surfaceClassNames.root({ variant, className })}
+        style={{ cornerCurve: 'continuous', boxShadow: hasShadow ? LIGHT_SURFACE_SHADOW : undefined, ...style }}
+        {...rest}
+      >
+        {children}
+      </View>
+    </SurfaceContext.Provider>
+  );
+}
+
+// --------------------------------------------------
+
+SurfaceRoot.displayName = DISPLAY_NAME.SURFACE_ROOT;
+
+export const useSurface = () => useContext(SurfaceContext);
+
+const Surface = SurfaceRoot;
+
+export default Surface;

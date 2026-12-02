@@ -15,7 +15,7 @@ import {
   type ViewRef,
 } from 'nitro-ui-renderer'
 import type { View as NativeView } from 'nitro-ui-renderer/hybrids'
-import { Text, usePress } from 'heroui-nitro-ui'
+import { Text, usePress } from 'heroui-nitro'
 import { easeOut, useTiming } from '../helpers/timing'
 import { Icon } from './icon'
 
@@ -46,11 +46,13 @@ function useScreenSize() {
 }
 
 /**
- * The height of the view a page fills. RN pages are the window height because the list sits
- * under a transparent header on both platforms. NitroUI's Android toolbar is opaque and the
- * list starts below it, so pages take the list's own height, read from its native frame.
+ * The height of the view a page fills, or 0 until it is measured. RN pages are the window
+ * height because the list sits under a transparent header on both platforms. NitroUI's
+ * Android toolbar is opaque and the list starts below it, so pages take the list's own
+ * height, read from its native frame. There is no fallback height: a new height means a
+ * new data source, and List remounts for one, so a guess would bind the first page twice.
  */
-function useViewHeight(fallback: number) {
+function useViewHeight() {
   const controller = useRootContext()
   const [view, setView] = useState<NativeView | null>(null)
   const [height, setHeight] = useState(0)
@@ -72,7 +74,7 @@ function useViewHeight(fallback: number) {
       subscription.remove()
     }
   }, [view, controller])
-  return { ref: setView, height: height > 0 ? height : fallback }
+  return { ref: setView, height }
 }
 
 /** Holds the scroll position in pages, so only the rail re-renders while the list scrolls. */
@@ -286,8 +288,7 @@ function VariantPicker({
  * `onScroll` props added by patches/nitro-ui-renderer@0.3.0.patch.
  */
 export function UsageVariantList({ data }: { data: UsageVariant[] }) {
-  const screen = useScreenSize()
-  const { ref, height } = useViewHeight(screen.height)
+  const { ref, height } = useViewHeight()
   const [store] = useState(createProgressStore)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [isPickerOpen, setPickerOpen] = useState(false)

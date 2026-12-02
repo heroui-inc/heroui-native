@@ -1,4 +1,4 @@
-import { registerFonts } from 'heroui-nitro-ui'
+import { registerFonts } from 'heroui-nitro'
 import interRegular from '../assets/fonts/Inter_400Regular.ttf'
 import interMedium from '../assets/fonts/Inter_500Medium.ttf'
 import interSemiBold from '../assets/fonts/Inter_600SemiBold.ttf'

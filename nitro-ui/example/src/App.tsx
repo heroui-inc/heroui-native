@@ -1,12 +1,14 @@
 import { NavigationContainer, createStackNavigator } from 'nitro-ui-navigation'
 import { useCSSVariable } from 'uniwind'
 import interSemiBold from '../assets/fonts/Inter_600SemiBold.ttf'
+import headerMoon from '../assets/icons/header-moon.svg'
+import headerSun from '../assets/icons/header-sun.svg'
+import { useDecodedImage } from './helpers/decoded-image'
 import { useAppTheme } from './helpers/theme'
-import { ButtonScreen } from './screens/button'
+import { COMPONENTS } from './helpers/components'
 import { ComponentsListScreen } from './screens/components-list'
 import { HomeScreen } from './screens/home'
 import { ThemesScreen } from './screens/themes'
-import { TypographyScreen } from './screens/typography'
 import type { RootStackParamList } from './navigation'
 import './global.css'
 
@@ -19,7 +21,10 @@ export function App() {
   const headerTintColor = typeof foreground === 'string' ? foreground : undefined
   // RN example: `headerStyle.backgroundColor` (Android) and expo-status-bar's style follow the app theme.
   const headerBackgroundColor = typeof background === 'string' ? background : undefined
-  const { isDark } = useAppTheme()
+  const { isDark, toggleTheme } = useAppTheme()
+  // Both are decoded up front, so pushes and the first toggle show the icon in the same frame.
+  const sunIcon = useDecodedImage(headerSun)
+  const moonIcon = useDecodedImage(headerMoon)
 
   return (
     <NavigationContainer>
@@ -35,12 +40,16 @@ export function App() {
           animation: 'slide_from_right',
           headerBackgroundColor,
           statusBarStyle: isDark ? 'light' : 'dark',
+          // RN example: `headerRight: <ThemeToggle />` (20pt moon/sun) on every screen. Here it is a
+          // native bar button (patches/nitro-ui-navigation@0.3.0.patch), tinted with headerTintColor.
+          headerRightButton: { image: isDark ? sunIcon : moonIcon, onPress: toggleTheme },
         }}
       >
         <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'Home', headerShown: false }} />
         <Stack.Screen name="Components" component={ComponentsListScreen} options={{ title: 'Components' }} />
-        <Stack.Screen name="Button" component={ButtonScreen} options={{ title: 'Button' }} />
-        <Stack.Screen name="Typography" component={TypographyScreen} options={{ title: 'Typography' }} />
+        {COMPONENTS.map(({ route, title, screen }) => (
+          <Stack.Screen key={route} name={route} component={screen} options={{ title }} />
+        ))}
         <Stack.Screen name="Themes" component={ThemesScreen} options={{ title: 'Themes' }} />
       </Stack.Navigator>
     </NavigationContainer>

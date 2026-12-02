@@ -1,10 +1,33 @@
+import type { ComponentType } from 'react'
+import { AlertScreen } from '../screens/alert'
+import { AvatarScreen } from '../screens/avatar'
+import { ButtonScreen } from '../screens/button'
+import { CardScreen } from '../screens/card'
+import { ChipScreen } from '../screens/chip'
+import { CloseButtonScreen } from '../screens/close-button'
+import { LinkButtonScreen } from '../screens/link-button'
+import { ListGroupScreen } from '../screens/list-group'
+import { SeparatorScreen } from '../screens/separator'
+import { SurfaceScreen } from '../screens/surface'
+import { TypographyScreen } from '../screens/typography'
+
 /**
  * Component screens in this example, a subset of example/src/helpers/data/components.ts
- * in the React Native example. Add an entry here as each component is ported.
+ * in the React Native example (same titles and order). The stack registers one route per
+ * entry; add an entry here as each component is ported.
  */
 export const COMPONENTS = [
-  { title: 'Button', route: 'Button' },
-  { title: 'Typography', route: 'Typography' },
-] as const
+  { title: 'Alert', route: 'Alert', screen: AlertScreen },
+  { title: 'Avatar', route: 'Avatar', screen: AvatarScreen },
+  { title: 'Button', route: 'Button', screen: ButtonScreen },
+  { title: 'Card', route: 'Card', screen: CardScreen },
+  { title: 'Chip', route: 'Chip', screen: ChipScreen },
+  { title: 'CloseButton', route: 'CloseButton', screen: CloseButtonScreen },
+  { title: 'LinkButton', route: 'LinkButton', screen: LinkButtonScreen },
+  { title: 'ListGroup', route: 'ListGroup', screen: ListGroupScreen },
+  { title: 'Separator', route: 'Separator', screen: SeparatorScreen },
+  { title: 'Surface', route: 'Surface', screen: SurfaceScreen },
+  { title: 'Typography', route: 'Typography', screen: TypographyScreen },
+] as const satisfies readonly { title: string; route: string; screen: ComponentType }[]
 
 export type ComponentRoute = (typeof COMPONENTS)[number]['route']

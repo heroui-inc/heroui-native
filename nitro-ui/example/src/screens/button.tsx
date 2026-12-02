@@ -2,7 +2,7 @@
 // Not ported yet: Spinner (Disabled state), Custom styling (gradients, highlight
 // animation) and the Reanimated layout-transition demo.
 import { View } from 'nitro-ui-renderer'
-import { Button } from 'heroui-nitro-ui'
+import { Button } from 'heroui-nitro'
 import { Icon } from '../components/icon'
 import { UsageVariantList, type UsageVariant } from '../components/usage-variants'
 

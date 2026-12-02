@@ -6,12 +6,15 @@ Components are styled by the **same CSS as heroui-native** (`src/styles/**`: the
 
 ```
 nitro-ui/                      bun workspace, separate from the yarn RN workspace
-├── packages/heroui-nitro-ui   the library (TS source, like the nitro-ui-* packages)
+├── packages/heroui-nitro      the library (TS source, like the nitro-ui-* packages)
 │   ├── styles.css             @import '../../../src/styles/index.css' + @source './src'
-│   └── src/components         Button, Card, Chip, Separator, Surface, Text
+│   └── src                    same layout as heroui-native's src/
+│       ├── components/<name>/ <name>.tsx, .styles.ts, .types.ts, .constants.ts, index.ts
+│       ├── helpers/           external/utils (cn, tv, registerFonts), internal (HeroText, types)
+│       └── primitives/        usePress
 ├── example                    create-nitro-ui app (iOS + Android projects are app-owned)
 ├── vendor/                    uniwind built from uni-stack/uniwind@nitro-ui (7afb2b52)
-└── patches/                   nitro-ui-{bundler,cli,harness}@0.3.0 app bundler plugins
+└── patches/                   NitroUI 0.3.0 patches: bundler/cli/harness, renderer, navigation, runtime
 ```
 
 ## Run
@@ -30,7 +33,7 @@ bun run android --device <adb-serial>
 
 ## How a component is ported
 
-1. Copy the `tv()` definition from `src/components/<name>/<name>.styles.ts`. The BEM class names stay identical, so the CSS is shared.
+1. Create `src/components/<name>/` with the same files as heroui-native (`<name>.tsx`, `.styles.ts`, `.types.ts`, `.constants.ts`, `index.ts`) and copy the `tv()` definitions into `<name>.styles.ts`. The BEM class names stay identical, so the CSS is shared.
 2. Render `View` / `Text` from `nitro-ui-renderer` with `className`. The `uniwind/nitro-ui` bundler plugin swaps them for wrappers that resolve classes into NitroUI's `layout` and `style` props.
 3. Replace React Native-only behaviour:
    - `Pressable` → `usePress` (a zero-duration `LongPressGestureRecognizer`, with a native `view.animate` scale)

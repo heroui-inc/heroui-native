@@ -1,5 +1,5 @@
 {
-  "name": "heroui-nitro-ui-monorepo",
+  "name": "heroui-nitro-monorepo",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -9,8 +9,8 @@
   ],
   "scripts": {
     "example": "bun run --cwd example",
-    "generate:tokens": "bun run --cwd packages/heroui-nitro-ui generate:tokens",
-    "typecheck": "bun run --cwd packages/heroui-nitro-ui typecheck && bun run --cwd example typecheck"
+    "generate:tokens": "bun run --cwd packages/heroui-nitro generate:tokens",
+    "typecheck": "bun run --cwd packages/heroui-nitro typecheck && bun run --cwd example typecheck"
   },
   "trustedDependencies": [
     "@tailwindcss/oxide"

@@ -2,7 +2,7 @@
 // Its preview sections (Card, Switch, Checkbox, RadioGroup, TextField) are not ported
 // yet, so this previews the palette with the components that are: Button and Text.
 import { ScrollView, ScrollViewContent, View, useSafeAreaInsets } from 'nitro-ui-renderer'
-import { Button, Surface, Text, usePress } from 'heroui-nitro-ui'
+import { Button, Surface, Text, usePress } from 'heroui-nitro'
 import { THEMES, useAppTheme, type AppTheme } from '../helpers/theme'
 
 function ThemeCircle({ theme, isActive, onPress }: { theme: AppTheme; isActive: boolean; onPress: () => void }) {

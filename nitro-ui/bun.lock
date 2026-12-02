@@ -3,12 +3,12 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "heroui-nitro-ui-monorepo",
+      "name": "heroui-nitro-monorepo",
     },
     "example": {
-      "name": "heroui-nitro-ui-example",
+      "name": "heroui-nitro-example",
       "dependencies": {
-        "heroui-nitro-ui": "workspace:*",
+        "heroui-nitro": "workspace:*",
         "nitro-ui-cli": "0.3.0",
         "nitro-ui-core": "0.3.0",
         "nitro-ui-glass": "0.3.0",
@@ -23,8 +23,8 @@
         "typescript": "7.0.2",
       },
     },
-    "packages/heroui-nitro-ui": {
-      "name": "heroui-nitro-ui",
+    "packages/heroui-nitro": {
+      "name": "heroui-nitro",
       "version": "0.0.0",
       "dependencies": {
         "tailwind-merge": "^3.6.0",
@@ -475,9 +475,9 @@
 
     "hermes-compiler": ["hermes-compiler@260318099.0.5", "", {}, "sha512-4Gze+pGTGTUBRmnv6LtdOMo6ZzMMh3hEkvDiWzvuNL5LM0EO5YGhr8xh3fRjFaEqReUwEGjJGcGgEPFe9+E6Gw=="],
 
-    "heroui-nitro-ui": ["heroui-nitro-ui@workspace:packages/heroui-nitro-ui"],
+    "heroui-nitro": ["heroui-nitro@workspace:packages/heroui-nitro"],
 
-    "heroui-nitro-ui-example": ["heroui-nitro-ui-example@workspace:example"],
+    "heroui-nitro-example": ["heroui-nitro-example@workspace:example"],
 
     "html-void-elements": ["html-void-elements@3.0.0", "", {}, "sha512-bEqo66MRXsUGxWHV5IP0PUiAWwoEjba4VCzg0LjFJBpchPaTfyfCKTG6bc5F8ucKec3q5y6qOdGyYTSBEvhCrg=="],
 
@@ -865,7 +865,7 @@
 
     "finalhandler/debug": ["debug@2.6.9", "", { "dependencies": { "ms": "2.0.0" } }, "sha512-bC7ElrdJaJnPbAP+1EotYvqZsb3ecl5wi6Bfi6BJTUcNowp6cvspg0jXznRTKDjm/E7AdgFBVeAPVMNcKGsHMA=="],
 
-    "heroui-nitro-ui-example/uniwind": ["uniwind@../vendor/uniwind-1.14.0-nitro-ui.7afb2b52.tgz", { "dependencies": { "@tailwindcss/node": "4.3.3", "@tailwindcss/oxide": "4.3.3", "culori": "4.0.2", "lightningcss": "1.30.1" }, "peerDependencies": { "@expo/metro-config": "*", "metro": "*", "metro-cache": "*", "metro-transform-worker": "*", "nitro-ui-core": "^0.3.0", "nitro-ui-renderer": "^0.3.0", "react": ">=19.0.0", "react-native": ">=0.81.0", "tailwindcss": ">=4" }, "optionalPeers": ["@expo/metro-config", "metro-transform-worker", "nitro-ui-core", "nitro-ui-renderer"], "bin": { "uniwind": "./dist/cli/index.mjs" } }, "sha512-8wcHB9wzMPKZZSZ2Q5Pcnz/mCGso8gq+q5iSSnwtR3Yzdeym4zGpSblhfqddMNyiWs58clSt6J3QjylORsTg4A=="],
+    "heroui-nitro-example/uniwind": ["uniwind@../vendor/uniwind-1.14.0-nitro-ui.7afb2b52.tgz", { "dependencies": { "@tailwindcss/node": "4.3.3", "@tailwindcss/oxide": "4.3.3", "culori": "4.0.2", "lightningcss": "1.30.1" }, "peerDependencies": { "@expo/metro-config": "*", "metro": "*", "metro-cache": "*", "metro-transform-worker": "*", "nitro-ui-core": "^0.3.0", "nitro-ui-renderer": "^0.3.0", "react": ">=19.0.0", "react-native": ">=0.81.0", "tailwindcss": ">=4" }, "optionalPeers": ["@expo/metro-config", "metro-transform-worker", "nitro-ui-core", "nitro-ui-renderer"], "bin": { "uniwind": "./dist/cli/index.mjs" } }, "sha512-8wcHB9wzMPKZZSZ2Q5Pcnz/mCGso8gq+q5iSSnwtR3Yzdeym4zGpSblhfqddMNyiWs58clSt6J3QjylORsTg4A=="],
 
     "http-errors/statuses": ["statuses@2.0.2", "", {}, "sha512-DvEy55V3DB7uknRo+4iOGT5fP1slR8wQohVdknigZPMpMstaKJQWhwiYBACJE3Ul2pTnATihhBYnRhZQHGBiRw=="],
 

@@ -1,5 +1,5 @@
 {
-  "name": "heroui-nitro-ui-example",
+  "name": "heroui-nitro-example",
   "private": true,
   "type": "module",
   "scripts": {
@@ -16,7 +16,7 @@
     "nitro-ui-glass": "0.3.0",
     "nitro-ui-cli": "0.3.0",
     "react": "19.3.0",
-    "heroui-nitro-ui": "workspace:*",
+    "heroui-nitro": "workspace:*",
     "uniwind": "file:../vendor/uniwind-1.14.0-nitro-ui.7afb2b52.tgz",
     "tailwindcss": "4.3.3"
   },

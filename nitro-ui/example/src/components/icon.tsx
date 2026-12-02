@@ -1,15 +1,21 @@
 import { Image } from 'nitro-ui-renderer'
 import { useCSSVariable } from 'uniwind'
-import arrowUpRight from '../../assets/icons/arrow-up-right.svg'
 import arrowDownToSquare from '../../assets/icons/arrow-down-to-square.svg'
+import bell from '../../assets/icons/bell.svg'
+import creditCard from '../../assets/icons/credit-card.svg'
+import globe from '../../assets/icons/globe.svg'
+import palette from '../../assets/icons/palette.svg'
+import person from '../../assets/icons/person.svg'
+import personFill from '../../assets/icons/person-fill.svg'
+import bellFill from '../../assets/icons/bell-fill.svg'
 import check from '../../assets/icons/check.svg'
-import chevronRight from '../../assets/icons/chevron-right.svg'
 import circleInfoFill from '../../assets/icons/circle-info-fill.svg'
 import heartFill from '../../assets/icons/heart-fill.svg'
 import listUl from '../../assets/icons/list-ul.svg'
 import moon from '../../assets/icons/moon.svg'
 import paperClip from '../../assets/icons/paper-clip.svg'
 import plus from '../../assets/icons/plus.svg'
+import starFill from '../../assets/icons/star-fill.svg'
 import sun from '../../assets/icons/sun.svg'
 import trash from '../../assets/icons/trash.svg'
 import xMark from '../../assets/icons/x-mark.svg'
@@ -17,15 +23,21 @@ import xMark from '../../assets/icons/x-mark.svg'
 /** SVG paths copied from example/src/components/icons (the React Native example). */
 const icons = {
   'arrow-down-to-square': arrowDownToSquare,
-  'arrow-up-right': arrowUpRight,
+  bell: bell,
+  'credit-card': creditCard,
+  globe: globe,
+  palette: palette,
+  person: person,
+  'person-fill': personFill,
+  'bell-fill': bellFill,
   check,
-  'chevron-right': chevronRight,
   'circle-info-fill': circleInfoFill,
   'heart-fill': heartFill,
   'list-ul': listUl,
   moon,
   'paper-clip': paperClip,
   plus,
+  'star-fill': starFill,
   sun,
   trash,
   'x-mark': xMark,

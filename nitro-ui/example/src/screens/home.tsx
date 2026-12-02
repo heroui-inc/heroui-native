@@ -4,13 +4,14 @@
 // and the Reanimated entering animations.
 import { Image, ScrollView, ScrollViewContent, View, useSafeAreaInsets } from 'nitro-ui-renderer'
 import { useNavigation } from 'nitro-ui-navigation'
-import { Card, Chip, Text, cn, usePress } from 'heroui-nitro-ui'
+import { Card, Chip, Text, cn, usePress } from 'heroui-nitro'
 import homeComponentsDark from '../../assets/images/home-components-dark.png'
 import homeComponentsLight from '../../assets/images/home-components-light.png'
 import homeThemesDark from '../../assets/images/home-themes-dark.png'
 import homeThemesLight from '../../assets/images/home-themes-light.png'
 import logoDark from '../../assets/logo-dark.png'
 import logoLight from '../../assets/logo-light.png'
+import { GlyphIcon } from '../components/glyph-icon'
 import { Icon } from '../components/icon'
 import { COMPONENTS } from '../helpers/components'
 import { THEMES, useAppTheme } from '../helpers/theme'
@@ -64,7 +65,7 @@ function HomeCard({ title, footer, count, imageLight, imageDark, onPress }: Home
               <Card.Description className="text-foreground/65 pl-0.5">{footer}</Card.Description>
             </View>
             <View className="size-9 rounded-3xl bg-background/25 items-center justify-center">
-              <Icon name="arrow-up-right" size={20} color="foreground" />
+              <GlyphIcon family="feather" name="arrow-up-right" size={20} />
             </View>
           </Card.Footer>
         </View>

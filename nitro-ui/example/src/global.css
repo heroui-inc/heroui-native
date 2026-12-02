@@ -2,7 +2,7 @@
 @import 'uniwind';
 
 /* heroui-native theme + component styles (shared with the React Native library) */
-@import 'heroui-nitro-ui/styles';
+@import 'heroui-nitro/styles';
 
 /* The React Native example's extra palettes, shared as-is (registered in app.json extraThemes) */
 @import '../../../example/themes/lavander.css';

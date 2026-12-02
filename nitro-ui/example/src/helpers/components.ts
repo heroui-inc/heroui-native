@@ -3,6 +3,7 @@ import { AlertScreen } from '../screens/alert'
 import { AvatarScreen } from '../screens/avatar'
 import { ButtonScreen } from '../screens/button'
 import { CardScreen } from '../screens/card'
+import { CheckboxScreen } from '../screens/checkbox'
 import { ChipScreen } from '../screens/chip'
 import { CloseButtonScreen } from '../screens/close-button'
 import { LinkButtonScreen } from '../screens/link-button'
@@ -23,6 +24,7 @@ export const COMPONENTS = [
   { title: 'Avatar', route: 'Avatar', screen: AvatarScreen },
   { title: 'Button', route: 'Button', screen: ButtonScreen },
   { title: 'Card', route: 'Card', screen: CardScreen },
+  { title: 'Checkbox', route: 'Checkbox', screen: CheckboxScreen },
   { title: 'Chip', route: 'Chip', screen: ChipScreen },
   { title: 'CloseButton', route: 'CloseButton', screen: CloseButtonScreen },
   { title: 'LinkButton', route: 'LinkButton', screen: LinkButtonScreen },

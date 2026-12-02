@@ -2,6 +2,7 @@ import { cloneElement, isValidElement, useCallback, useMemo, useRef, type ReactE
 import { View } from 'nitro-ui-renderer';
 import { FormFieldContext } from '../../helpers/internal/contexts';
 import { usePress } from '../../primitives';
+import { Checkbox } from '../checkbox';
 import { Switch } from '../switch';
 import { DISPLAY_NAME } from './control-field.constants';
 import { ControlFieldContext, useControlField, type ControlFieldContextValue } from './control-field.context';
@@ -95,7 +96,16 @@ function ControlFieldIndicator({ children, className, variant = 'switch', ...res
       ...(isDisabled !== undefined && !has('isDisabled') && { isDisabled }),
       ...(isInvalid !== undefined && !has('isInvalid') && { isInvalid }),
     });
-  } else if (children === undefined && variant === 'switch') {
+  } else if (children === undefined && variant === 'checkbox') {
+    control = (
+      <Checkbox
+        isSelected={isSelected}
+        onSelectedChange={onSelectedChange}
+        isDisabled={isDisabled}
+        isInvalid={isInvalid}
+      />
+    );
+  } else if (children === undefined) {
     control = <Switch isSelected={isSelected} onSelectedChange={onSelectedChange} isDisabled={isDisabled} />;
   }
 

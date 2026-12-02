@@ -55,7 +55,8 @@ bun run android --device <adb-serial>
 | Overlays (Dialog, Popover, Select, Menu, Toast, BottomSheet) | ⛔ needs a NitroUI portal/overlay API: see `nitro-ui-missing-api` / `nitro-ui-native-code` skills |
 | Inputs (TextField, InputOTP, SearchField) | 🔜 `TextInput` exists; Uniwind's `focus:` variants are unsupported |
 | Switch, ControlField, Label, Description | ✅ track color, thumb spring and press scale run as native `view.animate`/`animateSpring`; inside a ControlField the field takes the press |
-| Checkbox, Radio, Slider, Tabs, Accordion | 🔜 gestures + `view.animate` |
+| Checkbox | ✅ native press scale and indicator animations; the check reveals left to right with two synced translations (RN animates the stroke); `strokeWidth` picks the 2.5 or 1.5 icon |
+| Radio, Slider, Tabs, Accordion | 🔜 gestures + `view.animate` |
 
 ## Known gaps (NitroUI 0.3.0 / Uniwind alpha)
 

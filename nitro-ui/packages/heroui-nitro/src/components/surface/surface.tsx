@@ -5,7 +5,8 @@ import { DISPLAY_NAME } from './surface.constants';
 import { LIGHT_SURFACE_SHADOW, surfaceClassNames } from './surface.styles';
 import type { SurfaceContextValue, SurfaceRootProps } from './surface.types';
 
-const SurfaceContext = createContext<SurfaceContextValue>({ variant: 'default' });
+// Undefined outside a Surface, so controls can tell whether they sit on one (useIsOnSurface).
+const SurfaceContext = createContext<SurfaceContextValue | undefined>(undefined);
 
 // --------------------------------------------------
 
@@ -34,3 +35,9 @@ export const useSurface = () => useContext(SurfaceContext);
 const Surface = SurfaceRoot;
 
 export default Surface;
+
+/** True inside a Surface that isn't `transparent`, like heroui-native's useIsOnSurface. */
+export const useIsOnSurface = () => {
+  const surface = useContext(SurfaceContext);
+  return surface !== undefined && surface.variant !== 'transparent';
+};

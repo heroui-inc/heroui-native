@@ -30,5 +30,5 @@ export interface ControlFieldIndicatorProps extends Omit<ViewProps, 'children'> 
    */
   children?: ReactElement | ReactNode;
   /** The default control. @default 'switch' */
-  variant?: 'switch';
+  variant?: 'switch' | 'checkbox';
 }

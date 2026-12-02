@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useRef, type Ref } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef } from 'react';
 import { AnimationCurve, Image, View, type ViewRef } from 'nitro-ui-renderer';
 import { useCSSVariable } from 'uniwind';
 import spinner from '../../assets/spinner.svg';
-import { useRotationLoop } from '../../helpers/internal/hooks';
+import { useMergedRef, useRotationLoop } from '../../helpers/internal/hooks';
 import {
   DEFAULT_ROTATION_DURATION,
   DEFAULT_ROTATION_SPEED,
@@ -26,17 +26,6 @@ const SpinnerContext = createContext<SpinnerContextValue>({
 });
 
 export const useSpinner = () => useContext(SpinnerContext);
-
-/** Calls every ref with the same view, so a component can keep its own ref next to the caller's. */
-function useMergedRef(...refs: (Ref<ViewRef> | undefined)[]) {
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useCallback((view: ViewRef | null) => {
-    for (const ref of refs) {
-      if (typeof ref === 'function') ref(view);
-      else if (ref) ref.current = view;
-    }
-  }, refs);
-}
 
 // --------------------------------------------------
 

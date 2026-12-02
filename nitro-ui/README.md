@@ -51,10 +51,11 @@ bun run android --device <adb-serial>
 | Separator | ✅ (`hairlineWidth()` = 1 until NitroUI exposes the pixel ratio) |
 | Text | ✅ |
 | Alert, Avatar, CloseButton, LinkButton, ListGroup | ✅ (Avatar shows its fallback under the image: NitroUI's Image has no load events) |
-| Spinner (sizes, colors, custom content, speed) | ✅ rotation is a native loop (`view.startRotationLoop`, renderer patch): no JS per frame; no exiting fade |
+| Spinner (sizes, colors, custom content, speed) | ✅ a frame loop sets the native rotation (`useRotationLoop`, like Reanimated's `withRepeat`); no exiting fade |
 | Overlays (Dialog, Popover, Select, Menu, Toast, BottomSheet) | ⛔ needs a NitroUI portal/overlay API: see `nitro-ui-missing-api` / `nitro-ui-native-code` skills |
 | Inputs (TextField, InputOTP, SearchField) | 🔜 `TextInput` exists; Uniwind's `focus:` variants are unsupported |
-| Switch, Checkbox, Radio, Slider, Tabs, Accordion | 🔜 gestures + `view.animate` |
+| Switch, ControlField, Label, Description | ✅ track color, thumb spring and press scale run as native `view.animate`/`animateSpring`; inside a ControlField the field takes the press |
+| Checkbox, Radio, Slider, Tabs, Accordion | 🔜 gestures + `view.animate` |
 
 ## Known gaps (NitroUI 0.3.0 / Uniwind alpha)
 

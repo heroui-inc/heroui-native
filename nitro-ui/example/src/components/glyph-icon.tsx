@@ -11,7 +11,7 @@ import ionicons from '../../assets/fonts/Ionicons.ttf'
 const glyphs = {
   ionicons: {
     font: ionicons,
-    codepoints: { 'arrow-back': 61735, 'basket-outline': 61820, close: 62026, 'close-circle': 62027, 'open-outline': 62600, reload: 62746 },
+    codepoints: { 'arrow-back': 61735, 'basket-outline': 61820, close: 62026, 'close-circle': 62027, 'open-outline': 62600, reload: 62746, sunny: 62893, moon: 62560 },
   },
   feather: { font: feather, codepoints: { 'arrow-up-right': 61719 } },
 } as const
@@ -23,12 +23,14 @@ type GlyphIconProps<F extends Family> = {
   family: F
   name: GlyphName<F>
   size: number
-  /** A heroui-native theme color, e.g. `muted` (reads `--color-<color>`). */
+  /** A heroui-native theme color, e.g. `muted` (reads `--color-<color>`), or a hex color. */
   color?: string
 }
 
 export function GlyphIcon<F extends Family>({ family, name, size, color = 'foreground' }: GlyphIconProps<F>) {
-  const tint = useCSSVariable(`--color-${color}`)
+  const isHex = color.startsWith('#')
+  const theme = useCSSVariable(`--color-${isHex ? 'foreground' : color}`)
+  const tint = isHex ? color : theme
   const { font, codepoints } = glyphs[family]
   const codepoint = codepoints[name as keyof typeof codepoints] as number
   return (

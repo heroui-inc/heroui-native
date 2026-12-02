@@ -1,6 +1,7 @@
 import { NavigationContainer, createStackNavigator } from 'nitro-ui-navigation'
 import { useCSSVariable } from 'uniwind'
 import interSemiBold from '../assets/fonts/Inter_600SemiBold.ttf'
+import { useAppTheme } from './helpers/theme'
 import { ButtonScreen } from './screens/button'
 import { ComponentsListScreen } from './screens/components-list'
 import { HomeScreen } from './screens/home'
@@ -14,8 +15,11 @@ const Stack = createStackNavigator<RootStackParamList>()
 export function App() {
   // Same as the RN example's `headerTintColor: themeColorForeground`; the native default
   // does not follow the app's theme (it stays black in dark mode on Android).
-  const foreground = useCSSVariable('--color-foreground')
+  const [foreground, background] = useCSSVariable(['--color-foreground', '--color-background'])
   const headerTintColor = typeof foreground === 'string' ? foreground : undefined
+  // RN example: `headerStyle.backgroundColor` (Android) and expo-status-bar's style follow the app theme.
+  const headerBackgroundColor = typeof background === 'string' ? background : undefined
+  const { isDark } = useAppTheme()
 
   return (
     <NavigationContainer>
@@ -29,6 +33,8 @@ export function App() {
           headerTitleAlign: 'center',
           headerTitleFont: interSemiBold,
           animation: 'slide_from_right',
+          headerBackgroundColor,
+          statusBarStyle: isDark ? 'light' : 'dark',
         }}
       >
         <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'Home', headerShown: false }} />

@@ -152,6 +152,28 @@ index e0e8bc31b66e9a6494dc6d9c4e5f993fc0770987..ea63c92c143bf210bb78d7ab8aca09a5
    override var showsVerticalScrollIndicator: Boolean
      get() = recyclerView.isVerticalScrollBarEnabled
      set(value) { recyclerView.isVerticalScrollBarEnabled = value }
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
+index af9c2606c0fcecf35d4631ece96585a928b5faf7..c9791ba1df8821c246982c548ef78ca1a2418e4b 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridWindow.kt
+@@ -30,12 +30,16 @@ private constructor(
+     if (isSplashScreenHeld) return true
+     val view = controller.rootState.view
+     if (view.isAttachedToWindow == false || view.isLaidOut == false) return true
++    // A layout request on the root means the next pass hasn't run yet.
++    if (view.isLayoutRequested) return true
+     return hasPendingLayout(view)
+   }
+ 
++  // Below the root, only NitroUI's own deferred work (List cells) counts. A descendant's
++  // isLayoutRequested can stay set after a complete layout (an ImageView requests layout when its
++  // bitmap arrives while drawing is held), which held the splash screen indefinitely.
+   private fun hasPendingLayout(view: View): Boolean {
+     if (view.visibility == View.GONE) return false
+-    if (view.isLayoutRequested) return true
+     if (view is NitroViewGroup && view.hasPendingLayout) return true
+     if (view is ViewGroup) {
+       for (index in 0 until view.childCount) {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 index ba7162b0091699dfc424f778fcc7e47239a2dd69..4277f91bad2a4afb74cd9905730f80948bc51dbd 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt

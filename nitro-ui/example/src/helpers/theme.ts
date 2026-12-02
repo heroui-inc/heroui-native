@@ -1,3 +1,4 @@
+import { Platform } from 'nitro-ui-core'
 import { Appearance } from 'nitro-ui-renderer'
 import { Uniwind, useUniwind } from 'uniwind'
 
@@ -14,8 +15,11 @@ type ThemeName = AppTheme['light'] | AppTheme['dark']
 
 function setTheme(name: ThemeName, isDark: boolean) {
   Uniwind.setTheme(name)
-  // Keeps the native navigation bar and system UI in the same mode as the palette.
-  Appearance.setColorScheme(isDark ? 'dark' : 'light')
+  // iOS: keeps the native navigation bar and system UI in the same mode as the palette.
+  // Android: switching the night mode recreates the Activity (a blank frame, then the stack
+  // re-enters), so only the Uniwind theme changes, like the RN example's toggleTheme. The
+  // stack's headerBackgroundColor and statusBarStyle options keep the native bits in sync.
+  if (Platform.OS === 'ios') Appearance.setColorScheme(isDark ? 'dark' : 'light')
 }
 
 /** Mirrors the RN example's AppThemeContext: the palette and light/dark mode switch independently. */

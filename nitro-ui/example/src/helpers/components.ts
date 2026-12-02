@@ -8,6 +8,7 @@ import { CloseButtonScreen } from '../screens/close-button'
 import { LinkButtonScreen } from '../screens/link-button'
 import { ListGroupScreen } from '../screens/list-group'
 import { SeparatorScreen } from '../screens/separator'
+import { SpinnerScreen } from '../screens/spinner'
 import { SurfaceScreen } from '../screens/surface'
 import { TypographyScreen } from '../screens/typography'
 
@@ -26,6 +27,7 @@ export const COMPONENTS = [
   { title: 'LinkButton', route: 'LinkButton', screen: LinkButtonScreen },
   { title: 'ListGroup', route: 'ListGroup', screen: ListGroupScreen },
   { title: 'Separator', route: 'Separator', screen: SeparatorScreen },
+  { title: 'Spinner', route: 'Spinner', screen: SpinnerScreen },
   { title: 'Surface', route: 'Surface', screen: SurfaceScreen },
   { title: 'Typography', route: 'Typography', screen: TypographyScreen },
 ] as const satisfies readonly { title: string; route: string; screen: ComponentType }[]

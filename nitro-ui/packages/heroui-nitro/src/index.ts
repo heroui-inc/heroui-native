@@ -10,6 +10,7 @@ export * from './components/close-button';
 export * from './components/link-button';
 export * from './components/list-group';
 export * from './components/separator';
+export * from './components/spinner';
 export * from './components/surface';
 export * from './components/text';
 

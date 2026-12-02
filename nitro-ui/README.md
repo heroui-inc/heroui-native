@@ -41,7 +41,7 @@ bun run android --device <adb-serial>
    - `StyleSheet` `borderCurve` → `style={{ cornerCurve: 'continuous' }}`
 4. Slot text (labels, titles) uses the internal `HeroText` with no utility defaults. Tailwind utilities beat `@layer components`, so a default like `text-foreground` would override BEM colours.
 
-## Status (verified on an iOS 27 simulator, light and dark)
+## Status (verified on an iOS 27 simulator and an Android phone, light and dark)
 
 | Component | Status |
 | --- | --- |
@@ -50,6 +50,8 @@ bun run android --device <adb-serial>
 | Card, Surface | ✅ (shadow applied natively in light mode) |
 | Separator | ✅ (`hairlineWidth()` = 1 until NitroUI exposes the pixel ratio) |
 | Text | ✅ |
+| Alert, Avatar, CloseButton, LinkButton, ListGroup | ✅ (Avatar shows its fallback under the image: NitroUI's Image has no load events) |
+| Spinner (sizes, colors, custom content, speed) | ✅ rotation is a native loop (`view.startRotationLoop`, renderer patch): no JS per frame; no exiting fade |
 | Overlays (Dialog, Popover, Select, Menu, Toast, BottomSheet) | ⛔ needs a NitroUI portal/overlay API: see `nitro-ui-missing-api` / `nitro-ui-native-code` skills |
 | Inputs (TextField, InputOTP, SearchField) | 🔜 `TextInput` exists; Uniwind's `focus:` variants are unsupported |
 | Switch, Checkbox, Radio, Slider, Tabs, Accordion | 🔜 gestures + `view.animate` |

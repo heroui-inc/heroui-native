@@ -11,7 +11,7 @@ import ionicons from '../../assets/fonts/Ionicons.ttf'
 const glyphs = {
   ionicons: {
     font: ionicons,
-    codepoints: { 'arrow-back': 61735, 'basket-outline': 61820, close: 62026, 'close-circle': 62027, 'open-outline': 62600 },
+    codepoints: { 'arrow-back': 61735, 'basket-outline': 61820, close: 62026, 'close-circle': 62027, 'open-outline': 62600, reload: 62746 },
   },
   feather: { font: feather, codepoints: { 'arrow-up-right': 61719 } },
 } as const
@@ -36,6 +36,11 @@ export function GlyphIcon<F extends Family>({ family, name, size, color = 'foreg
       font={font}
       fontSize={size}
       lineHeight={size}
+      // An icon box, like the vector-icons Text: in a parent exactly `size` wide, Android
+      // measures the glyph a hair wider and would otherwise draw "…" instead of the icon.
+      layout={{ width: size, height: size }}
+      textAlign="center"
+      ellipsizeMode="clip"
       color={typeof tint === 'string' ? tint : undefined}
     >
       {String.fromCodePoint(codepoint)}

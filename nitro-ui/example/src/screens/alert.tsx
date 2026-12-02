@@ -1,7 +1,6 @@
 // Mirrors example/src/app/(home)/components/alert.tsx from the React Native example.
-// Not ported yet: the "With custom indicator" page, which uses Spinner.
 import { View } from 'nitro-ui-renderer'
-import { Alert, Button, CloseButton } from 'heroui-nitro'
+import { Alert, Button, CloseButton, Spinner } from 'heroui-nitro'
 import { UsageVariantList, type UsageVariant } from '../components/usage-variants'
 
 const DefaultAndAccentContent = () => (
@@ -97,10 +96,29 @@ const WithButtonsContent = () => (
   </View>
 )
 
+const WithCustomIndicatorContent = () => (
+  <View className="px-5">
+    <View className="w-full gap-4">
+      <Alert status="accent">
+        <Alert.Indicator className="pt-px">
+          <Spinner>
+            <Spinner.Indicator iconProps={{ width: 20, height: 20 }} />
+          </Spinner>
+        </Alert.Indicator>
+        <Alert.Content>
+          <Alert.Title>Processing your request</Alert.Title>
+          <Alert.Description>Please wait while we sync your data. This may take a few moments.</Alert.Description>
+        </Alert.Content>
+      </Alert>
+    </View>
+  </View>
+)
+
 const ALERT_VARIANTS: UsageVariant[] = [
   { value: 'default', label: 'Default & Accent', Content: DefaultAndAccentContent },
   { value: 'success-warning-danger', label: 'Success, Warning, Danger', Content: SuccessWarningDangerContent },
   { value: 'title-only', label: 'With buttons', Content: WithButtonsContent },
+  { value: 'with-custom-indicator', label: 'With custom indicator', Content: WithCustomIndicatorContent },
 ]
 
 export function AlertScreen() {

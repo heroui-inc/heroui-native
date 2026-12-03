@@ -12,12 +12,10 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type ComponentType,
   type ReactElement,
   type ReactNode,
   type Ref,
-  type RefObject,
 } from 'react'
 import {
   RendererContext,
@@ -30,11 +28,11 @@ import {
   type ReactRoot,
   type ViewProps,
 } from 'nitro-ui-renderer'
-import type { View as HybridView, ViewController } from 'nitro-ui-renderer/hybrids'
 import { Platform } from 'nitro-ui-core'
 import { DETENT_AUTO, DETENT_PEEK, BottomSheetView, BottomSheetContentView } from './BottomSheetView.nitro'
+import { BottomSheetFooterViewHost } from './BottomSheetFooterViewHost'
 import { BottomSheetViewHost } from './BottomSheetViewHost'
-import type { DetentInfo } from './DetentInfo'
+import { useControllerSize } from './useControllerSize'
 import type { SheetDetent, NativeBottomSheetMethods, NativeBottomSheetProps } from './NativeBottomSheet.types'
 
 /** Android's `BottomSheetBehavior` rests at most at three heights. */
@@ -57,22 +55,6 @@ function renderSlot(slot: ComponentType<unknown> | ReactElement | undefined) {
   return isValidElement(slot) ? slot : createElement(slot)
 }
 
-/** The size a view controller gives its content, followed as it changes. */
-function useControllerSize(controller: ViewController) {
-  const store = useMemo(() => {
-    let snapshot = { width: 0, height: 0 }
-    return {
-      getSnapshot: () => {
-        const { width, height } = controller.view.getFrame()
-        if (width !== snapshot.width || height !== snapshot.height) snapshot = { width, height }
-        return snapshot
-      },
-      subscribe: (onChange: () => void) => controller.addOnSizeChangedListener(onChange).remove,
-    }
-  }, [controller])
-  return useSyncExternalStore(store.subscribe, store.getSnapshot)
-}
-
 const DEFAULT_DETENTS: SheetDetent[] = ['auto']
 
 /**
@@ -81,14 +63,12 @@ const DEFAULT_DETENTS: SheetDetent[] = ['auto']
  * sheet's bottom edge, so the footer keeps its actions above the navigation bar / home indicator.
  */
 function SheetFooter({
-  footerRef,
   style,
   isAuto,
   background,
   bottomInset,
   children,
 }: {
-  footerRef: RefObject<HybridView | null>
   style: NativeBottomSheetProps['footerStyle']
   isAuto: boolean
   /** The sheet's background, so content scrolling under the footer doesn't show through it. */
@@ -103,10 +83,13 @@ function SheetFooter({
 }) {
   // iOS adds the safe area below an `auto` sheet's content itself.
   const paddingBottom = Platform.OS === 'ios' && isAuto ? 0 : bottomInset
+  // The native footer view finds its sheet itself (Android keeps it at the visible bottom edge).
   return (
-    <View ref={footerRef as never} style={{ background, ...style }} layout={{ paddingBottom }}>
-      {children}
-    </View>
+    <BottomSheetFooterViewHost>
+      <View style={{ background, ...style }} layout={{ paddingBottom }}>
+        {children}
+      </View>
+    </BottomSheetFooterViewHost>
   )
 }
 
@@ -189,20 +172,6 @@ function SheetView(props: SheetViewProps) {
     resolvers.forEach((resolve) => resolve())
   }, [isRendered])
 
-  // `scrollableRef` points into the content, which mounts after this component: the native sheet
-  // reads it on every commit and right before presenting.
-  const attachScrollable = useCallback(() => {
-    const scrollable = (scrollableRef?.current ?? undefined) as HybridView | undefined
-    if (sheet.scrollable !== scrollable) sheet.scrollable = scrollable
-  }, [sheet, scrollableRef])
-  useLayoutEffect(attachScrollable)
-
-  const footerRef = useRef<HybridView>(null)
-  useLayoutEffect(() => {
-    const footerView = footerRef.current ?? undefined
-    if (sheet.footer !== footerView) sheet.footer = footerView
-  })
-
   useImperativeHandle(
     handle,
     () => {
@@ -216,7 +185,6 @@ function SheetView(props: SheetViewProps) {
       return {
         present: async (index = 0, animated = true) => {
           await whenRendered()
-          attachScrollable()
           return sheet.present(index, animated)
         },
         resize: (index) => sheet.resize(index),
@@ -227,36 +195,9 @@ function SheetView(props: SheetViewProps) {
     [sheet]
   )
 
-  // Native callbacks are set once and read the latest props, so re-renders cost nothing. The
-  // per-frame ones (position, drag change) are only set while a prop listens to them.
-  const latest = useRef(props)
-  latest.current = props
-  useLayoutEffect(() => {
-    const event = (info: DetentInfo) => ({ nativeEvent: info })
-    sheet.onWillPresent = (info) => latest.current.onWillPresent?.(event(info))
-    sheet.onDidPresent = (info) => latest.current.onDidPresent?.(event(info))
-    sheet.onWillDismiss = () => latest.current.onWillDismiss?.({ nativeEvent: null })
-    sheet.onDidDismiss = () => latest.current.onDidDismiss?.({ nativeEvent: null })
-    sheet.onDismissAttempt = () => latest.current.onDismissAttempt?.({ nativeEvent: null })
-    sheet.onDetentChange = (info) => latest.current.onDetentChange?.(event(info))
-    sheet.onDragBegin = (info) => latest.current.onDragBegin?.(event(info))
-    sheet.onDragEnd = (info) => latest.current.onDragEnd?.(event(info))
-    sheet.onBackPress = () => latest.current.onBackPress?.() === true
-  }, [sheet])
-  const listensToPosition = props.onPositionChange !== undefined
-  const listensToDrag = props.onDragChange !== undefined
-  useLayoutEffect(() => {
-    sheet.onPositionChange = listensToPosition
-      ? (info, realtime) => latest.current.onPositionChange?.({ nativeEvent: { ...info, realtime } })
-      : undefined
-    sheet.onDragChange = listensToDrag
-      ? (info) => latest.current.onDragChange?.({ nativeEvent: info })
-      : undefined
-  }, [sheet, listensToPosition, listensToDrag])
-
   // `onMount`, then the initial presentation once the native views are attached.
   useEffect(() => {
-    latest.current.onMount?.({ nativeEvent: null })
+    props.onMount?.({ nativeEvent: null })
     if (initialDetentIndex < 0) return
     const frame = requestAnimationFrame(() => {
       setRendered(true)
@@ -282,7 +223,7 @@ function SheetView(props: SheetViewProps) {
               {children}
             </View>
             {footerElement && (
-              <SheetFooter footerRef={footerRef} style={footerStyle} isAuto={isAuto} background={backgroundColor} bottomInset={pageInsets.bottom}>
+              <SheetFooter style={footerStyle} isAuto={isAuto} background={backgroundColor} bottomInset={pageInsets.bottom}>
                 {footerElement}
               </SheetFooter>
             )}
@@ -311,6 +252,18 @@ function SheetView(props: SheetViewProps) {
         dimColor={dimColor}
         dimOpacity={dimOpacity}
         dimBlur={dimBlur}
+        scrollable={scrollableRef !== undefined}
+        onWillPresent={props.onWillPresent}
+        onDidPresent={props.onDidPresent}
+        onWillDismiss={props.onWillDismiss}
+        onDidDismiss={props.onDidDismiss}
+        onDismissAttempt={props.onDismissAttempt}
+        onDetentChange={props.onDetentChange}
+        onDragBegin={props.onDragBegin}
+        onDragChange={props.onDragChange}
+        onDragEnd={props.onDragEnd}
+        onPositionChange={props.onPositionChange}
+        onBackPress={props.onBackPress}
         layout={{ position: 'absolute', width: 0, height: 0 }}
       />
       {portal}

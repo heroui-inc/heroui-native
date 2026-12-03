@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["herouiteleport"],
+  "apple": {
+    "moduleName": "HeroUINitroTeleport"
+  },
+  "android": {
+    "namespace": ["herouiteleport"],
+    "cxxLibName": "HeroUINitroTeleport"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

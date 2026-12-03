@@ -248,7 +248,7 @@ internal class SheetOverlay(
   private fun resolve(detent: Double, screenHeight: Int): Int {
     val height = when (detent) {
       // A footer takes the bottom inset itself (it is padded by it).
-      DETENT_AUTO -> owner.contentHeight + if (owner.footer != null) 0 else bottomInset()
+      DETENT_AUTO -> owner.contentHeight + if (owner.footerView != null) 0 else bottomInset()
       DETENT_PEEK -> (DEFAULT_PEEK_HEIGHT * density).toInt() + bottomInset()
       else -> (screenHeight * detent).toInt() + bottomInset()
     }

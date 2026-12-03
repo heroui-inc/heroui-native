@@ -7,6 +7,7 @@ import { CardScreen } from '../screens/card'
 import { CheckboxScreen } from '../screens/checkbox'
 import { ChipScreen } from '../screens/chip'
 import { CloseButtonScreen } from '../screens/close-button'
+import { DialogScreen } from '../screens/dialog'
 import { LinkButtonScreen } from '../screens/link-button'
 import { ListGroupScreen } from '../screens/list-group'
 import { SeparatorScreen } from '../screens/separator'
@@ -30,6 +31,7 @@ export const COMPONENTS = [
   { title: 'Checkbox', route: 'Checkbox', screen: CheckboxScreen },
   { title: 'Chip', route: 'Chip', screen: ChipScreen },
   { title: 'CloseButton', route: 'CloseButton', screen: CloseButtonScreen },
+  { title: 'Dialog', route: 'Dialog', screen: DialogScreen },
   { title: 'LinkButton', route: 'LinkButton', screen: LinkButtonScreen },
   { title: 'ListGroup', route: 'ListGroup', screen: ListGroupScreen },
   { title: 'Separator', route: 'Separator', screen: SeparatorScreen },

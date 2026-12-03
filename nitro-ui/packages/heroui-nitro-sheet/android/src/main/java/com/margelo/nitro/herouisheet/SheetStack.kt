@@ -25,6 +25,10 @@ internal object SheetStack {
     return entries.drop(index + 1).mapNotNull { it.get() }
   }
 
+  /** The presented sheet showing `content` (its content's root view). */
+  fun showing(content: android.view.View): HybridBottomSheetView? =
+    entries.firstNotNullOfOrNull { entry -> entry.get()?.takeIf { it.contentView === content } }
+
   /** The sheet on top, which takes Back. */
   val top: HybridBottomSheetView?
     get() = entries.lastOrNull { it.get() != null }?.get()

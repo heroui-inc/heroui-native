@@ -666,6 +666,10 @@ export interface NativeBottomSheetProps extends ViewProps {
      * Required for scrollable handling — nested scrolling, keyboard insets,
      * and `auto` detent sizing are wired to this scrollable.
      *
+     * NitroUI: setting it turns scrollable handling on, and the native sheet uses the first
+     * `ScrollView` or `List` in its content (found when it presents and whenever the content is
+     * laid out), so the ref itself is never read. Put the scrollable first when there are several.
+     *
      * Example:
      * ```tsx
      * const scrollableRef = useRef<ScrollView>(null)

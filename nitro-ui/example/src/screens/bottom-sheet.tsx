@@ -4,6 +4,7 @@ import { View, type TextInputRef } from 'nitro-ui-renderer'
 import { BottomSheet, Button, Input, Text, TextField, type BottomSheetRef } from 'heroui-nitro'
 import { AnimatedValuesContent } from '../components/bottom-sheet/animated-values'
 import { ControlledByNameContent } from '../components/bottom-sheet/controlled-by-name'
+import { OverlayBottomSheetContent } from '../components/bottom-sheet/overlay'
 import { ScrollableWithDetentsContent } from '../components/bottom-sheet/scrollable-with-detents'
 import { StackedBottomSheetContent } from '../components/bottom-sheet/stacked'
 import { StickyFooterContent } from '../components/bottom-sheet/sticky-footer'
@@ -80,37 +81,6 @@ const WithBlurOverlayContent = () => {
               </Button>
               <Button variant="tertiary" onPress={() => sheetRef.current?.dismiss()}>
                 Cancel
-              </Button>
-            </BottomSheet.Footer>
-          </BottomSheet.Content>
-        </BottomSheet>
-      </View>
-    </View>
-  )
-}
-
-/** Dialog and Toast aren't ported to NitroUI yet: the sheet opens, the two actions explain. */
-const OverlayBottomSheetContent = () => {
-  const sheetRef = useRef<BottomSheetRef>(null)
-  const [note, setNote] = useState<string>()
-
-  return (
-    <View className="flex-1">
-      <View className="flex-1 items-center justify-center">
-        <Button variant="secondary" onPress={() => sheetRef.current?.present()}>
-          Sheet with dialog and toast
-        </Button>
-        <BottomSheet ref={sheetRef} onDidDismiss={() => setNote(undefined)}>
-          <BottomSheet.Content>
-            <BottomSheet.Header className="mb-6 gap-2">
-              <BottomSheet.Title>Presented sheet</BottomSheet.Title>
-              <BottomSheet.Description>Dialog and toast stay above this sheet.</BottomSheet.Description>
-              {note ? <Text className="text-sm text-warning">{note}</Text> : null}
-            </BottomSheet.Header>
-            <BottomSheet.Footer className="gap-3">
-              <Button onPress={() => setNote('Dialog is not ported to NitroUI yet.')}>Open dialog</Button>
-              <Button variant="secondary" onPress={() => setNote('Toast is not ported to NitroUI yet.')}>
-                Show toast
               </Button>
             </BottomSheet.Footer>
           </BottomSheet.Content>

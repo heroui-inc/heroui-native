@@ -1,3 +1,24 @@
+diff --git a/Sources/NitroUIRenderer/Animations/HybridAnimator.swift b/Sources/NitroUIRenderer/Animations/HybridAnimator.swift
+index bc19d55f1f0b856c27349fe04e0afd70aa4ca23f..6152d2d4b0b3f3a894dda3077db7f36626f9818e 100644
+--- a/Sources/NitroUIRenderer/Animations/HybridAnimator.swift
++++ b/Sources/NitroUIRenderer/Animations/HybridAnimator.swift
+@@ -31,6 +31,16 @@ class HybridAnimator : HybridAnimatorSpec {
+   func stopAnimation(withoutFinishing: Bool?) throws {
+     animator.stopAnimation(withoutFinishing ?? false)
+   }
++
++  func addCompletion(completion: any Callback<Bool, Void>) throws {
++    animator.addCompletion { position in
++      do {
++        try completion.callSync(position == .end)
++      } catch {
++        UIErrorHandler.report(error)
++      }
++    }
++  }
+   
+   
+ }
 diff --git a/Sources/NitroUIRenderer/Components/AssetFonts.swift b/Sources/NitroUIRenderer/Components/AssetFonts.swift
 index 7bf5af3fcbe48ef9077e939b251d19934646cc64..f0324bd0f287a8afc4b31d6d3547379eb0fe6eaf 100644
 --- a/Sources/NitroUIRenderer/Components/AssetFonts.swift
@@ -477,6 +498,63 @@ index 00167f19bb9f2d09a8accdfd18e71645c56de1c7..9a5c16f0f749fa47724c124cadc32123
      // Typeface reads fonts from files, not from memory.
      val directory = File(AndroidHost.context.cacheDir, "fonts")
      directory.mkdirs()
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridAnimator.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridAnimator.kt
+index 4231c3c00bfcec539f12cb878885f6a0d85f8b3b..07971beb98ef1b587f7fbb2faaaa0b61456544d7 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridAnimator.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridAnimator.kt
+@@ -32,6 +32,8 @@ private constructor(
+   private var stopped = false
+   private var scheduled = false
+   private val snapshots = mutableListOf<Triple<ViewState, AnimationSnapshot, AnimationSnapshot>>()
++  private val completions = mutableListOf<Callback<(finished: Boolean) -> Unit>>()
++  private var completed = false
+   private val begin = Runnable {
+     RuntimeResources.whenActive {
+       if (scheduled && !stopped) {
+@@ -81,6 +83,11 @@ private constructor(
+       val value = it.animatedValue as Float
+       apply(value)
+     }
++    next.addListener(object : android.animation.AnimatorListenerAdapter() {
++      private var cancelled = false
++      override fun onAnimationCancel(animation: android.animation.Animator) { cancelled = true }
++      override fun onAnimationEnd(animation: android.animation.Animator) { if (!cancelled) complete(true) }
++    })
+     animator = next
+     next.start()
+   }
+@@ -103,6 +110,7 @@ private constructor(
+       velocity = speed
+       apply(value)
+     }
++    next.addEndListener { _, canceled, _, _ -> if (!canceled) complete(true) }
+     spring = next
+     next.start()
+   }
+@@ -147,9 +155,23 @@ private constructor(
+     }
+     changes = null
+     stopped = true
++    complete(false)
+     RuntimeResources.unregister(this)
+   }
+ 
++  override fun addCompletion(completion: Callback<(finished: Boolean) -> Unit>) {
++    completions.add(completion)
++  }
++
++  /** Calls the completions once: `finished` when the animation reached its end. */
++  private fun complete(finished: Boolean) {
++    if (completed) return
++    completed = true
++    val current = completions.toList()
++    completions.clear()
++    for (completion in current) completion.callSync(finished)
++  }
++
+   override fun close() = dispose()
+ 
+   override fun dispose() {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
 index e0e8bc31b66e9a6494dc6d9c4e5f993fc0770987..ea63c92c143bf210bb78d7ab8aca09a51e563680 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridListView.kt
@@ -815,6 +893,39 @@ index dddd9caf2c9c9981fb8ea73f9e1edef44eea9aa6..b643d1fb55e6f7860da374dab05b078e
    override fun onSelectionChanged(selStart: Int, selEnd: Int) {
      super.onSelectionChanged(selStart, selEnd)
      changed()
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
+index dc34866dda9292ce0d34ed378fd5894057ae7f17..93ccd6808d3484afae37ca143749a842a3203c0c 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/NitroViewGroup.kt
+@@ -101,10 +101,27 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
+ 
+   override var observeTouch: ((MotionEvent) -> Unit)? = null
+ 
++  // A child that claims the touch (a scroll view starting to drag calls
++  // requestDisallowInterceptTouchEvent) keeps it: this view's gestures stop seeing it, the way UIKit
++  // lets a nested scroll view's pan win over an ancestor's.
++  private var isTouchClaimedByChild = false
++
++  override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
++    if (disallowIntercept && !isTouchClaimedByChild && observeTouch != null) {
++      isTouchClaimedByChild = true
++      val cancel = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
++      observeTouch?.invoke(cancel)
++      cancel.recycle()
++    }
++    super.requestDisallowInterceptTouchEvent(disallowIntercept)
++  }
++
+   override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+     if (!isEnabled) return false
+-    observeTouch?.invoke(event)
++    if (event.actionMasked == MotionEvent.ACTION_DOWN) isTouchClaimedByChild = false
++    // Children first, so a child that claims this move wins over this view's gestures.
+     val handled = super.dispatchTouchEvent(event)
++    if (!isTouchClaimedByChild) observeTouch?.invoke(event)
+     return handled || observeTouch != null
+   }
+ 
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
 index d465380c57630e4480d2844a2f46eded33b1f394..c319486c0aeccbcd3af9855e78c1a156d6b2c2b5 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
@@ -915,10 +1026,18 @@ index d6b660ff06d93493f4ab14aa49fcfb10883d44c2..df8c873a9ae7fc5aef0ed581f35c2ca2
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JVariant_HybridImageSpec_HybridImageLoaderSpec.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/NitroUIRendererCxxModule.cpp"
 diff --git a/nitrogen/generated/android/NitroUIRendererOnLoad.cpp b/nitrogen/generated/android/NitroUIRendererOnLoad.cpp
-index d59f3dff0ccfa65a4ebf695f58185d8c8532adaa..4a1acd622269f2b2551e02ba2d43ad0cbadf869c 100644
+index d59f3dff0ccfa65a4ebf695f58185d8c8532adaa..7adf98967a969fa1945e0033831f3f9ebefea602 100644
 --- a/nitrogen/generated/android/NitroUIRendererOnLoad.cpp
 +++ b/nitrogen/generated/android/NitroUIRendererOnLoad.cpp
-@@ -37,6 +37,7 @@
+@@ -8,6 +8,7 @@
+ #include <NitroUIRenderer/private/NitroUIRendererOnLoad.hpp>
+ #include <NitroModules/HybridClassRegistry.hpp>
+ #include <NitroUIRenderer/private/JHybridAnimatorSpec.hpp>
++#include <NitroUIRenderer/private/JCallback_void_bool.hpp>
+ #include <NitroUIRenderer/private/JHybridAppearanceSpec.hpp>
+ #include <NitroUIRenderer/private/JCallback_void.hpp>
+ #include <NitroUIRenderer/private/JCallback_void_ColorSchemeName.hpp>
+@@ -37,6 +38,7 @@
  #include <NitroUIRenderer/private/JHybridKeyboardSpec.hpp>
  #include <NitroUIRenderer/private/JHybridLabelSpec.hpp>
  #include <NitroUIRenderer/private/JHybridListViewSpec.hpp>
@@ -926,18 +1045,24 @@ index d59f3dff0ccfa65a4ebf695f58185d8c8532adaa..4a1acd622269f2b2551e02ba2d43ad0c
  #include <NitroUIRenderer/private/JCallback_void_double_std__shared_ptr_HybridViewSpec__std__string_double.hpp>
  #include <NitroUIRenderer/private/JCallback_void_Callback_void___.hpp>
  #include <NitroUIRenderer/private/JHybridMaskedViewSpec.hpp>
-@@ -45,8 +46,9 @@
+@@ -45,14 +47,15 @@
  #include <NitroUIRenderer/private/JHybridScrollViewContentSpec.hpp>
  #include <NitroUIRenderer/private/JCallback_std__string_TextInputEdit.hpp>
  #include <NitroUIRenderer/private/JCallback_void_TextInputChange.hpp>
-+#include <NitroUIRenderer/private/JCallback_void_bool.hpp>
 +#include <NitroUIRenderer/private/JCallback_void_std__string.hpp>
  #include <NitroUIRenderer/private/JHybridViewControllerSpec.hpp>
 -#include <NitroUIRenderer/private/JCallback_void_double.hpp>
  #include <NitroUIRenderer/private/JCallback_void_EdgeInsets.hpp>
  #include <NitroUIRenderer/private/JCallback_void_Size.hpp>
  
-@@ -82,6 +84,7 @@ namespace margelo::nitro::renderer {
+ namespace margelo::nitro::renderer {
+   void registerAllNatives() {
+     margelo::nitro::renderer::JHybridAnimatorSpec::CxxPart::registerNatives();
++    margelo::nitro::renderer::JCallback_void_bool::registerNatives();
+     margelo::nitro::renderer::JHybridAppearanceSpec::CxxPart::registerNatives();
+     margelo::nitro::renderer::JCallback_void::registerNatives();
+     margelo::nitro::renderer::JCallback_void_ColorSchemeName::registerNatives();
+@@ -82,6 +85,7 @@ namespace margelo::nitro::renderer {
      margelo::nitro::renderer::JHybridKeyboardSpec::CxxPart::registerNatives();
      margelo::nitro::renderer::JHybridLabelSpec::CxxPart::registerNatives();
      margelo::nitro::renderer::JHybridListViewSpec::CxxPart::registerNatives();
@@ -945,11 +1070,10 @@ index d59f3dff0ccfa65a4ebf695f58185d8c8532adaa..4a1acd622269f2b2551e02ba2d43ad0c
      margelo::nitro::renderer::JCallback_void_double_std__shared_ptr_HybridViewSpec__std__string_double::registerNatives();
      margelo::nitro::renderer::JCallback_void_Callback_void___::registerNatives();
      margelo::nitro::renderer::JHybridMaskedViewSpec::CxxPart::registerNatives();
-@@ -90,8 +93,9 @@ namespace margelo::nitro::renderer {
+@@ -90,8 +94,8 @@ namespace margelo::nitro::renderer {
      margelo::nitro::renderer::JHybridScrollViewContentSpec::CxxPart::registerNatives();
      margelo::nitro::renderer::JCallback_std__string_TextInputEdit::registerNatives();
      margelo::nitro::renderer::JCallback_void_TextInputChange::registerNatives();
-+    margelo::nitro::renderer::JCallback_void_bool::registerNatives();
 +    margelo::nitro::renderer::JCallback_void_std__string::registerNatives();
      margelo::nitro::renderer::JHybridViewControllerSpec::CxxPart::registerNatives();
 -    margelo::nitro::renderer::JCallback_void_double::registerNatives();
@@ -1217,6 +1341,37 @@ index 0000000000000000000000000000000000000000..db83297082e1ee2c69393f07dcfc9a86
 +  }
 +
 +} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/JHybridAnimatorSpec.cpp b/nitrogen/generated/android/c++/JHybridAnimatorSpec.cpp
+index ebfb5b6fe898d65d710aedcf7d0dad3b03c86004..186d118b76e55af7a0c3d79118089524279055cc 100644
+--- a/nitrogen/generated/android/c++/JHybridAnimatorSpec.cpp
++++ b/nitrogen/generated/android/c++/JHybridAnimatorSpec.cpp
+@@ -10,6 +10,8 @@
+ #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+ #include <NitroModules/JNIConverter+Optional.hpp>
+ #include <NitroModules/JSIConverter+JOptional.hpp>
++#include <NitroUIRenderer/private/JCallback_void_bool.hpp>
++#include <NitroModules/JNIConverter+Callback.hpp>
+ 
+ namespace margelo::nitro::renderer {
+ 
+@@ -22,6 +24,7 @@ namespace margelo::nitro::renderer {
+       clazz.registerHybridMethod("startAnimation", &JHybridAnimatorSpec::startAnimation);
+       clazz.registerHybridMethod("pauseAnimation", &JHybridAnimatorSpec::pauseAnimation);
+       clazz.registerHybridMethod("stopAnimation", &JHybridAnimatorSpec::stopAnimation);
++      clazz.registerHybridMethod("addCompletion", &JHybridAnimatorSpec::addCompletion);
+     });
+     return hybridClass;
+   }
+@@ -75,5 +78,9 @@ namespace margelo::nitro::renderer {
+     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JBoolean>> /* withoutFinishing */)>("stopAnimation");
+     __method(_javaPart, CxxPart::getClass(), withoutFinishing);
+   }
++  void JHybridAnimatorSpec::addCompletion(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void_bool::JavaPart>>& completion) {
++    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void_bool::JavaPart>> /* completion */)>("addCompletion");
++    __method(_javaPart, CxxPart::getClass(), completion);
++  }
+ 
+ } // namespace margelo::nitro::renderer
 diff --git a/nitrogen/generated/android/c++/JHybridListViewSpec.cpp b/nitrogen/generated/android/c++/JHybridListViewSpec.cpp
 index b30b2e95004b9cb2c044c860e234f15fbf46d0dd..48185f315f430b997ff7b2b399a6a717e09a05ab 100644
 --- a/nitrogen/generated/android/c++/JHybridListViewSpec.cpp
@@ -1869,6 +2024,27 @@ index 0000000000000000000000000000000000000000..63061190eb35e05e00f19be2c8767bd6
 +  };
 +
 +} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridAnimatorSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridAnimatorSpec.hpp
+index 9aa0e4f446cbc3ac35ad55f0f213e56167fb8f10..fba3c17d50b445e9068051fb36d0b533cf0d3522 100644
+--- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridAnimatorSpec.hpp
++++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridAnimatorSpec.hpp
+@@ -16,6 +16,8 @@
+ #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+ #include <NitroModules/JNIConverter+Optional.hpp>
+ #include <NitroModules/JSIConverter+JOptional.hpp>
++#include <NitroUIRenderer/private/JCallback_void_bool.hpp>
++#include <NitroModules/JNIConverter+Callback.hpp>
+ 
+ namespace margelo::nitro::renderer {
+ 
+@@ -68,6 +70,7 @@ namespace margelo::nitro::renderer {
+     void startAnimation(const jni::local_ref<JOptional<jni::JDouble>>& afterDelay);
+     void pauseAnimation();
+     void stopAnimation(const jni::local_ref<JOptional<jni::JBoolean>>& withoutFinishing);
++    void addCompletion(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void_bool::JavaPart>>& completion);
+ 
+   public:
+     // Constructor and static members
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp
 index 0aa3acd11d3407c3734b372bcf3b1d7f749069e5..e58bac85a1dba46edc236f065f9140284920a30b 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridListViewSpec.hpp
@@ -2350,6 +2526,29 @@ index 0000000000000000000000000000000000000000..3dc633d24077faee4bef05aae2f93d58
 +      }
 +  }
 +}
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridAnimatorSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridAnimatorSpec.kt
+index a1998ce8b76e748110c34f97c5a29934015dfec0..7e4850fc4b2c41d6f7a225d0c8c9dd4e2b62b91f 100644
+--- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridAnimatorSpec.kt
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridAnimatorSpec.kt
+@@ -11,6 +11,7 @@ import androidx.annotation.Keep
+ import com.facebook.jni.HybridData
+ import com.facebook.proguard.annotations.DoNotStrip
+ import dalvik.annotation.optimization.FastNative
++import com.margelo.nitro.core.Callback
+ import com.margelo.nitro.renderer.HybridAnimator
+ import com.margelo.nitro.core.HybridObject
+ 
+@@ -42,6 +43,10 @@ abstract class HybridAnimatorSpec: HybridObject() {
+   @Keep
+   abstract fun stopAnimation(withoutFinishing: Boolean?): Unit
+ 
++  @DoNotStrip
++  @Keep
++  abstract fun addCompletion(completion: Callback<(finished: Boolean) -> Unit>): Unit
++
+   // Default implementation of `HybridObject.toString()`
+   override fun toString(): String {
+     return "[HybridObject Animator]"
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt
 index 88a83cf65230924531a71b07afafb1e5f615d52f..74e92b1434ee4c458b043a6dbb333399d65fe0fd 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridListViewSpec.kt
@@ -2563,10 +2762,45 @@ index 0000000000000000000000000000000000000000..7c35c29f7e8602b8c1f0f3f0c8744320
 +  }
 +}
 diff --git a/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp b/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp
-index 3f66f5aef3384dd36a13a41b5f3d47119e0d04ce..bd837cdfbb4b7e4e23f7b9ce743e1e8b0aff2bd4 100644
+index 3f66f5aef3384dd36a13a41b5f3d47119e0d04ce..7da08bb56ad6c01fffb2f695ac58dd7bfedc93c7 100644
 --- a/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp
 +++ b/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp
-@@ -682,6 +682,24 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -6,8 +6,8 @@
+ ///
+ #include <NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp>
+ #include <NitroUIRenderer/private/HybridAnimatorSpecSwift.hpp>
+-#include <NitroUIRenderer/private/HybridAppearanceSpecSwift.hpp>
+ #include <NitroModules/Callback.hpp>
++#include <NitroUIRenderer/private/HybridAppearanceSpecSwift.hpp>
+ 
+ #include <NitroUIRenderer/private/ColorSchemeName-Swift.hpp>
+ #include <NitroModules/SwiftResult.hpp>
+@@ -69,6 +69,24 @@ namespace margelo::nitro::renderer::swift_bridge {
+     return wrapper->getSwiftPart().toUnsafe();
+   }
+ 
++  Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_bool(const Callback_void_bool& callback, bool param0) noexcept {
++    try {
++      callback.callSync(param0);
++      return Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>::withValue();
++    } catch (...) {
++      return Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>::withError(std::current_exception());
++    }
++  }
++
++  Callback_void_bool create_Callback_void_bool(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(bool param0)> closure) {
++    return Callback_void_bool::make([closure = std::move(closure)](bool param0) -> void {
++      auto __result = closure(param0);
++      if (__result.hasError()) [[unlikely]] {
++        std::rethrow_exception(__result.error());
++      }
++    });
++  }
++
+   std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_(void* NON_NULL pointer) {
+     return std::make_shared<margelo::nitro::renderer::HybridAppearanceSpecSwift>(::NitroUIRenderer::HybridAppearanceSpec_cxx::fromUnsafe(pointer));
+   }
+@@ -682,6 +700,24 @@ namespace margelo::nitro::renderer::swift_bridge {
      return value;
    }
  
@@ -2591,34 +2825,20 @@ index 3f66f5aef3384dd36a13a41b5f3d47119e0d04ce..bd837cdfbb4b7e4e23f7b9ce743e1e8b
    Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3) noexcept {
      try {
        callback.callSync(param0, NitroModules::copySwiftValue<::NitroUIRenderer::HybridViewSpec_cxx>(param1), NitroModules::copySwiftValue<swift::String>(param2), param3);
-@@ -841,34 +859,62 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -841,34 +877,44 @@ namespace margelo::nitro::renderer::swift_bridge {
      });
    }
  
 -  std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(void* NON_NULL pointer) {
 -    return std::make_shared<margelo::nitro::renderer::HybridViewControllerSpecSwift>(::NitroUIRenderer::HybridViewControllerSpec_cxx::fromUnsafe(pointer));
-+  Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_bool(const Callback_void_bool& callback, bool param0) noexcept {
-+    try {
-+      callback.callSync(param0);
-+      return Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>::withValue();
-+    } catch (...) {
-+      return Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>::withError(std::current_exception());
-+    }
-   }
- 
+-  }
+-
 -  void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(const std::shared_ptr<HybridObject>& value) {
 -    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::renderer::HybridViewControllerSpecSwift>(value);
 -    if (!wrapper) throw std::runtime_error("HybridViewControllerSpec is not implemented in Swift");
 -    return wrapper->getSwiftPart().toUnsafe();
-+  Callback_void_bool create_Callback_void_bool(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(bool param0)> closure) {
-+    return Callback_void_bool::make([closure = std::move(closure)](bool param0) -> void {
-+      auto __result = closure(param0);
-+      if (__result.hasError()) [[unlikely]] {
-+        std::rethrow_exception(__result.error());
-+      }
-+    });
-   }
- 
+-  }
+-
 -  Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_double(const Callback_void_double& callback, double param0) noexcept {
 +  Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) noexcept {
      try {
@@ -2666,9 +2886,23 @@ index 3f66f5aef3384dd36a13a41b5f3d47119e0d04ce..bd837cdfbb4b7e4e23f7b9ce743e1e8b
      try {
        callback.callSync(NitroModules::copySwiftValue<::NitroUIRenderer::EdgeInsets>(param0));
 diff --git a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
-index f6b848d792e73dad659e5a41decc9a0792bb5e5d..d9fb6b210a38cf1b2a0b0d436014922a82fd525c 100644
+index f6b848d792e73dad659e5a41decc9a0792bb5e5d..aceb94a6876769238fed1d9d30700f401d21477b 100644
 --- a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
 +++ b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
+@@ -12,12 +12,12 @@ namespace NitroUIRenderer { class HybridAnimatorSpec_cxx; }
+ #ifndef SWIFT_SWIFT_H
+ namespace swift { template <class T> class Optional; }
+ #endif
++#include <NitroModules/Callback.hpp>
+ #include <NitroModules/Result.hpp>
+ // Forward declaration of `HybridAppearanceSpec_cxx` to properly resolve imports.
+ namespace NitroUIRenderer { class HybridAppearanceSpec_cxx; }
+ // Forward declaration of `ColorSchemeName` to properly resolve imports.
+ namespace NitroUIRenderer { class ColorSchemeName; }
+-#include <NitroModules/Callback.hpp>
+ // Forward declaration of `ListenerSubscription` to properly resolve imports.
+ namespace NitroUIRenderer { class ListenerSubscription; }
+ // Forward declaration of `ColorSchemeOverride` to properly resolve imports.
 @@ -132,6 +132,12 @@ namespace NitroUIRenderer { class ContentInsetAdjustmentBehavior; }
  namespace NitroUIRenderer { class HybridScrollViewContentSpec_cxx; }
  // Forward declaration of `TextRange` to properly resolve imports.
@@ -2682,7 +2916,29 @@ index f6b848d792e73dad659e5a41decc9a0792bb5e5d..d9fb6b210a38cf1b2a0b0d436014922a
  // Forward declaration of `TextInputEdit` to properly resolve imports.
  namespace NitroUIRenderer { class TextInputEdit; }
  // Forward declaration of `TextInputChange` to properly resolve imports.
-@@ -435,6 +441,9 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -201,9 +207,13 @@ namespace margelo::nitro::renderer::swift_bridge {
+   }
+   std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_(void* NON_NULL pointer);
+   void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_(const std::shared_ptr<HybridObject>& value);
++  using Promise_void = Promise<void>;
+   // Distinct specializations prevent duplicate Swift metadata across module headers.
+   struct ResultTag {};
+   using Result_void = Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>;
++  using Callback_void_bool = Callback<void(bool)>;
++  Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_bool(const Callback_void_bool& callback, bool param0) noexcept;
++  Callback_void_bool create_Callback_void_bool(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(bool param0)> closure);
+   using std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridAppearanceSpecSwift>;
+   using std__weak_ptr_margelo__nitro__renderer__HybridAppearanceSpec_ = std::weak_ptr<margelo::nitro::renderer::HybridAppearanceSpecSwift>;
+   inline std__weak_ptr_margelo__nitro__renderer__HybridAppearanceSpec_ weakify_std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_(const std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_& value) {
+@@ -211,7 +221,6 @@ namespace margelo::nitro::renderer::swift_bridge {
+   }
+   std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_(void* NON_NULL pointer);
+   void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_(const std::shared_ptr<HybridObject>& value);
+-  using Promise_void = Promise<void>;
+   using Callback_void = Callback<void()>;
+   Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept;
+   Callback_void create_Callback_void(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>()> closure);
+@@ -435,6 +444,9 @@ namespace margelo::nitro::renderer::swift_bridge {
    std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_(const std::shared_ptr<HybridObject>& value);
    std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ListView_to_View(const std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_& value);
@@ -2692,13 +2948,10 @@ index f6b848d792e73dad659e5a41decc9a0792bb5e5d..d9fb6b210a38cf1b2a0b0d436014922a
    using Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double = Callback<void(double, const ::NitroUIRenderer::HybridViewSpec_cxx&, const swift::String&, double)>;
    Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3) noexcept;
    Promise<void> callAsync_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3);
-@@ -484,6 +493,14 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -484,6 +496,11 @@ namespace margelo::nitro::renderer::swift_bridge {
    Promise<void> callAsync_Callback_void___NitroUIRenderer__TextInputChange(const Callback_void___NitroUIRenderer__TextInputChange& callback, const void* NON_NULL param0);
    void callAndForget_Callback_void___NitroUIRenderer__TextInputChange(const Callback_void___NitroUIRenderer__TextInputChange& callback, const void* NON_NULL param0);
    Callback_void___NitroUIRenderer__TextInputChange create_Callback_void___NitroUIRenderer__TextInputChange(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
-+  using Callback_void_bool = Callback<void(bool)>;
-+  Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_bool(const Callback_void_bool& callback, bool param0) noexcept;
-+  Callback_void_bool create_Callback_void_bool(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(bool param0)> closure);
 +  using Callback_void_swift__String = Callback<void(const swift::String&)>;
 +  Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) noexcept;
 +  Promise<void> callAsync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0);
@@ -2842,6 +3095,32 @@ index 0000000000000000000000000000000000000000..355571348ea8c7b110bf264c0e343610
 +  }
 +
 +} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/HybridAnimatorSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridAnimatorSpecSwift.cpp
+index da66cef035a6b9661074e0154ca373687213f73e..ed9bd90ee8eec56dde6a2548a292e74b33215fae 100644
+--- a/nitrogen/generated/apple/c++/HybridAnimatorSpecSwift.cpp
++++ b/nitrogen/generated/apple/c++/HybridAnimatorSpecSwift.cpp
+@@ -41,11 +41,21 @@ namespace margelo::nitro::renderer {
+     }
+   }
+ 
++  void HybridAnimatorSpecSwift::addCompletion(const Callback<void(bool)>& completion) {
++    auto __result = ([&](const void* completion) {
++      return _swiftPart.addCompletion(completion);
++    })(std::addressof(completion));
++    if (__result.hasError()) [[unlikely]] {
++      std::rethrow_exception(__result.error());
++    }
++  }
++
+   const std::shared_ptr<const HybridClass>& HybridAnimatorSpecSwift::Class::get() {
+     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+       clazz.registerHybridMethod("startAnimation", &HybridAnimatorSpecSwift::startAnimation);
+       clazz.registerHybridMethod("pauseAnimation", &HybridAnimatorSpecSwift::pauseAnimation);
+       clazz.registerHybridMethod("stopAnimation", &HybridAnimatorSpecSwift::stopAnimation);
++      clazz.registerHybridMethod("addCompletion", &HybridAnimatorSpecSwift::addCompletion);
+     });
+     return hybridClass;
+   }
 diff --git a/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp
 index de5fad3f1ddd8c587c21af7c11be3c48fb3bc6e3..c42208e6415332e7ee4501d2559cf2137512f384 100644
 --- a/nitrogen/generated/apple/c++/HybridListViewSpecSwift.cpp
@@ -3212,6 +3491,18 @@ index 0000000000000000000000000000000000000000..59f0497f54da7e364f82158c8301c146
 +  };
 +
 +} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridAnimatorSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridAnimatorSpecSwift.hpp
+index fd3330598ffb0dc8683c522d0779f19331f8ab67..d2407f6fc18f02f6913bed5ebf36258741eb6c87 100644
+--- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridAnimatorSpecSwift.hpp
++++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridAnimatorSpecSwift.hpp
+@@ -60,6 +60,7 @@ namespace margelo::nitro::renderer {
+     void startAnimation(const swift::Optional<double>& afterDelay);
+     void pauseAnimation();
+     void stopAnimation(const swift::Optional<bool>& withoutFinishing);
++    void addCompletion(const Callback<void(bool)>& completion);
+ 
+   protected:
+     const std::shared_ptr<const HybridClass>& getHybridClass() override {
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp
 index cf982808a97b52256c05da5d66b57f91cb69720a..ddfc2c626434bb1e8ebba22e798ec451540eff31 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridListViewSpecSwift.hpp
@@ -3283,9 +3574,21 @@ index 97b51892f34917eca50a0eb576f33f654c3cd04a..3cb1f82891620beb0637241f611a3a31
  
    protected:
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
-index c9afccf1c95db46de58c9e17c3ab92a64a0f0592..e48839f88ec1d236f23858bf0a3cd53060de6a65 100644
+index c9afccf1c95db46de58c9e17c3ab92a64a0f0592..9fbd5bc69ef190dfe214a8be703ea12213b0262f 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
+@@ -42,10 +42,10 @@
+ 
+ #include <NitroUIRenderer/private/HybridAnimatorSpec_cxx-Swift.hpp>
+ #include <NitroModules/JSIConverter+SwiftOptional.hpp>
++#include <NitroModules/Callback.hpp>
+ #include <NitroModules/Result.hpp>
+ #include <NitroUIRenderer/private/HybridAppearanceSpec_cxx-Swift.hpp>
+ #include <NitroUIRenderer/private/ColorSchemeName-Swift.hpp>
+-#include <NitroModules/Callback.hpp>
+ #include <NitroUIRenderer/private/ListenerSubscription-Swift.hpp>
+ #include <NitroUIRenderer/private/ColorSchemeOverride-Swift.hpp>
+ #include <NitroUIRenderer/private/HybridApplicationSpec_cxx-Swift.hpp>
 @@ -105,6 +105,9 @@
  #include <NitroUIRenderer/private/ContentInsetAdjustmentBehavior-Swift.hpp>
  #include <NitroUIRenderer/private/HybridScrollViewContentSpec_cxx-Swift.hpp>
@@ -3618,6 +3921,36 @@ index 0000000000000000000000000000000000000000..051520e7a4b536b80f8a44167a4b61af
 +    return stringValue
 +  }
 +}
+diff --git a/nitrogen/generated/apple/swift/HybridAnimatorSpec.swift b/nitrogen/generated/apple/swift/HybridAnimatorSpec.swift
+index 50384b8f3e4afa97d0a882864d21fb57b7828240..fcaece40dd913f95e4363f5925fa932bab93ca0b 100644
+--- a/nitrogen/generated/apple/swift/HybridAnimatorSpec.swift
++++ b/nitrogen/generated/apple/swift/HybridAnimatorSpec.swift
+@@ -19,6 +19,7 @@ public protocol HybridAnimatorSpec_protocol: HybridAnimatorSpec_base, HybridObje
+   func startAnimation(afterDelay: Double?) throws -> Void
+   func pauseAnimation() throws -> Void
+   func stopAnimation(withoutFinishing: Bool?) throws -> Void
++  func addCompletion(completion: any Callback<(/* finished */ Bool), Void>) throws -> Void
+ 
+   // Static Properties
+ 
+diff --git a/nitrogen/generated/apple/swift/HybridAnimatorSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridAnimatorSpec_cxx.swift
+index ef16ef9611df15cadd2c77f297133ac271f7df2b..b5bbae07e5e8b4dbd1b4550ee37e942556767f02 100644
+--- a/nitrogen/generated/apple/swift/HybridAnimatorSpec_cxx.swift
++++ b/nitrogen/generated/apple/swift/HybridAnimatorSpec_cxx.swift
+@@ -155,4 +155,13 @@ public final class HybridAnimatorSpec_cxx {
+       return bridge.Result_void.withError(error.toCpp())
+     }
+   }
++
++  public final func addCompletion(completion: UnsafeRawPointer) -> bridge.Result_void {
++    do {
++      try __implementation.addCompletion(completion: completion.load(as: margelo.nitro.renderer.swift_bridge.Callback_void_bool.self))
++      return bridge.Result_void.withValue()
++    } catch {
++      return bridge.Result_void.withError(error.toCpp())
++    }
++  }
+ }
 diff --git a/nitrogen/generated/apple/swift/HybridListViewSpec.swift b/nitrogen/generated/apple/swift/HybridListViewSpec.swift
 index fe7467a95b5da00cdbe7221e4a743865e1102bca..67f07125758012a0828f72ff74ebe1e39bd02d76 100644
 --- a/nitrogen/generated/apple/swift/HybridListViewSpec.swift
@@ -4333,6 +4666,22 @@ index a1df5fbf1dc6e8eb646bf99688fe3f9867627632..9fcb362c03eabdb93e1c4540cb68a197
  export { registerView } from './ViewRegistry'
  export { viewPropsSetters, type ViewPropsExtension } from './ViewPropSetters'
  export type { ViewDefinitionMap } from './types/ViewPropsUpdater'
+diff --git a/src/specs/Animations/Animator.nitro.ts b/src/specs/Animations/Animator.nitro.ts
+index 38fb5ff70b9124a297c636077a48eea79017a540..b4e3981b7343ada30b81c50636c9b6e0fd931a82 100644
+--- a/src/specs/Animations/Animator.nitro.ts
++++ b/src/specs/Animations/Animator.nitro.ts
+@@ -17,4 +17,10 @@ export declare class Animator extends HybridObject {
+     startAnimation(afterDelay?: number): void;
+     pauseAnimation(): void;
+     stopAnimation(withoutFinishing?: boolean): void;
++    /**
++     * Calls `completion` once the animation ends: `finished` is true when it reached its end, false
++     * when it was stopped or cancelled first. Like `UIViewPropertyAnimator.addCompletion`.
++     * Patched: not in NitroUI yet (see PATCHES.md).
++     */
++    addCompletion(completion: (finished: boolean) => void): void;
+ }
+\ No newline at end of file
 diff --git a/src/specs/ListView.nitro.ts b/src/specs/ListView.nitro.ts
 index 0d01ba478d9c7a0ed8c6fd1b0e76b5b113e7e888..60e5ad75627d814e24601e98e4e3925c3aa16dd0 100644
 --- a/src/specs/ListView.nitro.ts

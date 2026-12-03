@@ -4,6 +4,8 @@
 export * from './components/alert';
 export * from './components/avatar';
 export * from './components/bottom-sheet';
+export { Portal, PortalHost, PortalProvider, usePortal, usePortalBackHandler } from 'heroui-nitro-teleport';
+export type { PortalHostProps, PortalProps, PortalProviderProps } from 'heroui-nitro-teleport';
 export * from './components/button';
 export * from './components/card';
 export * from './components/checkbox';
@@ -11,6 +13,7 @@ export * from './components/chip';
 export * from './components/close-button';
 export * from './components/control-field';
 export * from './components/description';
+export * from './components/dialog';
 export * from './components/field-error';
 export * from './components/input';
 export * from './components/label';

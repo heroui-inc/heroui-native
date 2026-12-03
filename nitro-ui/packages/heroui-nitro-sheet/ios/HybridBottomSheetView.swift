@@ -47,6 +47,8 @@ final class HybridBottomSheetView: HybridBottomSheetViewSpec {
   private var isPresented = false
   private var currentIndex = 0
   private var contentHeight: CGFloat = 0
+  /// The scroll view handed to UIKit, found again once it leaves the content.
+  private weak var attachedScrollView: UIScrollView?
 
   // Promises waiting for the sheet: each settles exactly once.
   private var presentPromises: [any Promise<Void>] = []
@@ -80,9 +82,7 @@ final class HybridBottomSheetView: HybridBottomSheetViewSpec {
   var dimColor: Double?
   var dimOpacity: Double?
   var dimBlur: String?
-  var scrollable: (any HybridViewSpec)? { didSet { attachScrollable() } }
-  /// UIKit resizes the content with the detent, so the footer already sits at the bottom.
-  var footer: (any HybridViewSpec)?
+  var scrollable = false { didSet { attachScrollable() } }
 
   var onWillPresent: (any Callback<DetentInfo, Void>)?
   var onDidPresent: (any Callback<DetentInfo, Void>)?
@@ -219,9 +219,15 @@ final class HybridBottomSheetView: HybridBottomSheetViewSpec {
     try? onDismissAttempt?.callSync()
   }
 
-  // MARK: - Content height
+  // MARK: - Content layout
 
-  func contentHeightChanged(_ height: CGFloat) {
+  /// The layout engine laid the content out (it writes the solved frame back to the content view).
+  func contentLaidOut(height: CGFloat) {
+    attachScrollable()
+    contentHeightChanged(height)
+  }
+
+  private func contentHeightChanged(_ height: CGFloat) {
     guard height != contentHeight else { return }
     contentHeight = height
     guard isPresented, detents.contains(detentAuto),
@@ -283,21 +289,21 @@ final class HybridBottomSheetView: HybridBottomSheetViewSpec {
 
   // MARK: - Scrollable and blur
 
-  /// Hands `scrollableRef`'s scroll view to UIKit, which then scrolls it only once the sheet is at
-  /// its largest detent and expands the sheet when it is dragged at its top.
+  /// Hands the content's first scroll view to UIKit, which then scrolls it only once the sheet is
+  /// at its largest detent and expands the sheet when it is dragged at its top. Runs on present and
+  /// after each content layout; it only searches again once the attached one left the content.
   private func attachScrollable() {
     guard let controller = sheetContent?.viewController.viewController else { return }
-    let scrollView = scrollable.flatMap { Self.scrollView(in: $0.view) }
-    controller.setContentScrollView(scrollView, for: [.top, .bottom])
-  }
-
-  /// The view itself for a ScrollView, or the first scroll view inside it for a List.
-  private static func scrollView(in view: UIView) -> UIScrollView? {
-    if let scrollView = view as? UIScrollView { return scrollView }
-    for subview in view.subviews {
-      if let found = scrollView(in: subview) { return found }
+    let root: UIView = controller.view
+    if scrollable {
+      // The attached one is still in the content.
+      if let attached = attachedScrollView, attached.isDescendant(of: root) { return }
+      attachedScrollView = root.firstScrollView()
+    } else {
+      guard attachedScrollView != nil else { return }
+      attachedScrollView = nil
     }
-    return nil
+    controller.setContentScrollView(attachedScrollView, for: [.top, .bottom])
   }
 
   private func installBlur(on controller: UIViewController) {

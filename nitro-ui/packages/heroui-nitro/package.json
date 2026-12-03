@@ -25,6 +25,7 @@
     "react": "19.3.0",
     "uniwind": "*",
     "heroui-nitro-sheet": "*",
+    "heroui-nitro-teleport": "*",
     "nitro-ui-core": "0.3.0"
   },
   "devDependencies": {
@@ -34,7 +35,8 @@
     "react": "19.3.0",
     "typescript": "7.0.2",
     "uniwind": "file:../../vendor/uniwind-1.14.0-nitro-ui.7afb2b52.tgz",
-    "heroui-nitro-sheet": "workspace:*"
+    "heroui-nitro-sheet": "workspace:*",
+    "heroui-nitro-teleport": "workspace:*"
   },
   "license": "Apache-2.0",
   "repository": {

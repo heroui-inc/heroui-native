@@ -7,7 +7,7 @@ Reanimated variant and the navigator — so heroui-native's `BottomSheet` (and S
 Popover's bottom-sheet presentation) port without API changes.
 
 Names: `TrueSheet` → `NativeBottomSheet` (`TrueSheetProps`/`TrueSheetMethods` → `NativeBottomSheetProps`/`NativeBottomSheetMethods`),
-`TrueSheetProvider`/`useTrueSheet` → `BottomSheetProvider`/`useBottomSheet`, `TrueSheetOverlay` → `BottomSheetOverlay`,
+`TrueSheetProvider`/`useTrueSheet` → `BottomSheetProvider`/`useBottomSheet`, `TrueSheetOverlay` → `<Portal hostName="root">` from heroui-nitro-teleport,
 `TrueSheetPeek` → `BottomSheetPeek`. heroui-nitro re-exports `BottomSheetProvider` and `useBottomSheet`; the rows below use
 TrueSheet's names for the features they track.
 
@@ -77,7 +77,7 @@ Verified on the iOS 27 simulator and a Samsung (Android 14) with the example's B
 | Feature | Status | Notes |
 | --- | --- | --- |
 | `onWillFocus`, `onDidFocus`, `onWillBlur`, `onDidBlur` | ⬜ | when a sheet is covered/uncovered by another |
-| `TrueSheetOverlay` (render above presented sheets) | ⬜ | needs a window-level overlay |
+| `TrueSheetOverlay` (render above presented sheets) | ✅ | heroui-nitro-teleport's `root` portal host |
 | Sheet over a native modal route (nitro-ui-navigation) | ⬜ | |
 
 ## Phase 5 — platform styling

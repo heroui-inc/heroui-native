@@ -24,6 +24,6 @@ final class HybridBottomSheetContentView: HybridBottomSheetContentViewSpec {
   /// The layout engine writes the solved frame of this React root back here. UIKit places the
   /// sheet's root view itself; the solved height is the content's, which sizes `auto` detents.
   func setFrame(frame: Frame) throws {
-    sheet?.contentHeightChanged(CGFloat(frame.height))
+    sheet?.contentLaidOut(height: CGFloat(frame.height))
   }
 }

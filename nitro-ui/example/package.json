@@ -9,7 +9,8 @@
     "heroui-nitro": "workspace:*",
     "uniwind": "file:../vendor/uniwind-1.14.0-nitro-ui.7afb2b52.tgz",
     "tailwindcss": "4.3.3",
-    "heroui-nitro-sheet": "workspace:*"
+    "heroui-nitro-sheet": "workspace:*",
+    "heroui-nitro-teleport": "workspace:*"
   },
   "workspaces": [
     "Modules/*"

@@ -1,10 +1,8 @@
 package com.margelo.nitro.herouisheet
 
 import android.view.View
-import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.ScrollView
-import androidx.core.view.NestedScrollingChild
+import java.lang.ref.WeakReference
 import com.margelo.nitro.renderer.HybridViewSpec
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.Promise
@@ -83,15 +81,17 @@ class HybridBottomSheetView private constructor(override val nativeState: ViewSt
     set(value) { field = value; overlay?.updateOptions() }
 
   /**
-   * `scrollableRef`. Material's behavior lets the first nested-scrolling child in the
-   * sheet scroll once the sheet is expanded and drags the sheet before that.
+   * `scrollableRef` is set. Material's behavior lets the first nested-scrolling child in the sheet
+   * scroll once the sheet is expanded and drags the sheet before that, so the content's first
+   * scrolling view gets nested scrolling. Found on present and after each content layout.
    */
-  override var scrollable: HybridViewSpec? = null
+  override var scrollable: Boolean = false
     set(value) {
       field = value
-      val root = (value as? NativeView)?.nativeState?.view ?: return
-      scrollingChild(root)?.isNestedScrollingEnabled = true
+      attachScrollable()
     }
+
+  private var scrollingChild: WeakReference<View>? = null
 
   override var onWillPresent: Callback<(info: DetentInfo) -> Unit>? = null
   override var onDidPresent: Callback<(info: DetentInfo) -> Unit>? = null
@@ -113,6 +113,7 @@ class HybridBottomSheetView private constructor(override val nativeState: ViewSt
     val sheet = SheetOverlay(AndroidHost.activity, this, sheetContent)
     overlay = sheet
     SheetStack.push(this)
+    attachScrollable()
     return sheet.open(target, animated)
   }
 
@@ -144,39 +145,56 @@ class HybridBottomSheetView private constructor(override val nativeState: ViewSt
     super.dispose()
   }
 
-  internal fun contentHeightChanged(height: Int) {
+  /** The layout engine laid the content out (it writes the solved frame back to the content view). */
+  internal fun contentLaidOut(height: Int) {
+    attachScrollable()
     if (height == contentHeight) return
     contentHeight = height
     if (detents.any { it == DETENT_AUTO }) overlay?.updateOptions()
   }
+
+  /** The content's root view, which the sheet's views are inside. */
+  internal val contentView: View?
+    get() = sheetContent?.nativeState?.view
 
   internal fun overlayClosed(closed: SheetOverlay) {
     if (overlay === closed) overlay = null
     SheetStack.remove(this)
   }
 
-  /** The footer slot, kept at the sheet's visible bottom edge by the overlay. */
-  override var footer: HybridViewSpec? = null
-    set(value) {
-      footerView?.removeOnLayoutChangeListener(footerLayoutListener)
-      field = value
-      footerView?.addOnLayoutChangeListener(footerLayoutListener)
-      overlay?.updateFooter()
-    }
+  /** The footer slot's view, registered by `BottomSheetFooterView` while it is in this sheet. */
+  internal var footerView: View? = null
+    private set
+
+  internal fun footerAttached(view: View) {
+    if (footerView === view) return
+    footerView?.removeOnLayoutChangeListener(footerLayoutListener)
+    footerView = view
+    view.addOnLayoutChangeListener(footerLayoutListener)
+    // A footer takes the bottom inset itself, which changes the `auto` height.
+    overlay?.updateOptions()
+  }
+
+  internal fun footerDetached(view: View) {
+    if (footerView !== view) return
+    view.removeOnLayoutChangeListener(footerLayoutListener)
+    footerView = null
+    overlay?.updateOptions()
+  }
 
   private val footerLayoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
     view.post { overlay?.updateFooter() }
   }
 
-  internal val footerView: View?
-    get() = (footer as? NativeView)?.nativeState?.view
-
-  /** The view itself for a ScrollView, or the first scrolling view inside it for a List. */
-  private fun scrollingChild(view: View): View? {
-    if (view is ScrollView || view is NestedScrollingChild) return view
-    if (view !is ViewGroup) return null
-    for (i in 0 until view.childCount) scrollingChild(view.getChildAt(i))?.let { return it }
-    return null
+  /** Enables nested scrolling on the content's first scrolling view, searching again once it left. */
+  private fun attachScrollable() {
+    if (!scrollable) return
+    val root = contentView ?: return
+    val attached = scrollingChild?.get()
+    if (attached != null && attached.isInside(root)) return
+    val child = root.firstScrollingChild() ?: return
+    child.isNestedScrollingEnabled = true
+    scrollingChild = WeakReference(child)
   }
 
   private fun checkedIndex(index: Double): Int {

@@ -3,7 +3,8 @@
   "modules": [
     "Modules/*",
     "node_modules/nitro-ui-glass",
-    "node_modules/heroui-nitro-sheet"
+    "node_modules/heroui-nitro-sheet",
+    "node_modules/heroui-nitro-teleport"
   ],
   "bundler": {
     "plugins": [

@@ -35,7 +35,7 @@ class HybridBottomSheetContentView private constructor(private val controller: H
    */
   override fun setFrame(frame: Frame) {
     nativeState.layoutFrame = frame
-    sheet?.contentHeightChanged((frame.height * nativeState.density).toInt())
+    sheet?.contentLaidOut((frame.height * nativeState.density).toInt())
   }
 
   companion object : HybridBottomSheetContentViewSpec.Companion {

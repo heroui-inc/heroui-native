@@ -10,6 +10,7 @@
       "dependencies": {
         "heroui-nitro": "workspace:*",
         "heroui-nitro-sheet": "workspace:*",
+        "heroui-nitro-teleport": "workspace:*",
         "nitro-ui-cli": "0.3.0",
         "nitro-ui-core": "0.3.0",
         "nitro-ui-glass": "0.3.0",
@@ -34,6 +35,7 @@
       "devDependencies": {
         "@types/react": "19.3.0",
         "heroui-nitro-sheet": "workspace:*",
+        "heroui-nitro-teleport": "workspace:*",
         "nitro-ui-cli": "0.3.0",
         "nitro-ui-renderer": "0.3.0",
         "react": "19.3.0",
@@ -42,6 +44,7 @@
       },
       "peerDependencies": {
         "heroui-nitro-sheet": "*",
+        "heroui-nitro-teleport": "*",
         "nitro-ui-core": "0.3.0",
         "nitro-ui-renderer": "0.3.0",
         "react": "19.3.0",
@@ -50,6 +53,22 @@
     },
     "packages/heroui-nitro-sheet": {
       "name": "heroui-nitro-sheet",
+      "version": "0.0.0",
+      "dependencies": {
+        "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+        "nitro-ui-core": "0.3.0",
+        "nitro-ui-renderer": "0.3.0",
+      },
+      "devDependencies": {
+        "@types/react": "19.3.0",
+        "react": "19.3.0",
+      },
+      "peerDependencies": {
+        "react": "19.3.0",
+      },
+    },
+    "packages/heroui-nitro-teleport": {
+      "name": "heroui-nitro-teleport",
       "version": "0.0.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
@@ -500,6 +519,8 @@
     "heroui-nitro-example": ["heroui-nitro-example@workspace:example"],
 
     "heroui-nitro-sheet": ["heroui-nitro-sheet@workspace:packages/heroui-nitro-sheet"],
+
+    "heroui-nitro-teleport": ["heroui-nitro-teleport@workspace:packages/heroui-nitro-teleport"],
 
     "html-void-elements": ["html-void-elements@3.0.0", "", {}, "sha512-bEqo66MRXsUGxWHV5IP0PUiAWwoEjba4VCzg0LjFJBpchPaTfyfCKTG6bc5F8ucKec3q5y6qOdGyYTSBEvhCrg=="],
 

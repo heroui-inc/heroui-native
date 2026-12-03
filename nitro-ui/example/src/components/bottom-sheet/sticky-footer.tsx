@@ -59,13 +59,16 @@ export const StickyFooterContent = () => {
               {/* NitroUI's ScrollView takes no ref: the sheet uses the first scroll view in this wrapper. */}
               <View ref={scrollableRef} className="flex-1">
               <ScrollView className="flex-1">
-                <ScrollViewContent className="px-5 py-4 gap-5">
-                  {SECTIONS.map((section) => (
-                    <View key={section.title} className="gap-1.5">
-                      <BottomSheet.Title className="text-base">{section.title}</BottomSheet.Title>
-                      <BottomSheet.Description>{section.body}</BottomSheet.Description>
-                    </View>
-                  ))}
+                <ScrollViewContent>
+                  {/* Uniwind styles NitroUI's ScrollView but not ScrollViewContent: the classes go on a View inside. */}
+                  <View className="px-5 py-4 gap-5">
+                    {SECTIONS.map((section) => (
+                      <View key={section.title} className="gap-1.5">
+                        <BottomSheet.Title className="text-base">{section.title}</BottomSheet.Title>
+                        <BottomSheet.Description>{section.body}</BottomSheet.Description>
+                      </View>
+                    ))}
+                  </View>
                 </ScrollViewContent>
               </ScrollView>
               </View>

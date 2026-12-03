@@ -47,50 +47,53 @@ export const ScrollableWithDetentsContent = () => {
               {/* NitroUI's ScrollView takes no ref: the sheet uses the first scroll view in this wrapper. */}
               <View ref={scrollableRef} className="flex-1">
               <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-                <ScrollViewContent className="pb-4">
-                  <View className="mb-4 px-3">
-                    {TAXI_OPTIONS.map((option) => (
-                      <Card
-                        key={option.id}
-                        className={cn(
-                          'flex-row items-center mb-2 shadow-none',
-                          !option.highlight ? 'bg-transparent' : isDark ? 'bg-green-900/40' : 'bg-green-50'
-                        )}
-                      >
-                        <View
+                <ScrollViewContent>
+                  {/* Uniwind styles NitroUI's ScrollView but not ScrollViewContent: the classes go on a View inside. */}
+                  <View className="pb-4">
+                    <View className="mb-4 px-3">
+                      {TAXI_OPTIONS.map((option) => (
+                        <Card
+                          key={option.id}
                           className={cn(
-                            'size-12 items-center justify-center rounded-full mr-3',
-                            option.icon === 'leaf-outline' && !option.highlight ? 'bg-green-500' : 'bg-black'
+                            'flex-row items-center mb-2 shadow-none',
+                            !option.highlight ? 'bg-transparent' : isDark ? 'bg-green-900/40' : 'bg-green-50'
                           )}
                         >
-                          <GlyphIcon family="ionicons" name={option.icon} size={24} color="#FFFFFF" />
-                        </View>
-                        <Card.Body className="flex-1">
-                          <Card.Title className="text-base font-semibold">{option.name}</Card.Title>
-                          <Card.Description className="text-sm">{`in ${option.time} • ${option.capacity}`}</Card.Description>
-                          {'description' in option ? (
-                            <Card.Description className="text-xs text-success mt-1">{option.description}</Card.Description>
-                          ) : null}
-                        </Card.Body>
-                        <View className="flex-row items-center">
-                          <Text className="text-base font-semibold text-foreground">{option.price}</Text>
-                          {option.highlight ? (
-                            <View className="ml-2">
-                              <GlyphIcon family="ionicons" name="chevron-forward" size={20} color="muted" />
-                            </View>
-                          ) : null}
-                        </View>
-                      </Card>
-                    ))}
-                  </View>
-                  <View className="px-3">
-                    <View className="px-4 mb-6">
-                      <BottomSheet.Title className="font-semibold mb-3">Trip Details</BottomSheet.Title>
-                      <BottomSheet.Description className="text-sm mb-2">Estimated arrival time: 10 minutes</BottomSheet.Description>
-                      <BottomSheet.Description className="text-sm mb-2">Distance: 4.2 km</BottomSheet.Description>
-                      <BottomSheet.Description className="text-sm">
-                        Your driver will arrive at the pickup location shortly. Please be ready when they arrive.
-                      </BottomSheet.Description>
+                          <View
+                            className={cn(
+                              'size-12 items-center justify-center rounded-full mr-3',
+                              option.icon === 'leaf-outline' && !option.highlight ? 'bg-green-500' : 'bg-black'
+                            )}
+                          >
+                            <GlyphIcon family="ionicons" name={option.icon} size={24} color="#FFFFFF" />
+                          </View>
+                          <Card.Body className="flex-1">
+                            <Card.Title className="text-base font-semibold">{option.name}</Card.Title>
+                            <Card.Description className="text-sm">{`in ${option.time} • ${option.capacity}`}</Card.Description>
+                            {'description' in option ? (
+                              <Card.Description className="text-xs text-success mt-1">{option.description}</Card.Description>
+                            ) : null}
+                          </Card.Body>
+                          <View className="flex-row items-center">
+                            <Text className="text-base font-semibold text-foreground">{option.price}</Text>
+                            {option.highlight ? (
+                              <View className="ml-2">
+                                <GlyphIcon family="ionicons" name="chevron-forward" size={20} color="muted" />
+                              </View>
+                            ) : null}
+                          </View>
+                        </Card>
+                      ))}
+                    </View>
+                    <View className="px-3">
+                      <View className="px-4 mb-6">
+                        <BottomSheet.Title className="font-semibold mb-3">Trip Details</BottomSheet.Title>
+                        <BottomSheet.Description className="text-sm mb-2">Estimated arrival time: 10 minutes</BottomSheet.Description>
+                        <BottomSheet.Description className="text-sm mb-2">Distance: 4.2 km</BottomSheet.Description>
+                        <BottomSheet.Description className="text-sm">
+                          Your driver will arrive at the pickup location shortly. Please be ready when they arrive.
+                        </BottomSheet.Description>
+                      </View>
                     </View>
                   </View>
                 </ScrollViewContent>

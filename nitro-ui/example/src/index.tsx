@@ -2,6 +2,7 @@ import { useLayoutEffect } from 'react'
 import { Platform } from 'nitro-ui-core'
 import { Application, ViewController, Window, renderRoot } from 'nitro-ui-renderer'
 import './fonts'
+import { PortalProvider } from 'heroui-nitro'
 import { App } from './App'
 
 /**
@@ -14,7 +15,12 @@ function ReadyApp({ window }: { window: Window }) {
   useLayoutEffect(() => {
     window.hideSplashScreen()
   }, [window])
-  return <App />
+  // Mounts the `root` portal host (dialogs and other overlays render there, above everything).
+  return (
+    <PortalProvider>
+      <App />
+    </PortalProvider>
+  )
 }
 
 // registerApp(App) with the splash screen calls added (nitro-ui-renderer/src/registerApp.ts).

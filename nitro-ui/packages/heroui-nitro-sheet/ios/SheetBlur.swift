@@ -5,7 +5,7 @@ internal import UIKit
 /// `dimOpacity` sets the blur's intensity; its alpha follows how far the sheet is open.
 final class SheetBlur {
   private var effectView: UIVisualEffectView?
-  private var animator: UIViewPropertyAnimator?
+  private var intensity: BlurIntensity?
 
   /// Puts the blur under `container` (the presentation's container view). Does nothing without a style.
   func install(below container: UIView, style: String?, intensity: CGFloat) {
@@ -17,14 +17,8 @@ final class SheetBlur {
     effectView.isUserInteractionEnabled = false
     effectView.alpha = 0
     superview.insertSubview(effectView, belowSubview: container)
-    // A paused animator holds the blur part way, which is how UIKit gives a blur an intensity.
-    let animator = UIViewPropertyAnimator(duration: 1, curve: .linear) {
-      effectView.effect = UIBlurEffect(style: style)
-    }
-    animator.pausesOnCompletion = true
-    animator.fractionComplete = min(max(intensity, 0), 1)
     self.effectView = effectView
-    self.animator = animator
+    self.intensity = BlurIntensity(view: effectView, style: style, intensity: intensity)
   }
 
   /// 0 hides the blur, 1 shows it at full intensity.
@@ -36,8 +30,7 @@ final class SheetBlur {
   var isInstalled: Bool { effectView != nil }
 
   func remove() {
-    animator?.stopAnimation(true)
-    animator = nil
+    intensity = nil
     effectView?.removeFromSuperview()
     effectView = nil
   }

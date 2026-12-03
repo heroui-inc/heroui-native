@@ -44,15 +44,11 @@ export declare class BottomSheetView extends View {
    */
   dimBlur: string | undefined
   /**
-   * `scrollableRef`: a ScrollView or List in the content. Dragging it scrolls the
-   * content once the sheet is at its largest detent, and drags the sheet before that.
+   * `scrollableRef` is set: the first ScrollView or List in the content scrolls once the sheet is
+   * at its largest detent, and drags the sheet before that. The sheet finds it natively when it
+   * presents and whenever the content is laid out.
    */
-  scrollable: View | undefined
-  /**
-   * The footer slot's view. Android keeps it at the sheet's visible bottom edge while the sheet
-   * sits below its largest detent; iOS resizes the content with the detent, so it needs nothing.
-   */
-  footer: View | undefined
+  scrollable: boolean
 
   /** Presents the sheet at a detent. Resolves once it is on screen. Presenting an open sheet resizes it. */
   present(index: number, animated: boolean): Promise<void>

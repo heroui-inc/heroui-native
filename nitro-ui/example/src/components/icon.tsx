@@ -19,6 +19,9 @@ import starFill from '../../assets/icons/star-fill.svg'
 import sun from '../../assets/icons/sun.svg'
 import trash from '../../assets/icons/trash.svg'
 import xMark from '../../assets/icons/x-mark.svg'
+import eye from '../../assets/icons/eye.svg'
+import eyeSlash from '../../assets/icons/eye-slash.svg'
+import lock from '../../assets/icons/lock.svg'
 
 /** SVG paths copied from example/src/components/icons (the React Native example). */
 const icons = {
@@ -41,6 +44,9 @@ const icons = {
   sun,
   trash,
   'x-mark': xMark,
+  eye,
+  'eye-slash': eyeSlash,
+  lock,
 }
 
 export type IconName = keyof typeof icons

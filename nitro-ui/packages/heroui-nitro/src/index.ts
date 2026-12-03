@@ -11,6 +11,8 @@ export * from './components/chip';
 export * from './components/close-button';
 export * from './components/control-field';
 export * from './components/description';
+export * from './components/field-error';
+export * from './components/input';
 export * from './components/label';
 export * from './components/link-button';
 export * from './components/list-group';
@@ -18,6 +20,7 @@ export * from './components/separator';
 export * from './components/spinner';
 export * from './components/surface';
 export * from './components/switch';
+export * from './components/text-field';
 export * from './components/text';
 
 // Primitives

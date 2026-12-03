@@ -13,6 +13,7 @@ import { SeparatorScreen } from '../screens/separator'
 import { SpinnerScreen } from '../screens/spinner'
 import { SurfaceScreen } from '../screens/surface'
 import { SwitchScreen } from '../screens/switch'
+import { TextFieldScreen } from '../screens/text-field'
 import { TypographyScreen } from '../screens/typography'
 
 /**
@@ -35,6 +36,7 @@ export const COMPONENTS = [
   { title: 'Spinner', route: 'Spinner', screen: SpinnerScreen },
   { title: 'Surface', route: 'Surface', screen: SurfaceScreen },
   { title: 'Switch', route: 'Switch', screen: SwitchScreen },
+  { title: 'TextField', route: 'TextField', screen: TextFieldScreen },
   { title: 'Typography', route: 'Typography', screen: TypographyScreen },
 ] as const satisfies readonly { title: string; route: string; screen: ComponentType }[]
 

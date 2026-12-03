@@ -1,7 +1,7 @@
 // Mirrors example/src/app/(home)/components/bottom-sheet.tsx from the React Native example.
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { TextInput, View, useKeyboardInset, type TextInputRef } from 'nitro-ui-renderer'
-import { BottomSheet, Button, Text, cn, type BottomSheetRef } from 'heroui-nitro'
+import { useCallback, useRef, useState } from 'react'
+import { View, type TextInputRef } from 'nitro-ui-renderer'
+import { BottomSheet, Button, Input, Text, TextField, type BottomSheetRef } from 'heroui-nitro'
 import { AnimatedValuesContent } from '../components/bottom-sheet/animated-values'
 import { ControlledByNameContent } from '../components/bottom-sheet/controlled-by-name'
 import { ScrollableWithDetentsContent } from '../components/bottom-sheet/scrollable-with-detents'
@@ -120,48 +120,6 @@ const OverlayBottomSheetContent = () => {
   )
 }
 
-/** heroui-native's `--field-shadow` (light themes). Uniwind's NitroUI bridge drops `box-shadow`. */
-const FIELD_SHADOW = [
-  { offsetX: 0, offsetY: 2, blurRadius: 4, color: 'rgba(0, 0, 0, 0.04)' },
-  { offsetX: 0, offsetY: 1, blurRadius: 2, color: 'rgba(0, 0, 0, 0.06)' },
-  { offsetX: 0, offsetY: 0, blurRadius: 1, color: 'rgba(0, 0, 0, 0.06)' },
-]
-
-/**
- * A NitroUI text input styled like heroui-native's `Input` until TextField, Input and InputOTP are
- * ported. NitroUI's TextInput draws no background, border or radius, so the field is a container
- * with Input's own classes: the light field shadow, and the accent ring while focused (in dark
- * themes the primary field has the sheet's color, so the ring is what shows it, as in heroui-native).
- */
-const SheetInput = ({
-  inputRef,
-  placeholder,
-  variant = 'primary',
-}: {
-  inputRef: React.RefObject<TextInputRef | null>
-  placeholder: string
-  variant?: 'primary' | 'secondary'
-}) => {
-  const { isDark } = useAppTheme()
-  const [isFocused, setFocused] = useState(false)
-  // TextInput has no focus events yet: selection changes come with focus, the keyboard with both.
-  const syncFocus = useCallback(() => setFocused(inputRef.current?.isFocused === true), [inputRef])
-  const keyboardInset = useKeyboardInset()
-  useEffect(syncFocus, [keyboardInset, syncFocus])
-  return (
-    <View
-      className={cn(
-        'input__input justify-center border-[1.5px]',
-        variant === 'primary' ? 'input__input--variant-primary' : 'input__input--variant-secondary',
-        isFocused ? 'border-accent' : 'border-transparent'
-      )}
-      style={{ boxShadow: variant === 'primary' && !isDark ? FIELD_SHADOW : undefined }}
-    >
-      <TextInput ref={inputRef} placeholder={placeholder} onSelectionChanged={syncFocus} />
-    </View>
-  )
-}
-
 const WithTextInputContent = () => {
   const sheetRef = useRef<BottomSheetRef>(null)
   const inputRef = useRef<TextInputRef>(null)
@@ -192,7 +150,9 @@ const WithTextInputContent = () => {
               <BottomSheet.Close />
             </BottomSheet.Header>
             <BottomSheet.Body className="mb-6">
-              <SheetInput inputRef={inputRef} placeholder="name@example.com" />
+              <TextField>
+                <Input ref={inputRef} placeholder="name@example.com" autoCapitalize="none" inputMode="email" />
+              </TextField>
             </BottomSheet.Body>
             <BottomSheet.Footer>
               <Button onPress={() => sheetRef.current?.dismiss()}>Send code</Button>
@@ -227,7 +187,8 @@ const WithOTPInputContent = () => {
                 <Text className="text-base font-semibold text-center text-foreground mt-1">+1 234 567 8900</Text>
               </View>
               <View className="w-full">
-                <SheetInput inputRef={inputRef} placeholder="6-digit code" variant="secondary" />
+                {/* InputOTP isn't ported yet: a plain Input in InputOTP's secondary variant. */}
+                <Input ref={inputRef} placeholder="6-digit code" variant="secondary" inputMode="numeric" maxLength={6} />
               </View>
             </BottomSheet.Body>
             <BottomSheet.Footer className="mt-8 gap-3">

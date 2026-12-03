@@ -12,7 +12,12 @@ const SurfaceContext = createContext<SurfaceContextValue | undefined>(undefined)
 
 function SurfaceRoot({ variant = 'default', className, style, children, ...rest }: SurfaceRootProps) {
   const { theme } = useUniwind();
-  const hasShadow = variant !== 'transparent' && theme !== 'dark' && !theme.endsWith('-dark');
+  // The shadow is native (see LIGHT_SURFACE_SHADOW), so `shadow-none` in className turns it off here.
+  const hasShadow =
+    variant !== 'transparent' &&
+    theme !== 'dark' &&
+    !theme.endsWith('-dark') &&
+    !(className ?? '').split(/\s+/).includes('shadow-none');
   return (
     <SurfaceContext.Provider value={{ variant }}>
       <View

@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { AlertScreen } from '../screens/alert'
 import { AvatarScreen } from '../screens/avatar'
+import { BottomSheetScreen } from '../screens/bottom-sheet'
 import { ButtonScreen } from '../screens/button'
 import { CardScreen } from '../screens/card'
 import { CheckboxScreen } from '../screens/checkbox'
@@ -22,6 +23,7 @@ import { TypographyScreen } from '../screens/typography'
 export const COMPONENTS = [
   { title: 'Alert', route: 'Alert', screen: AlertScreen },
   { title: 'Avatar', route: 'Avatar', screen: AvatarScreen },
+  { title: 'BottomSheet', route: 'BottomSheet', screen: BottomSheetScreen },
   { title: 'Button', route: 'Button', screen: ButtonScreen },
   { title: 'Card', route: 'Card', screen: CardScreen },
   { title: 'Checkbox', route: 'Checkbox', screen: CheckboxScreen },

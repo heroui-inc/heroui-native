@@ -23,7 +23,9 @@
   "peerDependencies": {
     "nitro-ui-renderer": "0.3.0",
     "react": "19.3.0",
-    "uniwind": "*"
+    "uniwind": "*",
+    "heroui-nitro-sheet": "*",
+    "nitro-ui-core": "0.3.0"
   },
   "devDependencies": {
     "@types/react": "19.3.0",
@@ -31,7 +33,8 @@
     "nitro-ui-renderer": "0.3.0",
     "react": "19.3.0",
     "typescript": "7.0.2",
-    "uniwind": "file:../../vendor/uniwind-1.14.0-nitro-ui.7afb2b52.tgz"
+    "uniwind": "file:../../vendor/uniwind-1.14.0-nitro-ui.7afb2b52.tgz",
+    "heroui-nitro-sheet": "workspace:*"
   },
   "license": "Apache-2.0",
   "repository": {

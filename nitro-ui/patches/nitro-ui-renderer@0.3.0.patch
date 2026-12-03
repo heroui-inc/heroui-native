@@ -72,6 +72,56 @@ index a48e0c60f771618bb1aa32484a32289e46fd1cab..510c3ef1fd726880bf9e487289158306
    func scrollViewShouldScrollToTop(_ scrollView: UIScrollView) -> Bool {
      anchorId = nil
      return true
+diff --git a/Sources/NitroUIRenderer/KeyboardInsets.swift b/Sources/NitroUIRenderer/KeyboardInsets.swift
+index f6957208068da0b1cabcc879ae484be5bc60c1e6..5fc7d705746f8846f09dead54bf9f3985097130a 100644
+--- a/Sources/NitroUIRenderer/KeyboardInsets.swift
++++ b/Sources/NitroUIRenderer/KeyboardInsets.swift
+@@ -34,9 +34,14 @@ final class KeyboardInsets: NSObject {
+   }
+ 
+   var inset: Double {
++    return listeners.isEmpty ? measureInset() : lastInset
++  }
++
++  private func measureInset(usePresentation: Bool = false) -> Double {
+     guard let root, root.window != nil else { return 0 }
+     let top: CGFloat
+-    if displayLink != nil, let layer = marker.layer.presentation() {
++    if usePresentation {
++      guard let layer = marker.layer.presentation() else { return lastInset }
+       top = layer.position.y
+     } else {
+       let frame = root.keyboardLayoutGuide.layoutFrame
+@@ -63,7 +68,7 @@ final class KeyboardInsets: NSObject {
+       let notifications = NotificationCenter.default
+       notifications.addObserver(self, selector: #selector(startTracking), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+       notifications.addObserver(self, selector: #selector(endTracking), name: UIResponder.keyboardDidChangeFrameNotification, object: nil)
+-      lastInset = inset
++      lastInset = measureInset()
+     }
+     let id = UUID()
+     listeners[id] = listener
+@@ -92,12 +97,17 @@ final class KeyboardInsets: NSObject {
+   @objc private func endTracking() {
+     displayLink?.invalidate()
+     displayLink = nil
+-    emit()
++    emit(measureInset())
++  }
++
++  func emit() {
++    guard !listeners.isEmpty else { return }
++    // The guide's model frame can reach the destination before UIKit starts animating.
++    emit(measureInset(usePresentation: true))
+   }
+ 
+-  @objc func emit() {
++  private func emit(_ next: Double) {
+     guard !listeners.isEmpty else { return }
+-    let next = inset
+     guard next != lastInset else { return }
+     lastInset = next
+     let current = Array(listeners.values)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/AssetFonts.kt b/android/src/main/java/com/margelo/nitro/renderer/AssetFonts.kt
 index 00167f19bb9f2d09a8accdfd18e71645c56de1c7..9a5c16f0f749fa47724c124cadc32123e6f93da6 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/AssetFonts.kt
@@ -174,6 +224,23 @@ index af9c2606c0fcecf35d4631ece96585a928b5faf7..c9791ba1df8821c246982c548ef78ca1
      if (view is NitroViewGroup && view.hasPendingLayout) return true
      if (view is ViewGroup) {
        for (index in 0 until view.childCount) {
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
+index d465380c57630e4480d2844a2f46eded33b1f394..c319486c0aeccbcd3af9855e78c1a156d6b2c2b5 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/TextMeasurement.kt
+@@ -15,8 +15,10 @@ internal fun textMeasure(label: TextView): LayoutNode.Measure =
+     val bottom = label.paddingBottom
+     label.setPadding(0, 0, 0, 0)
+     label.measure(widthSpec, heightSpec)
+-    val measuredWidth = label.measuredWidth / density
+-    val measuredHeight = label.measuredHeight / density
++    // Rounded up to whole points: the layout engine snaps frames to the pixel grid, and a frame even
++    // one pixel narrower than the measured line makes the TextView wrap its last word on draw.
++    val measuredWidth = kotlin.math.ceil(label.measuredWidth / density)
++    val measuredHeight = kotlin.math.ceil(label.measuredHeight / density)
+     label.setPadding(left, top, right, bottom)
+     val rawWidth = measuredWidth.toRawBits()
+     val widthBits = rawWidth.toLong()
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt b/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
 index ba7162b0091699dfc424f778fcc7e47239a2dd69..4277f91bad2a4afb74cd9905730f80948bc51dbd 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/ViewState.kt
@@ -597,6 +664,142 @@ index 0f34b840d7ad3735cef40dcf25db2b3019abaa9d..c9c5b93c963453f20744449d212dafe0
    public final func applySnapshot(items: [ListItemDescriptor], animated: Bool, renderer: UnsafeRawPointer, onApplied: UnsafeRawPointer) -> bridge.Result_void {
      do {
        try __implementation.applySnapshot(items: items, animated: animated, renderer: renderer.load(as: margelo.nitro.renderer.swift_bridge.Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double.self), onApplied: onApplied.load(as: margelo.nitro.renderer.swift_bridge.Callback_void.self))
+diff --git a/src/NitroRendererHostConfig.ts b/src/NitroRendererHostConfig.ts
+index 3fa6ee82d9054463cb03980cc7e74a47b6dfcc37..861c7e741b549a4d329b4ca7ba68bd4ff928133f 100644
+--- a/src/NitroRendererHostConfig.ts
++++ b/src/NitroRendererHostConfig.ts
+@@ -40,6 +40,7 @@ export function createNitroRenderer(rootView: View) {
+   const layoutRootNode = getViewLayoutNode(rootView);
+   mountedViews.set(layoutRootNode, rootView);
+   const portalRoots = new Set<ReactRoot>();
++  const layoutListeners = new Set<() => void>();
+ 
+   const HostConfig: NitroUIReconcilerHostConfig = {
+     // As react is running on the UI thread, we can use mutation mode directly!
+@@ -180,10 +181,7 @@ export function createNitroRenderer(rootView: View) {
+       return null;
+     },
+     resetAfterCommit() {
+-      performLayout();
+-      for (const container of portalRoots) {
+-        performPortalLayout(container);
+-      }
++      performLayouts();
+     },
+     commitUpdate(instance, type, prevProps, nextProps) {
+       updatePropsOnView(instance, type, nextProps, prevProps);
+@@ -292,10 +290,7 @@ export function createNitroRenderer(rootView: View) {
+     isLayoutPending = true;
+     queueMicrotask(() => {
+       if (isLayoutPending) {
+-        performLayout();
+-        for (const container of portalRoots) {
+-          performPortalLayout(container);
+-        }
++        performLayouts();
+       }
+     });
+   }
+@@ -314,6 +309,14 @@ export function createNitroRenderer(rootView: View) {
+     nitroLayout.NLApplyLayout(node);
+   }
+ 
++  function performLayouts() {
++    performLayout();
++    for (const container of portalRoots) {
++      performPortalLayout(container);
++    }
++    for (const listener of layoutListeners) listener();
++  }
++
+   const reconciler = createReconciler(HostConfig);
+   if (__DEV__ === true) {
+     reconciler.injectIntoDevTools();
+@@ -334,16 +337,23 @@ export function createNitroRenderer(rootView: View) {
+     queueMicrotask(() => {
+       if (portalRoots.has(container)) {
+         performPortalLayout(container);
++        for (const listener of layoutListeners) listener();
+       }
+     });
+   }
+ 
++  function addLayoutListener(listener: () => void): () => void {
++    layoutListeners.add(listener);
++    return () => { layoutListeners.delete(listener); };
++  }
++
+   return {
+     reconciler: reconciler,
+     requestLayout: requestLayout,
+     createPortal: createPortal,
+     flushSync: flushSync,
+     requestPortalLayout: requestPortalLayout,
++    addLayoutListener: addLayoutListener,
+   };
+ }
+ 
+diff --git a/src/components/KeyboardAvoidingView.tsx b/src/components/KeyboardAvoidingView.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..409e1c8524ea2c221cbdf061d0e5ad12d040b216
+--- /dev/null
++++ b/src/components/KeyboardAvoidingView.tsx
+@@ -0,0 +1,55 @@
++// Vendored from margelo/nitro-ui#984 (KeyboardAvoidingView, open). Drop from the patch once it is released.
++import { useContext, useLayoutEffect, useRef, useState } from 'react'
++import { RendererContext } from '../contexts/RendererContext'
++import { useKeyboardInset } from '../hooks/useKeyboardInset'
++import { useRootContext } from '../hooks/useRootContext'
++import { useSafeAreaInsets } from '../hooks/useSafeAreaInsets'
++import type { LayoutStyleProps } from '../types/LayoutStyleProps'
++import { View, type ViewProps, type ViewRef } from './View'
++
++export interface KeyboardAvoidingViewProps extends ViewProps {
++  /** Layout of the children inside the visible area. */
++  contentLayout?: Omit<LayoutStyleProps, 'position' | 'top' | 'right' | 'bottom' | 'left' | 'width' | 'height'>
++}
++
++/** Fits its content above the docked keyboard and the bottom safe area. Defaults to `flex: 1`. */
++export function KeyboardAvoidingView({ children, layout, contentLayout, ...props }: KeyboardAvoidingViewProps) {
++  const controller = useRootContext()
++  const renderer = useContext(RendererContext)
++  const keyboardInset = useKeyboardInset()
++  const { bottom: safeAreaBottom } = useSafeAreaInsets()
++  const ref = useRef<ViewRef>(null)
++  const [bounds, setBounds] = useState({ height: 0, bottomGap: 0 })
++
++  useLayoutEffect(() => {
++    const view = ref.current
++    if (view === null || renderer === undefined) return
++
++    const root = controller.view
++    let previous: typeof bounds | undefined
++    const updateBounds = () => {
++      const { height } = view.getFrame()
++      const rootFrame = root.getFrameInWindow()
++      const frame = view.getFrameInWindow()
++      const bottomGap = rootFrame.y + rootFrame.height - (frame.y + frame.height)
++      if (previous?.height === height && previous.bottomGap === bottomGap) return
++      previous = { height: height, bottomGap: bottomGap }
++      setBounds(previous)
++    }
++
++    const removeLayoutListener = renderer.addLayoutListener(updateBounds)
++    updateBounds()
++    return removeLayoutListener
++  }, [controller, renderer])
++
++  const bottomInset = Math.min(bounds.height, Math.max(0, safeAreaBottom + keyboardInset - bounds.bottomGap))
++
++  return (
++    <View {...props} ref={ref} layout={{ flex: 1, ...layout }}>
++      {/* Keep the measured bounds fixed while the keyboard changes the space inside them. */}
++      <View layout={{ ...contentLayout, position: 'absolute', top: 0, right: 0, bottom: bottomInset, left: 0 }}>
++        {children}
++      </View>
++    </View>
++  )
++}
 diff --git a/src/components/List/List.tsx b/src/components/List/List.tsx
 index 9bc7e81f45086005f5f9b4debdb17df793918b17..e9eff07ef670a54dd2e8f0252c0482dc5b374303 100644
 --- a/src/components/List/List.tsx
@@ -647,6 +850,31 @@ index 0cae7921eced687f01cbddd2bde492b88af52779..ca0f47038105ab934673c4ea3a5185a0
    estimatedItemSize(list, value) {
      list.setEstimatedItemSize(value)
    },
+diff --git a/src/index.ts b/src/index.ts
+index a1df5fbf1dc6e8eb646bf99688fe3f9867627632..9fcb362c03eabdb93e1c4540cb68a1974f443208 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -31,12 +31,20 @@ export {
+ export * from './getViewLayoutNode'
+ export * from './renderRoot'
+ export { Keyboard, type KeyboardDismissOptions } from './specs/Keyboard.nitro'
++// margelo/nitro-ui#984 (vendored until released)
++export { KeyboardAvoidingView, type KeyboardAvoidingViewProps } from './components/KeyboardAvoidingView'
+ export { useKeyboardInset } from './hooks/useKeyboardInset'
+ export { useSafeAreaInsets } from './hooks/useSafeAreaInsets'
+ export { useColorScheme } from './hooks/useColorScheme'
+ export { Appearance, type ColorSchemeName, type ColorSchemeOverride } from './Appearance'
+ export { useRootContext } from './hooks/useRootContext'
+ export { RootContext as ViewControllerContext } from './contexts/RootContext'
++// Patched (see margelo/nitro-ui#894): lets app views host an independent React root the way
++// List cells do. A portal renders into a native view (`ReactRoot`); the layout engine measures
++// the content-sized dimensions and writes the frame back to that view.
++export { RendererContext } from './contexts/RendererContext'
++export { RootLayoutContext } from './contexts/RootLayoutContext'
++export type { ReactRoot } from './types/ReactRoot'
+ export { registerView } from './ViewRegistry'
+ export { viewPropsSetters, type ViewPropsExtension } from './ViewPropSetters'
+ export type { ViewDefinitionMap } from './types/ViewPropsUpdater'
 diff --git a/src/specs/ListView.nitro.ts b/src/specs/ListView.nitro.ts
 index 0d01ba478d9c7a0ed8c6fd1b0e76b5b113e7e888..60e5ad75627d814e24601e98e4e3925c3aa16dd0 100644
 --- a/src/specs/ListView.nitro.ts

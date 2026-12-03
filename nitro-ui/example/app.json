@@ -2,7 +2,8 @@
   "name": "HeroUINitroExample",
   "modules": [
     "Modules/*",
-    "node_modules/nitro-ui-glass"
+    "node_modules/nitro-ui-glass",
+    "node_modules/heroui-nitro-sheet"
   ],
   "bundler": {
     "plugins": [

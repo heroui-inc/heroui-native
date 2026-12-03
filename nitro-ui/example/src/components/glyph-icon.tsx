@@ -11,7 +11,7 @@ import ionicons from '../../assets/fonts/Ionicons.ttf'
 const glyphs = {
   ionicons: {
     font: ionicons,
-    codepoints: { 'arrow-back': 61735, 'basket-outline': 61820, close: 62026, 'close-circle': 62027, 'open-outline': 62600, reload: 62746, sunny: 62893, moon: 62560 },
+    codepoints: { 'arrow-back': 61735, 'basket-outline': 61820, close: 62026, 'close-circle': 62027, 'open-outline': 62600, reload: 62746, sunny: 62893, moon: 62560, 'shield-checkmark': 62840, 'flash-outline': 62234, 'star-outline': 62873, 'leaf-outline': 62387, 'car-sport-outline': 61925, 'car-outline': 61922, 'chevron-forward': 62011, pulse: 62710, 'arrow-forward': 61747 },
   },
   feather: { font: feather, codepoints: { 'arrow-up-right': 61719 } },
 } as const

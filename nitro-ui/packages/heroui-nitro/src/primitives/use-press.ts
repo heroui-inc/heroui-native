@@ -34,6 +34,15 @@ export function usePress(options: UsePressOptions): GestureRecognizers | undefin
   });
 
   const recognizers = useMemo((): GestureRecognizers => {
+    // NitroUI 0.3.0 on iOS corrupts memory when a gesture callback throws (margelo/nitro-ui#925),
+    // so app errors are reported to the dev error screen instead of crashing the app.
+    const run = (callback: (() => void) | undefined) => {
+      try {
+        callback?.();
+      } catch (error) {
+        console.error(error);
+      }
+    };
     const press = new LongPressGestureRecognizer();
     press.minimumPressDuration = 0;
     press.onLongPress = (recognizer, view) => {
@@ -43,7 +52,7 @@ export function usePress(options: UsePressOptions): GestureRecognizers | undefin
           if (scale !== false) {
             view.animate(PRESS_IN_DURATION, AnimationCurve.EaseOut, () => view.setScale(scale, scale, 1)).startAnimation();
           }
-          onPressIn?.();
+          run(onPressIn);
           break;
         case GestureRecognizerState.Ended:
         case GestureRecognizerState.Cancelled:
@@ -51,8 +60,8 @@ export function usePress(options: UsePressOptions): GestureRecognizers | undefin
           if (scale !== false) {
             view.animateSpring(PRESS_OUT_DURATION, 1, () => view.setScale(1, 1, 1)).startAnimation();
           }
-          onPressOut?.();
-          if (recognizer.state === GestureRecognizerState.Ended) onPress?.();
+          run(onPressOut);
+          if (recognizer.state === GestureRecognizerState.Ended) run(onPress);
           break;
       }
     };

@@ -1,5 +1,4 @@
 // Mirrors example/src/app/(home)/components/input-otp.tsx from the React Native example.
-// Toast isn't ported to NitroUI yet: a status line under the input stands in for the RN example's toasts.
 import { useRef, useState } from 'react'
 import { View } from 'nitro-ui-renderer'
 import {
@@ -9,8 +8,8 @@ import {
   InputOTP,
   Label,
   REGEXP_ONLY_CHARS,
-  Text,
   cn,
+  useToast,
   type InputOTPRef,
 } from 'heroui-nitro'
 import { WithOTPInputContent } from '../components/bottom-sheet/with-otp-input'
@@ -19,19 +18,15 @@ import { UsageVariantList, type UsageVariant } from '../components/usage-variant
 /** The RN example's `simulatePress`: a press that does nothing but feel handled. */
 const simulatePress = () => {}
 
-/** The RN example's completion toast, as a line of text; the input clears a second later. */
+/** The RN example's `useOnComplete`: a success toast with the code; the input clears a second later. */
 const useCompletion = () => {
   const ref = useRef<InputOTPRef>(null)
-  const [status, setStatus] = useState<string>()
+  const { toast } = useToast()
   const onComplete = (code: string) => {
-    setStatus(`Completed · Code: ${code}`)
-    setTimeout(() => {
-      ref.current?.clear()
-      setStatus(undefined)
-    }, 1000)
+    toast.show({ variant: 'success', label: 'Completed', description: `Code: ${code}` })
+    setTimeout(() => ref.current?.clear(), 1000)
   }
-  const statusLine = status ? <Text className="px-1 mt-2.5 text-sm text-success">{status}</Text> : null
-  return { ref, onComplete, statusLine }
+  return { ref, onComplete }
 }
 
 const SixSlots = () => (
@@ -53,7 +48,7 @@ const SixSlots = () => (
 // ------------------------------------------------------------------------------
 
 const BasicOTPContent = () => {
-  const { ref, onComplete, statusLine } = useCompletion()
+  const { ref, onComplete } = useCompletion()
   return (
     <View className="flex-1 px-5 items-center justify-center">
       <View>
@@ -62,7 +57,6 @@ const BasicOTPContent = () => {
         <InputOTP ref={ref} maxLength={6} onComplete={onComplete}>
           <SixSlots />
         </InputOTP>
-        {statusLine}
         <View className="flex-row flex-wrap items-center mt-2.5">
           <Description className="px-1">Didn't receive a code?</Description>
           <Button size="sm" variant="ghost" className="px-2" onPress={simulatePress}>
@@ -77,7 +71,7 @@ const BasicOTPContent = () => {
 // ------------------------------------------------------------------------------
 
 const FourDigitsOTPContent = () => {
-  const { ref, onComplete, statusLine } = useCompletion()
+  const { ref, onComplete } = useCompletion()
   return (
     <View className="flex-1 px-5 items-center justify-center">
       <View className="gap-2">
@@ -88,7 +82,6 @@ const FourDigitsOTPContent = () => {
           <InputOTP.Slot index={2} />
           <InputOTP.Slot index={3} />
         </InputOTP>
-        {statusLine}
       </View>
     </View>
   )
@@ -97,7 +90,7 @@ const FourDigitsOTPContent = () => {
 // ------------------------------------------------------------------------------
 
 const WithPlaceholderOTPContent = () => {
-  const { ref, onComplete, statusLine } = useCompletion()
+  const { ref, onComplete } = useCompletion()
   return (
     <View className="flex-1 px-5 items-center justify-center">
       <View className="gap-2">
@@ -113,7 +106,6 @@ const WithPlaceholderOTPContent = () => {
             )}
           </InputOTP.Group>
         </InputOTP>
-        {statusLine}
       </View>
     </View>
   )
@@ -139,19 +131,26 @@ const DisabledStateOTPContent = () => (
 const WithValidationOTPContent = () => {
   const [value, setValue] = useState('')
   const [isInvalid, setIsInvalid] = useState(false)
-  const [status, setStatus] = useState<{ text: string; tone: 'success' | 'warning' }>()
+  const { toast } = useToast()
 
   const onSubmit = () => {
     if (value.length !== 6) {
-      setStatus({ text: 'Incomplete code: please enter all 6 digits.', tone: 'warning' })
+      toast.show({
+        variant: 'warning',
+        label: 'Incomplete Code',
+        description: 'Please enter all 6 digits to complete your verification code.',
+      })
       return
     }
     if (value === '123456') {
-      setStatus({ text: 'Verification successful.', tone: 'success' })
+      toast.show({
+        variant: 'success',
+        label: 'Verification Successful',
+        description: 'Your code has been verified successfully. You can proceed.',
+      })
       setValue('')
       setIsInvalid(false)
     } else {
-      setStatus(undefined)
       setIsInvalid(true)
     }
   }
@@ -170,11 +169,6 @@ const WithValidationOTPContent = () => {
           <FieldError className="mt-2.5" isInvalid={isInvalid}>
             The code you entered is incorrect.
           </FieldError>
-          {status ? (
-            <Text className={cn('px-1 mt-2.5 text-sm', status.tone === 'success' ? 'text-success' : 'text-warning')}>
-              {status.text}
-            </Text>
-          ) : null}
           <Button variant="secondary" className="self-start mt-5" onPress={onSubmit}>
             Submit
           </Button>
@@ -187,7 +181,7 @@ const WithValidationOTPContent = () => {
 // ------------------------------------------------------------------------------
 
 const WithPatternOTPContent = () => {
-  const { ref, onComplete, statusLine } = useCompletion()
+  const { ref, onComplete } = useCompletion()
   return (
     <View className="flex-1 px-5 items-center justify-center">
       <View>
@@ -196,7 +190,6 @@ const WithPatternOTPContent = () => {
         <InputOTP ref={ref} maxLength={6} onComplete={onComplete} pattern={REGEXP_ONLY_CHARS} inputMode="text">
           <SixSlots />
         </InputOTP>
-        {statusLine}
       </View>
     </View>
   )
@@ -205,7 +198,7 @@ const WithPatternOTPContent = () => {
 // ------------------------------------------------------------------------------
 
 const CustomStylesOTPContent = () => {
-  const { ref, onComplete, statusLine } = useCompletion()
+  const { ref, onComplete } = useCompletion()
   const slotClassName = (isActive: boolean) => cn('bg-transparent shadow-none w-8', isActive && 'border-0')
   return (
     <View className="flex-1 px-5 items-center justify-center">
@@ -234,7 +227,6 @@ const CustomStylesOTPContent = () => {
           </InputOTP.Group>
         ))}
       </InputOTP>
-      {statusLine}
     </View>
   )
 }

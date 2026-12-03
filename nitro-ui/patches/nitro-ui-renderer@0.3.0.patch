@@ -439,6 +439,68 @@ index fd36617c9fa4bdc6e3f8da75e3ac8ac0936f8957..d8cde335ca493fb8e7327dd3bdb914db
    }
  
    func updatePlaceholder() {}
+diff --git a/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift b/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift
+index c14de497653683f13e833ae71b86160ded91d31b..d2f5ebb89becf40db38a62ddb1e90300e2bc6c2c 100644
+--- a/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift
++++ b/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift
+@@ -10,6 +10,23 @@ final class GestureRecognizerDelegate: NSObject, UIGestureRecognizerDelegate {
+     }
+   }
+ 
++  /**
++   * A press (a long press, usually with no minimum duration) recognizes beside the pan of a scroll
++   * view it sits in: the scroll view still scrolls, and the press cancels itself once the finger
++   * moves past its allowable movement (`HybridLongPressGestureRecognizer`), like on Android.
++   */
++  func gestureRecognizer(
++    _ gestureRecognizer: UIGestureRecognizer,
++    shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
++  ) -> Bool {
++    guard gestureRecognizer is UILongPressGestureRecognizer,
++          let scrollView = other.view as? UIScrollView,
++          other === scrollView.panGestureRecognizer,
++          let view = gestureRecognizer.view
++    else { return false }
++    return view.isDescendant(of: scrollView)
++  }
++
+   func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+     do {
+       return try shouldBegin()
+diff --git a/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift b/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
+index 2634f9848b36ba8b7b245b0439ace1ef1d198a1b..1139e9755d3cadb7901259f7dbd48df6f38895dd 100644
+--- a/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
++++ b/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
+@@ -59,8 +59,29 @@ final class HybridLongPressGestureRecognizer: HybridLongPressGestureRecognizerSp
+     }
+   }
+ 
++  /// Where the press began, in its window, for the movement check.
++  private var beganLocation: CGPoint?
++
+   @objc private func handleLongPress(_ recognizer: UILongPressGestureRecognizer) throws {
+     guard let owner else { return }
++    switch recognizer.state {
++    case .began:
++      beganLocation = recognizer.location(in: nil)
++    case .changed:
++      // UIKit applies `allowableMovement` only until the press begins. Past it after that (a
++      // drag, a scroll), the press cancels, like Android's: callers get `Cancelled`, not `Ended`.
++      if let start = beganLocation {
++        let location = recognizer.location(in: nil)
++        if hypot(location.x - start.x, location.y - start.y) > recognizer.allowableMovement {
++          beganLocation = nil
++          recognizer.isEnabled = false
++          recognizer.isEnabled = true
++          return
++        }
++      }
++    default:
++      beganLocation = nil
++    }
+     try onLongPress?.callSync((self, owner))
+   }
+ }
 diff --git a/Sources/NitroUIRenderer/KeyboardInsets.swift b/Sources/NitroUIRenderer/KeyboardInsets.swift
 index f6957208068da0b1cabcc879ae484be5bc60c1e6..5fc7d705746f8846f09dead54bf9f3985097130a 100644
 --- a/Sources/NitroUIRenderer/KeyboardInsets.swift
@@ -626,6 +688,32 @@ index e0e8bc31b66e9a6494dc6d9c4e5f993fc0770987..ea63c92c143bf210bb78d7ab8aca09a5
    override var showsVerticalScrollIndicator: Boolean
      get() = recyclerView.isVerticalScrollBarEnabled
      set(value) { recyclerView.isVerticalScrollBarEnabled = value }
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
+index 5a5ae67a5a8b3292e1c1928a3776ebecf6f7f367..f766574d15eec27480ce413e886ea6ef18d9d17b 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
+@@ -60,8 +60,10 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+     when (event.actionMasked) {
+       MotionEvent.ACTION_DOWN -> {
+         if (event.eventTime - lastUp > ViewConfiguration.getDoubleTapTimeout()) taps = 0
+-        x = event.x
+-        y = event.y
++        // Screen coordinates: a row in a scrolling list moves with the finger, so its own
++        // coordinates hardly change while the list scrolls under the press.
++        x = event.rawX
++        y = event.rawY
+         state = GestureRecognizerState.POSSIBLE
+         if (taps.toDouble() == numberOfTapsRequired) {
+           val finiteDuration = minimumPressDuration.isFinite()
+@@ -78,7 +80,7 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+         }
+       }
+       MotionEvent.ACTION_MOVE -> {
+-        val movement = hypot(event.x - x, event.y - y) / host.view.resources.displayMetrics.density
++        val movement = hypot(event.rawX - x, event.rawY - y) / host.view.resources.displayMetrics.density
+         if (movement > allowableMovement) cancel(host.owner)
+         else if (state == GestureRecognizerState.BEGAN || state == GestureRecognizerState.CHANGED)
+           emit(GestureRecognizerState.CHANGED, host.owner)
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
 index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..6d9acde715fae89cb3fdeb020a1d405c8f541dfd 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
@@ -4791,6 +4879,24 @@ index 0000000000000000000000000000000000000000..1f3ca1c15a4537a1c5fff359bcc760b3
 +    return stringValue
 +  }
 +}
+diff --git a/src/LayoutPropSetters.ts b/src/LayoutPropSetters.ts
+index 967d224fb75a7afd9cd3cea3478953b818a43e7e..ec64c4dafe5400af0ad4aff1fccc11314a11ade2 100644
+--- a/src/LayoutPropSetters.ts
++++ b/src/LayoutPropSetters.ts
+@@ -130,8 +130,11 @@ function parsePercent(value: `${number}%`): number {
+   return percent
+ }
+ 
+-function setLength(node: NLNodeRef, value: LayoutLength, setter: typeof nitroLayout.NLSetWidth): void {
+-  if (typeof value === 'number') {
++function setLength(node: NLNodeRef, value: LayoutLength | 'auto', setter: typeof nitroLayout.NLSetWidth): void {
++  // CSS `auto` (e.g. heroui's `height: auto`) is the automatic size, like an unset one.
++  if (value === 'auto') {
++    setter(node, Number.NaN, nitroLayout.NLPoint)
++  } else if (typeof value === 'number') {
+     setter(node, value, nitroLayout.NLPoint)
+   } else {
+     const percent = parsePercent(value)
 diff --git a/src/NitroRendererHostConfig.ts b/src/NitroRendererHostConfig.ts
 index 3fa6ee82d9054463cb03980cc7e74a47b6dfcc37..861c7e741b549a4d329b4ca7ba68bd4ff928133f 100644
 --- a/src/NitroRendererHostConfig.ts

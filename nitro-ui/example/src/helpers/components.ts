@@ -16,6 +16,7 @@ import { SurfaceScreen } from '../screens/surface'
 import { SwitchScreen } from '../screens/switch'
 import { InputOTPScreen } from '../screens/input-otp'
 import { TextFieldScreen } from '../screens/text-field'
+import { ToastScreen } from '../screens/toast'
 import { TypographyScreen } from '../screens/typography'
 
 /**
@@ -41,6 +42,7 @@ export const COMPONENTS = [
   { title: 'Surface', route: 'Surface', screen: SurfaceScreen },
   { title: 'Switch', route: 'Switch', screen: SwitchScreen },
   { title: 'TextField', route: 'TextField', screen: TextFieldScreen },
+  { title: 'Toast', route: 'Toast', screen: ToastScreen },
   { title: 'Typography', route: 'Typography', screen: TypographyScreen },
 ] as const satisfies readonly { title: string; route: string; screen: ComponentType }[]
 

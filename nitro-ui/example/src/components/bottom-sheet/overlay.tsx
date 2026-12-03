@@ -1,16 +1,16 @@
 // Mirrors example/src/components/bottom-sheet/overlay.tsx from the React Native example.
 import { useRef, useState } from 'react'
 import { View } from 'nitro-ui-renderer'
-import { BottomSheet, Button, Dialog, Text, type BottomSheetRef } from 'heroui-nitro'
+import { BottomSheet, Button, Dialog, useToast, type BottomSheetRef } from 'heroui-nitro'
 
 /**
- * Dialog used as usual: it renders in the root portal, above the presented sheet. Toast isn't
- * ported to NitroUI yet, so its button explains.
+ * Dialog and toast used as usual. Both render above the presented sheet: the dialog in the root
+ * portal, the toast in the toast layer.
  */
 export const OverlayBottomSheetContent = () => {
   const sheetRef = useRef<BottomSheetRef>(null)
+  const { toast } = useToast()
   const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [note, setNote] = useState<string>()
 
   return (
     <View className="flex-1">
@@ -18,16 +18,23 @@ export const OverlayBottomSheetContent = () => {
         <Button variant="secondary" onPress={() => sheetRef.current?.present()}>
           Sheet with dialog and toast
         </Button>
-        <BottomSheet ref={sheetRef} onDidDismiss={() => setNote(undefined)}>
+        <BottomSheet ref={sheetRef}>
           <BottomSheet.Content>
             <BottomSheet.Header className="mb-6 gap-2">
               <BottomSheet.Title>Presented sheet</BottomSheet.Title>
               <BottomSheet.Description>Dialog and toast stay above this sheet.</BottomSheet.Description>
-              {note ? <Text className="text-sm text-warning">{note}</Text> : null}
             </BottomSheet.Header>
             <BottomSheet.Footer className="gap-3">
               <Button onPress={() => setIsDialogOpen(true)}>Open dialog</Button>
-              <Button variant="secondary" onPress={() => setNote('Toast is not ported to NitroUI yet.')}>
+              <Button
+                variant="secondary"
+                onPress={() =>
+                  toast.show({
+                    label: 'Above the sheet',
+                    description: 'This toast is rendered above the presented sheet.',
+                  })
+                }
+              >
                 Show toast
               </Button>
             </BottomSheet.Footer>

@@ -23,6 +23,10 @@ import eye from '../../assets/icons/eye.svg'
 import eyeSlash from '../../assets/icons/eye-slash.svg'
 import lock from '../../assets/icons/lock.svg'
 import floppyDisc from '../../assets/icons/floppy-disc.svg'
+import hardDrive from '../../assets/icons/hard-drive.svg'
+import heroLogo from '../../assets/icons/hero-logo.svg'
+import shieldCheck from '../../assets/icons/shield-check.svg'
+import shieldExclamation from '../../assets/icons/shield-exclamation.svg'
 
 /** SVG paths copied from example/src/components/icons (the React Native example). */
 const icons = {
@@ -49,6 +53,10 @@ const icons = {
   'eye-slash': eyeSlash,
   lock,
   'floppy-disc': floppyDisc,
+  'hard-drive': hardDrive,
+  'hero-logo': heroLogo,
+  'shield-check': shieldCheck,
+  'shield-exclamation': shieldExclamation,
 }
 
 export type IconName = keyof typeof icons

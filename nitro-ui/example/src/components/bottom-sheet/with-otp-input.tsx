@@ -1,5 +1,4 @@
 // Mirrors example/src/components/bottom-sheet/with-otp-input.tsx from the React Native example.
-// Toast isn't ported to NitroUI yet: a status line in the sheet stands in for the RN example's toasts.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { View } from 'nitro-ui-renderer'
 import {
@@ -10,7 +9,7 @@ import {
   InputOTP,
   Label,
   Text,
-  cn,
+  useToast,
   type BottomSheetRef,
   type InputOTPRef,
 } from 'heroui-nitro'
@@ -23,15 +22,13 @@ const formatPhoneNumber = (phone: string): string => {
   return match ? `+${match[1]} ${match[2]} ${match[3]} ${match[4]}` : phone
 }
 
-type Status = { text: string; tone: 'success' | 'warning' }
-
 export const WithOTPInputContent = () => {
   const sheetRef = useRef<BottomSheetRef>(null)
   const otpRef = useRef<InputOTPRef>(null)
   const [otpValue, setOtpValue] = useState('')
   const [isVerifying, setIsVerifying] = useState(false)
   const [resendTimer, setResendTimer] = useState(0)
-  const [status, setStatus] = useState<Status>()
+  const { toast } = useToast()
 
   useEffect(() => {
     if (resendTimer <= 0) return undefined
@@ -44,29 +41,40 @@ export const WithOTPInputContent = () => {
     // Simulate an API call.
     await new Promise<void>((resolve) => setTimeout(() => resolve(), 1500))
     setIsVerifying(false)
-    setStatus({ text: 'Phone verified: your phone number has been successfully verified.', tone: 'success' })
+    toast.show({
+      variant: 'success',
+      label: 'Phone verified',
+      description: 'Your phone number has been successfully verified.',
+    })
     setTimeout(() => {
       setOtpValue('')
       otpRef.current?.clear()
-      setStatus(undefined)
     }, 2000)
-  }, [])
+  }, [toast])
 
   const handleResend = useCallback(() => {
     if (resendTimer > 0) return
     setResendTimer(60)
     setOtpValue('')
     otpRef.current?.clear()
-    setStatus({ text: 'Code sent: a new verification code has been sent to your phone.', tone: 'success' })
-  }, [resendTimer])
+    toast.show({
+      variant: 'success',
+      label: 'Code sent',
+      description: 'A new verification code has been sent to your phone.',
+    })
+  }, [resendTimer, toast])
 
   const handleVerify = useCallback(() => {
     if (otpValue.length === 6) {
       void handleComplete(otpValue)
     } else {
-      setStatus({ text: 'Incomplete code: please enter all 6 digits to continue.', tone: 'warning' })
+      toast.show({
+        variant: 'warning',
+        label: 'Incomplete code',
+        description: 'Please enter all 6 digits to continue.',
+      })
     }
-  }, [otpValue, handleComplete])
+  }, [otpValue, handleComplete, toast])
 
   return (
     <View className="flex-1">
@@ -79,7 +87,6 @@ export const WithOTPInputContent = () => {
           onDidDismiss={() => {
             setOtpValue('')
             setResendTimer(0)
-            setStatus(undefined)
           }}
         >
           <BottomSheet.Content>
@@ -119,11 +126,6 @@ export const WithOTPInputContent = () => {
                     </InputOTP.Group>
                   </InputOTP>
                 </View>
-                {status ? (
-                  <Text className={cn('text-sm text-center', status.tone === 'success' ? 'text-success' : 'text-warning')}>
-                    {status.text}
-                  </Text>
-                ) : null}
               </View>
             </BottomSheet.Body>
             <BottomSheet.Footer className="mt-8 gap-3">

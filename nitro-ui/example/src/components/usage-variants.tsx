@@ -2,7 +2,7 @@
 // (example/src/components/component-presentation): full-screen variant pages that
 // snap, a pagination rail driven by the scroll offset, and a list button that opens
 // a variant picker.
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from 'react'
 import {
   List,
   ScrollView,
@@ -15,7 +15,9 @@ import {
   type ViewRef,
 } from 'nitro-ui-renderer'
 import type { View as NativeView } from 'nitro-ui-renderer/hybrids'
-import { Text, usePress } from 'heroui-nitro'
+import { Platform } from 'nitro-ui-core'
+import { BlurView, Portal, Text, usePortalBackHandler, usePress } from 'heroui-nitro'
+import { useAppTheme } from '../helpers/theme'
 import { easeOut, useTiming } from '../helpers/timing'
 import { Icon } from './icon'
 
@@ -165,6 +167,9 @@ const renderers: ListRenderers<VariantTypes> = {
 
 // ------------------------------------------------------------------------------
 
+/** The picker's close: the button and list animations (250ms) run out before it unmounts. */
+const PICKER_CLOSE_DURATION = 250
+
 // Initial styles live outside the component so re-renders don't reapply them over the animation.
 const closedButtonStyle = { scale: 0 }
 const hiddenStyle = { opacity: 0 }
@@ -242,41 +247,99 @@ function PickerItem({ label, isSelected, onPress }: { label: string; isSelected:
 }
 
 /**
- * RN's UsageVariantsSelect is a `Select` dialog over a blur backdrop. NitroUI has no
- * overlay/portal API yet, so this is an in-screen layer with an opaque backdrop.
+ * RN's BlurBackdrop on iOS (a blur fading in over 200ms; tapping it closes) and its
+ * `Select.Overlay className="bg-background"` on Android.
+ */
+function PickerBackdrop({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  const { isDark } = useAppTheme()
+  const backdrop = useRef<ViewRef>(null)
+  const gestureRecognizers = usePress({ onPress: onClose, scale: false })
+  useTiming(isOpen ? 1 : 0, { duration: 200, easing: easeOut }, (value) => {
+    if (backdrop.current) backdrop.current.opacity = value
+  })
+  return (
+    <View
+      ref={backdrop}
+      className={Platform.OS === 'ios' ? 'absolute inset-0' : 'absolute inset-0 bg-background'}
+      style={hiddenStyle}
+      gestureRecognizers={gestureRecognizers}
+    >
+      {Platform.OS === 'ios' && (
+        <BlurView
+          blurStyle={isDark ? 'dark' : 'light'}
+          intensity={isDark ? 0.75 : 0.5}
+          layout={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
+        />
+      )}
+    </View>
+  )
+}
+
+/**
+ * RN's UsageVariantsSelect: a `Select` dialog in a portal over everything (the header too), with
+ * the backdrop, a scrolling list of variants that slides up as it opens, and the close button in
+ * the trigger's place.
  */
 function VariantPicker({
   data,
   selected,
+  isOpen,
   onSelect,
   onClose,
 }: {
   data: UsageVariant[]
   selected: string
+  isOpen: boolean
   onSelect: (value: string) => void
   onClose: () => void
 }) {
   const insets = useSafeAreaInsets()
   const { height } = useScreenSize()
   const closeRecognizers = usePress({ onPress: onClose, scale: false })
+  const list = useRef<ViewRef>(null)
+  // Mounted closed, then opened, so the open animations run from their start.
+  const [isShown, setShown] = useState(false)
+  useEffect(() => setShown(isOpen), [isOpen])
+  // Android's back button closes the picker, like RN's Select dialog.
+  usePortalBackHandler(() => {
+    if (!isOpen) return false
+    onClose()
+    return true
+  })
+
+  // RN: SlideInDown from 100pt (a stiff spring), here a 250ms ease-out with a fade.
+  useTiming(isShown ? 1 : 0, { duration: 250, easing: easeOut }, (value) => {
+    if (!list.current) return
+    list.current.opacity = value
+    list.current.setTranslation(0, 100 * (1 - value), 0)
+  })
+
   return (
-    <View className="absolute inset-0 bg-background/95">
-      <ScrollView showsVerticalScrollIndicator={false} contentInsetAdjustmentBehavior="never">
-        <ScrollViewContent layout={{ paddingBottom: insets.bottom + 80 }}>
-          <View layout={{ height: insets.top + height * 0.25 }} gestureRecognizers={closeRecognizers} />
-          <View className="gap-2 px-4">
-            {data.map((variant) => (
-              <PickerItem
-                key={variant.value}
-                label={variant.label}
-                isSelected={variant.value === selected}
-                onPress={() => onSelect(variant.value)}
-              />
-            ))}
-          </View>
-        </ScrollViewContent>
-      </ScrollView>
-    </View>
+    <Portal hostName="root" name="usage-variants-picker">
+      <PickerBackdrop isOpen={isShown} onClose={onClose} />
+      <View ref={list} className="absolute inset-0" style={hiddenStyle}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentInsetAdjustmentBehavior="never"
+          layout={{ flex: 1 }}
+        >
+          <ScrollViewContent layout={{ paddingBottom: insets.bottom + 80 }}>
+            <View layout={{ height: insets.top + height * 0.25 }} gestureRecognizers={closeRecognizers} />
+            <View className="gap-2 px-4">
+              {data.map((variant) => (
+                <PickerItem
+                  key={variant.value}
+                  label={variant.label}
+                  isSelected={variant.value === selected}
+                  onPress={() => onSelect(variant.value)}
+                />
+              ))}
+            </View>
+          </ScrollViewContent>
+        </ScrollView>
+      </View>
+      <PickerButton isOpen={isShown} onPress={onClose} />
+    </Portal>
   )
 }
 
@@ -292,6 +355,16 @@ export function UsageVariantList({ data }: { data: UsageVariant[] }) {
   const [store] = useState(createProgressStore)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [isPickerOpen, setPickerOpen] = useState(false)
+  // The picker stays mounted while it animates closed, then leaves the root portal.
+  const [isPickerMounted, setPickerMounted] = useState(false)
+  useEffect(() => {
+    if (isPickerOpen) {
+      setPickerMounted(true)
+      return undefined
+    }
+    const timeout = setTimeout(() => setPickerMounted(false), PICKER_CLOSE_DURATION)
+    return () => clearTimeout(timeout)
+  }, [isPickerOpen])
   const [anchor, setAnchor] = useState<{ key: string; alignment: number }>()
 
   const dataSource = useMemo(() => {
@@ -332,15 +405,16 @@ export function UsageVariantList({ data }: { data: UsageVariant[] }) {
         layout={{ flex: 1 }}
       />
       <PaginationRail labels={data.map((variant) => variant.label)} store={store} />
-      {isPickerOpen && (
+      {data.length > 1 && <PickerButton isOpen={isPickerOpen} onPress={() => setPickerOpen(true)} />}
+      {isPickerMounted && (
         <VariantPicker
           data={data}
           selected={data[currentIndex]?.value ?? ''}
+          isOpen={isPickerOpen}
           onSelect={selectVariant}
           onClose={() => setPickerOpen(false)}
         />
       )}
-      {data.length > 1 && <PickerButton isOpen={isPickerOpen} onPress={() => setPickerOpen((open) => !open)} />}
     </View>
   )
 }

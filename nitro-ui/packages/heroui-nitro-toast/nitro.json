@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["herouitoast"],
+  "apple": {
+    "moduleName": "HeroUINitroToast"
+  },
+  "android": {
+    "namespace": ["herouitoast"],
+    "cxxLibName": "HeroUINitroToast"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

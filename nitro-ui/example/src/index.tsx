@@ -2,7 +2,7 @@ import { useLayoutEffect } from 'react'
 import { Platform } from 'nitro-ui-core'
 import { Application, ViewController, Window, renderRoot } from 'nitro-ui-renderer'
 import './fonts'
-import { PortalProvider } from 'heroui-nitro'
+import { PortalProvider, ToastProvider } from 'heroui-nitro'
 import { App } from './App'
 
 /**
@@ -18,7 +18,9 @@ function ReadyApp({ window }: { window: Window }) {
   // Mounts the `root` portal host (dialogs and other overlays render there, above everything).
   return (
     <PortalProvider>
-      <App />
+      <ToastProvider>
+        <App />
+      </ToastProvider>
     </PortalProvider>
   )
 }

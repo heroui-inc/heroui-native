@@ -17,6 +17,8 @@ export * from './components/dialog';
 export * from './components/field-error';
 export * from './components/input';
 export * from './components/input-otp';
+export * from './components/toast';
+export * from './providers/toast';
 export * from './components/label';
 export * from './components/link-button';
 export * from './components/list-group';

@@ -4,6 +4,7 @@ import {
   GestureRecognizerState,
   LongPressGestureRecognizer,
   type ViewProps,
+  type ViewRef,
 } from 'nitro-ui-renderer';
 
 type GestureRecognizers = NonNullable<ViewProps['gestureRecognizers']>;
@@ -45,18 +46,24 @@ export function usePress(options: UsePressOptions): GestureRecognizers | undefin
     };
     const press = new LongPressGestureRecognizer();
     press.minimumPressDuration = 0;
+    // The press-in scale, stopped where it is when the press ends: a press cancelled right away (a
+    // scroll taking the touch) would otherwise finish it after the release and stay scaled down.
+    let pressIn: ReturnType<ViewRef['animate']> | undefined;
     press.onLongPress = (recognizer, view) => {
       const { onPress, onPressIn, onPressOut, scale = 0.985 } = latest.current;
       switch (recognizer.state) {
         case GestureRecognizerState.Began:
           if (scale !== false) {
-            view.animate(PRESS_IN_DURATION, AnimationCurve.EaseOut, () => view.setScale(scale, scale, 1)).startAnimation();
+            pressIn = view.animate(PRESS_IN_DURATION, AnimationCurve.EaseOut, () => view.setScale(scale, scale, 1));
+            pressIn.startAnimation();
           }
           run(onPressIn);
           break;
         case GestureRecognizerState.Ended:
         case GestureRecognizerState.Cancelled:
         case GestureRecognizerState.Failed:
+          pressIn?.stopAnimation(true);
+          pressIn = undefined;
           if (scale !== false) {
             view.animateSpring(PRESS_OUT_DURATION, 1, () => view.setScale(1, 1, 1)).startAnimation();
           }

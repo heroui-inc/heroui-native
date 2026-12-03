@@ -8,6 +8,8 @@ import { DEFAULT_FONT_SIZE, DISPLAY_NAME, FIELD_SHADOW } from './input.constants
 import { inputClassNames } from './input.styles';
 import type { InputProps } from './input.types';
 
+const MULTILINE_LAYOUT = { flex: 1, height: undefined } as const;
+
 /**
  * heroui-native's Input on NitroUI's TextInput, with NitroUI's TextInput props. The field
  * (background, border, radius, padding) is a container around the native input so it can also
@@ -25,6 +27,7 @@ function Input({
   selectionColorClassName,
   placeholderColorClassName,
   readOnly,
+  multiline,
   onFocus,
   onBlur,
   ...rest
@@ -59,6 +62,10 @@ function Input({
     >
       <TextInput
         ref={ref}
+        multiline={multiline}
+        // A multiline input fills the field, so the field's classes (TextArea's height and
+        // padding) size it, not NitroUI's default 120pt height.
+        layout={multiline ? MULTILINE_LAYOUT : undefined}
         color={text.color}
         fontSize={text.fontSize ?? DEFAULT_FONT_SIZE}
         font={getRegisteredFont(text.fontFamily)}

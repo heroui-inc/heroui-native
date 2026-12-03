@@ -28,8 +28,17 @@ import heroLogo from '../../assets/icons/hero-logo.svg'
 import shieldCheck from '../../assets/icons/shield-check.svg'
 import shieldExclamation from '../../assets/icons/shield-exclamation.svg'
 
+import magnifier from '../../assets/icons/magnifier.svg'
+import rocket from '../../assets/icons/rocket.svg'
+import squareArticle from '../../assets/icons/square-article.svg'
+import thunderboltFill from '../../assets/icons/thunderbolt-fill.svg'
+
 /** SVG paths copied from example/src/components/icons (the React Native example). */
 const icons = {
+  magnifier,
+  rocket,
+  'square-article': squareArticle,
+  'thunderbolt-fill': thunderboltFill,
   'arrow-down-to-square': arrowDownToSquare,
   bell: bell,
   'credit-card': creditCard,

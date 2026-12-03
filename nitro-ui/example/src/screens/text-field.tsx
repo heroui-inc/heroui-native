@@ -1,25 +1,12 @@
 // Mirrors example/src/app/(home)/components/text-field.tsx from the React Native example.
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { AnimationCurve, View, useKeyboardInset, useRootContext, type ViewRef } from 'nitro-ui-renderer'
+import { useState } from 'react'
+import { View } from 'nitro-ui-renderer'
 import { Description, FieldError, Input, Label, TextField, cn, usePress } from 'heroui-nitro'
 import { Icon } from '../components/icon'
+import { KeyboardAvoidingContainer } from '../components/keyboard-avoiding-container'
 import { UsageVariantList, type UsageVariant } from '../components/usage-variants'
 import { WithStateToggle } from '../components/with-state-toggle'
 import { useAppTheme } from '../helpers/theme'
-
-/** Slides the field up by 15% of the window while the keyboard is open, like the RN example's. */
-const KeyboardAvoidingContainer = ({ children }: { children: ReactNode }) => {
-  const view = useRef<ViewRef>(null)
-  const controller = useRootContext()
-  const isKeyboardOpen = useKeyboardInset() > 0
-  useLayoutEffect(() => {
-    const current = view.current
-    if (!current) return
-    const offset = isKeyboardOpen ? -controller.view.getFrame().height * 0.15 : 0
-    current.animate(0.25, AnimationCurve.EaseInOut, () => current.setTranslation(0, offset, 0)).startAnimation()
-  }, [isKeyboardOpen, controller])
-  return <View ref={view}>{children}</View>
-}
 
 const BasicTextFieldContent = () => (
   <View className="flex-1 justify-center px-5">

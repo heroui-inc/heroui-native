@@ -1103,6 +1103,20 @@ index ba7162b0091699dfc424f778fcc7e47239a2dd69..4277f91bad2a4afb74cd9905730f8094
    }
  
    override fun appendChild(child: HybridViewSpec) {
+diff --git a/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt b/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt
+index 4f2fbccc95e69a4c6bd74996388b1dfc46f5dc87..bdee9a5c6ac26668bc905c4e42d0d586fa8137d4 100644
+--- a/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt
++++ b/android/src/main/java/com/margelo/nitro/renderer/VisibleImageView.kt
+@@ -93,6 +93,9 @@ internal class VisibleImageView(context: Context) :
+ 
+   override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+     super.onSizeChanged(w, h, oldw, oldh)
++    // NitroUI sizes views itself (ViewState.setFrame), without a layout pass that would reach
++    // onGlobalLayout: an image attached at zero size checks again here, or it never loads.
++    updateVisibility()
+     onSizeChange?.invoke()
+   }
+ 
 diff --git a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake b/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
 index d6b660ff06d93493f4ab14aa49fcfb10883d44c2..0bdcde60195d546665120c44a3d28977e354e066 100644
 --- a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake

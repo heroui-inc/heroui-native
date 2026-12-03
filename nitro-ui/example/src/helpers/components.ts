@@ -14,6 +14,7 @@ import { SeparatorScreen } from '../screens/separator'
 import { SpinnerScreen } from '../screens/spinner'
 import { SurfaceScreen } from '../screens/surface'
 import { SwitchScreen } from '../screens/switch'
+import { InputOTPScreen } from '../screens/input-otp'
 import { TextFieldScreen } from '../screens/text-field'
 import { TypographyScreen } from '../screens/typography'
 
@@ -32,6 +33,7 @@ export const COMPONENTS = [
   { title: 'Chip', route: 'Chip', screen: ChipScreen },
   { title: 'CloseButton', route: 'CloseButton', screen: CloseButtonScreen },
   { title: 'Dialog', route: 'Dialog', screen: DialogScreen },
+  { title: 'InputOTP', route: 'InputOTP', screen: InputOTPScreen },
   { title: 'LinkButton', route: 'LinkButton', screen: LinkButtonScreen },
   { title: 'ListGroup', route: 'ListGroup', screen: ListGroupScreen },
   { title: 'Separator', route: 'Separator', screen: SeparatorScreen },

@@ -5,6 +5,7 @@ import { BottomSheet, Button, Input, Text, TextField, type BottomSheetRef } from
 import { AnimatedValuesContent } from '../components/bottom-sheet/animated-values'
 import { ControlledByNameContent } from '../components/bottom-sheet/controlled-by-name'
 import { OverlayBottomSheetContent } from '../components/bottom-sheet/overlay'
+import { WithOTPInputContent } from '../components/bottom-sheet/with-otp-input'
 import { ScrollableWithDetentsContent } from '../components/bottom-sheet/scrollable-with-detents'
 import { StackedBottomSheetContent } from '../components/bottom-sheet/stacked'
 import { StickyFooterContent } from '../components/bottom-sheet/sticky-footer'
@@ -135,45 +136,6 @@ const WithTextInputContent = () => {
 }
 
 /** InputOTP isn't ported yet: the same sheet with a single code field. */
-const WithOTPInputContent = () => {
-  const sheetRef = useRef<BottomSheetRef>(null)
-  const inputRef = useRef<TextInputRef>(null)
-
-  return (
-    <View className="flex-1">
-      <View className="flex-1 items-center justify-center">
-        <Button variant="secondary" onPress={() => sheetRef.current?.present()}>
-          Bottom sheet with OTP input
-        </Button>
-        <BottomSheet ref={sheetRef}>
-          <BottomSheet.Content>
-            <BottomSheet.Body className="gap-6 items-center">
-              <View className="size-14 items-center justify-center rounded-full bg-accent/15">
-                <Text className="text-2xl text-foreground font-semibold">✓</Text>
-              </View>
-              <View className="gap-1 items-center px-2">
-                <Text className="text-2xl font-semibold text-center text-foreground">Verify your phone number</Text>
-                <Text className="text-base text-center text-muted">We sent a verification code to</Text>
-                <Text className="text-base font-semibold text-center text-foreground mt-1">+1 234 567 8900</Text>
-              </View>
-              <View className="w-full">
-                {/* InputOTP isn't ported yet: a plain Input in InputOTP's secondary variant. */}
-                <Input ref={inputRef} placeholder="6-digit code" variant="secondary" inputMode="numeric" maxLength={6} />
-              </View>
-            </BottomSheet.Body>
-            <BottomSheet.Footer className="mt-8 gap-3">
-              <Button onPress={() => sheetRef.current?.dismiss()}>Verify Code</Button>
-              <Text className="text-xs text-muted text-center leading-5 mt-6 px-2">
-                By continuing, you agree to receive SMS messages for verification. Message and data rates may apply.
-              </Text>
-            </BottomSheet.Footer>
-          </BottomSheet.Content>
-        </BottomSheet>
-      </View>
-    </View>
-  )
-}
-
 const BOTTOM_SHEET_VARIANTS: UsageVariant[] = [
   { value: 'basic-bottom-sheet', label: 'Basic bottom sheet', Content: BasicBottomSheetContent },
   { value: 'with-blur-overlay', label: 'With blur overlay', Content: WithBlurOverlayContent },

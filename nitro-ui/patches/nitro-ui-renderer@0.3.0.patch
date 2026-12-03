@@ -94,7 +94,7 @@ index a48e0c60f771618bb1aa32484a32289e46fd1cab..510c3ef1fd726880bf9e487289158306
      anchorId = nil
      return true
 diff --git a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift b/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
-index edebe69e2cb526c9875b52378b84704e6a03b10b..8fa7885bfd64d4eeddbaa975dd17241293307cf8 100644
+index edebe69e2cb526c9875b52378b84704e6a03b10b..c216ae9be57ea5ff3f1c8b81d8a42f65c9658aec 100644
 --- a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
 +++ b/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
 @@ -20,6 +20,10 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
@@ -108,7 +108,7 @@ index edebe69e2cb526c9875b52378b84704e6a03b10b..8fa7885bfd64d4eeddbaa975dd172412
  
    init(view: InputView, multiline: Bool) throws {
      self.view = view
-@@ -33,6 +37,96 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
+@@ -33,6 +37,105 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
        return self?.shouldChangeText(in: range, replacement: replacement) ?? true
      }
      view.observeChanges { [weak self] in self?.didChange() }
@@ -150,6 +150,7 @@ index edebe69e2cb526c9875b52378b84704e6a03b10b..8fa7885bfd64d4eeddbaa975dd172412
 +  var enterKeyHint: EnterKeyHint? { didSet { updateTraits() } }
 +  var autoCapitalize: AutoCapitalize = .sentences { didSet { updateTraits() } }
 +  var autoCorrect: Bool? { didSet { updateTraits() } }
++  var autoComplete: AutoComplete? { didSet { updateTraits() } }
 +  var secureTextEntry = false { didSet { updateTraits() } }
 +  var readOnly = false { didSet { updateTraits() } }
 +  var maxLength: Double?
@@ -196,6 +197,14 @@ index edebe69e2cb526c9875b52378b84704e6a03b10b..8fa7885bfd64d4eeddbaa975dd172412
 +    }
 +    traits.autocorrectionType = autoCorrect.map { $0 ? .yes : .no } ?? .default
 +    traits.isSecureTextEntry = secureTextEntry
++    switch autoComplete {
++    case .oneTimeCode: traits.textContentType = .oneTimeCode
++    case .email: traits.textContentType = .emailAddress
++    case .username: traits.textContentType = .username
++    case .currentPassword: traits.textContentType = .password
++    case .newPassword: traits.textContentType = .newPassword
++    case .off, .none: traits.textContentType = nil
++    }
 +    // No keyboard for read-only inputs or `inputMode="none"`; the input can still focus and select.
 +    let hidesKeyboard = readOnly || inputMode == .none
 +    if hidesKeyboard != (traits.inputView != nil) {
@@ -205,7 +214,7 @@ index edebe69e2cb526c9875b52378b84704e6a03b10b..8fa7885bfd64d4eeddbaa975dd172412
    }
  
    var text: String {
-@@ -112,11 +206,13 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
+@@ -112,11 +215,13 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
    }
  
    private func shouldChangeText(in range: NSRange, replacement: String) -> Bool {
@@ -221,7 +230,7 @@ index edebe69e2cb526c9875b52378b84704e6a03b10b..8fa7885bfd64d4eeddbaa975dd172412
      if acceptedText == proposedText { return true }
      if acceptedText == currentText { return false }
  
-@@ -128,6 +224,17 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
+@@ -128,6 +233,17 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
      return false
    }
  
@@ -239,7 +248,7 @@ index edebe69e2cb526c9875b52378b84704e6a03b10b..8fa7885bfd64d4eeddbaa975dd172412
    private func finishCompositionIfNeeded(previousText: String) {
      if view.markedTextRange != nil {
        if compositionStartText == nil {
-@@ -146,11 +253,22 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
+@@ -146,11 +262,22 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
    }
  
    func focus() throws -> Bool {
@@ -262,7 +271,7 @@ index edebe69e2cb526c9875b52378b84704e6a03b10b..8fa7885bfd64d4eeddbaa975dd172412
      view.resignFirstResponder()
      return view.isFirstResponder == false
    }
-@@ -200,6 +318,39 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
+@@ -200,6 +327,39 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
      return ListenerSubscription(remove: remove)
    }
  
@@ -336,10 +345,10 @@ index b71f9da1fab742becc9363b053d78a4cc332ef4b..6c4547a4cef94cb27af50cdc6ae23454
  
    var inputText: String {
 diff --git a/Sources/NitroUIRenderer/Components/TextInput/NativeTextInput.swift b/Sources/NitroUIRenderer/Components/TextInput/NativeTextInput.swift
-index 0dc19b43a40da09dffd7dc6904efa67c3af4f75e..219c1342b323cadc33fb97f3211ff10f705453ac 100644
+index 0dc19b43a40da09dffd7dc6904efa67c3af4f75e..e6d3f7a049115567ccd3216dd5cf9839a2067d18 100644
 --- a/Sources/NitroUIRenderer/Components/TextInput/NativeTextInput.swift
 +++ b/Sources/NitroUIRenderer/Components/TextInput/NativeTextInput.swift
-@@ -7,7 +7,30 @@ protocol NativeTextInput: UITextInput {
+@@ -7,7 +7,31 @@ protocol NativeTextInput: UITextInput {
    var font: UIFont? { get set }
    var contentInsets: UIEdgeInsets { get set }
    var onBeforeTextChange: ((NSRange, String) -> Bool)? { get set }
@@ -365,6 +374,7 @@ index 0dc19b43a40da09dffd7dc6904efa67c3af4f75e..219c1342b323cadc33fb97f3211ff10f
 +  var autocapitalizationType: UITextAutocapitalizationType { get set }
 +  var autocorrectionType: UITextAutocorrectionType { get set }
 +  var isSecureTextEntry: Bool { get set }
++  var textContentType: UITextContentType! { get set }
 +  var inputView: UIView? { get set }
 +}
 +
@@ -617,15 +627,16 @@ index e0e8bc31b66e9a6494dc6d9c4e5f993fc0770987..ea63c92c143bf210bb78d7ab8aca09a5
      get() = recyclerView.isVerticalScrollBarEnabled
      set(value) { recyclerView.isVerticalScrollBarEnabled = value }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
-index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..56b4f8c52a4ce737b9f82ee3e60968db1c16f439 100644
+index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..6d9acde715fae89cb3fdeb020a1d405c8f541dfd 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
-@@ -1,8 +1,12 @@
+@@ -1,8 +1,13 @@
  package com.margelo.nitro.renderer
  
  import android.graphics.Color
 +import android.graphics.Typeface
 +import android.os.Build
++import android.view.View
 +import android.text.InputFilter
  import android.text.InputType
  import android.view.Gravity
@@ -633,7 +644,7 @@ index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..56b4f8c52a4ce737b9f82ee3e60968db
  import android.view.inputmethod.InputMethodManager
  import com.margelo.nitro.core.Callback
  import com.margelo.nitro.core.ErrorSource
-@@ -22,13 +26,18 @@ private constructor(
+@@ -22,13 +27,18 @@ private constructor(
    private val textListeners = mutableSetOf<Callback<(TextInputChange) -> Unit>>()
    private val selectionListeners = mutableSetOf<Callback<(TextInputChange) -> Unit>>()
    private val layoutListeners = mutableSetOf<Callback<() -> Unit>>()
@@ -653,7 +664,7 @@ index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..56b4f8c52a4ce737b9f82ee3e60968db
        else {
          val edit = TextInputEdit(current, proposed)
          try {
-@@ -40,6 +49,157 @@ private constructor(
+@@ -40,6 +50,178 @@ private constructor(
        }
      }
      editor.onNativeChange = ::didChange
@@ -736,6 +747,8 @@ index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..56b4f8c52a4ce737b9f82ee3e60968db
 +    set(value) { field = value; updateInputType() }
 +  override var secureTextEntry: Boolean = false
 +    set(value) { field = value; updateInputType() }
++  override var autoComplete: AutoComplete? = null
++    set(value) { field = value; updateAutofill() }
 +  override var readOnly: Boolean = false
 +    set(value) { field = value; updateInputType() }
 +
@@ -761,6 +774,25 @@ index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..56b4f8c52a4ce737b9f82ee3e60968db
 +      }
 +    }
 +    invalidateLayout()
++  }
++
++  /** Autofill hints, the names React Native's `autoComplete` maps to (`smsOTPCode` for SMS codes). */
++  private fun updateAutofill() {
++    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
++    val hint = when (autoComplete) {
++      AutoComplete.ONE_TIME_CODE -> "smsOTPCode"
++      AutoComplete.EMAIL -> View.AUTOFILL_HINT_EMAIL_ADDRESS
++      AutoComplete.USERNAME -> View.AUTOFILL_HINT_USERNAME
++      AutoComplete.CURRENT_PASSWORD -> View.AUTOFILL_HINT_PASSWORD
++      AutoComplete.NEW_PASSWORD -> "newPassword"
++      AutoComplete.OFF, null -> null
++    }
++    if (hint == null) editor.setAutofillHints() else editor.setAutofillHints(hint)
++    editor.importantForAutofill = when (autoComplete) {
++      AutoComplete.OFF -> View.IMPORTANT_FOR_AUTOFILL_NO
++      null -> View.IMPORTANT_FOR_AUTOFILL_AUTO
++      else -> View.IMPORTANT_FOR_AUTOFILL_YES
++    }
 +  }
 +
 +  private fun updateInputType() {
@@ -811,7 +843,7 @@ index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..56b4f8c52a4ce737b9f82ee3e60968db
    }
  
    override val text: String
-@@ -90,6 +250,11 @@ private constructor(
+@@ -90,6 +272,11 @@ private constructor(
    }
  
    override fun focus(): Boolean {
@@ -823,7 +855,7 @@ index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..56b4f8c52a4ce737b9f82ee3e60968db
      val focused = editor.requestFocus()
      if (focused) {
        val keyboard = editor.context.getSystemService(InputMethodManager::class.java)
-@@ -99,6 +264,7 @@ private constructor(
+@@ -99,6 +286,7 @@ private constructor(
    }
  
    override fun blur(): Boolean {
@@ -831,7 +863,7 @@ index 2fce484c7c009b127135e2fa33ce62a3fbb423a4..56b4f8c52a4ce737b9f82ee3e60968db
      editor.clearFocus()
      val keyboard = editor.context.getSystemService(InputMethodManager::class.java)
      keyboard.hideSoftInputFromWindow(editor.windowToken, 0)
-@@ -142,6 +308,14 @@ private constructor(
+@@ -142,6 +330,14 @@ private constructor(
      listener: Callback<(TextInputChange) -> Unit>
    ): ListenerSubscription = subscribe(selectionListeners, listener)
  
@@ -984,18 +1016,19 @@ index ba7162b0091699dfc424f778fcc7e47239a2dd69..4277f91bad2a4afb74cd9905730f8094
  
    override fun appendChild(child: HybridViewSpec) {
 diff --git a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake b/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
-index d6b660ff06d93493f4ab14aa49fcfb10883d44c2..df8c873a9ae7fc5aef0ed581f35c2ca2e6a20637 100644
+index d6b660ff06d93493f4ab14aa49fcfb10883d44c2..0bdcde60195d546665120c44a3d28977e354e066 100644
 --- a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
 +++ b/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
-@@ -14,6 +14,7 @@ target_include_directories(NitroUIRenderer PRIVATE
+@@ -14,6 +14,8 @@ target_include_directories(NitroUIRenderer PRIVATE
  target_sources(NitroUIRenderer PRIVATE
    "${CMAKE_CURRENT_LIST_DIR}/NitroUIRendererOnLoad.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAnimationCurve.cpp"
 +  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAutoCapitalize.cpp"
++  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAutoComplete.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JBoxShadowOptions.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_Promise_std__variant_std__shared_ptr_HybridImageSpec___ArrayBuffer__ImageResource__.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_bool_std__shared_ptr_HybridLongPressGestureRecognizerSpec__std__shared_ptr_HybridViewSpec_.cpp"
-@@ -27,11 +28,13 @@ target_sources(NitroUIRenderer PRIVATE
+@@ -27,11 +29,13 @@ target_sources(NitroUIRenderer PRIVATE
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_EdgeInsets.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_Size.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_TextInputChange.cpp"
@@ -1009,7 +1042,7 @@ index d6b660ff06d93493f4ab14aa49fcfb10883d44c2..df8c873a9ae7fc5aef0ed581f35c2ca2
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JColor.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JColorSchemeName.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JColorSchemeOverride.cpp"
-@@ -42,6 +45,7 @@ target_sources(NitroUIRenderer PRIVATE
+@@ -42,6 +46,7 @@ target_sources(NitroUIRenderer PRIVATE
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JEdgeInsets.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JEllipsizeMode.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JEncodedImageData.cpp"
@@ -1017,7 +1050,7 @@ index d6b660ff06d93493f4ab14aa49fcfb10883d44c2..df8c873a9ae7fc5aef0ed581f35c2ca2
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JFontWeight.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JFrame.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JGestureRecognizerState.cpp"
-@@ -89,6 +93,7 @@ target_sources(NitroUIRenderer PRIVATE
+@@ -89,6 +94,7 @@ target_sources(NitroUIRenderer PRIVATE
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextAlignment.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextInputChange.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextInputEdit.cpp"
@@ -1139,6 +1172,76 @@ index 0000000000000000000000000000000000000000..1ff56b4ba469906b274f8e1f80b46a3c
 +      case hashString("sentences"): return true;
 +      case hashString("words"): return true;
 +      case hashString("characters"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/JAutoComplete.cpp b/nitrogen/generated/android/c++/JAutoComplete.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..359c265e5fd52ddf01ba414a643fb2663532945a
+--- /dev/null
++++ b/nitrogen/generated/android/c++/JAutoComplete.cpp
+@@ -0,0 +1,64 @@
++///
++/// JAutoComplete.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUIRenderer/private/JAutoComplete.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  jni::local_ref<margelo::nitro::renderer::JAutoComplete> JSIConverter<jni::local_ref<margelo::nitro::renderer::JAutoComplete>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::renderer::JAutoComplete::fromValue(valueFromJSI(runtime, value));
++  }
++
++  jni::alias_ref<margelo::nitro::renderer::JAutoComplete> JSIConverter<jni::alias_ref<margelo::nitro::renderer::JAutoComplete>>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    return margelo::nitro::renderer::JAutoComplete::borrowedFromValue(valueFromJSI(runtime, value));
++  }
++
++  int32_t JSIConverter<jni::local_ref<margelo::nitro::renderer::JAutoComplete>>::valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("email"): return 0;
++      case hashString("off"): return 1;
++      case hashString("one-time-code"): return 2;
++      case hashString("username"): return 3;
++      case hashString("current-password"): return 4;
++      case hashString("new-password"): return 5;
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum AutoComplete - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<jni::local_ref<margelo::nitro::renderer::JAutoComplete>>::toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::renderer::JAutoComplete> value) {
++    switch (value->value()) {
++      case 0: return createJSIString<"email">(runtime);
++      case 1: return createJSIString<"off">(runtime);
++      case 2: return createJSIString<"one-time-code">(runtime);
++      case 3: return createJSIString<"username">(runtime);
++      case 4: return createJSIString<"current-password">(runtime);
++      case 5: return createJSIString<"new-password">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert AutoComplete to JS - invalid value: " + std::to_string(value->value()) + "!");
++    }
++  }
++
++  bool JSIConverter<jni::local_ref<margelo::nitro::renderer::JAutoComplete>>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("email"): return true;
++      case hashString("off"): return true;
++      case hashString("one-time-code"): return true;
++      case hashString("username"): return true;
++      case hashString("current-password"): return true;
++      case hashString("new-password"): return true;
 +      default: return false;
 +    }
 +  }
@@ -1433,10 +1536,10 @@ index b30b2e95004b9cb2c044c860e234f15fbf46d0dd..48185f315f430b997ff7b2b399a6a717
      static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<jni::JArrayClass<JListItemDescriptor>> /* items */, jboolean /* animated */, jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void_double_std__shared_ptr_HybridViewSpec__std__string_double::JavaPart>> /* renderer */, jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void::JavaPart>> /* onApplied */)>("applySnapshot");
      __method(_javaPart, CxxPart::getClass(), items, animated, renderer, onApplied);
 diff --git a/nitrogen/generated/android/c++/JHybridTextInputSpec.cpp b/nitrogen/generated/android/c++/JHybridTextInputSpec.cpp
-index 7e084aeef896a27e21fcb5b19d784aeba8581f6c..ad954a3608f837df827d4b08640c2caf864e3e63 100644
+index 7e084aeef896a27e21fcb5b19d784aeba8581f6c..17e6c5817d4c359cf6823ec2593ed4e2658a8670 100644
 --- a/nitrogen/generated/android/c++/JHybridTextInputSpec.cpp
 +++ b/nitrogen/generated/android/c++/JHybridTextInputSpec.cpp
-@@ -13,12 +13,19 @@
+@@ -13,12 +13,20 @@
  #include <NitroUIRenderer/private/JTextRange.hpp>
  #include <NitroModules/JNIConverter+Optional.hpp>
  #include <NitroModules/JSIConverter+JOptional.hpp>
@@ -1445,6 +1548,7 @@ index 7e084aeef896a27e21fcb5b19d784aeba8581f6c..ad954a3608f837df827d4b08640c2caf
 +#include <NitroUIRenderer/private/JTextInputMode.hpp>
 +#include <NitroUIRenderer/private/JEnterKeyHint.hpp>
 +#include <NitroUIRenderer/private/JAutoCapitalize.hpp>
++#include <NitroUIRenderer/private/JAutoComplete.hpp>
  #include <NitroUIRenderer/private/JListenerSubscription.hpp>
  #include <NitroUIRenderer/private/JCallback_std__string_TextInputEdit.hpp>
  #include <NitroModules/JNIConverter+Callback.hpp>
@@ -1456,7 +1560,7 @@ index 7e084aeef896a27e21fcb5b19d784aeba8581f6c..ad954a3608f837df827d4b08640c2caf
  #include <NitroUIRenderer/private/JCallback_void.hpp>
  
  namespace margelo::nitro::renderer {
-@@ -35,12 +42,28 @@ namespace margelo::nitro::renderer {
+@@ -35,12 +43,29 @@ namespace margelo::nitro::renderer {
        clazz.registerHybridProperty("markedTextRange", &JHybridTextInputSpec::getMarkedTextRange);
        clazz.registerHybridProperty("placeholder", &JHybridTextInputSpec::getPlaceholder, &JHybridTextInputSpec::setPlaceholder);
        clazz.registerHybridProperty("isFocused", &JHybridTextInputSpec::getIsFocused);
@@ -1471,6 +1575,7 @@ index 7e084aeef896a27e21fcb5b19d784aeba8581f6c..ad954a3608f837df827d4b08640c2caf
 +      clazz.registerHybridProperty("enterKeyHint", &JHybridTextInputSpec::getEnterKeyHint, &JHybridTextInputSpec::setEnterKeyHint);
 +      clazz.registerHybridProperty("autoCapitalize", &JHybridTextInputSpec::getAutoCapitalize, &JHybridTextInputSpec::setAutoCapitalize);
 +      clazz.registerHybridProperty("autoCorrect", &JHybridTextInputSpec::getAutoCorrect, &JHybridTextInputSpec::setAutoCorrect);
++      clazz.registerHybridProperty("autoComplete", &JHybridTextInputSpec::getAutoComplete, &JHybridTextInputSpec::setAutoComplete);
 +      clazz.registerHybridProperty("secureTextEntry", &JHybridTextInputSpec::getSecureTextEntry, &JHybridTextInputSpec::setSecureTextEntry);
 +      clazz.registerHybridProperty("readOnly", &JHybridTextInputSpec::getReadOnly, &JHybridTextInputSpec::setReadOnly);
 +      clazz.registerHybridProperty("maxLength", &JHybridTextInputSpec::getMaxLength, &JHybridTextInputSpec::setMaxLength);
@@ -1485,7 +1590,7 @@ index 7e084aeef896a27e21fcb5b19d784aeba8581f6c..ad954a3608f837df827d4b08640c2caf
        clazz.registerHybridMethod("addOnLayoutInvalidatedListener", &JHybridTextInputSpec::addOnLayoutInvalidatedListener);
      });
      return hybridClass;
-@@ -112,6 +135,132 @@ namespace margelo::nitro::renderer {
+@@ -112,6 +137,141 @@ namespace margelo::nitro::renderer {
      auto __result = __method(_javaPart);
      return __result;
    }
@@ -1588,6 +1693,15 @@ index 7e084aeef896a27e21fcb5b19d784aeba8581f6c..ad954a3608f837df827d4b08640c2caf
 +    static const auto __method = CxxPart::getClass()->getMethod<void(jni::alias_ref<JOptional<jni::JBoolean>> /* autoCorrect */)>("setAutoCorrect");
 +    __method(_javaPart, autoCorrect);
 +  }
++  jni::local_ref<JOptional<JAutoComplete>> JHybridTextInputSpec::getAutoComplete() {
++    static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JOptional<JAutoComplete>>()>("getAutoComplete");
++    auto __result = __method(_javaPart);
++    return __result;
++  }
++  void JHybridTextInputSpec::setAutoComplete(const jni::local_ref<JOptional<JAutoComplete>>& autoComplete) {
++    static const auto __method = CxxPart::getClass()->getMethod<void(jni::alias_ref<JOptional<JAutoComplete>> /* autoComplete */)>("setAutoComplete");
++    __method(_javaPart, autoComplete);
++  }
 +  jboolean JHybridTextInputSpec::getSecureTextEntry() {
 +    static const auto __method = CxxPart::getClass()->getMethod<jboolean()>("getSecureTextEntry");
 +    auto __result = __method(_javaPart);
@@ -1618,7 +1732,7 @@ index 7e084aeef896a27e21fcb5b19d784aeba8581f6c..ad954a3608f837df827d4b08640c2caf
  
    // Methods
    void JHybridTextInputSpec::setText(const jni::local_ref<jni::JString>& text) {
-@@ -142,6 +291,16 @@ namespace margelo::nitro::renderer {
+@@ -142,6 +302,16 @@ namespace margelo::nitro::renderer {
      auto __result = __method(_javaPart, listener);
      return __result;
    }
@@ -1796,6 +1910,104 @@ index 0000000000000000000000000000000000000000..742946eb63c26d89f303b69749587199
 +  template <>
 +  struct JSIConverter<jni::alias_ref<margelo::nitro::renderer::JAutoCapitalize>> : JSIConverter<jni::local_ref<margelo::nitro::renderer::JAutoCapitalize>> {
 +    static jni::alias_ref<margelo::nitro::renderer::JAutoCapitalize> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoComplete.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoComplete.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..591ba6b788bb0f52f5b123aa7ceada09bf96033f
+--- /dev/null
++++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JAutoComplete.hpp
+@@ -0,0 +1,92 @@
++///
++/// JAutoComplete.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <fbjni/fbjni.h>
++#include <NitroModules/JSIConverter.hpp>
++#include <stdexcept>
++
++namespace margelo::nitro::renderer {
++
++  namespace jni = facebook::jni;
++
++  /** JNI access to the Kotlin enum AutoComplete. */
++  struct JAutoComplete final : public jni::JavaClass<JAutoComplete> {
++    static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/renderer/AutoComplete;";
++
++    int32_t value() const {
++      static const auto field = javaClassStatic()->getField<jint>("value");
++      return getFieldValue(field);
++    }
++
++    static jni::local_ref<JAutoComplete> fromValue(int32_t value) {
++      return jni::make_local(borrowedFromValue(value));
++    }
++
++    static jni::alias_ref<JAutoComplete> borrowedFromValue(int32_t value) {
++      static const auto clazz = javaClassStatic();
++      switch (value) {
++        case 0: {
++          static const auto field_EMAIL = clazz->getStaticField<JAutoComplete>("EMAIL");
++          static const auto instance_EMAIL = jni::make_global(clazz->getStaticFieldValue(field_EMAIL));
++          return instance_EMAIL;
++        }
++        case 1: {
++          static const auto field_OFF = clazz->getStaticField<JAutoComplete>("OFF");
++          static const auto instance_OFF = jni::make_global(clazz->getStaticFieldValue(field_OFF));
++          return instance_OFF;
++        }
++        case 2: {
++          static const auto field_ONE_TIME_CODE = clazz->getStaticField<JAutoComplete>("ONE_TIME_CODE");
++          static const auto instance_ONE_TIME_CODE = jni::make_global(clazz->getStaticFieldValue(field_ONE_TIME_CODE));
++          return instance_ONE_TIME_CODE;
++        }
++        case 3: {
++          static const auto field_USERNAME = clazz->getStaticField<JAutoComplete>("USERNAME");
++          static const auto instance_USERNAME = jni::make_global(clazz->getStaticFieldValue(field_USERNAME));
++          return instance_USERNAME;
++        }
++        case 4: {
++          static const auto field_CURRENT_PASSWORD = clazz->getStaticField<JAutoComplete>("CURRENT_PASSWORD");
++          static const auto instance_CURRENT_PASSWORD = jni::make_global(clazz->getStaticFieldValue(field_CURRENT_PASSWORD));
++          return instance_CURRENT_PASSWORD;
++        }
++        case 5: {
++          static const auto field_NEW_PASSWORD = clazz->getStaticField<JAutoComplete>("NEW_PASSWORD");
++          static const auto instance_NEW_PASSWORD = jni::make_global(clazz->getStaticFieldValue(field_NEW_PASSWORD));
++          return instance_NEW_PASSWORD;
++        }
++        default: [[unlikely]]
++          throw std::invalid_argument("Invalid AutoComplete value: " + std::to_string(value));
++      }
++    }
++  };
++
++} // namespace margelo::nitro::renderer
++
++namespace margelo::nitro {
++
++  namespace jni = facebook::jni;
++  namespace jsi = facebook::jsi;
++
++  template <>
++  struct JSIConverter<jni::local_ref<margelo::nitro::renderer::JAutoComplete>> {
++    static jni::local_ref<margelo::nitro::renderer::JAutoComplete> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<margelo::nitro::renderer::JAutoComplete> value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  protected:
++    static int32_t valueFromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++  // These aliases borrow the immutable singleton owners in borrowedFromValue().
++  template <>
++  struct JSIConverter<jni::alias_ref<margelo::nitro::renderer::JAutoComplete>> : JSIConverter<jni::local_ref<margelo::nitro::renderer::JAutoComplete>> {
++    static jni::alias_ref<margelo::nitro::renderer::JAutoComplete> fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
 +  };
 +
 +} // namespace margelo::nitro
@@ -2076,10 +2288,10 @@ index 0aa3acd11d3407c3734b372bcf3b1d7f749069e5..e58bac85a1dba46edc236f065f914028
      void clearDataSource();
  
 diff --git a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridTextInputSpec.hpp b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridTextInputSpec.hpp
-index 7e893f6faf7fda0ea6e1111d6ec00a85e6ce62df..2970f55119c325e39f05c9feab40db66ce781c51 100644
+index 7e893f6faf7fda0ea6e1111d6ec00a85e6ce62df..4bed6131a51081b8745e9d1e4166a5b4b019f432 100644
 --- a/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridTextInputSpec.hpp
 +++ b/nitrogen/generated/android/c++/include/NitroUIRenderer/private/JHybridTextInputSpec.hpp
-@@ -19,12 +19,19 @@
+@@ -19,12 +19,20 @@
  #include <NitroUIRenderer/private/JTextRange.hpp>
  #include <NitroModules/JNIConverter+Optional.hpp>
  #include <NitroModules/JSIConverter+JOptional.hpp>
@@ -2088,6 +2300,7 @@ index 7e893f6faf7fda0ea6e1111d6ec00a85e6ce62df..2970f55119c325e39f05c9feab40db66
 +#include <NitroUIRenderer/private/JTextInputMode.hpp>
 +#include <NitroUIRenderer/private/JEnterKeyHint.hpp>
 +#include <NitroUIRenderer/private/JAutoCapitalize.hpp>
++#include <NitroUIRenderer/private/JAutoComplete.hpp>
  #include <NitroUIRenderer/private/JListenerSubscription.hpp>
  #include <NitroUIRenderer/private/JCallback_std__string_TextInputEdit.hpp>
  #include <NitroModules/JNIConverter+Callback.hpp>
@@ -2099,7 +2312,7 @@ index 7e893f6faf7fda0ea6e1111d6ec00a85e6ce62df..2970f55119c325e39f05c9feab40db66
  #include <NitroUIRenderer/private/JCallback_void.hpp>
  #include <NitroUIRenderer/private/JHybridViewSpec.hpp>
  
-@@ -75,6 +82,34 @@ namespace margelo::nitro::renderer {
+@@ -75,6 +83,36 @@ namespace margelo::nitro::renderer {
      jni::local_ref<JOptional<jni::JString>> getPlaceholder();
      void setPlaceholder(const jni::local_ref<JOptional<jni::JString>>& placeholder);
      jboolean getIsFocused();
@@ -2125,6 +2338,8 @@ index 7e893f6faf7fda0ea6e1111d6ec00a85e6ce62df..2970f55119c325e39f05c9feab40db66
 +    void setAutoCapitalize(const jni::local_ref<JAutoCapitalize>& autoCapitalize);
 +    jni::local_ref<JOptional<jni::JBoolean>> getAutoCorrect();
 +    void setAutoCorrect(const jni::local_ref<JOptional<jni::JBoolean>>& autoCorrect);
++    jni::local_ref<JOptional<JAutoComplete>> getAutoComplete();
++    void setAutoComplete(const jni::local_ref<JOptional<JAutoComplete>>& autoComplete);
 +    jboolean getSecureTextEntry();
 +    void setSecureTextEntry(jboolean secureTextEntry);
 +    jboolean getReadOnly();
@@ -2134,7 +2349,7 @@ index 7e893f6faf7fda0ea6e1111d6ec00a85e6ce62df..2970f55119c325e39f05c9feab40db66
  
    public:
      // Methods
-@@ -84,6 +119,8 @@ namespace margelo::nitro::renderer {
+@@ -84,6 +122,8 @@ namespace margelo::nitro::renderer {
      jboolean blur();
      jni::local_ref<JListenerSubscription> addOnTextChangedListener(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void_TextInputChange::JavaPart>>& listener);
      jni::local_ref<JListenerSubscription> addOnSelectionChangedListener(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void_TextInputChange::JavaPart>>& listener);
@@ -2305,6 +2520,70 @@ index 0000000000000000000000000000000000000000..085400d0a173344cd2d8573a3a93014a
 +        "sentences" -> SENTENCES
 +        "words" -> WORDS
 +        "characters" -> CHARACTERS
++        else -> null
++      }
++  }
++}
+diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoComplete.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoComplete.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..69e8925a5eaf1cbb8982e50992834df0e476ddc9
+--- /dev/null
++++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/AutoComplete.kt
+@@ -0,0 +1,58 @@
++///
++/// AutoComplete.kt
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++package com.margelo.nitro.renderer
++
++import androidx.annotation.Keep
++import com.facebook.proguard.annotations.DoNotStrip
++
++/**
++ * Represents the JavaScript enum/union "AutoComplete".
++ */
++@DoNotStrip
++@Keep
++enum class AutoComplete(@DoNotStrip @Keep val value: Int) {
++  EMAIL(0),
++  OFF(1),
++  ONE_TIME_CODE(2),
++  USERNAME(3),
++  CURRENT_PASSWORD(4),
++  NEW_PASSWORD(5);
++
++  /**
++   * Get the String value this AutoComplete represents.
++   */
++  val stringValue: String
++    get() =
++      when (this) {
++        EMAIL -> "email"
++        OFF -> "off"
++        ONE_TIME_CODE -> "one-time-code"
++        USERNAME -> "username"
++        CURRENT_PASSWORD -> "current-password"
++        NEW_PASSWORD -> "new-password"
++      }
++
++  override fun toString(): String = stringValue
++
++  companion object {
++    /**
++     * Get a AutoComplete for the given String value, or
++     * return `null` if the given value was invalid/unknown.
++     */
++    fun fromString(value: String): AutoComplete? =
++      when (value) {
++        "email" -> EMAIL
++        "off" -> OFF
++        "one-time-code" -> ONE_TIME_CODE
++        "username" -> USERNAME
++        "current-password" -> CURRENT_PASSWORD
++        "new-password" -> NEW_PASSWORD
 +        else -> null
 +      }
 +  }
@@ -2582,10 +2861,10 @@ index 88a83cf65230924531a71b07afafb1e5f615d52f..74e92b1434ee4c458b043a6dbb333399
    @Keep
    abstract fun applySnapshot(items: Array<ListItemDescriptor>, animated: Boolean, renderer: Callback<(cellId: Double, container: HybridViewSpec, itemId: String, index: Double) -> Unit>, onApplied: Callback<() -> Unit>): Unit
 diff --git a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTextInputSpec.kt b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTextInputSpec.kt
-index 5a566ca0c4102987a1bb235c965637a6d89f499b..b9f7c6566584f7c0d79cdff9cfd918a5248b3c41 100644
+index 5a566ca0c4102987a1bb235c965637a6d89f499b..2c17194a0a61043825e422d867383af288a61c86 100644
 --- a/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTextInputSpec.kt
 +++ b/nitrogen/generated/android/kotlin/com/margelo/nitro/renderer/HybridTextInputSpec.kt
-@@ -53,6 +53,90 @@ abstract class HybridTextInputSpec: HybridViewSpec() {
+@@ -53,6 +53,96 @@ abstract class HybridTextInputSpec: HybridViewSpec() {
    @get:Keep
    abstract val isFocused: Boolean
  
@@ -2659,6 +2938,12 @@ index 5a566ca0c4102987a1bb235c965637a6d89f499b..b9f7c6566584f7c0d79cdff9cfd918a5
 +  @get:Keep
 +  @set:DoNotStrip
 +  @set:Keep
++  abstract var autoComplete: AutoComplete?
++
++  @get:DoNotStrip
++  @get:Keep
++  @set:DoNotStrip
++  @set:Keep
 +  abstract var secureTextEntry: Boolean
 +
 +  @get:DoNotStrip
@@ -2676,7 +2961,7 @@ index 5a566ca0c4102987a1bb235c965637a6d89f499b..b9f7c6566584f7c0d79cdff9cfd918a5
    // Methods
    @DoNotStrip
    @Keep
-@@ -78,6 +162,14 @@ abstract class HybridTextInputSpec: HybridViewSpec() {
+@@ -78,6 +168,14 @@ abstract class HybridTextInputSpec: HybridViewSpec() {
    @Keep
    abstract fun addOnSelectionChangedListener(listener: Callback<(change: TextInputChange) -> Unit>): ListenerSubscription
  
@@ -2886,7 +3171,7 @@ index 3f66f5aef3384dd36a13a41b5f3d47119e0d04ce..7da08bb56ad6c01fffb2f695ac58dd7b
      try {
        callback.callSync(NitroModules::copySwiftValue<::NitroUIRenderer::EdgeInsets>(param0));
 diff --git a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
-index f6b848d792e73dad659e5a41decc9a0792bb5e5d..aceb94a6876769238fed1d9d30700f401d21477b 100644
+index f6b848d792e73dad659e5a41decc9a0792bb5e5d..ed841fd662a3b09d5a4a5fc8cb5e525e58c2c596 100644
 --- a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
 +++ b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
 @@ -12,12 +12,12 @@ namespace NitroUIRenderer { class HybridAnimatorSpec_cxx; }
@@ -2903,7 +3188,7 @@ index f6b848d792e73dad659e5a41decc9a0792bb5e5d..aceb94a6876769238fed1d9d30700f40
  // Forward declaration of `ListenerSubscription` to properly resolve imports.
  namespace NitroUIRenderer { class ListenerSubscription; }
  // Forward declaration of `ColorSchemeOverride` to properly resolve imports.
-@@ -132,6 +132,12 @@ namespace NitroUIRenderer { class ContentInsetAdjustmentBehavior; }
+@@ -132,6 +132,14 @@ namespace NitroUIRenderer { class ContentInsetAdjustmentBehavior; }
  namespace NitroUIRenderer { class HybridScrollViewContentSpec_cxx; }
  // Forward declaration of `TextRange` to properly resolve imports.
  namespace NitroUIRenderer { class TextRange; }
@@ -2913,10 +3198,12 @@ index f6b848d792e73dad659e5a41decc9a0792bb5e5d..aceb94a6876769238fed1d9d30700f40
 +namespace NitroUIRenderer { class EnterKeyHint; }
 +// Forward declaration of `AutoCapitalize` to properly resolve imports.
 +namespace NitroUIRenderer { class AutoCapitalize; }
++// Forward declaration of `AutoComplete` to properly resolve imports.
++namespace NitroUIRenderer { class AutoComplete; }
  // Forward declaration of `TextInputEdit` to properly resolve imports.
  namespace NitroUIRenderer { class TextInputEdit; }
  // Forward declaration of `TextInputChange` to properly resolve imports.
-@@ -201,9 +207,13 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -201,9 +209,13 @@ namespace margelo::nitro::renderer::swift_bridge {
    }
    std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_(const std::shared_ptr<HybridObject>& value);
@@ -2930,7 +3217,7 @@ index f6b848d792e73dad659e5a41decc9a0792bb5e5d..aceb94a6876769238fed1d9d30700f40
    using std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridAppearanceSpecSwift>;
    using std__weak_ptr_margelo__nitro__renderer__HybridAppearanceSpec_ = std::weak_ptr<margelo::nitro::renderer::HybridAppearanceSpecSwift>;
    inline std__weak_ptr_margelo__nitro__renderer__HybridAppearanceSpec_ weakify_std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_(const std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_& value) {
-@@ -211,7 +221,6 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -211,7 +223,6 @@ namespace margelo::nitro::renderer::swift_bridge {
    }
    std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_(const std::shared_ptr<HybridObject>& value);
@@ -2938,7 +3225,7 @@ index f6b848d792e73dad659e5a41decc9a0792bb5e5d..aceb94a6876769238fed1d9d30700f40
    using Callback_void = Callback<void()>;
    Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept;
    Callback_void create_Callback_void(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>()> closure);
-@@ -435,6 +444,9 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -435,6 +446,9 @@ namespace margelo::nitro::renderer::swift_bridge {
    std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_(const std::shared_ptr<HybridObject>& value);
    std::shared_ptr<margelo::nitro::renderer::HybridViewSpecSwift> upcast_ListView_to_View(const std__shared_ptr_margelo__nitro__renderer__HybridListViewSpec_& value);
@@ -2948,7 +3235,7 @@ index f6b848d792e73dad659e5a41decc9a0792bb5e5d..aceb94a6876769238fed1d9d30700f40
    using Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double = Callback<void(double, const ::NitroUIRenderer::HybridViewSpec_cxx&, const swift::String&, double)>;
    Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3) noexcept;
    Promise<void> callAsync_Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double(const Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double& callback, double param0, const void* NON_NULL param1, const void* NON_NULL param2, double param3);
-@@ -484,6 +496,11 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -484,6 +498,11 @@ namespace margelo::nitro::renderer::swift_bridge {
    Promise<void> callAsync_Callback_void___NitroUIRenderer__TextInputChange(const Callback_void___NitroUIRenderer__TextInputChange& callback, const void* NON_NULL param0);
    void callAndForget_Callback_void___NitroUIRenderer__TextInputChange(const Callback_void___NitroUIRenderer__TextInputChange& callback, const void* NON_NULL param0);
    Callback_void___NitroUIRenderer__TextInputChange create_Callback_void___NitroUIRenderer__TextInputChange(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
@@ -2960,7 +3247,7 @@ index f6b848d792e73dad659e5a41decc9a0792bb5e5d..aceb94a6876769238fed1d9d30700f40
    using std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridViewControllerSpecSwift>;
    using std__weak_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ = std::weak_ptr<margelo::nitro::renderer::HybridViewControllerSpecSwift>;
    inline std__weak_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ weakify_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(const std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_& value) {
-@@ -491,9 +508,6 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -491,9 +510,6 @@ namespace margelo::nitro::renderer::swift_bridge {
    }
    std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(const std::shared_ptr<HybridObject>& value);
@@ -3023,6 +3310,70 @@ index 0000000000000000000000000000000000000000..39d558f572fa7f39c9a3524512e38137
 +      case hashString("sentences"): return true;
 +      case hashString("words"): return true;
 +      case hashString("characters"): return true;
++      default: return false;
++    }
++  }
++
++} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/AutoComplete-Swift.cpp b/nitrogen/generated/apple/c++/AutoComplete-Swift.cpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..e012c8219dabe1384f89e30d742f9722b1e05d3f
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/AutoComplete-Swift.cpp
+@@ -0,0 +1,58 @@
++///
++/// AutoComplete-Swift.cpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#include <NitroUIRenderer/private/AutoComplete-Swift.hpp>
++#include <NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp>
++#include <NitroModules/NitroDefines.hpp>
++#include <NitroModules/NitroHash.hpp>
++#include <NitroModules/NumberUtils.hpp>
++#include <NitroModules/JSIString.hpp>
++
++namespace margelo::nitro {
++
++  ::NitroUIRenderer::AutoComplete JSIConverter<::NitroUIRenderer::AutoComplete>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
++    const auto string = value.asString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("email"): return ::NitroUIRenderer::AutoComplete::fromRawValue(0);
++      case hashString("off"): return ::NitroUIRenderer::AutoComplete::fromRawValue(1);
++      case hashString("one-time-code"): return ::NitroUIRenderer::AutoComplete::fromRawValue(2);
++      case hashString("username"): return ::NitroUIRenderer::AutoComplete::fromRawValue(3);
++      case hashString("current-password"): return ::NitroUIRenderer::AutoComplete::fromRawValue(4);
++      case hashString("new-password"): return ::NitroUIRenderer::AutoComplete::fromRawValue(5);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert \"" + string + "\" to enum AutoComplete - invalid value!");
++    }
++  }
++
++  jsi::Value JSIConverter<::NitroUIRenderer::AutoComplete>::toJSI(jsi::Runtime& runtime, const ::NitroUIRenderer::AutoComplete& value) {
++    switch (value.getRawValue()) {
++      case 0: return createJSIString<"email">(runtime);
++      case 1: return createJSIString<"off">(runtime);
++      case 2: return createJSIString<"one-time-code">(runtime);
++      case 3: return createJSIString<"username">(runtime);
++      case 4: return createJSIString<"current-password">(runtime);
++      case 5: return createJSIString<"new-password">(runtime);
++      default: [[unlikely]]
++        throw std::invalid_argument("Cannot convert AutoComplete to JS - invalid value: " + std::to_string(value.getRawValue()) + "!");
++    }
++  }
++
++  bool JSIConverter<::NitroUIRenderer::AutoComplete>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
++    if (!value.isString()) return false;
++    const auto string = value.getString(runtime).utf8(runtime);
++    switch (hashString(string)) {
++      case hashString("email"): return true;
++      case hashString("off"): return true;
++      case hashString("one-time-code"): return true;
++      case hashString("username"): return true;
++      case hashString("current-password"): return true;
++      case hashString("new-password"): return true;
 +      default: return false;
 +    }
 +  }
@@ -3181,10 +3532,10 @@ index de5fad3f1ddd8c587c21af7c11be3c48fb3bc6e3..c42208e6415332e7ee4501d2559cf213
        clazz.registerHybridMethod("clearDataSource", &HybridListViewSpecSwift::clearDataSource);
        clazz.registerHybridConstructor(&HybridListViewSpecSwift::constructor);
 diff --git a/nitrogen/generated/apple/c++/HybridTextInputSpecSwift.cpp b/nitrogen/generated/apple/c++/HybridTextInputSpecSwift.cpp
-index 5c8f57255d5afa82c11588c7691a86f55368720c..34cf90a0e5ed89a575fe0e58b558f4bd83efa8fd 100644
+index 5c8f57255d5afa82c11588c7691a86f55368720c..2101ebb73a7d7765cd17def7075539856f202de4 100644
 --- a/nitrogen/generated/apple/c++/HybridTextInputSpecSwift.cpp
 +++ b/nitrogen/generated/apple/c++/HybridTextInputSpecSwift.cpp
-@@ -46,6 +46,118 @@ namespace margelo::nitro::renderer {
+@@ -46,6 +46,126 @@ namespace margelo::nitro::renderer {
      return _swiftPart.getIsFocused();
    }
  
@@ -3276,6 +3627,14 @@ index 5c8f57255d5afa82c11588c7691a86f55368720c..34cf90a0e5ed89a575fe0e58b558f4bd
 +    return _swiftPart.setAutoCorrect(autoCorrect);
 +  }
 +
++  swift::Optional<::NitroUIRenderer::AutoComplete> HybridTextInputSpecSwift::getAutoComplete() {
++    return _swiftPart.getAutoComplete();
++  }
++
++  void HybridTextInputSpecSwift::setAutoComplete(const swift::Optional<::NitroUIRenderer::AutoComplete>& autoComplete) {
++    return _swiftPart.setAutoComplete(autoComplete);
++  }
++
 +  bool HybridTextInputSpecSwift::getSecureTextEntry() {
 +    return _swiftPart.getSecureTextEntry();
 +  }
@@ -3303,7 +3662,7 @@ index 5c8f57255d5afa82c11588c7691a86f55368720c..34cf90a0e5ed89a575fe0e58b558f4bd
    // Methods
  
    void HybridTextInputSpecSwift::setText(const swift::String& text) {
-@@ -102,6 +214,30 @@ namespace margelo::nitro::renderer {
+@@ -102,6 +222,30 @@ namespace margelo::nitro::renderer {
      return std::move(__result.value());
    }
  
@@ -3334,7 +3693,7 @@ index 5c8f57255d5afa82c11588c7691a86f55368720c..34cf90a0e5ed89a575fe0e58b558f4bd
    ::NitroUIRenderer::ListenerSubscription HybridTextInputSpecSwift::addOnLayoutInvalidatedListener(const Callback<void()>& listener) {
      auto __result = ([&](const void* listener) {
        return receiveSwiftResult<::NitroUIRenderer::ListenerSubscription>([&](const void* __onResult) {
-@@ -122,12 +258,28 @@ namespace margelo::nitro::renderer {
+@@ -122,12 +266,29 @@ namespace margelo::nitro::renderer {
        clazz.registerHybridProperty("markedTextRange", &HybridTextInputSpecSwift::getMarkedTextRange);
        clazz.registerHybridProperty("placeholder", &HybridTextInputSpecSwift::getPlaceholder, &HybridTextInputSpecSwift::setPlaceholder);
        clazz.registerHybridProperty("isFocused", &HybridTextInputSpecSwift::getIsFocused);
@@ -3349,6 +3708,7 @@ index 5c8f57255d5afa82c11588c7691a86f55368720c..34cf90a0e5ed89a575fe0e58b558f4bd
 +      clazz.registerHybridProperty("enterKeyHint", &HybridTextInputSpecSwift::getEnterKeyHint, &HybridTextInputSpecSwift::setEnterKeyHint);
 +      clazz.registerHybridProperty("autoCapitalize", &HybridTextInputSpecSwift::getAutoCapitalize, &HybridTextInputSpecSwift::setAutoCapitalize);
 +      clazz.registerHybridProperty("autoCorrect", &HybridTextInputSpecSwift::getAutoCorrect, &HybridTextInputSpecSwift::setAutoCorrect);
++      clazz.registerHybridProperty("autoComplete", &HybridTextInputSpecSwift::getAutoComplete, &HybridTextInputSpecSwift::setAutoComplete);
 +      clazz.registerHybridProperty("secureTextEntry", &HybridTextInputSpecSwift::getSecureTextEntry, &HybridTextInputSpecSwift::setSecureTextEntry);
 +      clazz.registerHybridProperty("readOnly", &HybridTextInputSpecSwift::getReadOnly, &HybridTextInputSpecSwift::setReadOnly);
 +      clazz.registerHybridProperty("maxLength", &HybridTextInputSpecSwift::getMaxLength, &HybridTextInputSpecSwift::setMaxLength);
@@ -3462,6 +3822,35 @@ index 0000000000000000000000000000000000000000..b5226f6f68de804fcdd07d5071ea968c
 +  };
 +
 +} // namespace margelo::nitro
+diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoComplete-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoComplete-Swift.hpp
+new file mode 100644
+index 0000000000000000000000000000000000000000..4c4879b960e9bc00c798587b7f6af7409f29708e
+--- /dev/null
++++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/AutoComplete-Swift.hpp
+@@ -0,0 +1,23 @@
++///
++/// AutoComplete-Swift.hpp
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++#pragma once
++
++#include <NitroModules/JSIConverter.hpp>
++// Forward declaration of `AutoComplete` to properly resolve imports.
++namespace NitroUIRenderer { class AutoComplete; }
++
++namespace margelo::nitro {
++
++  template <>
++  struct JSIConverter<::NitroUIRenderer::AutoComplete> {
++    static ::NitroUIRenderer::AutoComplete fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
++    static jsi::Value toJSI(jsi::Runtime& runtime, const ::NitroUIRenderer::AutoComplete& value);
++    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
++  };
++
++} // namespace margelo::nitro
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/EnterKeyHint-Swift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/EnterKeyHint-Swift.hpp
 new file mode 100644
 index 0000000000000000000000000000000000000000..59f0497f54da7e364f82158c8301c1463e2c56b8
@@ -3526,10 +3915,10 @@ index cf982808a97b52256c05da5d66b57f91cb69720a..ddfc2c626434bb1e8ebba22e798ec451
      void clearDataSource();
      // Constructor
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTextInputSpecSwift.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTextInputSpecSwift.hpp
-index 97b51892f34917eca50a0eb576f33f654c3cd04a..3cb1f82891620beb0637241f611a3a31d487efe9 100644
+index 97b51892f34917eca50a0eb576f33f654c3cd04a..e6c135151f40c0406130036ac362d5b96597bdfa 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTextInputSpecSwift.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/HybridTextInputSpecSwift.hpp
-@@ -63,6 +63,34 @@ namespace margelo::nitro::renderer {
+@@ -63,6 +63,36 @@ namespace margelo::nitro::renderer {
      swift::Optional<swift::String> getPlaceholder();
      void setPlaceholder(const swift::Optional<swift::String>& placeholder);
      bool getIsFocused();
@@ -3555,6 +3944,8 @@ index 97b51892f34917eca50a0eb576f33f654c3cd04a..3cb1f82891620beb0637241f611a3a31
 +    void setAutoCapitalize(::NitroUIRenderer::AutoCapitalize autoCapitalize);
 +    swift::Optional<bool> getAutoCorrect();
 +    void setAutoCorrect(const swift::Optional<bool>& autoCorrect);
++    swift::Optional<::NitroUIRenderer::AutoComplete> getAutoComplete();
++    void setAutoComplete(const swift::Optional<::NitroUIRenderer::AutoComplete>& autoComplete);
 +    bool getSecureTextEntry();
 +    void setSecureTextEntry(bool secureTextEntry);
 +    bool getReadOnly();
@@ -3564,7 +3955,7 @@ index 97b51892f34917eca50a0eb576f33f654c3cd04a..3cb1f82891620beb0637241f611a3a31
      // Methods
      void setText(const swift::String& text);
      void setOnBeforeTextChange(const swift::Optional<Callback<swift::String(const ::NitroUIRenderer::TextInputEdit&)>>& callback);
-@@ -70,6 +98,8 @@ namespace margelo::nitro::renderer {
+@@ -70,6 +100,8 @@ namespace margelo::nitro::renderer {
      bool blur();
      ::NitroUIRenderer::ListenerSubscription addOnTextChangedListener(const Callback<void(const ::NitroUIRenderer::TextInputChange&)>& listener);
      ::NitroUIRenderer::ListenerSubscription addOnSelectionChangedListener(const Callback<void(const ::NitroUIRenderer::TextInputChange&)>& listener);
@@ -3574,7 +3965,7 @@ index 97b51892f34917eca50a0eb576f33f654c3cd04a..3cb1f82891620beb0637241f611a3a31
  
    protected:
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
-index c9afccf1c95db46de58c9e17c3ab92a64a0f0592..9fbd5bc69ef190dfe214a8be703ea12213b0262f 100644
+index c9afccf1c95db46de58c9e17c3ab92a64a0f0592..6b71b78c5424c04798e666417199a5957fba8458 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
 @@ -42,10 +42,10 @@
@@ -3589,13 +3980,14 @@ index c9afccf1c95db46de58c9e17c3ab92a64a0f0592..9fbd5bc69ef190dfe214a8be703ea122
  #include <NitroUIRenderer/private/ListenerSubscription-Swift.hpp>
  #include <NitroUIRenderer/private/ColorSchemeOverride-Swift.hpp>
  #include <NitroUIRenderer/private/HybridApplicationSpec_cxx-Swift.hpp>
-@@ -105,6 +105,9 @@
+@@ -105,6 +105,10 @@
  #include <NitroUIRenderer/private/ContentInsetAdjustmentBehavior-Swift.hpp>
  #include <NitroUIRenderer/private/HybridScrollViewContentSpec_cxx-Swift.hpp>
  #include <NitroUIRenderer/private/TextRange-Swift.hpp>
 +#include <NitroUIRenderer/private/TextInputMode-Swift.hpp>
 +#include <NitroUIRenderer/private/EnterKeyHint-Swift.hpp>
 +#include <NitroUIRenderer/private/AutoCapitalize-Swift.hpp>
++#include <NitroUIRenderer/private/AutoComplete-Swift.hpp>
  #include <NitroUIRenderer/private/TextInputEdit-Swift.hpp>
  #include <NitroUIRenderer/private/TextInputChange-Swift.hpp>
  #include <NitroUIRenderer/private/HybridViewControllerSpec_cxx-Swift.hpp>
@@ -3691,6 +4083,86 @@ index 0000000000000000000000000000000000000000..efcbbcc8d67a809b5306daca3d08e951
 +        return "words"
 +      case .characters:
 +        return "characters"
++    }
++  }
++
++  var description: String {
++    return stringValue
++  }
++}
+diff --git a/nitrogen/generated/apple/swift/AutoComplete.swift b/nitrogen/generated/apple/swift/AutoComplete.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..44b36248c719431bb997f6887031f7bc08a42555
+--- /dev/null
++++ b/nitrogen/generated/apple/swift/AutoComplete.swift
+@@ -0,0 +1,74 @@
++///
++/// AutoComplete.swift
++/// This file was generated by nitrogen. DO NOT MODIFY THIS FILE.
++/// https://github.com/margelo/nitro
++/// Copyright © Marc Rousavy @ Margelo
++///
++
++
++
++/**
++ * Represents the JS union `AutoComplete`.
++ */
++@_expose(Cxx)
++public enum AutoComplete: Int32, CaseIterable, Sendable, CustomStringConvertible {
++  case `email` = 0
++  case `off` = 1
++  case `oneTimeCode` = 2
++  case `username` = 3
++  case `currentPassword` = 4
++  case `newPassword` = 5
++
++  public static func fromRawValue(_ value: Int32) -> Self {
++    return Self(rawValue: value)!
++  }
++}
++
++public extension AutoComplete {
++  /**
++   * Get a AutoComplete for the given String value, or
++   * return `nil` if the given value was invalid/unknown.
++   */
++  init?(fromString string: String) {
++    switch string {
++      case "email":
++        self = .email
++      case "off":
++        self = .off
++      case "one-time-code":
++        self = .oneTimeCode
++      case "username":
++        self = .username
++      case "current-password":
++        self = .currentPassword
++      case "new-password":
++        self = .newPassword
++      default:
++        return nil
++    }
++  }
++
++  /**
++   * Get the String value this AutoComplete represents.
++   */
++  var stringValue: String {
++    switch self {
++      case .email:
++        return "email"
++      case .off:
++        return "off"
++      case .oneTimeCode:
++        return "one-time-code"
++      case .username:
++        return "username"
++      case .currentPassword:
++        return "current-password"
++      case .newPassword:
++        return "new-password"
 +    }
 +  }
 +
@@ -4018,10 +4490,10 @@ index 0f34b840d7ad3735cef40dcf25db2b3019abaa9d..c9c5b93c963453f20744449d212dafe0
      do {
        try __implementation.applySnapshot(items: items, animated: animated, renderer: renderer.load(as: margelo.nitro.renderer.swift_bridge.Callback_void_double___NitroUIRenderer__HybridViewSpec_cxx_swift__String_double.self), onApplied: onApplied.load(as: margelo.nitro.renderer.swift_bridge.Callback_void.self))
 diff --git a/nitrogen/generated/apple/swift/HybridTextInputSpec.swift b/nitrogen/generated/apple/swift/HybridTextInputSpec.swift
-index 20ea9a695dd49b31ff1304e0dc5d862fb608f55a..2c40fb48201cbc101903cfa6b9d31b148c91d277 100644
+index 20ea9a695dd49b31ff1304e0dc5d862fb608f55a..d86dd608e2e868af92a2e252fa929df9bffa58c4 100644
 --- a/nitrogen/generated/apple/swift/HybridTextInputSpec.swift
 +++ b/nitrogen/generated/apple/swift/HybridTextInputSpec.swift
-@@ -19,6 +19,20 @@ public protocol HybridTextInputSpec_protocol: HybridTextInputSpec_base, HybridOb
+@@ -19,6 +19,21 @@ public protocol HybridTextInputSpec_protocol: HybridTextInputSpec_base, HybridOb
    var markedTextRange: TextRange? { get }
    var placeholder: String? { get set }
    var isFocused: Bool { get }
@@ -4036,13 +4508,14 @@ index 20ea9a695dd49b31ff1304e0dc5d862fb608f55a..2c40fb48201cbc101903cfa6b9d31b14
 +  var enterKeyHint: EnterKeyHint? { get set }
 +  var autoCapitalize: AutoCapitalize { get set }
 +  var autoCorrect: Bool? { get set }
++  var autoComplete: AutoComplete? { get set }
 +  var secureTextEntry: Bool { get set }
 +  var readOnly: Bool { get set }
 +  var maxLength: Double? { get set }
  
    // Methods
    func setText(text: String) throws -> Void
-@@ -27,6 +41,8 @@ public protocol HybridTextInputSpec_protocol: HybridTextInputSpec_base, HybridOb
+@@ -27,6 +42,8 @@ public protocol HybridTextInputSpec_protocol: HybridTextInputSpec_base, HybridOb
    func blur() throws -> Bool
    func addOnTextChangedListener(listener: any Callback<(/* change */ TextInputChange), Void>) throws -> ListenerSubscription
    func addOnSelectionChangedListener(listener: any Callback<(/* change */ TextInputChange), Void>) throws -> ListenerSubscription
@@ -4052,10 +4525,10 @@ index 20ea9a695dd49b31ff1304e0dc5d862fb608f55a..2c40fb48201cbc101903cfa6b9d31b14
  
    // Static Properties
 diff --git a/nitrogen/generated/apple/swift/HybridTextInputSpec_cxx.swift b/nitrogen/generated/apple/swift/HybridTextInputSpec_cxx.swift
-index f60cd1d0798a5fccabdc1138824ba82ed17e982e..8488922c2f0401ee2a30ee550ebdd944e46aafbd 100644
+index f60cd1d0798a5fccabdc1138824ba82ed17e982e..5eff28ca1d7bc4b1b1249c8ccbd9ddc2e0c0a348 100644
 --- a/nitrogen/generated/apple/swift/HybridTextInputSpec_cxx.swift
 +++ b/nitrogen/generated/apple/swift/HybridTextInputSpec_cxx.swift
-@@ -165,6 +165,132 @@ public final class HybridTextInputSpec_cxx: HybridViewSpec_cxx {
+@@ -165,6 +165,141 @@ public final class HybridTextInputSpec_cxx: HybridViewSpec_cxx {
      return value
    }
  
@@ -4158,6 +4631,15 @@ index f60cd1d0798a5fccabdc1138824ba82ed17e982e..8488922c2f0401ee2a30ee550ebdd944
 +    __implementation.autoCorrect = autoCorrect
 +  }
 +
++  public final func getAutoComplete() -> AutoComplete? {
++    let value = __implementation.autoComplete
++    return value
++  }
++
++  public final func setAutoComplete(autoComplete: AutoComplete?) -> Void {
++    __implementation.autoComplete = autoComplete
++  }
++
 +  public final func getSecureTextEntry() -> Bool {
 +    let value = __implementation.secureTextEntry
 +    return value
@@ -4188,7 +4670,7 @@ index f60cd1d0798a5fccabdc1138824ba82ed17e982e..8488922c2f0401ee2a30ee550ebdd944
    // Methods
  
    public final func setText(text: String) -> bridge.Result_void {
-@@ -227,6 +353,30 @@ public final class HybridTextInputSpec_cxx: HybridViewSpec_cxx {
+@@ -227,6 +362,30 @@ public final class HybridTextInputSpec_cxx: HybridViewSpec_cxx {
      }
    }
  
@@ -4541,7 +5023,7 @@ index c96dbd18de8bdaffeaf5ae6af44d55b37be955a4..8b5930d0dbf1dd0f16ab6cd75b1d9c23
      const input = inputRef.current
      if (input === null) {
 diff --git a/src/components/TextInput/TextInputHost.ts b/src/components/TextInput/TextInputHost.ts
-index d44d3f763202b060c5a53898610f5d56f80f4ff4..fc931f1314a3d8222d3769fafc5a228610e68240 100644
+index d44d3f763202b060c5a53898610f5d56f80f4ff4..550dd667a1c132df09fd40983b7a81d67fb47892 100644
 --- a/src/components/TextInput/TextInputHost.ts
 +++ b/src/components/TextInput/TextInputHost.ts
 @@ -2,6 +2,8 @@ import { Application } from '../../hybrids'
@@ -4560,11 +5042,11 @@ index d44d3f763202b060c5a53898610f5d56f80f4ff4..fc931f1314a3d8222d3769fafc5a2286
 -}
 +} & Pick<TextInputProps,
 +  'color' | 'placeholderColor' | 'selectionColor' | 'fontSize' | 'fontWeight' | 'font' | 'textAlign' |
-+  'inputMode' | 'enterKeyHint' | 'autoCapitalize' | 'autoCorrect' | 'secureTextEntry' | 'readOnly' | 'maxLength'>
++  'inputMode' | 'enterKeyHint' | 'autoCapitalize' | 'autoCorrect' | 'autoComplete' | 'secureTextEntry' | 'readOnly' | 'maxLength'>
  
  /** Internal host for the React TextInput component. */
  export const TextInputHost = registerView('TextInput', (props) => {
-@@ -23,4 +27,19 @@ export const TextInputHost = registerView('TextInput', (props) => {
+@@ -23,4 +27,20 @@ export const TextInputHost = registerView('TextInput', (props) => {
    placeholder(input, value) {
      input.placeholder = value
    },
@@ -4580,12 +5062,13 @@ index d44d3f763202b060c5a53898610f5d56f80f4ff4..fc931f1314a3d8222d3769fafc5a2286
 +  enterKeyHint(input, value) { input.enterKeyHint = value },
 +  autoCapitalize(input, value) { input.autoCapitalize = value ?? 'sentences' },
 +  autoCorrect(input, value) { input.autoCorrect = value },
++  autoComplete(input, value) { input.autoComplete = value },
 +  secureTextEntry(input, value) { input.secureTextEntry = value ?? false },
 +  readOnly(input, value) { input.readOnly = value ?? false },
 +  maxLength(input, value) { input.maxLength = value },
  })
 diff --git a/src/components/TextInput/TextInputProps.ts b/src/components/TextInput/TextInputProps.ts
-index d326f0c505466e2bfaa6b89a6f7c66f807f802f4..4383f56d279544d083ff976b5b3041d911cafb42 100644
+index d326f0c505466e2bfaa6b89a6f7c66f807f802f4..71bbb407d3cce60b7c13f143c5c97e41e15d1dbd 100644
 --- a/src/components/TextInput/TextInputProps.ts
 +++ b/src/components/TextInput/TextInputProps.ts
 @@ -3,6 +3,10 @@ import type { TextInput } from '../../specs/TextInput/TextInput.nitro'
@@ -4595,11 +5078,11 @@ index d326f0c505466e2bfaa6b89a6f7c66f807f802f4..4383f56d279544d083ff976b5b3041d9
 +import type { ColorValue } from '../../ColorValue'
 +import type { FontAsset } from '../../types/FontAsset'
 +import type { FontWeight, TextAlignment } from '../../specs/Label.nitro'
-+import type { AutoCapitalize, EnterKeyHint, TextInputMode } from '../../specs/TextInput/TextInput.nitro'
++import type { AutoCapitalize, AutoComplete, EnterKeyHint, TextInputMode } from '../../specs/TextInput/TextInput.nitro'
  
  /** Props for the TextInput component. The ref exposes the native {@linkcode TextInput}. */
  export type TextInputProps = Omit<SharedViewProps, 'children'> & RefAttributes<TextInput> & {
-@@ -23,4 +27,41 @@ export type TextInputProps = Omit<SharedViewProps, 'children'> & RefAttributes<T
+@@ -23,4 +27,46 @@ export type TextInputProps = Omit<SharedViewProps, 'children'> & RefAttributes<T
     * Programmatic setText calls bypass this callback. Do not mutate the input inside it.
     */
    onBeforeTextChange?: (edit: TextInputEdit) => string
@@ -4626,6 +5109,11 @@ index d326f0c505466e2bfaa6b89a6f7c66f807f802f4..4383f56d279544d083ff976b5b3041d9
 +  autoCapitalize?: AutoCapitalize
 +  /** Autocorrection. Defaults to the platform's. */
 +  autoCorrect?: boolean
++  /**
++   * What the system can fill in, like HTML `autocomplete`. `one-time-code` offers verification
++   * codes from SMS (iOS `oneTimeCode`, Android's `smsOTPCode` autofill hint).
++   */
++  autoComplete?: AutoComplete
 +  /** Hides the text, for passwords. */
 +  secureTextEntry?: boolean
 +  /** Rejects edits and keeps the keyboard hidden; the text can still be selected. */
@@ -4705,10 +5193,10 @@ index 0d01ba478d9c7a0ed8c6fd1b0e76b5b113e7e888..60e5ad75627d814e24601e98e4e3925c
    showsVerticalScrollIndicator: boolean
  
 diff --git a/src/specs/TextInput/TextInput.nitro.ts b/src/specs/TextInput/TextInput.nitro.ts
-index fd9e20dd801f1657acd508f13d26c476f282df9b..8fb40922eeb54571dfac1747b71902696b1784b8 100644
+index fd9e20dd801f1657acd508f13d26c476f282df9b..c48f2780221eeb0dd6d6bd28fa86b564bb7cfc6f 100644
 --- a/src/specs/TextInput/TextInput.nitro.ts
 +++ b/src/specs/TextInput/TextInput.nitro.ts
-@@ -5,6 +5,16 @@ import type { View } from '../View.nitro'
+@@ -5,6 +5,18 @@ import type { View } from '../View.nitro'
  import type { TextInputChange } from './TextInputChange'
  import type { TextInputEdit } from './TextInputEdit'
  import type { TextRange } from '../TextRange'
@@ -4722,10 +5210,12 @@ index fd9e20dd801f1657acd508f13d26c476f282df9b..8fb40922eeb54571dfac1747b7190269
 +export type EnterKeyHint = 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send'
 +/** Automatic capitalization, like HTML `autocapitalize`. */
 +export type AutoCapitalize = 'none' | 'sentences' | 'words' | 'characters'
++/** What the system can fill in, like HTML `autocomplete`. `one-time-code` offers codes from SMS. */
++export type AutoComplete = 'off' | 'one-time-code' | 'email' | 'username' | 'current-password' | 'new-password'
  
  export * from '#nitro/TextInput'
  
-@@ -24,6 +34,34 @@ export declare class TextInput extends View {
+@@ -24,6 +36,36 @@ export declare class TextInput extends View {
    placeholder?: string
    /** Whether this input is the first responder. */
    readonly isFocused: boolean
@@ -4751,6 +5241,8 @@ index fd9e20dd801f1657acd508f13d26c476f282df9b..8fb40922eeb54571dfac1747b7190269
 +  autoCapitalize: AutoCapitalize
 +  /** Autocorrection. Undefined uses the platform default. */
 +  autoCorrect?: boolean
++  /** What the system can fill in. Undefined lets the platform decide; `off` turns autofill off. */
++  autoComplete?: AutoComplete
 +  /** Hides the text, for passwords. Defaults to false. */
 +  secureTextEntry: boolean
 +  /** Rejects edits and keeps the keyboard hidden; the text can still be selected. Defaults to false. */
@@ -4760,7 +5252,7 @@ index fd9e20dd801f1657acd508f13d26c476f282df9b..8fb40922eeb54571dfac1747b7190269
  
    /**
     * Replaces the text without emitting a native edit event. Equal values are ignored.
-@@ -39,7 +77,10 @@ export declare class TextInput extends View {
+@@ -39,7 +81,10 @@ export declare class TextInput extends View {
     * A thrown error rejects the edit and is reported through the UI error handler.
     */
    setOnBeforeTextChange(callback: ((edit: TextInputEdit) => string) | undefined): void
@@ -4772,7 +5264,7 @@ index fd9e20dd801f1657acd508f13d26c476f282df9b..8fb40922eeb54571dfac1747b7190269
    focus(): boolean
    /** Ends editing. Returns whether the input is no longer first responder. */
    blur(): boolean
-@@ -47,6 +88,10 @@ export declare class TextInput extends View {
+@@ -47,6 +92,10 @@ export declare class TextInput extends View {
    addOnTextChangedListener(listener: (change: TextInputChange) => void): ListenerSubscription
    /** Observes native selection or marked-text changes, including changes without a text edit. */
    addOnSelectionChangedListener(listener: (change: TextInputChange) => void): ListenerSubscription

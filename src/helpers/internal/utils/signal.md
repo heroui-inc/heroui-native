@@ -158,7 +158,7 @@ add + remove.
 
 ## Metrics
 
-Device: Redmi 25128RN17Y (Unisoc UMS9230E, 3.6 GB), Release build, Hermes,
+Device: low-end Android phone (Unisoc UMS9230E, 3.6 GB RAM), Release build, Hermes,
 React Native 0.88.1 (Expo SDK 58), arm64. Median of calibrated batches;
 every case verifies the exact number of notifications it delivered, so no
 library wins by skipping work. Libraries used idiomatically: zustand 5.1,

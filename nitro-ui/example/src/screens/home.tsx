@@ -11,6 +11,7 @@ import homeThemesDark from '../../assets/images/home-themes-dark.png'
 import homeThemesLight from '../../assets/images/home-themes-light.png'
 import logoDark from '../../assets/logo-dark.png'
 import logoLight from '../../assets/logo-light.png'
+import nitroMark from '../../assets/icons/nitro-ui-mark.svg'
 import { GlyphIcon } from '../components/glyph-icon'
 import { Icon } from '../components/icon'
 import { COMPONENTS } from '../helpers/components'
@@ -80,7 +81,12 @@ function HomeHeader() {
   const toggleRecognizers = usePress({ onPress: toggleTheme, scale: 0.9 })
   return (
     <View className="flex-row items-center justify-center h-11">
-      <Image image={isDark ? logoLight : logoDark} resizeMode="contain" layout={{ width: 80, height: 24 }} />
+      <View className="flex-row items-center gap-2.5">
+        <Image image={isDark ? logoLight : logoDark} resizeMode="contain" layout={{ width: 80, height: 24 }} />
+        <Text className="text-muted text-lg">×</Text>
+        {/* NitroUI's mark (margelo/nitro-ui) */}
+        <Image image={nitroMark} resizeMode="contain" layout={{ width: 46, height: 21 }} />
+      </View>
       <View
         className="absolute right-0 size-11 items-center justify-center rounded-full bg-surface"
         gestureRecognizers={toggleRecognizers}
@@ -104,8 +110,7 @@ export function HomeScreen() {
       <ScrollViewContent layout={{ paddingTop: insets.top, paddingBottom: insets.bottom + 32 }}>
         <View className="px-5">
           <HomeHeader />
-          {/* Same version string as the RN example's home screen. */}
-          <Text className="text-muted text-base text-center my-4">v1.1.1</Text>
+          <Text className="text-muted text-base text-center my-4">v0.0.1</Text>
           <View className="gap-6">
             <HomeCard
               title="Components"

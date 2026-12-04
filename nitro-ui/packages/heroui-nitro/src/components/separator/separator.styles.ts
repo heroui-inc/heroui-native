@@ -1,7 +1,7 @@
 import { tv } from '../../helpers/external/utils';
 
 // Mirrors src/components/separator/separator.styles.ts.
-// Note: `hairlineWidth()` resolves to 1 on NitroUI until it exposes the pixel ratio.
+// `hairlineWidth()` resolves to 1pt on NitroUI; Separator sets thin sizes to one pixel (setDisplayScale).
 const root = tv({
   base: 'separator__root',
   variants: {

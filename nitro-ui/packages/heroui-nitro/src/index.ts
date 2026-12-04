@@ -39,5 +39,5 @@ export * from './components/text';
 export * from './primitives';
 
 // Helpers
-export { cn, registerFonts, tv } from './helpers/external/utils';
+export { cn, hairlineWidth, registerFonts, setDisplayScale, tv } from './helpers/external/utils';
 export type { TextProps as HeroTextProps, ViewProps } from './helpers/internal/types';

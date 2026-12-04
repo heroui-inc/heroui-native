@@ -2,7 +2,7 @@ import { useLayoutEffect } from 'react'
 import { Platform } from 'nitro-ui-core'
 import { Application, ViewController, Window, renderRoot } from 'nitro-ui-renderer'
 import './fonts'
-import { PortalProvider, ToastProvider } from 'heroui-nitro'
+import { PortalProvider, ToastProvider, setDisplayScale } from 'heroui-nitro'
 import { App } from './App'
 
 /**
@@ -32,6 +32,8 @@ Application.registerRoot((scene) => {
   // mode, so the window's DayNight background (the splash screen's color) shows through instead.
   if (Platform.OS === 'ios') controller.view.setBackgroundColor(0xffffffff)
   const window = new Window(scene, controller)
+  // Thin separators are one physical pixel, like StyleSheet.hairlineWidth.
+  setDisplayScale(window.screen.displayScale)
   window.showSplashScreen('SplashScreen')
   renderRoot(<ReadyApp window={window} />, controller)
   return window

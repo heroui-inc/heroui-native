@@ -89,6 +89,48 @@ Keys   → dense array for integer keys < 16384, Map otherwise (strings, Julian 
 - No recursion while walking, no Array/Set/Map in the notification core
   (queues and lists are intrusive).
 
+## Linked-list subscribers
+
+Every subscription is a `Link` object in intrusive doubly linked lists (the
+structure of alien-signals, Preact signals and Vue 3.6), not an entry in a
+`Set` or an array.
+
+- **One object, two lists.** A link sits in its source's subscriber list
+  (`prevSub` / `nextSub`) and in its subscriber's dependency list
+  (`nextDep`). A `useSignals` row with 4 sources is 4 links and no handles
+  array; unsubscribing walks the row's own list.
+- **O(1) unsubscribe in any order.** Unlinking rewires two neighbours. An
+  array needs a search and a shift, which turns quadratic when React tears
+  down sibling subscriptions in tree (FIFO) order.
+- **Notify without allocation.** A walk follows `nextSub`: no iterator
+  protocol, no copy of the list (Hermes has no JIT, so iterating a `Set` or
+  copying an array per notification costs real time).
+- **A single-listener subscription keeps its listener on the link**, so
+  `subscribe` allocates the link and its unsubscribe closure only.
+- **Safe during a walk.** Listeners run during the walk, so they can
+  subscribe and unsubscribe mid-notification:
+  - a link removed before its turn is skipped (`detach` clears `fn` / `sub`
+    but keeps `nextSub`, so a walk paused on it continues);
+  - a link added during the walk starts with the next change (each link
+    records the walk round it was created in: `epoch`).
+- **Queues are intrusive too.** Batched writes and queued subscribers are
+  chained through a `nextQueued` field on the nodes themselves.
+
+Listener storage head-to-head (same device and method as below):
+
+| Operation                             | linked list | `Set` + `forEach` | tombstone array | copy-on-write array |
+| ------------------------------------- | ----------- | ----------------- | --------------- | ------------------- |
+| notify 1 listener                     | 444 ns      | 611 ns            | 497 ns          | **421 ns**          |
+| notify 100 listeners                  | 29.2 µs     | 37.6 µs           | 28.0 µs         | **26.9 µs**         |
+| 1000 subscribe, then unsubscribe FIFO | 581 µs      | **524 µs**        | 770 µs          | 3.33 ms             |
+| add + remove with 100 existing        | **576 ns**  | 1.08 µs           | 727 ns          | 795 ns              |
+
+The linked list is never the worst, is the best at what components do most
+(one subscriber mounting and unmounting), and within ~10% of the best on
+notify. Copy-on-write arrays notify fastest but go quadratic on mount churn;
+a `Set` churns fastest but notifies 30% slower and costs twice as much per
+add + remove.
+
 ## History
 
 1. **1.1.1 store** (Pro): `createStore` + `Set` of listeners, `useStoreValue`

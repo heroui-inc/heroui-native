@@ -11,6 +11,7 @@ import { DialogScreen } from '../screens/dialog'
 import { LinkButtonScreen } from '../screens/link-button'
 import { ListGroupScreen } from '../screens/list-group'
 import { SeparatorScreen } from '../screens/separator'
+import { SkeletonScreen } from '../screens/skeleton'
 import { SpinnerScreen } from '../screens/spinner'
 import { SurfaceScreen } from '../screens/surface'
 import { SwitchScreen } from '../screens/switch'
@@ -46,6 +47,7 @@ export const COMPONENTS = [
   { title: 'RadioGroup', route: 'RadioGroup', screen: RadioGroupScreen },
   { title: 'SearchField', route: 'SearchField', screen: SearchFieldScreen },
   { title: 'Separator', route: 'Separator', screen: SeparatorScreen },
+  { title: 'Skeleton', route: 'Skeleton', screen: SkeletonScreen },
   { title: 'Spinner', route: 'Spinner', screen: SpinnerScreen },
   { title: 'Surface', route: 'Surface', screen: SurfaceScreen },
   { title: 'Switch', route: 'Switch', screen: SwitchScreen },

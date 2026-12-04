@@ -10457,7 +10457,6 @@ __metadata:
     react-native-worklets: 0.13.0
     tailwind-merge: ^3.6.0
     tailwind-variants: ^3.2.2
-    tailwind-variants-v4: "npm:tailwind-variants@4.0.2"
     tailwindcss: ^4.3.2
     typescript: ^5.8.3
     uniwind: 1.13.0
@@ -15791,13 +15790,6 @@ __metadata:
   version: 3.6.0
   resolution: "tailwind-merge@npm:3.6.0"
   checksum: 617e86a01d99f17e02706cc2219bd203d1910b95a05f41fe1e5548b58a7975043ce5b6ef86d4cdcf10fa3c8362b796b9822de2f62024c69d5479e96d6e5be63f
-  languageName: node
-  linkType: hard
-
-"tailwind-variants-v4@npm:tailwind-variants@4.0.2":
-  version: 4.0.2
-  resolution: "tailwind-variants@npm:4.0.2"
-  checksum: d546a1090c2af11b3f5234c1c73ad4a97531a5298ed9321c906a80c90f2ec00583cd73ad2817df368e79569cfbeb338975bc3ee3ae99263fa8f1068be7bc2367
   languageName: node
   linkType: hard
 

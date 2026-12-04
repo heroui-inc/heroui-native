@@ -1,7 +1,7 @@
 # Internal signals: store engine for components
 
 `signal.ts` (engine) and `../hooks/use-signal.ts` (React bindings) are the
-state layer under HeroUI Native components, OSS and Pro. It is **internal**:
+state layer under HeroUI Native components. It is **internal**:
 apps never see signals. Components expose props (`value` / `onValueChange`),
 ref methods (`getValue`, `subscribe({ callback, signal? })`) and
 `useXxxSubscription` hooks built on it.
@@ -133,13 +133,13 @@ add + remove.
 
 ## History
 
-1. **1.1.1 store** (Pro): `createStore` + `Set` of listeners, `useStoreValue`
-   selectors. Context replaced by stores in WheelPicker, Calendar,
-   Autocomplete, NumberStepper.
-2. **Hermes tuning** (Pro, `bench/store-playground`): intrusive linked-list
-   listeners (O(1) unsubscribe in any order), cells per key, keyed selector,
-   `useStores` (one subscription per row), no destructuring / spread /
-   `for…of` on hot paths. 2-8x faster than 1.1.1.
+1. **First store**: `createStore` + a `Set` of listeners, read through
+   `useStoreValue` selectors, replacing context in components with many
+   consumers.
+2. **Hermes tuning**: intrusive linked-list listeners (O(1) unsubscribe in
+   any order), cells per key, keyed selector, one subscription per row for
+   several sources, no destructuring / spread / `for…of` on hot paths. 2-8x
+   faster than the first store.
 3. **alien-signals added to the benchmark**: ours already beat it on Hermes
    in every scenario (it only wins on V8).
 4. **Node handles** ("step2"): internal callers keep the list node instead of
@@ -152,10 +152,9 @@ add + remove.
    **nodes**: plain listeners run during the walk, a computed is queued once
    and cuts off in O(1). Then links lost a field (alive = `fn` or `sub` set)
    and keyed entries are walked directly.
-6. **Signal names** (`signal` / `computed` / `effect`, explicit sources),
-   N-input `computed` with a 1-2 input fast path, `effect` with cleanup,
-   `useSubscription`, `bindAbortSignal`. Moved here (OSS, branch
-   `internal-store` off `v2`) without the old Pro names.
+6. **Signal names**: `signal` / `computed` / `effect` with explicit
+   sources, N-input `computed` with a 1-2 input fast path, `effect` with
+   cleanup, `useSubscription`, `bindAbortSignal`.
 
 ## Metrics
 

@@ -86,44 +86,48 @@ export default function PlacementFixture() {
           </Popover.Portal>
         </Popover>
 
-        <LayoutDirectionScope isRTL>
-          <View
-            testID="placement-rtl-zone"
-            collapsable={false}
-            pointerEvents="none"
-            style={[styles.zone, { left: zoneLeft, width: zoneWidth }]}
-          />
-          <Popover>
-            <Popover.Trigger asChild>
-              <Button
-                testID="placement-rtl-trigger"
-                variant="secondary"
-                style={styles.rtlTrigger}
-              >
-                RTL
-              </Button>
-            </Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Overlay testID="placement-rtl-overlay" />
-              <Popover.Content
-                testID="placement-rtl-content"
-                presentation="popover"
-                placement="bottom"
-                align="start"
-                width={CONTENT_WIDTH}
-                className="p-3"
-              >
-                <Probe testID="placement-rtl-text" label="Scoped RTL" />
-              </Popover.Content>
-            </Popover.Portal>
-          </Popover>
-        </LayoutDirectionScope>
+        {/* Full-bleed wrapper (origin at the screen edge) so the zone's
+            window-based frame lines up and frames trigger + popover. */}
+        <View className="-mx-5">
+          <LayoutDirectionScope isRTL>
+            <View
+              testID="placement-rtl-zone"
+              collapsable={false}
+              pointerEvents="none"
+              style={[styles.zone, { left: zoneLeft, width: zoneWidth }]}
+            />
+            <Popover>
+              <Popover.Trigger asChild>
+                <Button
+                  testID="placement-rtl-trigger"
+                  variant="secondary"
+                  style={styles.rtlTrigger}
+                >
+                  RTL
+                </Button>
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Overlay testID="placement-rtl-overlay" />
+                <Popover.Content
+                  testID="placement-rtl-content"
+                  presentation="popover"
+                  placement="bottom"
+                  align="start"
+                  width={CONTENT_WIDTH}
+                  className="p-3"
+                >
+                  <Probe testID="placement-rtl-text" label="Scoped RTL" />
+                </Popover.Content>
+              </Popover.Portal>
+            </Popover>
+          </LayoutDirectionScope>
+        </View>
       </View>
     </LabScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  zone: { position: 'absolute', top: -20, height: 260 },
+  zone: { position: 'absolute', top: -20, height: 200 },
   rtlTrigger: { width: TRIGGER_WIDTH, alignSelf: 'center' },
 });

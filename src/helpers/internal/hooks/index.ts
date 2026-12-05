@@ -12,3 +12,4 @@ export * from './use-popup-root-animation';
 export * from './use-relative-position';
 export * from './use-resolved-style-property';
 export * from './use-signal';
+export * from './use-web-content-layout-sync';

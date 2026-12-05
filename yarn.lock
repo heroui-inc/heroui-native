@@ -9122,6 +9122,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"expect-type@npm:1.4.0":
+  version: 1.4.0
+  resolution: "expect-type@npm:1.4.0"
+  checksum: 4b243f3528a4a23fead195f220b60b88dbed1e20fc2af30daff092ef3af0ed81a9d32549a85fb35d6cb303151bd84a23458b9d64a42b53a025f50e77788861af
+  languageName: node
+  linkType: hard
+
 "expect@npm:^29.0.0, expect@npm:^29.7.0":
   version: 29.7.0
   resolution: "expect@npm:29.7.0"
@@ -10475,12 +10482,12 @@ __metadata:
     react-native-gesture-handler: ~3.3.0
     react-native-keyboard-controller: 1.22.7
     react-native-monorepo-config: ^0.4.0
-    react-native-reanimated: 4.7.1
+    react-native-reanimated: 4.8.1
     react-native-safe-area-context: ~5.10.1
     react-native-screens: ~4.30.0
     react-native-svg: 15.16.0
     react-native-web: ^0.21.4
-    react-native-worklets: 0.13.0
+    react-native-worklets: 0.14.1
     tailwind-merge: ^3.6.0
     tailwind-variants: ^3.2.2
     tailwindcss: ^4.3.2
@@ -10517,6 +10524,7 @@ __metadata:
     eslint-plugin-ft-flow: ^2.0.1
     eslint-plugin-lingui: ^0.14.0
     eslint-plugin-prettier: ^5.2.3
+    expect-type: 1.4.0
     jest: ^29.7.0
     prettier: ^3.0.3
     prettier-plugin-organize-imports: ^4.1.0
@@ -10524,11 +10532,11 @@ __metadata:
     react-native: 0.88.0
     react-native-builder-bob: ^0.43.2
     react-native-gesture-handler: ~3.3.0
-    react-native-reanimated: 4.7.1
+    react-native-reanimated: 4.8.1
     react-native-safe-area-context: ~5.10.1
     react-native-screens: ~4.30.0
     react-native-svg: 15.16.0
-    react-native-worklets: 0.13.0
+    react-native-worklets: 0.14.1
     tailwind-merge: ^3.6.0
     tailwind-variants: ^3.2.2
     tailwindcss: ^4.3.2
@@ -14476,17 +14484,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-reanimated@npm:4.7.1":
-  version: 4.7.1
-  resolution: "react-native-reanimated@npm:4.7.1"
+"react-native-reanimated@npm:4.8.1":
+  version: 4.8.1
+  resolution: "react-native-reanimated@npm:4.8.1"
   dependencies:
     react-native-is-edge-to-edge: ^1.3.1
     semver: ^7.7.3
   peerDependencies:
     react: "*"
-    react-native: 0.86 - 0.88
-    react-native-worklets: 0.13.x
-  checksum: f5ac577772507d1aa2c85cce814fb2471a2c0e0999e847ed1e2ba07e4c814da065858fe81050e5de820910175fc5f4a59162ab98177b87a9ac69c86940328b6f
+    react-native: 0.87 - 0.89
+    react-native-worklets: 0.14.x
+  checksum: d8910042df9a71e95f85991cdd37a05a2a8a776c7b3d30d66180981c6447a2ad2ddee0489c434dc96d8c8fedce32a63f3257d38b686bc25c050fc6b10ad19103
   languageName: node
   linkType: hard
 
@@ -14558,9 +14566,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-worklets@npm:0.13.0":
-  version: 0.13.0
-  resolution: "react-native-worklets@npm:0.13.0"
+"react-native-worklets@npm:0.14.1":
+  version: 0.14.1
+  resolution: "react-native-worklets@npm:0.14.1"
   dependencies:
     "@babel/generator": ^7.27.1
     "@babel/plugin-transform-arrow-functions": ^7.27.1
@@ -14575,6 +14583,8 @@ __metadata:
     "@babel/traverse": ^7.27.1
     "@babel/types": ^7.27.1
     "@jridgewell/remapping": ^2.3.5
+    "@jridgewell/sourcemap-codec": ^1.5.5
+    "@jridgewell/trace-mapping": ^0.3.31
     convert-source-map: ^2.0.0
     semver: ^7.7.4
     whatwg-fetch: ^3.6.20
@@ -14582,8 +14592,8 @@ __metadata:
     "@babel/core": "*"
     "@react-native/metro-config": "*"
     react: "*"
-    react-native: 0.86 - 0.88
-  checksum: 08eeae50e81336089c205ccfbff2f3ad5107a3516d6896944fbb2cddc1fbf234707a04f6f0ca2d27c6ee68dd8950be9ee77d4b20129b9f0d734a8af66e16199d
+    react-native: 0.87 - 0.89
+  checksum: 858fe1fddd56f428a5d27e5f91c8e3054fcc8c2daa15000ed846631abbc56f5162c80df98e0bb8a31405d6562f373fe574767587e251e2a264efc8b528960cf5
   languageName: node
   linkType: hard
 

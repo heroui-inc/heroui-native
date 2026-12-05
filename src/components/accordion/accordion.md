@@ -135,6 +135,61 @@ Hide the separators between accordion items.
 </Accordion>
 ```
 
+### Rendering Items From Data
+
+Pass `items` and `renderItem` instead of children. `renderItem` returns the same compound structure. Rows are memoized: when the parent re-renders, for example with a controlled `value`, only the rows whose item changed render again.
+
+```tsx
+const faqs = [
+  { id: 'shipping', title: 'Shipping', answer: '...' },
+  { id: 'returns', title: 'Returns', answer: '...' },
+];
+
+<Accordion
+  items={faqs}
+  keyExtractor={(faq) => faq.id}
+  renderItem={({ item }) => (
+    <Accordion.Item value={item.id}>
+      <Accordion.Trigger>
+        <Text>{item.title}</Text>
+        <Accordion.Indicator />
+      </Accordion.Trigger>
+      <Accordion.Content>
+        <Text>{item.answer}</Text>
+      </Accordion.Content>
+    </Accordion.Item>
+  )}
+/>;
+```
+
+#### Performance with `items`
+
+- **No `useCallback` needed.** `renderItem` and `keyExtractor` can be inline functions. Rows are memoized on their item, index, position and `extraData`; `renderItem` is read through a ref and is not part of that comparison, so wrapping it in `useCallback` changes nothing, with or without dependencies.
+- **Keep item objects stable.** A row renders again when its item object changes identity. Creating new objects on every render (for example `items={data.map((d) => ({ ...d }))}` inline) re-renders every row; memoize derived arrays with `useMemo`, or pass the stored objects as they are.
+- **Pass outside state as `extraData`.** A row that is skipped keeps everything from its last render: its output and the callbacks created in `renderItem` (for example an `onPress` that reads parent state). When the rows depend on state other than the item, pass that state as `extraData`, so the rows render again and get fresh values and callbacks. Use a primitive or a memoized object: a new object on every render re-renders every row. Alternatively, read frequently changing values in handlers through a ref.
+- **Prefer `items` for long controlled lists.** With children, a controlled parent re-renders every item element on each change; with `items`, only the rows that changed render. On a low-end Android phone, a controlled toggle in a 60-item Accordion took about 179 ms with children and about 30 ms with `items`.
+
+### Listening to Changes
+
+Read or listen to the expanded item(s) through the ref without re-rendering the component that owns it.
+
+```tsx
+import { useRef } from 'react';
+import { Accordion, useAccordionSubscription } from 'heroui-native';
+import type { AccordionRootRef } from 'heroui-native';
+
+const ref = useRef<AccordionRootRef>(null);
+
+useAccordionSubscription(ref, {
+  callback: (value, previousValue) => analytics.track('faq', { value }),
+});
+
+<Accordion ref={ref}>{/* items */}</Accordion>;
+
+// Elsewhere, e.g. in an event handler
+const expanded = ref.current?.getValue();
+```
+
 ### Custom Styling
 
 Apply custom styles using className, classNames, or styles props.
@@ -249,22 +304,37 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### Accordion
 
-| prop                    | type                                               | default     | description                                                    |
-| ----------------------- | -------------------------------------------------- | ----------- | -------------------------------------------------------------- |
-| `children`              | `React.ReactNode`                                  | -           | Children elements to be rendered inside the accordion          |
-| `selectionMode`         | `'single' \| 'multiple'`                           | -           | Whether the accordion allows single or multiple expanded items |
-| `variant`               | `'default' \| 'surface'`                           | `'default'` | Visual variant of the accordion                                |
-| `hideSeparator`         | `boolean`                                          | `false`     | Whether to hide the separator between accordion items          |
-| `defaultValue`          | `string \| string[] \| undefined`                  | -           | Default expanded item(s) in uncontrolled mode                  |
-| `value`                 | `string \| string[] \| undefined`                  | -           | Controlled expanded item(s)                                    |
-| `isDisabled`            | `boolean`                                          | -           | Whether all accordion items are disabled                       |
-| `isCollapsible`         | `boolean`                                          | `true`      | Whether expanded items can be collapsed                        |
-| `animation`             | `AccordionRootAnimation`                           | -           | Animation configuration for accordion                          |
-| `className`             | `string`                                           | -           | Additional CSS classes for the container                       |
-| `classNames`            | `ElementSlots<RootSlots>`                          | -           | Additional CSS classes for the slots                           |
-| `styles`                | `Partial<Record<RootSlots, ViewStyle>>`            | -           | Styles for different parts of the accordion root               |
-| `onValueChange`         | `(value: string \| string[] \| undefined) => void` | -           | Callback when expanded items change                            |
-| `...Animated.ViewProps` | `Animated.ViewProps`                               | -           | All Reanimated Animated.View props are supported               |
+| prop                    | type                                                         | default                                    | description                                                            |
+| ----------------------- | ------------------------------------------------------------ | ------------------------------------------ | ---------------------------------------------------------------------- |
+| `children`              | `React.ReactNode`                                            | -                                          | Children elements to be rendered inside the accordion                  |
+| `items`                 | `readonly T[]`                                               | -                                          | Data rendered by `renderItem` instead of `children`; rows are memoized |
+| `renderItem`            | `(info: { item: T; index: number }) => ReactElement \| null` | -                                          | Renders one item of `items`; return an `Accordion.Item`                |
+| `keyExtractor`          | `(item: T, index: number) => string`                         | `item.key`, then `item.id`, then the index | Key of an item in `items`                                              |
+| `extraData`             | `unknown`                                                    | -                                          | Re-renders every row of `items` when it changes                        |
+| `selectionMode`         | `'single' \| 'multiple'`                                     | -                                          | Whether the accordion allows single or multiple expanded items         |
+| `variant`               | `'default' \| 'surface'`                                     | `'default'`                                | Visual variant of the accordion                                        |
+| `hideSeparator`         | `boolean`                                                    | `false`                                    | Whether to hide the separator between accordion items                  |
+| `defaultValue`          | `string \| string[] \| undefined`                            | -                                          | Default expanded item(s) in uncontrolled mode                          |
+| `value`                 | `string \| string[] \| undefined`                            | -                                          | Controlled expanded item(s)                                            |
+| `isDisabled`            | `boolean`                                                    | -                                          | Whether all accordion items are disabled                               |
+| `isCollapsible`         | `boolean`                                                    | `true`                                     | Whether expanded items can be collapsed                                |
+| `animation`             | `AccordionRootAnimation`                                     | -                                          | Animation configuration for accordion                                  |
+| `className`             | `string`                                                     | -                                          | Additional CSS classes for the container                               |
+| `classNames`            | `ElementSlots<RootSlots>`                                    | -                                          | Additional CSS classes for the slots                                   |
+| `styles`                | `Partial<Record<RootSlots, ViewStyle>>`                      | -                                          | Styles for different parts of the accordion root                       |
+| `onValueChange`         | `(value: string \| string[] \| undefined) => void`           | -                                          | Callback when expanded items change                                    |
+| `...Animated.ViewProps` | `Animated.ViewProps`                                         | -                                          | All Reanimated Animated.View props are supported                       |
+
+#### Ref
+
+The ref is the native view with two methods added:
+
+| method      | type                                                                                          | description                                                                               |
+| ----------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `getValue`  | `() => string \| string[] \| undefined`                                                       | The expanded item(s), read without re-rendering                                           |
+| `subscribe` | `(options: { callback: (value, previousValue) => void; signal?: AbortSignal }) => () => void` | Calls `callback` on each change (not at subscribe time); returns the unsubscribe function |
+
+In controlled mode, `subscribe` reports the accepted `value` prop, not the requests sent through `onValueChange`.
 
 #### `ElementSlots<RootSlots>`
 
@@ -340,17 +410,21 @@ Animation configuration for accordion root component. Can be:
 
 #### AccordionIndicatorAnimation
 
+By default the chevron rotates with a CSS transition (300ms, ease-out), the cheapest option: no shared value or worklet per indicator. Pass `rotation.springConfig` to animate with a spring instead.
+
+When the user enables Reduce Motion, the chevron and the content change without animation (through `HeroUINativeProvider`, as for `animation="disable-all"`).
+
 Animation configuration for accordion indicator component. Can be:
 
 - `false` or `"disabled"`: Disable all animations
 - `true` or `undefined`: Use default animations
 - `object`: Custom animation configuration
 
-| prop                    | type                    | default                                      | description                                      |
-| ----------------------- | ----------------------- | -------------------------------------------- | ------------------------------------------------ |
-| `state`                 | `'disabled' \| boolean` | -                                            | Disable animations while customizing properties  |
-| `rotation.value`        | `[number, number]`      | `[0, -180]`                                  | Rotation values [collapsed, expanded] in degrees |
-| `rotation.springConfig` | `WithSpringConfig`      | `{ damping: 140, stiffness: 1000, mass: 4 }` | Spring animation configuration for rotation      |
+| prop                    | type                    | default     | description                                                                                                                                |
+| ----------------------- | ----------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `state`                 | `'disabled' \| boolean` | -           | Disable animations while customizing properties                                                                                            |
+| `rotation.value`        | `[number, number]`      | `[0, -180]` | Rotation values [collapsed, expanded] in degrees                                                                                           |
+| `rotation.springConfig` | `WithSpringConfig`      | -           | Animate with this spring instead of the default CSS transition (300ms, ease-out); merged with `{ damping: 140, stiffness: 1000, mass: 4 }` |
 
 ### Accordion.Content
 
@@ -416,6 +490,19 @@ const { value, isExpanded, isDisabled, nativeID } = useAccordionItem();
 | `isExpanded` | `boolean`              | Whether the accordion item is currently expanded     |
 | `isDisabled` | `boolean \| undefined` | Whether this specific item is disabled               |
 | `nativeID`   | `string`               | Native ID used for accessibility and ARIA attributes |
+
+### useAccordionSubscription
+
+Listens to the expanded item(s) of an Accordion through its ref, without re-rendering the calling component. Subscribes after mount and unsubscribes on unmount; an inline `callback` does not resubscribe.
+
+```tsx
+import { useAccordionSubscription } from 'heroui-native';
+
+useAccordionSubscription(ref, {
+  callback: (value, previousValue) => {},
+  signal, // optional AbortSignal
+});
+```
 
 ## Special Notes
 

@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import type { ViewProps, ViewStyle } from 'react-native';
 import type {
   AnimatedProps,
@@ -10,20 +11,63 @@ import type {
   AnimationValue,
   ElementSlots,
   LayoutTransition,
+  ViewRef,
 } from '../../helpers/internal/types';
 import type {
+  AccordionSubscribeOptions as PrimitiveAccordionSubscribeOptions,
+  AccordionValue as PrimitiveAccordionValue,
   ContentProps as PrimitiveContentProps,
   IndicatorProps as PrimitiveIndicatorProps,
   ItemProps as PrimitiveItemProps,
   RootProps as PrimitiveRootProps,
+  RootRef as PrimitiveRootRef,
   TriggerProps as PrimitiveTriggerProps,
 } from '../../primitives/accordion';
 import type { RootSlots } from './accordion.styles';
 
 /**
+ * Expanded item(s) of an Accordion: a string (or none) in single mode, an
+ * array in multiple mode
+ */
+export type AccordionValue = PrimitiveAccordionValue;
+
+/**
+ * Options of `subscribe` on the Accordion ref and of `useAccordionSubscription`
+ */
+export type AccordionSubscribeOptions = PrimitiveAccordionSubscribeOptions;
+
+/**
+ * Ref of the Accordion root: the native view plus `getValue()` and
+ * `subscribe({ callback, signal? })`
+ */
+export type AccordionRootRef = PrimitiveRootRef;
+
+/**
  * Variant types for the Accordion component
  */
 export type AccordionVariant = 'default' | 'surface';
+
+/**
+ * Styled settings kept in the Accordion store next to the root settings
+ * (the primitive's `extra`)
+ */
+export type AccordionStyleConfig = {
+  variant: AccordionVariant;
+  layoutTransition: LayoutTransition | undefined;
+  hideSeparator: boolean;
+  separatorClassName: string;
+  separatorStyle: ViewStyle | undefined;
+};
+
+/**
+ * Argument of `renderItem` on the Accordion
+ */
+export type AccordionRenderItemInfo<T> = {
+  /** The item from `items` */
+  item: T;
+  /** Its index in `items` */
+  index: number;
+};
 
 /**
  * Props for the Accordion.Background sub-component.
@@ -33,6 +77,7 @@ export type AccordionVariant = 'default' | 'surface';
  * `glass`).
  */
 export type AccordionBackgroundProps = ViewProps & {
+  ref?: Ref<ViewRef>;
   /** Additional CSS classes */
   className?: string;
 };
@@ -69,10 +114,12 @@ export type AccordionRootAnimation = AnimationRoot<{
 /**
  * Props for the Accordion root component
  */
-export type AccordionRootProps = Omit<
+export type AccordionRootProps<T = unknown> = Omit<
   AnimatedProps<PrimitiveRootProps>,
-  'layout'
+  'layout' | 'ref'
 > & {
+  /** The native view, plus `getValue()` and `subscribe()` */
+  ref?: Ref<AccordionRootRef>;
   /**
    * Children elements to be rendered inside the accordion
    */
@@ -87,6 +134,29 @@ export type AccordionRootProps = Omit<
    * @default false
    */
   hideSeparator?: boolean;
+  /**
+   * Data to render as items, instead of `children`. Each item is rendered
+   * by `renderItem` (same compound structure: return an `Accordion.Item`).
+   * Rows are memoized: when the parent re-renders, for example with a new
+   * controlled `value`, only rows whose item changed render again.
+   */
+  items?: readonly T[];
+  /**
+   * Key of an item in `items`
+   * @default item.key, then item.id, then the index
+   */
+  keyExtractor?: (item: T, index: number) => string;
+  /**
+   * Renders one item of `items`; return an `Accordion.Item`. Read through a
+   * ref, so an inline function keeps rows memoized; when the output depends
+   * on other state than the item, pass that state as `extraData`.
+   */
+  renderItem?: (info: AccordionRenderItemInfo<T>) => React.ReactElement | null;
+  /**
+   * Re-renders every row of `items` when it changes (state that
+   * `renderItem` reads besides the item itself)
+   */
+  extraData?: unknown;
   /**
    * Additional CSS classes for the container
    */
@@ -137,7 +207,8 @@ export type AccordionItemRenderProps = {
  * Props for the Accordion.Item component
  */
 export interface AccordionItemProps
-  extends Omit<AnimatedProps<PrimitiveItemProps>, 'children'> {
+  extends Omit<AnimatedProps<PrimitiveItemProps>, 'children' | 'ref'> {
+  ref?: Ref<ViewRef>;
   /**
    * Children elements to be rendered inside the accordion item, or a render function
    */
@@ -175,8 +246,10 @@ export type AccordionIndicatorAnimation = Animation<{
      */
     value?: [number, number];
     /**
-     * Spring animation configuration for rotation
-     * @default { damping: 140, stiffness: 1000, mass: 4 }
+     * Animates the rotation with this spring instead of the default CSS
+     * transition (300ms, ease-out). Merged with
+     * `{ damping: 140, stiffness: 1000, mass: 4 }`. The transition is
+     * cheaper: use a spring only when the motion needs one.
      */
     springConfig?: WithSpringConfig;
   }>;
@@ -186,7 +259,8 @@ export type AccordionIndicatorAnimation = Animation<{
  * Props for the Accordion.Indicator component
  */
 export interface AccordionIndicatorProps
-  extends AnimatedProps<PrimitiveIndicatorProps> {
+  extends Omit<AnimatedProps<PrimitiveIndicatorProps>, 'ref'> {
+  ref?: Ref<ViewRef>;
   /**
    * Custom indicator content, if not provided defaults to animated chevron
    */
@@ -270,20 +344,14 @@ export interface AccordionContentProps extends PrimitiveContentProps {
 
 /**
  * Context values shared between Accordion components (extends primitive context)
+ *
+ * @deprecated No longer used: the Accordion keeps its settings in an
+ * internal store, read through `useAccordionItem()`. Kept for type
+ * compatibility; will be removed in the next major version.
  */
 export interface AccordionContextValue {
   /**
    * Visual variant of the accordion
    */
   variant: AccordionVariant;
-}
-
-/**
- * Context value for accordion animation state
- */
-export interface AccordionAnimationContextValue {
-  /**
-   * Custom layout animation for accordion transitions
-   */
-  layoutTransition?: LayoutTransition;
 }

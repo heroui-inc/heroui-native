@@ -57,6 +57,9 @@ const trigger = tv({
  * The following property is animated and cannot be overridden using Tailwind classes:
  * - `transform` (specifically `rotate`) - Animated for expand/collapse rotation transitions
  *
+ * By default the rotation is a CSS transition (300ms, ease-out); passing
+ * `rotation.springConfig` switches it to a spring.
+ *
  * To customize this property, use the `animation` prop on `Accordion.Indicator`:
  * ```tsx
  * <Accordion.Indicator

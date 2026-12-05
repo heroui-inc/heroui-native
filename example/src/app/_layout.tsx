@@ -32,7 +32,7 @@ import { Slot } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { HeroUINativeProvider } from 'heroui-native';
 import { useCallback } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { LogBox, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   KeyboardAvoidingView,
@@ -47,6 +47,13 @@ import {
 import { AppThemeProvider } from '../contexts/app-theme-context';
 import { i18n } from '../i18n/i18n';
 import { TransText } from '../i18n/trans-text';
+
+// argent e2e runs start Metro with EXPO_PUBLIC_E2E=1: hide the LogBox banner so
+// it cannot cover controls or make snapshots flaky. Warnings still reach the
+// console, where the e2e checks read them through the debugger log registry.
+if (process.env.EXPO_PUBLIC_E2E === '1') {
+  LogBox.ignoreAllLogs();
+}
 
 SplashScreen.setOptions({
   duration: 300,

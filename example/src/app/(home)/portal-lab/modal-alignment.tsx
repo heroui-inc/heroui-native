@@ -1,8 +1,11 @@
-import { Button, Popover, Select } from 'heroui-native';
+import { Button, Dialog, Popover, Select, useToast } from 'heroui-native';
 import { View } from 'react-native';
 import { AppText } from '../../../components/app-text';
 
 /**
+ * R8 — Dialog, Popover, Select and Toast from a formSheet must render above
+ * it and stay interactive.
+ *
  * F4 — overlay alignment inside a formSheet (#405, rn-reusables #466/#356).
  *
  * Same content as the `*-native-modal` component screens, but with no
@@ -15,6 +18,8 @@ import { AppText } from '../../../components/app-text';
  * Registered with `presentation: 'formSheet'` in `(home)/_layout.tsx`.
  */
 export default function ModalAlignmentFixture() {
+  const { toast } = useToast();
+
   return (
     <View
       testID="portal-lab-modal-alignment-screen"
@@ -62,11 +67,40 @@ export default function ModalAlignmentFixture() {
             presentation="popover"
             width="trigger"
           >
-            <Select.Item value="one" label="One" />
+            <Select.Item
+              testID="modal-alignment-select-one"
+              value="one"
+              label="One"
+            />
             <Select.Item value="two" label="Two" />
           </Select.Content>
         </Select.Portal>
       </Select>
+
+      <Dialog>
+        <Dialog.Trigger asChild>
+          <Button testID="modal-alignment-dialog-trigger" variant="secondary">
+            Open dialog
+          </Button>
+        </Dialog.Trigger>
+        <Dialog.Portal>
+          <Dialog.Overlay />
+          <Dialog.Content testID="modal-alignment-dialog-content">
+            <Dialog.Title>Above the formSheet</Dialog.Title>
+            <Dialog.Close testID="modal-alignment-dialog-close" />
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog>
+
+      <Button
+        testID="modal-alignment-toast-trigger"
+        variant="secondary"
+        onPress={() =>
+          toast.show({ label: 'Toast from formSheet', duration: 4000 })
+        }
+      >
+        Show toast
+      </Button>
     </View>
   );
 }

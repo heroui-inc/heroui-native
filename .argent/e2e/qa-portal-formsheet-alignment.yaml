@@ -1,0 +1,16 @@
+# F4 - overlay alignment inside a formSheet without offset hacks (#405,
+# rn-reusables #466). Fix-verification: expected to FAIL on the JS store portal
+# (content lands above the trigger), pass after the PortalScope fix.
+steps:
+  - echo: "Start: fresh launch. Expect home, then the FormSheet alignment fixture (formSheet)"
+  - launch: com.herouinativeoss.app
+  - run: portal-lab-open
+  - scroll-to: { target: { id: portal-lab-link-modal-alignment } }
+  - tap: { id: portal-lab-link-modal-alignment }
+  - await: { visible: { id: modal-alignment-popover-trigger }, timeout: 10000 }
+  - await: { idle: true }
+  - echo: The bottom popover must open below its trigger
+  - tap: { id: modal-alignment-popover-trigger }
+  - await: { visible: { id: modal-alignment-popover-content } }
+  - await: { idle: true }
+  - assert: { visible: { id: modal-alignment-popover-content, after: { id: modal-alignment-popover-trigger } } }

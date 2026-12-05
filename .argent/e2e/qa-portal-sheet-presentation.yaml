@@ -1,0 +1,34 @@
+# R6 - presentation="bottom-sheet" for Popover, Menu, Select. Regression.
+steps:
+  - echo: "Start: fresh launch. Expect home, then the Bottom-sheet presentation fixture"
+  - launch: com.herouinativeoss.app
+  - run: portal-lab-open
+  - tap: { id: portal-lab-link-bottom-sheet-presentation }
+  - await: { visible: { id: sheet-popover-trigger } }
+  - await: { idle: true }
+
+  - echo: Popover presents as a sheet and closes
+  - tap: { id: sheet-popover-trigger }
+  - await: { visible: { id: sheet-popover-text }, timeout: 10000 }
+  - await: { idle: true }
+  - tap: { id: sheet-popover-close }
+  - await: { hidden: { id: sheet-popover-text }, timeout: 10000 }
+  - await: { idle: true }
+
+  - echo: Menu presents as a sheet; picking an item closes it and updates state
+  - tap: { id: sheet-menu-trigger }
+  - await: { visible: { id: sheet-menu-item-archive }, timeout: 10000 }
+  - await: { idle: true }
+  - tap: { id: sheet-menu-item-archive }
+  - await: { hidden: { id: sheet-menu-item-archive }, timeout: 10000 }
+  - await: { idle: true }
+  - assert: { text: { in: { id: sheet-menu-value }, equals: archive } }
+
+  - echo: Select presents as a sheet; picking South updates the value
+  - tap: { id: sheet-select-trigger }
+  - await: { visible: { id: sheet-select-item-south }, timeout: 10000 }
+  - await: { idle: true }
+  - tap: { id: sheet-select-item-south }
+  - await: { hidden: { id: sheet-select-item-south }, timeout: 10000 }
+  - await: { idle: true }
+  - assert: { text: { in: { id: sheet-select-value }, equals: South } }

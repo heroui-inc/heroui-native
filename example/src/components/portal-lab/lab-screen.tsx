@@ -36,6 +36,8 @@ export function LabScreen({
       <ScrollView
         testID={`portal-lab-${id}-screen`}
         contentContainerClassName="pt-28 pb-40 px-5"
+        // The appearing indicator flash keeps e2e `idle` waits from settling.
+        showsVerticalScrollIndicator={false}
       >
         {header}
         {children}

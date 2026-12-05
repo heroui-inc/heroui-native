@@ -9,6 +9,14 @@ import { LabScreen } from '../../../components/portal-lab/lab-screen';
  * isolated start state (`herouinativeoss://portal-lab/<fixture>`).
  */
 const FIXTURES = [
+  { href: '/portal-lab/dialog-basic', label: 'Dialog basics' },
+  { href: '/portal-lab/placement', label: 'Placement and RTL scope' },
+  { href: '/portal-lab/select-scroll', label: 'Select scroll' },
+  {
+    href: '/portal-lab/bottom-sheet-presentation',
+    label: 'Bottom-sheet presentation',
+  },
+  { href: '/portal-lab/above-sheet', label: 'Above a native sheet' },
   { href: '/portal-lab/context', label: 'Context continuity' },
   { href: '/portal-lab/controlled-input', label: 'Controlled input' },
   { href: '/portal-lab/stacking', label: 'Stacking' },

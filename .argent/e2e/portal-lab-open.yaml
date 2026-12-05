@@ -1,0 +1,8 @@
+executionPrerequisite: HeroUI example app freshly launched with Metro started with EXPO_PUBLIC_E2E=1, home screen showing the Portal lab entry
+steps:
+  - echo: On home. Open the Portal lab fixture index
+  - await: { visible: { id: home-portal-lab-entry }, timeout: 20000 }
+  - await: { idle: true, timeout: 9000 }
+  - tap: { id: home-portal-lab-entry }
+  - await: { visible: { id: portal-lab-link-dialog-basic } }
+  - await: { idle: true }

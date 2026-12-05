@@ -31,7 +31,11 @@ export default function PaddedScrollFixture() {
             presentation="popover"
             width="trigger"
           >
-            <Select.Item value="one" label="One" />
+            <Select.Item
+              testID="padded-scroll-select-one"
+              value="one"
+              label="One"
+            />
             <Select.Item value="two" label="Two" />
             <Select.Item value="three" label="Three" />
           </Select.Content>

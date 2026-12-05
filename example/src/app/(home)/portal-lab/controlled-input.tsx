@@ -51,6 +51,9 @@ export default function ControlledInputFixture() {
                   value={value}
                   onChangeText={setValue}
                   placeholder="Type a sentence"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  spellCheck={false}
                 />
               </View>
               <LabValue

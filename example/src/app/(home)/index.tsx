@@ -177,6 +177,13 @@ export default function App() {
       <AppText className="text-muted text-base text-center my-4">
         v1.1.2
       </AppText>
+      {IS_E2E && (
+        <Link href="/portal-lab" asChild>
+          <Button testID="home-portal-lab-entry" size="sm" variant="ghost">
+            {PORTAL_LAB_LABEL}
+          </Button>
+        </Link>
+      )}
       <View className="gap-6">
         {cards.map((card, index) => (
           <HomeCard
@@ -191,18 +198,6 @@ export default function App() {
           />
         ))}
       </View>
-      {IS_E2E && (
-        <Link href="/portal-lab" asChild>
-          <Button
-            testID="home-portal-lab-entry"
-            size="sm"
-            variant="ghost"
-            className="mt-6"
-          >
-            {PORTAL_LAB_LABEL}
-          </Button>
-        </Link>
-      )}
       <StatusBar style={isDark ? 'light' : 'dark'} />
     </ScreenScrollView>
   );

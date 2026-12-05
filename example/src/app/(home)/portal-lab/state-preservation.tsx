@@ -49,6 +49,9 @@ export default function StatePreservationFixture() {
             <TextInput
               testID="state-b-input"
               placeholder="Uncontrolled text"
+              autoCapitalize="none"
+              autoCorrect={false}
+              spellCheck={false}
               className="my-4 h-12 rounded-xl border border-border px-3 text-foreground"
             />
             <View className="gap-2">

@@ -1,0 +1,23 @@
+# F5 - popover opened from inside a React Native <Modal> renders above it and
+# anchors to its trigger (rn-reusables #535/#472). Fix-verification.
+steps:
+  - echo: "Start: fresh launch. Expect home, then the RN Modal fixture"
+  - launch: com.herouinativeoss.app
+  - run: portal-lab-open
+  - scroll-to: { target: { id: portal-lab-link-rn-modal } }
+  - tap: { id: portal-lab-link-rn-modal }
+  - await: { visible: { id: rn-modal-open } }
+  - await: { idle: true }
+  - tap: { id: rn-modal-open }
+  - await: { visible: { id: rn-modal-popover-trigger }, timeout: 10000 }
+  - await: { idle: true }
+  - echo: Open the popover inside the modal; it must be visible, below its trigger, and closable
+  - tap: { id: rn-modal-popover-trigger }
+  - await: { visible: { id: rn-modal-popover-content } }
+  - await: { idle: true }
+  - assert: { visible: { id: rn-modal-popover-content, after: { id: rn-modal-popover-trigger } } }
+  - tap: { id: rn-modal-popover-close }
+  - await: { hidden: { id: rn-modal-popover-content } }
+  - await: { idle: true }
+  - tap: { id: rn-modal-close }
+  - await: { hidden: { id: rn-modal-popover-trigger }, timeout: 10000 }

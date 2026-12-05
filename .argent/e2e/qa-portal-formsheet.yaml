@@ -1,0 +1,31 @@
+# R8 - overlays opened from a formSheet render above it and stay interactive
+# (#405, #419). Regression.
+steps:
+  - echo: "Start: fresh launch. Expect home, then the FormSheet alignment fixture (formSheet)"
+  - launch: com.herouinativeoss.app
+  - run: portal-lab-open
+  - scroll-to: { target: { id: portal-lab-link-modal-alignment } }
+  - tap: { id: portal-lab-link-modal-alignment }
+  - await: { visible: { id: modal-alignment-dialog-trigger }, timeout: 10000 }
+  - await: { idle: true }
+
+  - echo: Dialog from the formSheet is visible and closes
+  - tap: { id: modal-alignment-dialog-trigger }
+  - await: { visible: { id: modal-alignment-dialog-close } }
+  - await: { idle: true }
+  - tap: { id: modal-alignment-dialog-close }
+  - await: { hidden: { id: modal-alignment-dialog-close } }
+  - await: { idle: true }
+
+  - echo: Select from the formSheet opens and an item can be picked
+  - tap: { id: modal-alignment-select-trigger }
+  - await: { visible: { id: modal-alignment-select-one } }
+  - await: { idle: true }
+  - tap: { id: modal-alignment-select-one }
+  - await: { hidden: { id: modal-alignment-select-one } }
+  - await: { idle: true }
+  - assert: { text: { in: { id: modal-alignment-select-trigger }, contains: One } }
+
+  - echo: Toast from the formSheet renders above it
+  - tap: { id: modal-alignment-toast-trigger }
+  - await: { visible: { text: Toast from formSheet } }

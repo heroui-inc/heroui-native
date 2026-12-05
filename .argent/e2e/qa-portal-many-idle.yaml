@@ -1,0 +1,17 @@
+# R13 - many closed overlays (#446): closed portals mount nothing; scrolling
+# and opening one row's popover work. Regression (profiled separately).
+steps:
+  - echo: "Start: fresh launch. Expect home, then the Many idle overlays fixture"
+  - launch: com.herouinativeoss.app
+  - run: portal-lab-open
+  - scroll-to: { target: { id: portal-lab-link-many-idle } }
+  - tap: { id: portal-lab-link-many-idle }
+  - await: { visible: { id: many-idle-trigger-1 } }
+  - await: { idle: true }
+  - assert: { hidden: { id: many-idle-content-1 } }
+  - echo: Scroll to row 30 and open its popover
+  - scroll-to: { target: { id: many-idle-trigger-30 } }
+  - tap: { id: many-idle-trigger-30 }
+  - await: { visible: { id: many-idle-content-30 } }
+  - await: { idle: true }
+  - assert: { hidden: { id: many-idle-content-29 } }

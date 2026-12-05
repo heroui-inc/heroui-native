@@ -41,6 +41,10 @@ config.resolver.blockList = [
     (name) =>
       new RegExp(`^${escape(path.join(workspaceRootNodeModules, name))}\\/.*$`)
   ),
+  // argent e2e tests and snapshot baselines live in the workspace root. Keep
+  // them out of the file map: baseline writes during a run would otherwise
+  // trigger a refresh that swallows the next tap.
+  new RegExp(`^${escape(path.join(workspaceRoot, '.argent'))}\\/.*$`),
 ];
 
 config.resolver.extraNodeModules = {

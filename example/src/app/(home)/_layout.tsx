@@ -203,6 +203,14 @@ export default function Layout() {
           }}
         />
         <Stack.Screen
+          name="portal-lab/modal-alignment-scoped"
+          options={{
+            // eslint-disable-next-line lingui/no-unlocalized-strings -- QA fixture
+            title: 'FormSheet alignment (PortalScope)',
+            presentation: 'formSheet',
+          }}
+        />
+        <Stack.Screen
           name="themes/index"
           options={{ headerTitle: t`Themes` }}
         />

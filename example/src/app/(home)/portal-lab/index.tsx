@@ -28,6 +28,10 @@ const FIXTURES = [
   { href: '/portal-lab/rapid-toggle', label: 'Rapid toggle' },
   { href: '/portal-lab/missing-host', label: 'Missing host' },
   { href: '/portal-lab/modal-alignment', label: 'FormSheet alignment' },
+  {
+    href: '/portal-lab/modal-alignment-scoped',
+    label: 'FormSheet alignment (PortalScope)',
+  },
 ] as const;
 
 export default function PortalLabIndexScreen() {

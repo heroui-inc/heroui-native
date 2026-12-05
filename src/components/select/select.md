@@ -800,18 +800,18 @@ const { itemValue, label } = useSelectItem();
 
 Select uses FullWindowOverlay on iOS. To enable the React Native element inspector during development, set `disableFullWindowOverlay={true}` on `Select.Portal`. Tradeoff: the select dropdown will not appear above native modals when disabled.
 
-### Native Modal (iOS)
+### Native Modal
 
-When a `Select` is opened inside a screen presented as a native modal (`presentation: 'modal' | 'formSheet' | 'pageSheet'`), the dropdown may render shifted upward. In the new architecture (Fabric), `react-native-screens` marks `RNSModalScreen` as a Fabric root, so the trigger's position is reported relative to the modal's origin while `FullWindowOverlay` (where the dropdown is mounted) is anchored to the iOS application window. Compensate by adding `safeAreaInsets.top` to `offset`:
+Inside a screen presented as a native modal (`presentation: 'modal' | 'formSheet' | 'pageSheet'`) or a React Native `<Modal>`, wrap the screen's root with `PortalScope`. The dropdown then renders inside the modal, in the modal's coordinate space, so it opens right below its trigger:
 
 ```tsx
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PortalScope } from 'heroui-native';
 
-const insets = useSafeAreaInsets();
-
-<Select.Content presentation="popover" offset={insets.top + 10}>
-  ...
-</Select.Content>;
+export default function FormSheetScreen() {
+  return (
+    <PortalScope>
+      <Select>{/* ... */}</Select>
+    </PortalScope>
+  );
+}
 ```
-
-See `example/src/app/(home)/components/select-native-modal.tsx` for a complete example.

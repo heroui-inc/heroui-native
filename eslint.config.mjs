@@ -42,6 +42,9 @@ export default defineConfig([
     ignores: [
       'example/src/components/showcases/**',
       'example/src/app/(home)/showcases/**',
+      // Portal lab QA fixtures driven by argent e2e tests, pinned to English.
+      'example/src/app/(home)/portal-lab/**',
+      'example/src/components/portal-lab/**',
       'example/src/locales/**',
       // Component API names (`Accordion`, `BottomSheet`) and route segments.
       'example/src/helpers/data/components.ts',

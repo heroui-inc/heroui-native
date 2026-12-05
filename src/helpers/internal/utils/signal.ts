@@ -294,6 +294,30 @@ let depTail: Dep | null = null;
 /** Multi-source subscribers to run, once per round. */
 let subHead: Subscriber | null = null;
 let subTail: Subscriber | null = null;
+/**
+ * First error thrown by a listener, subscriber or computed during the
+ * current round. The round still reaches every subscriber and empties the
+ * queues; the error is rethrown once it ends (see `rethrowRoundError`).
+ */
+let hasRoundError = false;
+let roundError: unknown;
+
+function recordRoundError(error: unknown): void {
+  if (!hasRoundError) {
+    hasRoundError = true;
+    roundError = error;
+  }
+}
+
+/** Rethrows the round's first error, if any, and clears it. */
+function rethrowRoundError(): void {
+  if (hasRoundError) {
+    const error = roundError;
+    hasRoundError = false;
+    roundError = undefined;
+    throw error;
+  }
+}
 
 function enqueueDep(dep: Dep): void {
   if (depTail === null) {
@@ -313,35 +337,46 @@ function enqueueDep(dep: Dep): void {
 function walk(dep: Dep): void {
   const round = ++epoch;
   let link = dep.subs;
-  while (link !== null) {
-    // Plain listeners first: `fn`, `epoch` and `nextSub` are the only loads
-    // on the common path.
-    const fn = link.fn;
-    if (fn !== null) {
-      if (link.epoch !== round) {
-        fn();
-      }
-    } else {
-      const sub = link.sub;
-      if (sub !== null && link.epoch !== round) {
-        const flags = sub.flags;
-        if ((flags & COMPUTED) !== 0) {
-          sub.flags = flags | DIRTY | QUEUED;
-          if ((flags & QUEUED) === 0) {
-            enqueueDep(sub as unknown as Dep);
+  // One `try` around the loop (no cost on the common path): a throwing
+  // listener is recorded and the walk resumes at the next link, so one
+  // failing subscriber cannot starve the ones after it.
+  for (;;) {
+    try {
+      while (link !== null) {
+        // Plain listeners first: `fn`, `epoch` and `nextSub` are the only
+        // loads on the common path.
+        const fn = link.fn;
+        if (fn !== null) {
+          if (link.epoch !== round) {
+            fn();
           }
-        } else if ((flags & (ACTIVE | QUEUED)) === ACTIVE) {
-          sub.flags = flags | QUEUED;
-          if (subTail === null) {
-            subHead = sub;
-          } else {
-            subTail.nextQueued = sub;
+        } else {
+          const sub = link.sub;
+          if (sub !== null && link.epoch !== round) {
+            const flags = sub.flags;
+            if ((flags & COMPUTED) !== 0) {
+              sub.flags = flags | DIRTY | QUEUED;
+              if ((flags & QUEUED) === 0) {
+                enqueueDep(sub as unknown as Dep);
+              }
+            } else if ((flags & (ACTIVE | QUEUED)) === ACTIVE) {
+              sub.flags = flags | QUEUED;
+              if (subTail === null) {
+                subHead = sub;
+              } else {
+                subTail.nextQueued = sub;
+              }
+              subTail = sub;
+            }
           }
-          subTail = sub;
         }
+        link = link.nextSub;
       }
+      return;
+    } catch (error) {
+      recordRoundError(error);
+      link = link!.nextSub;
     }
-    link = link.nextSub;
   }
 }
 
@@ -351,6 +386,18 @@ function walk(dep: Dep): void {
  * the same loop.
  */
 function drain(): void {
+  for (;;) {
+    try {
+      drainSteps();
+      return;
+    } catch (error) {
+      // The failing step already left the queue: continue with the rest.
+      recordRoundError(error);
+    }
+  }
+}
+
+function drainSteps(): void {
   for (;;) {
     const dep = depHead;
     if (dep !== null) {
@@ -417,6 +464,7 @@ function notify(dep: Dep): void {
   } finally {
     isFlushing = false;
   }
+  rethrowRoundError();
 }
 
 /**
@@ -457,6 +505,7 @@ export function batch(fn: () => void): void {
       } finally {
         isFlushing = false;
       }
+      rethrowRoundError();
     }
   }
 }
@@ -494,6 +543,28 @@ function subscribeDep(dep: Dep, listener: StoreListener): () => void {
 // --------------------------------------------------
 
 /** A fresh subscriber for `linkSubscriber` (one per component). */
+/**
+ * Number of live subscriptions to `source` (listeners, computeds,
+ * `useSignals` rows). For tests and debugging, e.g. checking that unmounted
+ * components left no subscription behind; not used on hot paths.
+ */
+export function countSubscribers(source: ReadonlySignal<unknown>): number {
+  if ((source as Partial<Dep>).subsTail === undefined) {
+    return 0;
+  }
+  let count = 0;
+  for (
+    let link = (source as unknown as Dep).subs;
+    link !== null;
+    link = link.nextSub
+  ) {
+    if (link.fn !== null || link.sub !== null) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 export function createSubscriber(): Subscriber {
   return { deps: null, depsTail: null, flags: 0, nextQueued: null, fn: null };
 }
@@ -616,12 +687,22 @@ function refreshComputed(node: Computed): void {
   // Hermes, and `apply` costs a native call per recompute).
   const compute = node.compute;
   const count = sources.length;
-  const value =
-    count === 1
-      ? compute(inputs[0])
-      : count === 2
-        ? compute(inputs[0], inputs[1])
-        : compute.apply(undefined, inputs);
+  let value: unknown;
+  try {
+    value =
+      count === 1
+        ? compute(inputs[0])
+        : count === 2
+          ? compute(inputs[0], inputs[1])
+          : compute.apply(undefined, inputs);
+  } catch (error) {
+    // The inputs were already stored: forget the value, so the next read
+    // recomputes (and throws again for the same inputs) instead of
+    // returning the result of older inputs.
+    node.hasValue = false;
+    node.flags |= DIRTY;
+    throw error;
+  }
   if (!node.hasValue || !is(value, node.value)) {
     node.value = value;
     node.version += 1;

@@ -1,14 +1,70 @@
 # Portal
 
-Portals let you render its children into a different part of your app. This is particularly useful for components that need to render above other content, such as modals, overlays, and popups.
+Portals render their children in a different part of the native view tree. Overlays such as Dialog, Popover, Menu and Select use them so they draw above the rest of the screen.
+
+HeroUI Native's portal is built on [`react-native-teleport`](https://github.com/kirillzyusko/react-native-teleport). The native views are moved into a `PortalHost`, while the React tree stays where `<Portal>` is written. As a result:
+
+- **Context is preserved.** Content inside an overlay reads every provider above the place where you wrote it: theme, `LayoutDirectionScope`, navigation, form state, and your own providers.
+- **State is ordinary React state.** Overlay content renders in the same commit as the rest of the screen, so controlled inputs inside a Dialog keep their value, IME composition and auto-suggestions.
+
+## Installation
+
+`react-native-teleport` is a native module and a required peer dependency:
+
+```bash
+npx expo install react-native-teleport
+# or
+npm install react-native-teleport && cd ios && pod install
+```
+
+It needs the New Architecture (React Native 0.82+). It does not run in Expo Go: use a development build.
 
 ## Default Setup
 
-By default, the `PortalHost` is included in the `HeroUINativeProvider`, so there is no need to add it manually. The provider automatically sets up the portal system for all components that use portals.
+`HeroUINativeProvider` mounts react-native-teleport's `PortalProvider` and the default `PortalHost` for you, so overlays work without extra setup.
 
-## Advanced Use Cases
+If your app already renders its own `PortalProvider` above `HeroUINativeProvider`, opt out so the registry is not mounted twice:
 
-For advanced use cases, you can import `Portal` and `PortalHost` directly from `heroui-native` to create custom portal implementations:
+```tsx
+<PortalProvider>
+  <HeroUINativeProvider config={{ portalProvider: false }}>
+    <App />
+  </HeroUINativeProvider>
+</PortalProvider>
+```
+
+## Overlays inside native modals
+
+Wrap the root of a native modal, a `formSheet`/`pageSheet` screen or a React Native `<Modal>` with `PortalScope`. Overlays opened inside it render into the scope instead of the app root, so they:
+
+- stay above the modal on iOS and Android, and
+- are positioned in the modal's own coordinate space, so they open right next to their trigger without any `offset` workaround.
+
+```tsx
+import { PortalScope, Select } from "heroui-native";
+
+export default function FormSheetScreen() {
+  return (
+    <PortalScope>
+      <View className="pt-24 px-5">
+        <Select>{/* ... */}</Select>
+      </View>
+    </PortalScope>
+  );
+}
+```
+
+```tsx
+<Modal visible={visible} onRequestClose={close}>
+  <PortalScope>
+    <ModalContent />
+  </PortalScope>
+</Modal>
+```
+
+## Custom hosts
+
+You can render portals into your own host with `Portal` and `PortalHost`:
 
 ```tsx
 import { Portal, PortalHost } from "heroui-native";
@@ -17,16 +73,12 @@ import { View, Text } from "react-native";
 function AppLayout() {
   return (
     <View className="flex-1">
-      <View className="p-5">
-        <Text>Header Content</Text>
-      </View>
-      
       <View className="flex-1 p-5">
         <Text>Main Content Area</Text>
         <CustomNotification />
       </View>
-      
-      {/* Portal host positioned at the top of the screen */}
+
+      {/* Fills its parent and lets touches through where nothing is rendered */}
       <PortalHost name="notification-host" />
     </View>
   );
@@ -43,93 +95,48 @@ function CustomNotification() {
 }
 ```
 
-In this example, the `CustomNotification` component uses a `Portal` to render its content at the location of the `PortalHost`, which is positioned at the top of the screen. This allows the notification to appear above all other content regardless of where it's defined in the component tree.
+Component portals accept the same `hostName` prop, for example `<Dialog.Portal hostName="notification-host">`.
 
-## State Management Considerations
-
-State changes in parent components can cause unexpected issues with components rendered inside portals. For example, when a text input is placed directly inside a portal and the parent component re-renders, it can reset the input's auto-suggestions or cause other UI disruptions.
-
-To avoid this, keep the state of interactive components (like text inputs) inside the portal by creating a separate component for the portal content. This isolates the state from parent re-renders.
-
-### Example Pattern
-
-```tsx
-// ❌ Problematic: State in parent causes re-renders that affect portal content
-function ParentComponent() {
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [inputValue, setInputValue] = useState(""); // State in parent
-  
-  return (
-    <Dialog isOpen={dialogOpen} onOpenChange={setDialogOpen}>
-      <Dialog.Trigger>
-        <Button>Open Dialog</Button>
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Input 
-          value={inputValue} 
-          onChangeText={setInputValue} 
-          // Parent re-renders reset auto-suggestions
-        />
-      </Dialog.Portal>
-    </Dialog>
-  );
-}
-
-// ✅ Correct: State managed inside separate component within portal
-function ParentComponent() {
-  const [dialogOpen, setDialogOpen] = useState(false);
-  
-  return (
-    <Dialog isOpen={dialogOpen} onOpenChange={setDialogOpen}>
-      <Dialog.Trigger>
-        <Button>Open Dialog</Button>
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <DialogFormContent 
-          onClose={() => setDialogOpen(false)} 
-          // Form state isolated from parent
-        />
-      </Dialog.Portal>
-    </Dialog>
-  );
-}
-
-function DialogFormContent({ onClose }: { onClose: () => void }) {
-  const [inputValue, setInputValue] = useState(""); // State inside portal
-  const [error, setError] = useState("");
-  
-  return (
-    <Dialog.Content>
-      <Input 
-        value={inputValue} 
-        onChangeText={setInputValue}
-        // Auto-suggestions preserved during parent re-renders
-      />
-      <FieldError>{error}</FieldError>
-      <Button onPress={onClose}>Close</Button>
-    </Dialog.Content>
-  );
-}
-```
-
-In the correct pattern, the `DialogFormContent` component manages its own state independently of the parent component. This ensures that parent re-renders (such as when `dialogOpen` changes) don't affect the input's internal state, preserving auto-suggestions and other input behaviors.
+A portal whose host is not mounted renders nothing and logs a development warning that names the missing host.
 
 ## API Reference
 
 ### PortalHost
 
-By default, children of all Portal components will be rendered as its own children.
+Target for portals. Fills its parent and passes touches through where no portal content is rendered.
 
-| Prop | Type     | Note                                                      |
-|------|----------|-----------------------------------------------------------|
-| name | `string` | Provide when it is used as a custom host (optional)       |
+| Prop | Type     | Note                                                                 |
+|------|----------|----------------------------------------------------------------------|
+| name | `string` | Host name that portals target. Defaults to the provider's default host |
 
 ### Portal
 
-| Prop      | Type     | Note                                                      |
-|-----------|----------|-----------------------------------------------------------|
-| name*     | `string` | Unique value otherwise the portal with the same name will replace the original portal |
-| hostName  | `string` | Provide when its children are to be rendered in a custom host (optional) |
-| children  | `React.ReactNode` | The content to render in the portal |
+| Prop      | Type              | Note                                                                        |
+|-----------|-------------------|-----------------------------------------------------------------------------|
+| name*     | `string`          | Unique name of the portal within its host                                   |
+| hostName  | `string`          | Host to render into. Defaults to the nearest `PortalScope`, then the default host |
+| children  | `React.ReactNode` | The content to render in the portal                                         |
 
 \* Required prop
+
+### PortalScope
+
+| Prop     | Type                   | Note                                                   |
+|----------|------------------------|--------------------------------------------------------|
+| children | `React.ReactNode`      | Content of the modal or screen                         |
+| style    | `StyleProp<ViewStyle>` | Style of the scope's container (defaults to `flex: 1`) |
+
+### HeroUINativeProvider `config.portalProvider`
+
+| Value             | Behavior                                                                 |
+|-------------------|--------------------------------------------------------------------------|
+| `true` (default)  | Mounts react-native-teleport's `PortalProvider`                          |
+| `false`           | Skips it; render your own `PortalProvider` above `HeroUINativeProvider`  |
+
+## Migrating from v1
+
+- Install `react-native-teleport` and rebuild the native app. Expo Go is no longer supported.
+- Content inside overlays now receives context from where it is written. Remove workarounds that re-provided context inside portals, and the extra `PortalHost` inside `LayoutDirectionScope`.
+- Replace `offset={insets.top + N}` workarounds in native modals with `PortalScope`.
+- `useModalPortalRoot` was removed. Use `PortalScope`.
+- The "State Management Considerations" pattern (moving input state into a child component inside the portal) is no longer needed.

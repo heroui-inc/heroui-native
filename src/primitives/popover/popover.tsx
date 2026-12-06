@@ -197,7 +197,8 @@ const Trigger = forwardRef<TriggerRef, TriggerProps>(
 // --------------------------------------------------
 
 /**
- * @warning when using a custom `<PortalHost />`, you might have to adjust the Content's offset to account for nav elements like headers.
+ * Renders the overlay through the portal. The React tree stays here, so this
+ * component's context (and any provider above it) reaches the content.
  */
 function Portal({ forceMount, hostName, children }: PortalProps) {
   const value = useRootContext();
@@ -216,7 +217,7 @@ function Portal({ forceMount, hostName, children }: PortalProps) {
 
   return (
     <PrimitivePortal hostName={hostName} name={`${value.nativeID}_portal`}>
-      <RootContext.Provider value={value}>{children}</RootContext.Provider>
+      {children}
     </PrimitivePortal>
   );
 }

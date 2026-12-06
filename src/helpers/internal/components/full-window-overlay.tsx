@@ -50,6 +50,13 @@ export interface FullWindowOverlayProps {
    */
   unstable_accessibilityContainerViewIsModal?: boolean;
   /**
+   * Render `children` as they are, without the full-window overlay or the
+   * above-native-sheet layer. Used when the portal targets a `PortalScope`
+   * host: the content must stay inside that native container.
+   * @default false
+   */
+  inPlace?: boolean;
+  /**
    * Content to render inside the overlay
    */
   children: ReactNode;
@@ -66,8 +73,13 @@ export interface FullWindowOverlayProps {
 export function FullWindowOverlay({
   disableFullWindowOverlay,
   unstable_accessibilityContainerViewIsModal = false,
+  inPlace = false,
   children,
 }: FullWindowOverlayProps) {
+  if (inPlace) {
+    return <>{children}</>;
+  }
+
   const content = <AboveNativeSheet>{children}</AboveNativeSheet>;
 
   if (

@@ -12,10 +12,7 @@ import {
   ThemeBackground,
 } from '../../helpers/internal/components';
 import { PopupSheetContent } from '../../helpers/internal/components/popup-sheet-content';
-import {
-  AnimationSettingsProvider,
-  useAnimationSettings,
-} from '../../helpers/internal/contexts';
+import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import {
   usePopupOverlayAnimation,
   usePopupPopoverContentAnimation,
@@ -29,6 +26,7 @@ import type {
 import { childrenToString } from '../../helpers/internal/utils';
 import * as MenuPrimitives from '../../primitives/menu';
 import * as MenuPrimitivesTypes from '../../primitives/menu/menu.types';
+import { useIsInPortalScope } from '../../primitives/portal';
 import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
 import { CloseButton } from '../close-button';
 import { useSubMenu } from '../sub-menu';
@@ -151,11 +149,11 @@ const MenuPortal = ({
   children,
   disableFullWindowOverlay = false,
   unstable_accessibilityContainerViewIsModal,
+  hostName,
   ...props
 }: MenuPortalProps) => {
   const { presentation } = useMenu();
-  const animationSettingsContext = useAnimationSettings();
-  const animationContext = useMenuAnimation();
+  const isInPortalScope = useIsInPortalScope() && hostName === undefined;
 
   const portalClassName = menuClassNames.portal({ className });
 
@@ -170,23 +168,20 @@ const MenuPortal = ({
   );
 
   return (
-    <MenuPrimitives.Portal {...props}>
-      <AnimationSettingsProvider value={animationSettingsContext}>
-        <MenuAnimationProvider value={animationContext}>
-          {presentation === 'bottom-sheet' ? (
-            content
-          ) : (
-            <FullWindowOverlay
-              disableFullWindowOverlay={disableFullWindowOverlay}
-              unstable_accessibilityContainerViewIsModal={
-                unstable_accessibilityContainerViewIsModal
-              }
-            >
-              {content}
-            </FullWindowOverlay>
-          )}
-        </MenuAnimationProvider>
-      </AnimationSettingsProvider>
+    <MenuPrimitives.Portal hostName={hostName} {...props}>
+      {presentation === 'bottom-sheet' ? (
+        content
+      ) : (
+        <FullWindowOverlay
+          inPlace={isInPortalScope}
+          disableFullWindowOverlay={disableFullWindowOverlay}
+          unstable_accessibilityContainerViewIsModal={
+            unstable_accessibilityContainerViewIsModal
+          }
+        >
+          {content}
+        </FullWindowOverlay>
+      )}
     </MenuPrimitives.Portal>
   );
 };

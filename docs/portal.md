@@ -133,10 +133,4 @@ Target for portals. Fills its parent and passes touches through where no portal 
 
 ## Migrating from v1
 
-- Install `react-native-teleport` and rebuild the native app. Expo Go is no longer supported.
-- Content inside overlays now receives context from where it is written. Remove workarounds that re-provided context inside portals, and the extra `PortalHost` inside `LayoutDirectionScope`.
-- Replace `offset={insets.top + N}` workarounds in native modals with `PortalScope`.
-- `useModalPortalRoot` was removed. Use `PortalScope`.
-- `Portal`'s `name` is optional and no longer needs to be unique.
-- With `presentation="bottom-sheet"`, Popover, Menu and Select render in place instead of through a portal (the sheet presents natively), so `className` on their `*.Portal` has no effect there.
-- The "State Management Considerations" pattern (moving input state into a child component inside the portal) is no longer needed.
+See [v2: Portal on react-native-teleport](./v2/portal.md) for what changed, why, and the migration steps.

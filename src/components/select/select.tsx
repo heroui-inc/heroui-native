@@ -28,7 +28,7 @@ import type {
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
-import { useIsInPortalScope } from '../../primitives/portal';
+import { useIsInPortalScope } from '../../primitives/portal/portal';
 import * as SelectPrimitives from '../../primitives/select';
 import * as SelectPrimitivesTypes from '../../primitives/select/select.types';
 import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
@@ -314,9 +314,17 @@ const SelectPortal = ({
   const portalClassName = selectClassNames.portal({ className });
 
   /**
-   * The bottom sheet presents natively above everything, so it skips the
-   * full-window overlay layer that floating content needs.
+   * The bottom sheet presents natively above everything, so it renders in
+   * place: no portal wrapper and no full-window overlay.
    */
+  if (presentation === 'bottom-sheet') {
+    return (
+      <SelectPrimitives.Portal hostName={hostName} {...props}>
+        {children}
+      </SelectPrimitives.Portal>
+    );
+  }
+
   const content = (
     <View className={portalClassName} pointerEvents="box-none">
       {children}
@@ -325,19 +333,15 @@ const SelectPortal = ({
 
   return (
     <SelectPrimitives.Portal hostName={hostName} {...props}>
-      {presentation === 'bottom-sheet' ? (
-        content
-      ) : (
-        <FullWindowOverlay
-          inPlace={isInPortalScope}
-          disableFullWindowOverlay={disableFullWindowOverlay}
-          unstable_accessibilityContainerViewIsModal={
-            unstable_accessibilityContainerViewIsModal
-          }
-        >
-          {content}
-        </FullWindowOverlay>
-      )}
+      <FullWindowOverlay
+        inPlace={isInPortalScope}
+        disableFullWindowOverlay={disableFullWindowOverlay}
+        unstable_accessibilityContainerViewIsModal={
+          unstable_accessibilityContainerViewIsModal
+        }
+      >
+        {content}
+      </FullWindowOverlay>
     </SelectPrimitives.Portal>
   );
 };

@@ -8,7 +8,7 @@ import {
   PortalHost,
   PortalScope,
   useIsInPortalScope,
-} from '../primitives/portal';
+} from '../primitives/portal/portal';
 
 // react-native-teleport is replaced by the JS stand-in in jest.setup.js.
 

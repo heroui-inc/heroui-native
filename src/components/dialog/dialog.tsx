@@ -23,7 +23,7 @@ import type {
 } from '../../helpers/internal/types';
 import * as DialogPrimitives from '../../primitives/dialog';
 import * as DialogPrimitivesTypes from '../../primitives/dialog/dialog.types';
-import { useIsInPortalScope } from '../../primitives/portal';
+import { useIsInPortalScope } from '../../primitives/portal/portal';
 import { CloseButton } from '../close-button';
 import {
   DialogAnimationProvider,

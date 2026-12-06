@@ -26,7 +26,7 @@ import type {
 import { childrenToString } from '../../helpers/internal/utils';
 import * as MenuPrimitives from '../../primitives/menu';
 import * as MenuPrimitivesTypes from '../../primitives/menu/menu.types';
-import { useIsInPortalScope } from '../../primitives/portal';
+import { useIsInPortalScope } from '../../primitives/portal/portal';
 import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
 import { CloseButton } from '../close-button';
 import { useSubMenu } from '../sub-menu';
@@ -158,9 +158,17 @@ const MenuPortal = ({
   const portalClassName = menuClassNames.portal({ className });
 
   /**
-   * The bottom sheet presents natively above everything, so it skips the
-   * full-window overlay layer that floating content needs.
+   * The bottom sheet presents natively above everything, so it renders in
+   * place: no portal wrapper and no full-window overlay.
    */
+  if (presentation === 'bottom-sheet') {
+    return (
+      <MenuPrimitives.Portal hostName={hostName} {...props}>
+        {children}
+      </MenuPrimitives.Portal>
+    );
+  }
+
   const content = (
     <View className={portalClassName} pointerEvents="box-none">
       {children}
@@ -169,19 +177,15 @@ const MenuPortal = ({
 
   return (
     <MenuPrimitives.Portal hostName={hostName} {...props}>
-      {presentation === 'bottom-sheet' ? (
-        content
-      ) : (
-        <FullWindowOverlay
-          inPlace={isInPortalScope}
-          disableFullWindowOverlay={disableFullWindowOverlay}
-          unstable_accessibilityContainerViewIsModal={
-            unstable_accessibilityContainerViewIsModal
-          }
-        >
-          {content}
-        </FullWindowOverlay>
-      )}
+      <FullWindowOverlay
+        inPlace={isInPortalScope}
+        disableFullWindowOverlay={disableFullWindowOverlay}
+        unstable_accessibilityContainerViewIsModal={
+          unstable_accessibilityContainerViewIsModal
+        }
+      >
+        {content}
+      </FullWindowOverlay>
     </MenuPrimitives.Portal>
   );
 };

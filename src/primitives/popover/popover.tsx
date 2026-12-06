@@ -203,16 +203,18 @@ const Trigger = forwardRef<TriggerRef, TriggerProps>(
 function Portal({ forceMount, hostName, children }: PortalProps) {
   const value = useRootContext();
 
-  const isBottomSheet = value.presentation === 'bottom-sheet';
+  // A bottom sheet presents natively above everything and already has this
+  // component's context, so it needs no portal: render it in place.
+  if (value.presentation === 'bottom-sheet') {
+    return <>{children}</>;
+  }
 
-  if (!value.triggerPosition && !isBottomSheet) {
+  if (!value.triggerPosition) {
     return null;
   }
 
-  if (!forceMount && !isBottomSheet) {
-    if (!value.isOpen) {
-      return null;
-    }
+  if (!forceMount && !value.isOpen) {
+    return null;
   }
 
   return (

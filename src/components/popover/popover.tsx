@@ -24,7 +24,7 @@ import type {
 } from '../../helpers/internal/types';
 import * as PopoverPrimitives from '../../primitives/popover';
 import * as PopoverPrimitivesTypes from '../../primitives/popover/popover.types';
-import { useIsInPortalScope } from '../../primitives/portal';
+import { useIsInPortalScope } from '../../primitives/portal/portal';
 import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
 import { CloseButton } from '../close-button';
 import { ArrowSvg } from './arrow-svg';
@@ -151,9 +151,17 @@ const PopoverPortal = ({
   const portalClassName = popoverClassNames.portal({ className });
 
   /**
-   * The bottom sheet presents natively above everything, so it skips the
-   * full-window overlay layer that floating content needs.
+   * The bottom sheet presents natively above everything, so it renders in
+   * place: no portal wrapper and no full-window overlay.
    */
+  if (presentation === 'bottom-sheet') {
+    return (
+      <PopoverPrimitives.Portal hostName={hostName} {...props}>
+        {children}
+      </PopoverPrimitives.Portal>
+    );
+  }
+
   const content = (
     <View className={portalClassName} pointerEvents="box-none">
       {children}
@@ -162,19 +170,15 @@ const PopoverPortal = ({
 
   return (
     <PopoverPrimitives.Portal hostName={hostName} {...props}>
-      {presentation === 'bottom-sheet' ? (
-        content
-      ) : (
-        <FullWindowOverlay
-          inPlace={isInPortalScope}
-          disableFullWindowOverlay={disableFullWindowOverlay}
-          unstable_accessibilityContainerViewIsModal={
-            unstable_accessibilityContainerViewIsModal
-          }
-        >
-          {content}
-        </FullWindowOverlay>
-      )}
+      <FullWindowOverlay
+        inPlace={isInPortalScope}
+        disableFullWindowOverlay={disableFullWindowOverlay}
+        unstable_accessibilityContainerViewIsModal={
+          unstable_accessibilityContainerViewIsModal
+        }
+      >
+        {content}
+      </FullWindowOverlay>
     </PopoverPrimitives.Portal>
   );
 };

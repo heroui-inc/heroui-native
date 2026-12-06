@@ -113,11 +113,9 @@ Target for portals. Fills its parent and passes touches through where no portal 
 
 | Prop      | Type              | Note                                                                        |
 |-----------|-------------------|-----------------------------------------------------------------------------|
-| name*     | `string`          | Unique name of the portal within its host                                   |
+| name      | `string`          | Optional label. Names do not need to be unique                              |
 | hostName  | `string`          | Host to render into. Defaults to the nearest `PortalScope`, then the default host |
 | children  | `React.ReactNode` | The content to render in the portal                                         |
-
-\* Required prop
 
 ### PortalScope
 
@@ -139,4 +137,6 @@ Target for portals. Fills its parent and passes touches through where no portal 
 - Content inside overlays now receives context from where it is written. Remove workarounds that re-provided context inside portals, and the extra `PortalHost` inside `LayoutDirectionScope`.
 - Replace `offset={insets.top + N}` workarounds in native modals with `PortalScope`.
 - `useModalPortalRoot` was removed. Use `PortalScope`.
+- `Portal`'s `name` is optional and no longer needs to be unique.
+- With `presentation="bottom-sheet"`, Popover, Menu and Select render in place instead of through a portal (the sheet presents natively), so `className` on their `*.Portal` has no effect there.
 - The "State Management Considerations" pattern (moving input state into a child component inside the portal) is no longer needed.

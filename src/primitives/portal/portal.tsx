@@ -49,8 +49,11 @@ function warnMissingHost(hostName: string) {
 // --------------------------------------------------
 
 export type PortalProps = {
-  /** Unique name of this portal within its host */
-  name: string;
+  /**
+   * Optional label for the portal. Names do not need to be unique: each
+   * portal instance is tracked on its own.
+   */
+  name?: string;
   /**
    * Host to render into. Defaults to the nearest `PortalScope`'s host, then to
    * the provider's default host.

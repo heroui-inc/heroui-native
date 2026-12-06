@@ -305,19 +305,20 @@ const TriggerIndicator = forwardRef<TriggerIndicatorRef, TriggerIndicatorProps>(
 function Portal({ forceMount, hostName, children }: PortalProps) {
   const value = useRootContext();
 
-  const isBottomSheet = value.presentation === 'bottom-sheet';
+  // A bottom sheet presents natively above everything and already has this
+  // component's context, so it needs no portal: render it in place.
+  if (value.presentation === 'bottom-sheet') {
+    return <>{children}</>;
+  }
   const isDialog = value.presentation === 'dialog';
 
-  // For popover presentation, triggerPosition is required
-  // For bottom-sheet and dialog, triggerPosition is not required
-  if (!value.triggerPosition && !isBottomSheet && !isDialog) {
+  // Popover presentation needs the trigger position; dialog does not.
+  if (!value.triggerPosition && !isDialog) {
     return null;
   }
 
-  if (!forceMount && !isBottomSheet) {
-    if (!value.isOpen) {
-      return null;
-    }
+  if (!forceMount && !value.isOpen) {
+    return null;
   }
 
   return (

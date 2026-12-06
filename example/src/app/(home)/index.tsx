@@ -2,9 +2,9 @@ import Feather from '@expo/vector-icons/Feather';
 import type { MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
-import { Link, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Button, Card, Chip, cn } from 'heroui-native';
+import { Card, Chip, cn } from 'heroui-native';
 import type { FC } from 'react';
 import { Image, Pressable, View, type ImageSourcePropType } from 'react-native';
 import Animated, {
@@ -164,11 +164,6 @@ const HomeCard: FC<HomeCardProps & { index: number }> = ({
   );
 };
 
-/** Set by argent e2e runs (Metro started with EXPO_PUBLIC_E2E=1). */
-const IS_E2E = process.env.EXPO_PUBLIC_E2E === '1';
-
-const PORTAL_LAB_LABEL = 'Portal lab';
-
 export default function App() {
   const { isDark } = useAppTheme();
 
@@ -177,13 +172,6 @@ export default function App() {
       <AppText className="text-muted text-base text-center my-4">
         v1.1.2
       </AppText>
-      {IS_E2E && (
-        <Link href="/portal-lab" asChild>
-          <Button testID="home-portal-lab-entry" size="sm" variant="ghost">
-            {PORTAL_LAB_LABEL}
-          </Button>
-        </Link>
-      )}
       <View className="gap-6">
         {cards.map((card, index) => (
           <HomeCard

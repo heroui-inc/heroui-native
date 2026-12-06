@@ -188,28 +188,6 @@ export default function Layout() {
             presentation: 'formSheet',
           }}
         />
-        {/* Portal lab: English-only QA fixtures for argent e2e tests. */}
-        <Stack.Screen
-          name="portal-lab/index"
-          // eslint-disable-next-line lingui/no-unlocalized-strings -- QA fixture
-          options={{ title: 'Portal lab' }}
-        />
-        <Stack.Screen
-          name="portal-lab/modal-alignment"
-          options={{
-            // eslint-disable-next-line lingui/no-unlocalized-strings -- QA fixture
-            title: 'FormSheet alignment',
-            presentation: 'formSheet',
-          }}
-        />
-        <Stack.Screen
-          name="portal-lab/modal-alignment-scoped"
-          options={{
-            // eslint-disable-next-line lingui/no-unlocalized-strings -- QA fixture
-            title: 'FormSheet alignment (PortalScope)',
-            presentation: 'formSheet',
-          }}
-        />
         <Stack.Screen
           name="themes/index"
           options={{ headerTitle: t`Themes` }}

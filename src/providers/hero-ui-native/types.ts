@@ -79,6 +79,19 @@ export interface HeroUINativeConfig
    * @default I18nManager.isRTL
    */
   isRTL?: boolean;
+  /**
+   * Mount react-native-teleport's `PortalProvider`
+   *
+   * @description
+   * Overlays (Dialog, Popover, Menu, Select) render through
+   * react-native-teleport, which needs a `PortalProvider` above them. The
+   * provider mounts one by default. Set this to `false` when your app already
+   * renders its own `PortalProvider` above `HeroUINativeProvider`, so the
+   * registry and its `root` host are not mounted twice.
+   *
+   * @default true
+   */
+  portalProvider?: boolean;
 }
 
 /**

@@ -214,14 +214,13 @@ To override the direction for a subtree, wrap it with `LayoutDirectionScope`, to
   <View className="flex-1" style={{ direction: 'ltr' }}>
     <LayoutDirectionScope isRTL={false}>
       {children}
-      <PortalHost name="preview" />
     </LayoutDirectionScope>
   </View>
 </LayoutDirection>
 ```
 
 <Callout type="warning">
-  **Note**: Portalled content renders at the app root and escapes the scope, so render a `PortalHost` with a custom `name` inside it and pass the matching `hostName` to the overlay. In your own components, read the effective direction with the `useIsRTL` hook.
+  **Note**: Overlays keep the React context of the place they are written, so Dialogs, Popovers, Menus and Selects inside the scope follow its direction without an extra `PortalHost`. In your own components, read the effective direction with the `useIsRTL` hook.
 </Callout>
 
 ## Complete Example
@@ -323,6 +322,7 @@ The `HeroUINativeProvider` internally composes multiple providers:
 ```
 HeroUINativeProvider
 ├── SafeAreaListener (handles safe area insets updates)
+│   └── PortalProvider (react-native-teleport, unless config.portalProvider is false)
 │   └── LayoutDirectionProvider (layout direction configuration)
 │       └── GlobalAnimationSettingsProvider (animation configuration)
 │           └── TextComponentProvider (text configuration)
@@ -380,22 +380,25 @@ export default function App() {
 
 ### Adding Toast and Portal Manually
 
-If you need toast or portal functionality with the raw provider, add them yourself:
+If you need toast or portal functionality with the raw provider, add them yourself. Overlays need react-native-teleport's `PortalProvider` above them and a `PortalHost`:
 
 ```tsx
 import { HeroUINativeProviderRaw } from 'heroui-native/provider-raw';
 import { PortalHost } from 'heroui-native/portal';
 import { ToastProvider } from 'heroui-native/toast';
+import { PortalProvider } from 'react-native-teleport';
 
 export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <HeroUINativeProviderRaw>
-        <ToastProvider>
-          {/* Your app content */}
-          <PortalHost />
-        </ToastProvider>
-      </HeroUINativeProviderRaw>
+      <PortalProvider>
+        <HeroUINativeProviderRaw>
+          <ToastProvider>
+            {/* Your app content */}
+            <PortalHost />
+          </ToastProvider>
+        </HeroUINativeProviderRaw>
+      </PortalProvider>
     </GestureHandlerRootView>
   );
 }

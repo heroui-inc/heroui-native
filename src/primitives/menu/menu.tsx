@@ -231,26 +231,29 @@ const Trigger = forwardRef<TriggerRef, TriggerProps>(
 // --------------------------------------------------
 
 /**
- * @warning when using a custom `<PortalHost />`, you might have to adjust the Content's offset to account for nav elements like headers.
+ * Renders the overlay through the portal. The React tree stays here, so this
+ * component's context (and any provider above it) reaches the content.
  */
 function Portal({ forceMount, hostName, children }: PortalProps) {
   const value = useRootContext();
 
-  const isBottomSheet = value.presentation === 'bottom-sheet';
+  // A bottom sheet presents natively above everything and already has this
+  // component's context, so it needs no portal: render it in place.
+  if (value.presentation === 'bottom-sheet') {
+    return <>{children}</>;
+  }
 
-  if (!value.triggerPosition && !isBottomSheet) {
+  if (!value.triggerPosition) {
     return null;
   }
 
-  if (!forceMount && !isBottomSheet) {
-    if (!value.isOpen) {
-      return null;
-    }
+  if (!forceMount && !value.isOpen) {
+    return null;
   }
 
   return (
     <PrimitivePortal hostName={hostName} name={`${value.nativeID}_menu_portal`}>
-      <RootContext.Provider value={value}>{children}</RootContext.Provider>
+      {children}
     </PrimitivePortal>
   );
 }

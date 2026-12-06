@@ -1,139 +1,154 @@
 import * as React from 'react';
-import { useEffect, useSyncExternalStore } from 'react';
-import { Platform, type ViewStyle } from 'react-native';
-import type { ViewRef } from '../../helpers/internal/types';
+import { createContext, useContext, useEffect, useId, useRef } from 'react';
+import { StyleSheet, View, type ViewProps } from 'react-native';
+import {
+  Portal as TeleportPortal,
+  PortalHost as TeleportPortalHost,
+  usePortal,
+} from 'react-native-teleport';
 
-const DEFAULT_PORTAL_HOST = 'HEROUI_NATIVE_DEFAULT_HOST_NAME';
-
-type PortalMap = Map<string, React.ReactNode>;
-type PortalHostMap = Map<string, PortalMap>;
-
-type PortalStore = {
-  map: PortalHostMap;
-  listeners: Set<() => void>;
-};
-
-const store: PortalStore = {
-  map: new Map<string, PortalMap>().set(
-    DEFAULT_PORTAL_HOST,
-    new Map<string, React.ReactNode>()
-  ),
-  listeners: new Set(),
-};
+/**
+ * Name of the host that `HeroUINativeProvider` mounts after the app content.
+ * Overlays target it unless they pass `hostName` or sit inside a `PortalScope`.
+ */
+export const DEFAULT_PORTAL_HOST = 'HEROUI_NATIVE_DEFAULT_HOST_NAME';
 
 // --------------------------------------------------
 
-function emit() {
-  for (const cb of store.listeners) cb();
-}
+type PortalScopeContextValue = {
+  /** Host that portals inside this scope target by default */
+  hostName: string;
+};
 
-function getSnapshot() {
-  return store.map;
-}
+const PortalScopeContext = createContext<PortalScopeContextValue | null>(null);
 
-function subscribe(cb: () => void) {
-  store.listeners.add(cb);
-  return () => {
-    store.listeners.delete(cb);
-  };
-}
-
-function updatePortal(
-  hostName: string,
-  name: string,
-  children: React.ReactNode
-) {
-  const next = new Map(store.map);
-  const portal = next.get(hostName) ?? new Map<string, React.ReactNode>();
-  portal.set(name, children);
-  next.set(hostName, portal);
-  store.map = next;
-  emit();
-}
-
-function removePortal(hostName: string, name: string) {
-  const next = new Map(store.map);
-  const portal = next.get(hostName) ?? new Map<string, React.ReactNode>();
-  portal.delete(name);
-  next.set(hostName, portal);
-  store.map = next;
-  emit();
+/**
+ * Whether the calling component renders inside a `PortalScope`.
+ *
+ * Overlays use it to skip the iOS full-window overlay: content teleported into
+ * a scope's host must stay inside that native container (for example a modal
+ * screen) so it is stacked and positioned in the container's own space.
+ */
+export function useIsInPortalScope(): boolean {
+  return useContext(PortalScopeContext) !== null;
 }
 
 // --------------------------------------------------
 
-export function PortalHost({ name = DEFAULT_PORTAL_HOST }: { name?: string }) {
-  const map = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-  const portalMap = map.get(name) ?? new Map<string, React.ReactNode>();
-  if (portalMap.size === 0) return null;
-  // Key each portal subtree by its unique portal name. Rendering the values
-  // as an unkeyed array makes React reconcile portals by array index, so when
-  // a portal unregisters (e.g. a screen with an open popup unmounts)
-  // sibling portals shift index and inherit each other's component state,
-  // such as presented sheets. This causes unrelated popups to appear open
-  // or open ones to stay invisible.
-  return (
-    <>
-      {Array.from(portalMap.entries()).map(([portalName, portalChildren]) => (
-        <React.Fragment key={portalName}>{portalChildren}</React.Fragment>
-      ))}
-    </>
+const warnedMissingHosts = new Set<string>();
+
+function warnMissingHost(hostName: string) {
+  if (!__DEV__ || warnedMissingHosts.has(hostName)) return;
+  warnedMissingHosts.add(hostName);
+  console.warn(
+    `[heroui-native] Portal: no <PortalHost name="${hostName}" /> is mounted, so the portal renders nothing. ` +
+      'Mount a host with that name, render the overlay inside HeroUINativeProvider, or remove the `hostName` prop.'
   );
 }
 
 // --------------------------------------------------
 
-export function Portal({
-  name,
-  hostName = DEFAULT_PORTAL_HOST,
-  children,
-}: {
-  name: string;
+export type PortalProps = {
+  /**
+   * Optional label for the portal. Names do not need to be unique: each
+   * portal instance is tracked on its own.
+   */
+  name?: string;
+  /**
+   * Host to render into. Defaults to the nearest `PortalScope`'s host, then to
+   * the provider's default host.
+   */
   hostName?: string;
   children: React.ReactNode;
-}) {
-  useEffect(() => {
-    updatePortal(hostName, name, children);
-  }, [hostName, name, children]);
+};
 
-  useEffect(() => {
-    return () => {
-      removePortal(hostName, name);
-    };
-  }, [hostName, name]);
+/**
+ * Renders `children` inside a `PortalHost` elsewhere in the native view tree.
+ *
+ * Built on `react-native-teleport`: the native views are re-parented into the
+ * host, while the React tree stays where `<Portal>` is written. Context from
+ * the call site (theme, layout direction, navigation, your own providers) and
+ * component state are therefore preserved, and updates render in the same
+ * commit as the rest of the screen.
+ */
+export function Portal({ name, hostName, children }: PortalProps) {
+  const scope = useContext(PortalScopeContext);
+  const target = hostName ?? scope?.hostName ?? DEFAULT_PORTAL_HOST;
+  const { isHostAvailable } = usePortal(target);
 
-  return null;
+  // Hosts register in an effect, so a portal rendered in the same commit as
+  // its host sees it as unavailable once. Only warn if it is still missing
+  // after mount.
+  const isHostAvailableRef = useRef(isHostAvailable);
+  isHostAvailableRef.current = isHostAvailable;
+  useEffect(() => {
+    if (isHostAvailable) return;
+    const timer = setTimeout(() => {
+      if (!isHostAvailableRef.current) warnMissingHost(target);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [isHostAvailable, target]);
+
+  if (!isHostAvailable) {
+    return null;
+  }
+
+  return (
+    <TeleportPortal name={name} hostName={target}>
+      {children}
+    </TeleportPortal>
+  );
 }
 
 // --------------------------------------------------
 
-const ROOT: ViewStyle = {
-  flex: 1,
+export type PortalHostProps = {
+  /**
+   * Name that portals target via `hostName`. Defaults to the provider's
+   * default host name, which `HeroUINativeProvider` already mounts.
+   */
+  name?: string;
 };
 
 /**
- * @deprecated use `FullWindowOverlay` from `react-native-screens` instead
- * @example
-import { FullWindowOverlay } from "react-native-screens"
-const WindowOverlay = Platform.OS === "ios" ? FullWindowOverlay : Fragment
-// Wrap the `<PortalHost/>` with `<WindowOverlay/>`
-<WindowOverlay><PortalHost/></WindowOverlay>
+ * Target for portals. Fills its parent and lets touches through where no
+ * portal content is rendered.
  */
-export function useModalPortalRoot() {
-  const ref = React.useRef<ViewRef>(null);
-  const [offset, setSideOffSet] = React.useState(0);
-
-  const onLayout = React.useCallback(() => {
-    if (Platform.OS === 'web') return;
-    ref.current?.measure((_x, _y, _width, _height, _pageX, pageY) => {
-      setSideOffSet(-pageY);
-    });
-  }, []);
-
-  return {
-    ref,
-    offset,
-    onLayout,
-    style: ROOT,
-  };
+export function PortalHost({ name = DEFAULT_PORTAL_HOST }: PortalHostProps) {
+  return <TeleportPortalHost name={name} style={StyleSheet.absoluteFill} />;
 }
+
+// --------------------------------------------------
+
+export type PortalScopeProps = Pick<ViewProps, 'style'> & {
+  children: React.ReactNode;
+};
+
+/**
+ * Keeps overlays opened inside it rendered inside it.
+ *
+ * Wrap the root of a native modal, `formSheet`/`pageSheet` screen or React
+ * Native `<Modal>` with it. Dialogs, popovers, menus and selects inside then
+ * render into this scope's host instead of the app root: they stay above the
+ * modal on every platform, and they are positioned in the modal's coordinate
+ * space, so no `offset` workaround is needed.
+ */
+export function PortalScope({ children, style }: PortalScopeProps) {
+  const hostName = `heroui-native-scope-${useId()}`;
+  const value = React.useMemo(() => ({ hostName }), [hostName]);
+
+  return (
+    <PortalScopeContext.Provider value={value}>
+      <View style={[styles.scope, style]}>
+        {children}
+        <PortalHost name={hostName} />
+      </View>
+    </PortalScopeContext.Provider>
+  );
+}
+
+const styles = StyleSheet.create({
+  scope: {
+    flex: 1,
+  },
+});

@@ -9,10 +9,7 @@ import {
   PortalGestureRoot,
   ThemeBackground,
 } from '../../helpers/internal/components';
-import {
-  AnimationSettingsProvider,
-  useAnimationSettings,
-} from '../../helpers/internal/contexts';
+import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import {
   usePopupDialogContentAnimation,
   usePopupOverlayAnimation,
@@ -26,6 +23,7 @@ import type {
 } from '../../helpers/internal/types';
 import * as DialogPrimitives from '../../primitives/dialog';
 import * as DialogPrimitivesTypes from '../../primitives/dialog/dialog.types';
+import { useIsInPortalScope } from '../../primitives/portal/portal';
 import { CloseButton } from '../close-button';
 import {
   DialogAnimationProvider,
@@ -118,33 +116,30 @@ const DialogPortal = ({
   style,
   disableFullWindowOverlay = false,
   unstable_accessibilityContainerViewIsModal,
+  hostName,
   ...props
 }: DialogPortalProps) => {
-  const animationSettingsContext = useAnimationSettings();
-  const animationContext = useDialogAnimation();
+  const isInPortalScope = useIsInPortalScope() && hostName === undefined;
 
   const portalClassName = dialogClassNames.portal({ className });
 
   return (
-    <DialogPrimitives.Portal {...props}>
-      <AnimationSettingsProvider value={animationSettingsContext}>
-        <DialogAnimationProvider value={animationContext}>
-          <FullWindowOverlay
-            disableFullWindowOverlay={disableFullWindowOverlay}
-            unstable_accessibilityContainerViewIsModal={
-              unstable_accessibilityContainerViewIsModal
-            }
-          >
-            <Animated.View
-              className={portalClassName}
-              style={style}
-              pointerEvents="box-none"
-            >
-              {children}
-            </Animated.View>
-          </FullWindowOverlay>
-        </DialogAnimationProvider>
-      </AnimationSettingsProvider>
+    <DialogPrimitives.Portal hostName={hostName} {...props}>
+      <FullWindowOverlay
+        inPlace={isInPortalScope}
+        disableFullWindowOverlay={disableFullWindowOverlay}
+        unstable_accessibilityContainerViewIsModal={
+          unstable_accessibilityContainerViewIsModal
+        }
+      >
+        <Animated.View
+          className={portalClassName}
+          style={style}
+          pointerEvents="box-none"
+        >
+          {children}
+        </Animated.View>
+      </FullWindowOverlay>
     </DialogPrimitives.Portal>
   );
 };

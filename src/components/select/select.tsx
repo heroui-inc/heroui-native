@@ -9,8 +9,9 @@ import { cn } from '../../helpers/external/utils';
 import {
   CheckIcon,
   ChevronDownIcon,
-  FullWindowOverlay,
   HeroText,
+  isFullWindow,
+  OverlayLayer,
   PortalGestureRoot,
   ThemeBackground,
   useHasDefaultThemeBackground,
@@ -303,9 +304,8 @@ const SelectTriggerIndicator = forwardRef<ViewRef, SelectTriggerIndicatorProps>(
 const SelectPortal = ({
   className,
   children,
-  disableFullWindowOverlay = false,
-  unstable_accessibilityContainerViewIsModal,
   hostName,
+  fullWindow = false,
   ...props
 }: SelectPortalProps) => {
   const { presentation } = useSelect();
@@ -315,7 +315,7 @@ const SelectPortal = ({
 
   /**
    * The bottom sheet presents natively above everything, so it renders in
-   * place: no portal wrapper and no full-window overlay.
+   * place: no portal and no overlay layer.
    */
   if (presentation === 'bottom-sheet') {
     return (
@@ -325,23 +325,17 @@ const SelectPortal = ({
     );
   }
 
-  const content = (
-    <View className={portalClassName} pointerEvents="box-none">
-      {children}
-    </View>
-  );
-
   return (
-    <SelectPrimitives.Portal hostName={hostName} {...props}>
-      <FullWindowOverlay
-        inPlace={isInPortalScope}
-        disableFullWindowOverlay={disableFullWindowOverlay}
-        unstable_accessibilityContainerViewIsModal={
-          unstable_accessibilityContainerViewIsModal
-        }
-      >
-        {content}
-      </FullWindowOverlay>
+    <SelectPrimitives.Portal
+      hostName={hostName}
+      inPlace={isFullWindow(fullWindow)}
+      {...props}
+    >
+      <OverlayLayer fullWindow={fullWindow} isInPortalScope={isInPortalScope}>
+        <View className={portalClassName} pointerEvents="box-none">
+          {children}
+        </View>
+      </OverlayLayer>
     </SelectPrimitives.Portal>
   );
 };

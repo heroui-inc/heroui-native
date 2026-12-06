@@ -3,11 +3,12 @@ import { StyleSheet, type GestureResponderEvent } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 import {
-  FullWindowOverlay,
   HeroText,
+  OverlayLayer,
   PopupOverlayBlurView,
   PortalGestureRoot,
   ThemeBackground,
+  isFullWindow,
 } from '../../helpers/internal/components';
 import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import {
@@ -114,9 +115,8 @@ const DialogPortal = ({
   className,
   children,
   style,
-  disableFullWindowOverlay = false,
-  unstable_accessibilityContainerViewIsModal,
   hostName,
+  fullWindow = false,
   ...props
 }: DialogPortalProps) => {
   const isInPortalScope = useIsInPortalScope() && hostName === undefined;
@@ -124,14 +124,12 @@ const DialogPortal = ({
   const portalClassName = dialogClassNames.portal({ className });
 
   return (
-    <DialogPrimitives.Portal hostName={hostName} {...props}>
-      <FullWindowOverlay
-        inPlace={isInPortalScope}
-        disableFullWindowOverlay={disableFullWindowOverlay}
-        unstable_accessibilityContainerViewIsModal={
-          unstable_accessibilityContainerViewIsModal
-        }
-      >
+    <DialogPrimitives.Portal
+      hostName={hostName}
+      inPlace={isFullWindow(fullWindow)}
+      {...props}
+    >
+      <OverlayLayer fullWindow={fullWindow} isInPortalScope={isInPortalScope}>
         <Animated.View
           className={portalClassName}
           style={style}
@@ -139,7 +137,7 @@ const DialogPortal = ({
         >
           {children}
         </Animated.View>
-      </FullWindowOverlay>
+      </OverlayLayer>
     </DialogPrimitives.Portal>
   );
 };

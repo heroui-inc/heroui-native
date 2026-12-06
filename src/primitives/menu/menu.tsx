@@ -234,7 +234,7 @@ const Trigger = forwardRef<TriggerRef, TriggerProps>(
  * Renders the overlay through the portal. The React tree stays here, so this
  * component's context (and any provider above it) reaches the content.
  */
-function Portal({ forceMount, hostName, children }: PortalProps) {
+function Portal({ forceMount, hostName, inPlace, children }: PortalProps) {
   const value = useRootContext();
 
   // A bottom sheet presents natively above everything and already has this
@@ -252,7 +252,11 @@ function Portal({ forceMount, hostName, children }: PortalProps) {
   }
 
   return (
-    <PrimitivePortal hostName={hostName} name={`${value.nativeID}_menu_portal`}>
+    <PrimitivePortal
+      hostName={hostName}
+      inPlace={inPlace}
+      name={`${value.nativeID}_menu_portal`}
+    >
       {children}
     </PrimitivePortal>
   );

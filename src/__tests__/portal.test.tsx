@@ -123,6 +123,30 @@ describe('Portal (react-native-teleport)', () => {
     jest.useRealTimers();
   });
 
+  it('renders in place without a host when inPlace is set', async () => {
+    jest.useFakeTimers();
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await render(
+      <App>
+        <ProbeContext.Provider value="provided">
+          <Portal name="window" hostName="nowhere" inPlace>
+            <Probe testID="in-place-probe" />
+          </Portal>
+        </ProbeContext.Provider>
+      </App>
+    );
+    await act(() => {
+      jest.runAllTimers();
+    });
+
+    expect(screen.getByTestId('in-place-probe')).toHaveTextContent('provided');
+    expect(screen.queryByTestId(/^teleport-portal:/)).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+    jest.useRealTimers();
+  });
+
   it('does not warn when the host mounts in the same commit', async () => {
     jest.useFakeTimers();
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});

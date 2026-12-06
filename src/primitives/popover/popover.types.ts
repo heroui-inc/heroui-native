@@ -108,6 +108,13 @@ interface PortalProps extends ForceMountable {
    * Optional name of the host element for the portal
    */
   hostName?: string;
+  /**
+   * Render the content in place instead of teleporting it into a host. Set by
+   * the styled component when the content renders in the iOS full-window
+   * overlay (`fullWindow`).
+   * @internal
+   */
+  inPlace?: boolean;
 }
 
 /**

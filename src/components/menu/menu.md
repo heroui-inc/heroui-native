@@ -433,9 +433,8 @@ Animation configuration for menu root component. Can be:
 | -------------------------------------------- | ----------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `children`                                   | `React.ReactNode` | -       | The portal content                                                                                                                                                                                               |
 | `className`                                  | `string`          | -       | Additional CSS class for the portal container                                                                                                                                                                    |
-| `disableFullWindowOverlay`                   | `boolean`         | `false` | Use a regular View instead of FullWindowOverlay on iOS                                                                                                                                                           |
-| `unstable_accessibilityContainerViewIsModal` | `boolean`         | `false` | Controls whether VoiceOver treats the overlay window as a modal container. When `true`, VoiceOver is restricted to elements inside the overlay. iOS only. Unstable: may change with react-native-screens updates |
 | `hostName`                                   | `string`          | -       | Optional name of the host element for the portal                                                                                                                                                                 |
+| `fullWindow` | `boolean \| FullWindowOptions` | `false` | iOS: render in the full-window overlay, above native modals and their headers. Inside native modals prefer `PortalScope`: with `fullWindow` the menu is positioned relative to the window. No effect on Android |
 | `forceMount`                                 | `boolean`         | -       | Force mount the portal regardless of open state                                                                                                                                                                  |
 
 ### Menu.Overlay
@@ -814,13 +813,9 @@ const { isOpen, onOpenChange, isDisabled } = useSubMenu();
 
 ## Special Notes
 
-### Element Inspector (iOS)
-
-Menu uses FullWindowOverlay on iOS. To enable the React Native element inspector during development, set `disableFullWindowOverlay={true}` on `Menu.Portal`. Tradeoff: the menu will not appear above native modals when disabled.
-
 ### Native Modal
 
-Inside a screen presented as a native modal (`presentation: 'modal' | 'formSheet' | 'pageSheet'`) or a React Native `<Modal>`, wrap the screen's root with `PortalScope`. The menu then renders inside the modal, in the modal's coordinate space, so it opens next to its trigger without an `offset` workaround:
+Inside a screen presented as a native modal (`presentation: 'modal' | 'formSheet' | 'pageSheet'`) or a React Native `<Modal>`, wrap the screen's root with `PortalScope`. This is required on iOS and Android: without it the menu renders in the app root, behind the modal. Inside the scope it renders in the modal, in the modal's coordinate space, so it opens next to its trigger without an `offset` workaround:
 
 ```tsx
 import { PortalScope } from 'heroui-native';
@@ -833,4 +828,6 @@ export default function FormSheetScreen() {
   );
 }
 ```
+
+`fullWindow` on `Menu.Portal` (iOS) also renders above native modals, but positions the menu relative to the window while its trigger is measured relative to the modal, so it can open away from its trigger. Use `PortalScope` inside native modals.
 

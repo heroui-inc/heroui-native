@@ -7,8 +7,9 @@ import { useThemeColor } from '../../helpers/external/hooks';
 import { cn } from '../../helpers/external/utils';
 import {
   CheckIcon,
-  FullWindowOverlay,
   HeroText,
+  isFullWindow,
+  OverlayLayer,
   ThemeBackground,
 } from '../../helpers/internal/components';
 import { PopupSheetContent } from '../../helpers/internal/components/popup-sheet-content';
@@ -147,9 +148,8 @@ const MenuTrigger = forwardRef<
 const MenuPortal = ({
   className,
   children,
-  disableFullWindowOverlay = false,
-  unstable_accessibilityContainerViewIsModal,
   hostName,
+  fullWindow = false,
   ...props
 }: MenuPortalProps) => {
   const { presentation } = useMenu();
@@ -159,7 +159,7 @@ const MenuPortal = ({
 
   /**
    * The bottom sheet presents natively above everything, so it renders in
-   * place: no portal wrapper and no full-window overlay.
+   * place: no portal and no overlay layer.
    */
   if (presentation === 'bottom-sheet') {
     return (
@@ -169,23 +169,17 @@ const MenuPortal = ({
     );
   }
 
-  const content = (
-    <View className={portalClassName} pointerEvents="box-none">
-      {children}
-    </View>
-  );
-
   return (
-    <MenuPrimitives.Portal hostName={hostName} {...props}>
-      <FullWindowOverlay
-        inPlace={isInPortalScope}
-        disableFullWindowOverlay={disableFullWindowOverlay}
-        unstable_accessibilityContainerViewIsModal={
-          unstable_accessibilityContainerViewIsModal
-        }
-      >
-        {content}
-      </FullWindowOverlay>
+    <MenuPrimitives.Portal
+      hostName={hostName}
+      inPlace={isFullWindow(fullWindow)}
+      {...props}
+    >
+      <OverlayLayer fullWindow={fullWindow} isInPortalScope={isInPortalScope}>
+        <View className={portalClassName} pointerEvents="box-none">
+          {children}
+        </View>
+      </OverlayLayer>
     </MenuPrimitives.Portal>
   );
 };

@@ -193,8 +193,7 @@ export function ToastProvider({
   maxToasts,
   contentWrapper,
   children,
-  disableFullWindowOverlay = false,
-  unstable_accessibilityContainerViewIsModal,
+  fullWindow = true,
 }: ToastProviderProps) {
   const [store] = useState(() => new ToastStore());
 
@@ -333,10 +332,7 @@ export function ToastProvider({
           <InsetsContainer
             insets={insets}
             contentWrapper={contentWrapper}
-            disableFullWindowOverlay={disableFullWindowOverlay}
-            unstable_accessibilityContainerViewIsModal={
-              unstable_accessibilityContainerViewIsModal
-            }
+            fullWindow={fullWindow}
           >
             <View className="flex-1">
               {toasts.slice(firstMountedIndex).map((toastItem, offset) => {

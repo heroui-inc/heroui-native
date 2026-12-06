@@ -10,6 +10,9 @@ PR: https://github.com/heroui-inc/heroui-native/pull/566
 
 - `Portal` and `PortalHost` are thin wrappers over react-native-teleport. Native views move into the host, while the React tree stays where `<Portal>` is written.
 - New `PortalScope`. Wrap the root of a native modal, a `formSheet`/`pageSheet` screen or a React Native `<Modal>` with it. Overlays inside then render into that scope.
+- Dialog, Popover, Menu and Select no longer render in react-native-screens' `FullWindowOverlay` by default. They render into the app-root host on both platforms, and inside native modals into a `PortalScope`.
+- New opt-in `fullWindow` on `Dialog.Portal`, `Popover.Portal`, `Menu.Portal` and `Select.Portal` (iOS): the content renders in place inside `FullWindowOverlay`, above everything in the window, native modal headers included. It replaces `disableFullWindowOverlay` (inverted default), and `fullWindow={{ accessibilityContainerViewIsModal: true }}` replaces `unstable_accessibilityContainerViewIsModal`.
+- Toasts: `config.toast.fullWindow` (default `true`) replaces `disableFullWindowOverlay` and `unstable_accessibilityContainerViewIsModal`. Toasts keep showing above native modals by default.
 - `HeroUINativeProvider` mounts react-native-teleport's `PortalProvider`. The new `config.portalProvider: false` turns that off for apps that mount their own.
 - A portal whose host is not mounted renders nothing and logs a development warning that names the host.
 - Popover, Menu and Select with `presentation="bottom-sheet"` render in place. The sheet presents natively, so it needs no portal.
@@ -30,13 +33,14 @@ The v1 portal stored each overlay's `children` in a module-level store and rende
 - **State stays ordinary React state.** Overlay content renders in the same commit as the screen that owns its state. Typing into a Dialog whose value lives in the parent screen took about a third of the React commits it took in v1 (49 vs 135 in the same test), and the portal host no longer re-renders.
 - **Overlays inside modals line up with their trigger** when the modal is wrapped in `PortalScope`, including React Native `<Modal>`.
 - **A missing host is reported.** v1 rendered nothing without saying why.
+- **One rule for anchored overlays.** In v1, iOS drew Popover, Menu and Select above native modals through the full-window overlay (misplaced), while Android drew them behind. Now `PortalScope` handles native modals the same way on both platforms.
+- **The React Native element inspector works with overlays open**, because they no longer go through the full-window overlay by default. Only overlays with `fullWindow`, and visible toasts, block it on iOS.
+- **`autoFocus` works in overlay content on iOS.** An input must not be moved by two native layers (the portal and the full-window overlay); each overlay now goes through exactly one.
 
 These stay the same:
 
-- On iOS, overlays still render in a full-window overlay above native modals and the keyboard.
 - Overlays still render above presented TrueSheet sheets.
-- Toasts stay above dialogs.
-- `disableFullWindowOverlay` and `unstable_accessibilityContainerViewIsModal` work as before.
+- Toasts stay above dialogs, and above native modals on iOS.
 
 ## How it affects your app
 
@@ -48,6 +52,8 @@ These stay the same:
 | `HeroUINativeProviderRaw`      | You mount `PortalProvider` from react-native-teleport yourself, above the raw provider.                        |
 | Your own teleport `PortalProvider` | Set `config.portalProvider: false` so the registry is not mounted twice.                                   |
 | `useModalPortalRoot`           | Removed.                                                                                                       |
+| Overlays in native modals      | Render behind the modal unless the modal's root is wrapped in `PortalScope` (iOS and Android), or the overlay sets `fullWindow` (iOS). |
+| `disableFullWindowOverlay`, `unstable_accessibilityContainerViewIsModal` | Replaced by `fullWindow` on `Dialog.Portal`, `Popover.Portal`, `Menu.Portal`, `Select.Portal` and `config.toast`. |
 | Bottom-sheet presentation      | `className` on `Popover.Portal`, `Menu.Portal` and `Select.Portal` has no effect in that mode.                 |
 
 ## Migration
@@ -75,7 +81,7 @@ These stay the same:
 
    If your app already renders react-native-teleport's `PortalProvider` above `HeroUINativeProvider`, pass `config={{ portalProvider: false }}`.
 
-3. Replace offset workarounds in native modals with `PortalScope`:
+3. Wrap every native modal that opens a Dialog, Popover, Menu or Select in `PortalScope` (formSheet/pageSheet screens and React Native `<Modal>`, on iOS too). For a dialog that should also cover the modal's native header on iOS, add `fullWindow` to `Dialog.Portal`. Remove the old offset workarounds there:
 
    ```tsx
    // v1
@@ -93,9 +99,15 @@ These stay the same:
    }
    ```
 
+   To scope a whole group of modal screens at once, see [Overlays inside native modals](../portal.md#overlays-inside-native-modals).
+
 4. Remove context workarounds:
    - drop an extra `<PortalHost name="…" />` and the matching `hostName` you added only so overlays follow a `LayoutDirectionScope`;
    - drop providers you re-rendered inside `*.Portal` only to reach your context;
    - input state no longer has to live inside the dialog.
 
 5. Replace `useModalPortalRoot` with `PortalScope`.
+
+6. Replace the overlay props:
+   - `Dialog.Portal`, `Popover.Portal`, `Menu.Portal`, `Select.Portal`: remove `disableFullWindowOverlay`. Where an overlay should keep rendering above everything on iOS (v1 default), add `fullWindow`; `unstable_accessibilityContainerViewIsModal` becomes `fullWindow={{ accessibilityContainerViewIsModal: true }}`.
+   - `config.toast`: `disableFullWindowOverlay: true` becomes `fullWindow: false`; `unstable_accessibilityContainerViewIsModal: true` becomes `fullWindow: { accessibilityContainerViewIsModal: true }`.

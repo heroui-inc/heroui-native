@@ -6,8 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeColor } from '../../helpers/external/hooks';
 import { cn } from '../../helpers/external/utils';
 import {
-  FullWindowOverlay,
   HeroText,
+  isFullWindow,
+  OverlayLayer,
   ThemeBackground,
 } from '../../helpers/internal/components';
 import { PopupSheetContent } from '../../helpers/internal/components/popup-sheet-content';
@@ -140,9 +141,8 @@ const PopoverTrigger = forwardRef<
 const PopoverPortal = ({
   className,
   children,
-  disableFullWindowOverlay = false,
-  unstable_accessibilityContainerViewIsModal,
   hostName,
+  fullWindow = false,
   ...props
 }: PopoverPortalProps) => {
   const { presentation } = usePopover();
@@ -152,7 +152,7 @@ const PopoverPortal = ({
 
   /**
    * The bottom sheet presents natively above everything, so it renders in
-   * place: no portal wrapper and no full-window overlay.
+   * place: no portal and no overlay layer.
    */
   if (presentation === 'bottom-sheet') {
     return (
@@ -162,23 +162,17 @@ const PopoverPortal = ({
     );
   }
 
-  const content = (
-    <View className={portalClassName} pointerEvents="box-none">
-      {children}
-    </View>
-  );
-
   return (
-    <PopoverPrimitives.Portal hostName={hostName} {...props}>
-      <FullWindowOverlay
-        inPlace={isInPortalScope}
-        disableFullWindowOverlay={disableFullWindowOverlay}
-        unstable_accessibilityContainerViewIsModal={
-          unstable_accessibilityContainerViewIsModal
-        }
-      >
-        {content}
-      </FullWindowOverlay>
+    <PopoverPrimitives.Portal
+      hostName={hostName}
+      inPlace={isFullWindow(fullWindow)}
+      {...props}
+    >
+      <OverlayLayer fullWindow={fullWindow} isInPortalScope={isInPortalScope}>
+        <View className={portalClassName} pointerEvents="box-none">
+          {children}
+        </View>
+      </OverlayLayer>
     </PopoverPrimitives.Portal>
   );
 };

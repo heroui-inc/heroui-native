@@ -35,10 +35,14 @@ If your app already renders its own `PortalProvider` above `HeroUINativeProvider
 
 ## Overlays inside native modals
 
-Wrap the root of a native modal, a `formSheet`/`pageSheet` screen or a React Native `<Modal>` with `PortalScope`. Overlays opened inside it render into the scope instead of the app root, so they:
+Overlays render into a host at the app root. A native modal (a `formSheet`/`pageSheet` screen or a React Native `<Modal>`) is presented above the app root, so an overlay opened inside it would render **behind** the modal. Wrap the modal's root with `PortalScope`. Overlays opened inside it render into the scope instead, so they:
 
-- stay above the modal on iOS and Android, and
+- show above the modal's content on iOS and Android, and
 - are positioned in the modal's own coordinate space, so they open right next to their trigger without any `offset` workaround.
+
+Toasts don't need a scope: they show above native modals by default (`config.toast.fullWindow`).
+
+A dialog in a scope covers the modal's content but not its native navigation header. On iOS, `fullWindow` on `Dialog.Portal` renders it above everything in the window instead (see [Dialog](../src/components/dialog/dialog.md)). The same option exists on `Popover.Portal`, `Menu.Portal` and `Select.Portal`, but inside native modals those are positioned relative to the window while their trigger is measured relative to the modal, so prefer `PortalScope` for them.
 
 ```tsx
 import { PortalScope, Select } from "heroui-native";
@@ -60,6 +64,21 @@ export default function FormSheetScreen() {
     <ModalContent />
   </PortalScope>
 </Modal>
+```
+
+With React Navigation 7 (and expo-router), you can scope every screen of a modal group at once with `screenLayout`:
+
+```tsx
+<Stack>
+  <Stack.Screen name="index" />
+  <Stack.Group
+    screenOptions={{ presentation: "formSheet" }}
+    screenLayout={({ children }) => <PortalScope>{children}</PortalScope>}
+  >
+    <Stack.Screen name="profile-sheet" />
+    <Stack.Screen name="filters-sheet" />
+  </Stack.Group>
+</Stack>
 ```
 
 ## Custom hosts

@@ -59,6 +59,15 @@ export type PortalProps = {
    * the provider's default host.
    */
   hostName?: string;
+  /**
+   * Render `children` where they are written instead of moving them into a
+   * host. Used internally when overlay content renders in the iOS full-window
+   * overlay (`fullWindow`): that overlay already lifts the content above the
+   * app, and moving it a second time breaks one-shot native behaviour such as
+   * `autoFocus`.
+   * @internal
+   */
+  inPlace?: boolean;
   children: React.ReactNode;
 };
 
@@ -71,7 +80,12 @@ export type PortalProps = {
  * component state are therefore preserved, and updates render in the same
  * commit as the rest of the screen.
  */
-export function Portal({ name, hostName, children }: PortalProps) {
+export function Portal({
+  name,
+  hostName,
+  inPlace = false,
+  children,
+}: PortalProps) {
   const scope = useContext(PortalScopeContext);
   const target = hostName ?? scope?.hostName ?? DEFAULT_PORTAL_HOST;
   const { isHostAvailable } = usePortal(target);
@@ -82,12 +96,16 @@ export function Portal({ name, hostName, children }: PortalProps) {
   const isHostAvailableRef = useRef(isHostAvailable);
   isHostAvailableRef.current = isHostAvailable;
   useEffect(() => {
-    if (isHostAvailable) return;
+    if (inPlace || isHostAvailable) return;
     const timer = setTimeout(() => {
       if (!isHostAvailableRef.current) warnMissingHost(target);
     }, 0);
     return () => clearTimeout(timer);
-  }, [isHostAvailable, target]);
+  }, [inPlace, isHostAvailable, target]);
+
+  if (inPlace) {
+    return <>{children}</>;
+  }
 
   if (!isHostAvailable) {
     return null;

@@ -4,6 +4,8 @@ Dialog, Popover, Menu and Select render through a portal. In v2 that portal is b
 
 API reference: [Portal](../portal.md).
 
+PR: https://github.com/heroui-inc/heroui-native/pull/566
+
 ## What changed
 
 - `Portal` and `PortalHost` are thin wrappers over react-native-teleport. Native views move into the host, while the React tree stays where `<Portal>` is written.

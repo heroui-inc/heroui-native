@@ -18,6 +18,10 @@ const FIXTURES = [
   },
   { href: '/portal-lab/above-sheet', label: 'Above a native sheet' },
   { href: '/portal-lab/context', label: 'Context continuity' },
+  {
+    href: '/portal-lab/context-dialog',
+    label: 'Dialog context persistence',
+  },
   { href: '/portal-lab/controlled-input', label: 'Controlled input' },
   { href: '/portal-lab/stacking', label: 'Stacking' },
   { href: '/portal-lab/state-preservation', label: 'State preservation' },

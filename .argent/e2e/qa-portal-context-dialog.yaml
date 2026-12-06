@@ -1,0 +1,58 @@
+# Portal context persistence: a Dialog's text input reads and writes a draft
+# held in a provider above the Dialog (context only, no props). The draft must
+# reach the screen outside the portal, survive closing and reopening, and
+# follow updates made from outside the dialog. Input values are read with raw
+# await-ui-element (accessibility tree): the runner tree does not expose a
+# TextInput value as text.
+steps:
+  - echo: "Start: fresh launch. Expect home, then the Dialog context persistence fixture"
+  - launch: com.herouinativeoss.app
+  - run: portal-lab-open
+  - scroll-to: { target: { id: portal-lab-link-context-dialog } }
+  - tap: { id: portal-lab-link-context-dialog }
+  - await: { visible: { id: context-dialog-trigger } }
+  - await: { idle: true }
+  - assert: { text: { in: { id: context-dialog-screen-value }, equals: empty } }
+
+  - echo: Open the dialog; the input starts with the provider's empty draft
+  - tap: { id: context-dialog-trigger }
+  - await: { visible: { id: context-dialog-input } }
+  - await: { idle: true }
+  - assert: { text: { in: { id: context-dialog-dialog-value }, equals: empty } }
+
+  - echo: Type in the dialog; the provider value updates inside the portal
+  - type: { into: { id: context-dialog-input }, text: hello, submit: false }
+  - tool: await-ui-element
+    args: { condition: text, selector: { identifier: context-dialog-input }, expectedText: hello, textMatch: equals, timeoutMs: 3000 }
+  - assert: { text: { in: { id: context-dialog-dialog-value }, equals: hello } }
+
+  - echo: Close the dialog; the screen outside the portal shows the same draft
+  - tap: { id: context-dialog-done }
+  - await: { hidden: { id: context-dialog-input } }
+  - await: { idle: true }
+  - assert: { text: { in: { id: context-dialog-screen-value }, equals: hello } }
+
+  - echo: Reopen; the input still holds the draft and editing continues
+  - tap: { id: context-dialog-trigger }
+  - await: { visible: { id: context-dialog-input } }
+  - await: { idle: true }
+  - tool: await-ui-element
+    args: { condition: text, selector: { identifier: context-dialog-input }, expectedText: hello, textMatch: equals, timeoutMs: 3000 }
+  - type: { into: { id: context-dialog-input }, text: " world", submit: false }
+  - tool: await-ui-element
+    args: { condition: text, selector: { identifier: context-dialog-input }, expectedText: hello world, textMatch: equals, timeoutMs: 3000 }
+  - assert: { text: { in: { id: context-dialog-dialog-value }, equals: hello world } }
+  - tap: { id: context-dialog-done }
+  - await: { hidden: { id: context-dialog-input } }
+  - await: { idle: true }
+  - assert: { text: { in: { id: context-dialog-screen-value }, equals: hello world } }
+
+  - echo: Clear from the screen; the dialog picks up the cleared draft when reopened
+  - tap: { id: context-dialog-clear }
+  - assert: { text: { in: { id: context-dialog-screen-value }, equals: empty } }
+  - tap: { id: context-dialog-trigger }
+  - await: { visible: { id: context-dialog-input } }
+  - await: { idle: true }
+  - assert: { text: { in: { id: context-dialog-dialog-value }, equals: empty } }
+  - tap: { id: context-dialog-done }
+  - await: { hidden: { id: context-dialog-input } }

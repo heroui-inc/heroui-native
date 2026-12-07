@@ -5,7 +5,7 @@ import {
   useMemo,
   useRef,
 } from 'react';
-import { View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import { View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 import { useThemeColor } from '../../helpers/external/hooks';
@@ -26,10 +26,9 @@ import { useToastConfig } from '../../providers/toast/toast-config.context';
 import { useToastItem } from '../../providers/toast/toast-item.context';
 import type { ToastComponentProps } from '../../providers/toast/types';
 import { Button } from '../button';
-import { flattenColorOverBackground } from '../glass-view/glass-view.utils';
 import { useToastRootAnimation } from './toast.animation';
 import { DISPLAY_NAME } from './toast.constants';
-import { useCoverBackgroundStyle } from './toast.hooks';
+import { useContentLayoutStyle } from './toast.hooks';
 import { toastClassNames, toastStyleSheet } from './toast.styles';
 import type {
   DefaultToastProps,
@@ -125,46 +124,19 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     className,
   });
 
-  // Background color of the covers that hide the content of stacked toasts
-  const coverBackgroundStyle = useCoverBackgroundStyle({
+  // Layout the content view takes over from the root, so wrapping the
+  // children does not change how they are laid out
+  const { contentStyle, rootResetStyle } = useContentLayoutStyle({
     rootClassName,
     style,
   });
-
-  const hasDefaultThemeBackground = useHasDefaultThemeBackground();
-
-  const [themeColorOverlay, themeColorBackground] = useThemeColor([
-    'overlay',
-    'background',
-  ]);
-
-  /**
-   * On themes with default background content (e.g. glass) the root's
-   * `--color-overlay` is translucent, so the covers would let the content of
-   * a stacked toast show through. Paint them with the same opaque color the
-   * toast background layer uses: the `overlay` token flattened over
-   * `--background`.
-   */
-  const coverFallbackStyle = useMemo<ViewStyle | undefined>(
-    () =>
-      hasDefaultThemeBackground
-        ? {
-            backgroundColor: flattenColorOverBackground(
-              themeColorOverlay,
-              themeColorBackground
-            ),
-          }
-        : undefined,
-    [hasDefaultThemeBackground, themeColorOverlay, themeColorBackground]
-  );
 
   const { isBehindStack, stack, getStack, frontDrag, timers } = useToastItem();
 
   const {
     rContainerStyle,
     rRootStyle,
-    rCoverStyle,
-    rCoverEdgeStyle,
+    rContentStyle,
     onLayout: onLayoutHeight,
     recordMountHeight,
     entering,
@@ -185,6 +157,8 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     getStack,
     frontDrag,
     timers,
+    isBehindStack,
+    isAnimatedStyleActive,
   });
 
   const rootRef = useRef<ViewRef>(null);
@@ -229,8 +203,8 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
   );
 
   const rootStyle = isAnimatedStyleActive
-    ? [toastStyleSheet.root, rRootStyle, style]
-    : [toastStyleSheet.root, style];
+    ? [toastStyleSheet.root, rRootStyle, style, rootResetStyle]
+    : [toastStyleSheet.root, style, rootResetStyle];
 
   const animationSettingsContextValue = useMemo(
     () => ({
@@ -306,53 +280,25 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
                     {...restProps}
                   >
                     {backgroundElement}
-                    {children}
+                    {/*
+                      Content of the toast, faded out while the toast is
+                      stacked behind the front one: such a toast takes the
+                      front toast's height, so its content would be cut off.
+                      Only the content fades; the surface (root styles and
+                      the background layer) stays, so the stack works with
+                      any background: gradient, image, blur or translucent
+                      color.
+                    */}
+                    <Animated.View
+                      style={
+                        isAnimatedStyleActive
+                          ? [contentStyle, rContentStyle]
+                          : contentStyle
+                      }
+                    >
+                      {children}
+                    </Animated.View>
                   </AnimatedToastRoot>
-                  {/*
-                    Covers for toasts stacked behind the front one. Such a
-                    toast takes the front toast's height, so its content is
-                    cut off; the covers hide it. Both are siblings drawn over
-                    the root (not children) that reach 2px past its bottom
-                    edge: the stack scale puts the rounded edge on fractional
-                    pixels, and a cover clipped by the same edge would let the
-                    anti-aliased edge pixels of the text show through.
-
-                    - Full cover: hides all content. Fades out while the front
-                      toast is dragged, so the next toast is readable as the
-                      front one is swiped away.
-                    - Edge cover: hides the cut-off bottom line of content.
-                      Stays while the front toast is dragged.
-
-                    Both are transparent on the front toast.
-                  */}
-                  {isAnimatedStyleActive && (
-                    <Animated.View
-                      pointerEvents="none"
-                      aria-hidden
-                      accessibilityElementsHidden
-                      importantForAccessibility="no-hide-descendants"
-                      className={toastClassNames.cover()}
-                      style={[
-                        coverBackgroundStyle,
-                        coverFallbackStyle,
-                        rCoverStyle,
-                      ]}
-                    />
-                  )}
-                  {isAnimatedStyleActive && (
-                    <Animated.View
-                      pointerEvents="none"
-                      aria-hidden
-                      accessibilityElementsHidden
-                      importantForAccessibility="no-hide-descendants"
-                      className={toastClassNames.coverEdge()}
-                      style={[
-                        coverBackgroundStyle,
-                        coverFallbackStyle,
-                        rCoverEdgeStyle,
-                      ]}
-                    />
-                  )}
                 </Animated.View>
               </View>
             </GestureDetector>

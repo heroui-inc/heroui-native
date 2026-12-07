@@ -238,9 +238,9 @@ export function ToastProvider({
   const stack = useSharedValue<ToastStackState>(store.getStack());
 
   /**
-   * `1` while the front toast is dragged. The toasts behind it clear their
-   * full cover during the drag so the next toast is readable as the front one
-   * is swiped away. Reset whenever the stack changes, e.g. after a swipe
+   * `1` while the front toast is dragged. The toast right behind it shows
+   * its content during the drag, so it is readable as the front one is
+   * swiped away. Reset whenever the stack changes, e.g. after a swipe
    * dismissal removed the dragged toast.
    */
   const frontDrag = useSharedValue(0);

@@ -3,28 +3,107 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import { StyleSheet } from 'react-native';
 import { useResolveClassNames } from 'uniwind';
 
-interface UseCoverBackgroundStyleParams {
+interface UseContentLayoutStyleParams {
   rootClassName?: string;
   style?: StyleProp<ViewStyle>;
 }
 
+interface ContentLayoutStyle {
+  /** Style of the content view that wraps the toast children */
+  contentStyle: ViewStyle;
+  /** Style that removes from the root what the content view took over */
+  rootResetStyle: ViewStyle | undefined;
+}
+
 /**
- * Background color for the covers that hide the content of stacked toasts.
- * Follows a background color set on the toast root through `style` or
- * `className`, so the covers match custom toast surfaces; `undefined` keeps
- * the default color of the `toast__cover` / `toast__cover-edge` classes.
+ * Flex container properties the content view copies from the toast root
  */
-export function useCoverBackgroundStyle({
+const CONTAINER_STYLE_KEYS = [
+  'flexDirection',
+  'flexWrap',
+  'alignItems',
+  'alignContent',
+  'justifyContent',
+  'gap',
+  'rowGap',
+  'columnGap',
+] as const satisfies readonly (keyof ViewStyle)[];
+
+/**
+ * Padding properties the content view takes over from the toast root
+ */
+const PADDING_STYLE_KEYS = [
+  'padding',
+  'paddingHorizontal',
+  'paddingVertical',
+  'paddingTop',
+  'paddingBottom',
+  'paddingLeft',
+  'paddingRight',
+  'paddingStart',
+  'paddingEnd',
+  'paddingBlock',
+  'paddingBlockStart',
+  'paddingBlockEnd',
+  'paddingInline',
+  'paddingInlineStart',
+  'paddingInlineEnd',
+] as const satisfies readonly (keyof ViewStyle)[];
+
+/**
+ * Layout of the content view that wraps the toast children.
+ *
+ * The children are wrapped so they can fade without the toast surface
+ * (background color, border, shadow, `Toast.Background`) fading with them.
+ * The wrapper must not change the layout a consumer sets on the toast root
+ * through `className` or `style`, so it:
+ * - fills the root on both axes,
+ * - takes over the root's padding, so absolutely positioned children still
+ *   resolve against the root's edges,
+ * - lays out the children with the root's flex container properties
+ *   (`flex-row`, `gap-*`, `items-*`, `justify-*`).
+ *
+ * In a column root the wrapper never shrinks: a toast stacked behind a
+ * shorter front toast keeps its content at its natural height and the root
+ * clips it.
+ */
+export function useContentLayoutStyle({
   rootClassName,
   style,
-}: UseCoverBackgroundStyleParams): ViewStyle | undefined {
+}: UseContentLayoutStyleParams): ContentLayoutStyle {
   const resolvedRootClassName = useResolveClassNames(rootClassName ?? '');
 
   return useMemo(() => {
-    const resolvedStyle = style ? StyleSheet.flatten(style) : undefined;
-    const backgroundColor =
-      resolvedStyle?.backgroundColor ?? resolvedRootClassName?.backgroundColor;
+    const rootStyle: ViewStyle = {
+      ...(resolvedRootClassName as ViewStyle | undefined),
+      ...(style ? StyleSheet.flatten(style) : undefined),
+    };
 
-    return backgroundColor !== undefined ? { backgroundColor } : undefined;
+    const contentStyle: Record<string, unknown> = {
+      alignSelf: 'stretch',
+      flexGrow: 1,
+      // A row root sizes the wrapper on its main axis: let it shrink to the
+      // available width so text wraps
+      flexShrink: rootStyle.flexDirection?.startsWith('row') ? 1 : 0,
+    };
+
+    for (const key of CONTAINER_STYLE_KEYS) {
+      if (rootStyle[key] !== undefined) contentStyle[key] = rootStyle[key];
+    }
+
+    let rootResetStyle: Record<string, unknown> | undefined;
+
+    for (const key of PADDING_STYLE_KEYS) {
+      if (rootStyle[key] !== undefined) {
+        contentStyle[key] = rootStyle[key];
+        rootResetStyle ??= {};
+        rootResetStyle[key] = 0;
+      }
+    }
+
+    return {
+      contentStyle: contentStyle as ViewStyle,
+      rootResetStyle: rootResetStyle as ViewStyle | undefined,
+    };
   }, [resolvedRootClassName, style]);
 }

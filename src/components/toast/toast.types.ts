@@ -68,6 +68,12 @@ export interface ToastRootProps
    * ```
    *
    * To completely disable animated styles and use your own via className or style prop, set `isAnimatedStyleActive={false}`.
+   *
+   * @note The children are rendered in a content view inside the root, which
+   * fades out while the toast is stacked behind the front one. Padding and
+   * flex container classes set here (`p-*`, `flex-row`, `gap-*`, `items-*`,
+   * `justify-*`) are applied to that view, so the children lay out as if
+   * they were direct children of the root.
    */
   className?: string;
   /**
@@ -190,13 +196,24 @@ export type UseToastRootAnimationOptions = Pick<
     getStack?: () => ToastStackState;
     /**
      * `1` while the front toast is dragged; set by the front toast's pan
-     * gesture and read by the covers of the toasts behind it
+     * gesture and read by the toast right behind it, which shows its content
+     * during the drag
      */
     frontDrag?: SharedValue<number>;
     /**
      * Pauses / resumes the auto-dismiss timer while the toast is dragged
      */
     timers?: ToastTimerControls;
+    /**
+     * Whether the toast mounts behind the visible stack, where it is fully
+     * transparent and skips the entering animation
+     */
+    isBehindStack?: boolean;
+    /**
+     * Whether the animated styles are applied to the toast. The default
+     * entering animation is part of them.
+     */
+    isAnimatedStyleActive?: boolean;
   };
 
 /**

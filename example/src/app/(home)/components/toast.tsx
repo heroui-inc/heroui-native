@@ -19,6 +19,13 @@ import { ShieldExclamationIcon } from '../../../components/icons/shield-exclamat
 import { Logo } from '../../../components/logo';
 import { AchievementToast } from '../../../components/toast/achievement-toast';
 import {
+  BlurToast,
+  GlassToast,
+  GradientToast,
+  ImageToast,
+  TranslucentToast,
+} from '../../../components/toast/custom-background-toasts';
+import {
   LoadingToast,
   useLoadingState,
 } from '../../../components/toast/loading-toast';
@@ -530,6 +537,96 @@ const CustomToastsContent = () => {
 
 // ------------------------------------------------------------------------------
 
+const renderGradientToast = (props: ToastComponentProps) => (
+  <GradientToast {...props} />
+);
+
+const renderImageToast = (props: ToastComponentProps) => (
+  <ImageToast {...props} />
+);
+
+const renderBlurToast = (props: ToastComponentProps) => (
+  <BlurToast {...props} />
+);
+
+const renderGlassToast = (props: ToastComponentProps) => (
+  <GlassToast {...props} />
+);
+
+const renderTranslucentToast = (props: ToastComponentProps) => (
+  <TranslucentToast {...props} />
+);
+
+const CustomBackgroundsContent = () => {
+  const { t } = useLingui();
+  const { toast } = useToast();
+
+  return (
+    <View className="flex-1 items-center justify-center px-5 gap-5">
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            duration: 8000,
+            component: renderGradientToast,
+          })
+        }
+      >
+        {t`Gradient toast`}
+      </Button>
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            duration: 8000,
+            component: renderImageToast,
+          })
+        }
+      >
+        {t`Image toast`}
+      </Button>
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            duration: 8000,
+            component: renderBlurToast,
+          })
+        }
+      >
+        {t`Blur toast`}
+      </Button>
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            duration: 8000,
+            component: renderGlassToast,
+          })
+        }
+      >
+        {t`Glass toast`}
+      </Button>
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            duration: 8000,
+            component: renderTranslucentToast,
+          })
+        }
+      >
+        {t`Translucent toast`}
+      </Button>
+      <Button onPress={() => toast.hide('all')} variant="danger-soft">
+        {t`Hide all toasts`}
+      </Button>
+    </View>
+  );
+};
+
+// ------------------------------------------------------------------------------
+
 const TOAST_VARIANTS_IOS: UsageVariant[] = [
   {
     value: 'default-variants',
@@ -561,6 +658,11 @@ const TOAST_VARIANTS_IOS: UsageVariant[] = [
     label: msg`Custom toasts`,
     content: <CustomToastsContent />,
   },
+  {
+    value: 'custom-backgrounds',
+    label: msg`Custom backgrounds`,
+    content: <CustomBackgroundsContent />,
+  },
 ];
 
 const TOAST_VARIANTS_ANDROID: UsageVariant[] = [
@@ -588,6 +690,11 @@ const TOAST_VARIANTS_ANDROID: UsageVariant[] = [
     value: 'custom-toasts',
     label: msg`Custom toasts`,
     content: <CustomToastsContent />,
+  },
+  {
+    value: 'custom-backgrounds',
+    label: msg`Custom backgrounds`,
+    content: <CustomBackgroundsContent />,
   },
 ];
 

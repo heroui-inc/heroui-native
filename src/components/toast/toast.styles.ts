@@ -16,6 +16,13 @@ import { combineStyles } from '../../helpers/internal/utils';
  * an `opacity` or `transform` set on the root combines with the animation
  * instead of replacing it. `height` is animated on the root itself.
  *
+ * The children are rendered in a content view that fades out while the toast
+ * is stacked behind the front one. The root and its background layer stay
+ * visible, so any background (gradient, image, blur, translucent color) works
+ * in the stack. Padding and flex container classes set on the root (`p-*`,
+ * `flex-row`, `gap-*`, `items-*`, `justify-*`) are applied to the content
+ * view, so the children lay out as if they were direct children of the root.
+ *
  * To customize these properties, use the `animation` prop on `Toast.Root`:
  * ```tsx
  * <Toast.Root
@@ -50,23 +57,6 @@ const root = tv({
  */
 const background = tv({
   base: 'toast__background',
-});
-
-/**
- * Cover style definition — hides the content of toasts stacked behind the
- * front toast, except while the front toast is dragged (opacity is animated
- * on the UI thread).
- */
-const cover = tv({
-  base: 'toast__cover',
-});
-
-/**
- * Cover edge style definition — hides the cut-off bottom edge of toasts
- * stacked behind the front toast, also while the front toast is dragged.
- */
-const coverEdge = tv({
-  base: 'toast__cover-edge',
 });
 
 const label = tv({
@@ -108,8 +98,6 @@ const action = tv({
 export const toastClassNames = combineStyles({
   root,
   background,
-  cover,
-  coverEdge,
   label,
   description,
   action,

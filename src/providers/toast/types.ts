@@ -398,8 +398,8 @@ export interface ToastItemRendererProps {
    */
   getStack?: () => ToastStackState;
   /**
-   * `1` while the front toast is dragged; the toasts behind it clear their
-   * full cover during the drag
+   * `1` while the front toast is dragged; the toast right behind it shows
+   * its content during the drag
    * @internal
    */
   frontDrag?: SharedValue<number>;

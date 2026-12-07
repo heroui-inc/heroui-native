@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import {
@@ -66,6 +66,17 @@ export const exitingBottom = new Keyframe({
 }).duration(150);
 
 /**
+ * Distance the default entering animation slides a toast in from
+ */
+const ENTER_OFFSET = 100;
+
+/**
+ * Spring of the default entering animation (same motion as `enteringTop` /
+ * `enteringBottom`)
+ */
+const ENTER_SPRING_CONFIG = { mass: 3 };
+
+/**
  * Spring used when a toast takes the height of the front toast
  */
 const HEIGHT_SPRING_CONFIG = {
@@ -80,10 +91,10 @@ const HEIGHT_SPRING_CONFIG = {
 const DRAG_SCALE = 0.995;
 
 /**
- * Fade of the covers when a toast moves behind the front toast or back to the
- * front, and when the front toast starts being dragged
+ * Fade of the content when a toast moves behind the front toast or back to
+ * the front, and when the front toast starts being dragged
  */
-const COVER_TIMING_CONFIG = { duration: 150 };
+const CONTENT_TIMING_CONFIG = { duration: 150 };
 
 // --------------------------------------------------
 
@@ -96,8 +107,9 @@ const COVER_TIMING_CONFIG = { duration: 150 };
  *   in the stack (`stack` from the provider, `index` / `total` outside it).
  * - Height: the front toast keeps its natural height, the toasts behind it
  *   spring to the front toast's height.
- * - Covers: the content of toasts behind the front one is hidden, and shown
- *   again while the front toast is dragged away.
+ * - Content: the content of toasts behind the front one is faded out, so
+ *   only their surface shows in the stack. While the front toast is dragged,
+ *   the toast right behind it takes its own height and shows its content.
  * - Swipe to dismiss with a rubber-band effect against the dismiss direction.
  */
 export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
@@ -115,6 +127,8 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     getStack,
     frontDrag,
     timers,
+    isBehindStack = false,
+    isAnimatedStyleActive = true,
   } = options;
 
   const { height: screenHeight } = useWindowDimensions();
@@ -194,6 +208,37 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     defaultValue: { duration: 300 },
   });
 
+  const enteringAnimation =
+    placement === 'top' ? enteringTopValue : enteringBottomValue;
+  const exitingAnimation =
+    placement === 'top' ? exitingTopValue : exitingBottomValue;
+
+  /**
+   * The default entering animation is driven by the container's animated
+   * style, not by a Reanimated layout animation. With a layout animation, the
+   * first toast after the overlay mounts never renders a Liquid Glass
+   * background (expo-glass-effect, iOS 26): the effect stays invisible for
+   * the lifetime of that toast. A custom `entering` animation, and a toast
+   * without animated styles, still use the layout animation.
+   */
+  const isDefaultEntering =
+    isAnimatedStyleActive &&
+    enteringAnimation === (placement === 'top' ? enteringTop : enteringBottom);
+
+  const enterTranslateY = useSharedValue(
+    isDefaultEntering && !isAnimationDisabledValue && !isBehindStack
+      ? placement === 'top'
+        ? -ENTER_OFFSET
+        : ENTER_OFFSET
+      : 0
+  );
+
+  useEffect(() => {
+    if (enterTranslateY.get() !== 0) {
+      enterTranslateY.set(withSpring(0, ENTER_SPRING_CONFIG));
+    }
+  }, [enterTranslateY]);
+
   // Gesture state shared values
   const isDragging = useSharedValue(false);
   const gestureTranslateY = useSharedValue(0);
@@ -210,11 +255,12 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
   const animatedHeight = useSharedValue(0);
 
   /**
-   * Whether the toast is stacked behind the front toast (`1`) or is the front
-   * toast (`0`). Drives the opacity of both covers; the full cover also
-   * clears while the front toast is dragged (`frontDrag`).
+   * Whether the content of the toast is shown (`1`) or faded out (`0`). Shown
+   * for the front toast, and for the toast right behind it while the front
+   * toast is dragged (`frontDrag`), so it is readable as the front one is
+   * swiped away.
    */
-  const isCovered = useSharedValue(0);
+  const isContentVisible = useSharedValue(1);
 
   /**
    * Last stack position of the toast while it was in the stack. A hidden
@@ -230,18 +276,22 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     () => {
       const heightsValue = heights.get();
       let isFront: boolean;
+      let isRevealed = false;
       let frontId: string | undefined;
       let position: { index: number; total: number } | undefined;
       if (stack) {
         const stackValue = stack.get();
         const stackIndex =
           id !== undefined ? stackValue.positions[id] : undefined;
-        // Hidden (or not in the stack yet): keep the covers and the height
-        // it has, so it exits exactly as it was shown
+        // Hidden (or not in the stack yet): keep the content opacity and the
+        // height it has, so it exits exactly as it was shown
         if (stackIndex === undefined) return null;
         frontId = stackValue.frontId;
         isFront = stackValue.frontId === id;
         position = { index: stackIndex, total: stackValue.total };
+        // Next in line while the front toast is dragged away
+        isRevealed =
+          frontDrag?.get() === 1 && stackIndex === stackValue.total - 2;
       } else {
         // Rendered outside the provider: the newest measured toast is in front
         const heightIds = Object.keys(heightsValue);
@@ -250,6 +300,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       }
       return {
         isFront,
+        isRevealed,
         front: frontId !== undefined ? heightsValue[frontId] : undefined,
         own: id !== undefined ? heightsValue[id] : undefined,
         position,
@@ -259,7 +310,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       if (current === null) return;
 
       if (current.position) lastPosition.set(current.position);
-      isCovered.set(current.isFront ? 0 : 1);
+      isContentVisible.set(current.isFront || current.isRevealed ? 1 : 0);
 
       if (current.isFront) {
         if (isHeightFree.get()) return;
@@ -278,7 +329,12 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         return;
       }
 
-      const target = current.front;
+      // Stacked: take the front toast's height. Revealed by a drag of the
+      // front toast: take its own height, as it is about to become the front
+      // one and its content must not be cut off.
+      const target = current.isRevealed
+        ? (current.own ?? current.front)
+        : current.front;
       if (target === undefined) return;
 
       if (isHeightFree.get()) {
@@ -363,8 +419,8 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         if (id && timers) scheduleOnRN(timers.pause, id);
       })
       .onStart(() => {
-        // The drag has started (not just a touch): let the toasts behind the
-        // front toast show their content while it is moved away
+        // The drag has started (not just a touch): let the toast behind the
+        // front toast show its content while it is moved away
         if (frontDrag && stack && stack.get().frontId === id) {
           frontDrag.set(1);
         }
@@ -442,7 +498,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
           // Animate back to 0
           gestureTranslateY.set(withSpring(0));
           isDragging.set(false);
-          // Not dismissed: cover the toasts behind it again
+          // Not dismissed: hide the content of the toast behind it again
           frontDrag?.set(0);
           if (id && timers) scheduleOnRN(timers.resume, id);
         }
@@ -504,6 +560,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
           ? opacity
           : withTiming(opacity, opacityTimingConfig),
         transform: [
+          { translateY: enterTranslateY.get() },
           { translateY: gestureTranslateY.get() },
           {
             // Slight press-in while the toast is held
@@ -532,7 +589,11 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       return {
         pointerEvents,
         opacity,
-        transform: [{ translateY }, { scale }],
+        transform: [
+          { translateY: enterTranslateY.get() },
+          { translateY },
+          { scale },
+        ],
       };
     }
 
@@ -540,6 +601,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       pointerEvents,
       opacity: withTiming(opacity, opacityTimingConfig),
       transform: [
+        { translateY: enterTranslateY.get() },
         { translateY: withTiming(translateY, translateYTimingConfig) },
         { scale: withTiming(scale, scaleTimingConfig) },
       ],
@@ -558,48 +620,30 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
   }));
 
   /**
-   * Full cover: hides all content of a stacked toast, except while the front
-   * toast is dragged, so the next toast is readable as the front one is
-   * swiped away.
+   * Content of the toast: faded out while the toast is stacked behind the
+   * front one, where it is also not touchable.
    */
-  const rCoverStyle = useAnimatedStyle(() => {
-    const coverOpacity = frontDrag?.get() === 1 ? 0 : isCovered.get();
+  const rContentStyle = useAnimatedStyle(() => {
+    const contentOpacity = isContentVisible.get();
     return {
+      pointerEvents: contentOpacity === 0 ? 'none' : 'auto',
       opacity: isAnimationDisabledValue
-        ? coverOpacity
-        : withTiming(coverOpacity, COVER_TIMING_CONFIG),
+        ? contentOpacity
+        : withTiming(contentOpacity, CONTENT_TIMING_CONFIG),
     };
   });
-
-  /**
-   * Edge cover: hides the cut-off bottom line of content in the visible strip
-   * of a stacked toast. Unlike the full cover it stays while the front toast
-   * is dragged.
-   */
-  const rCoverEdgeStyle = useAnimatedStyle(() => {
-    const edgeOpacity = isCovered.get();
-    return {
-      opacity: isAnimationDisabledValue
-        ? edgeOpacity
-        : withTiming(edgeOpacity, COVER_TIMING_CONFIG),
-    };
-  });
-
-  // Determine entering and exiting animations based on placement
-  const enteringAnimation =
-    placement === 'top' ? enteringTopValue : enteringBottomValue;
-  const exitingAnimation =
-    placement === 'top' ? exitingTopValue : exitingBottomValue;
 
   return {
     rContainerStyle,
     rRootStyle,
-    rCoverStyle,
-    rCoverEdgeStyle,
+    rContentStyle,
     onLayout,
     recordMountHeight,
     isAllAnimationsDisabled,
-    entering: isAnimationDisabledValue ? undefined : enteringAnimation,
+    entering:
+      isAnimationDisabledValue || isDefaultEntering
+        ? undefined
+        : enteringAnimation,
     exiting: isAnimationDisabledValue ? undefined : exitingAnimation,
     panGesture,
   };

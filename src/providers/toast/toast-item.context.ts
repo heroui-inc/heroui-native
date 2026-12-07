@@ -29,9 +29,9 @@ export interface ToastItemContextValue {
    */
   getStack?: () => ToastStackState;
   /**
-   * `1` while the front toast is dragged. The toasts behind it clear their
-   * full cover during the drag so the next toast is readable as the front one
-   * is swiped away.
+   * `1` while the front toast is dragged. The toast right behind it shows
+   * its content during the drag, so it is readable as the front one is
+   * swiped away.
    */
   frontDrag?: SharedValue<number>;
   /**

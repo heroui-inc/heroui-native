@@ -74,6 +74,37 @@ toast.show({
 
 **Note**: Toast items are memoized for performance. If you need to pass external state (like loading state) to a custom toast component, it will not update automatically. Use shared state techniques instead, such as React Context, state management libraries, or refs to ensure state updates propagate to the toast component.
 
+### Custom Background
+
+Pass any element to the `background` prop to render it behind the toast content. Wrap it in `Toast.Background` to keep the absolute-fill positioning and the clipping to the toast shape. Stacked toasts fade out their content and keep their surface, so gradients, images, blur layers and translucent colors all work in a stack.
+
+```tsx
+import { LinearGradient } from 'expo-linear-gradient';
+import { StyleSheet } from 'react-native';
+
+toast.show({
+  component: (props) => (
+    <Toast
+      background={
+        <Toast.Background>
+          <LinearGradient
+            colors={['#7c3aed', '#db2777']}
+            style={StyleSheet.absoluteFill}
+          />
+        </Toast.Background>
+      }
+      {...props}
+    >
+      <Toast.Title className="text-white">Gradient toast</Toast.Title>
+    </Toast>
+  ),
+});
+```
+
+For a translucent or blurred toast, also make the root itself translucent (for example `className="bg-transparent"`), since the root paints the opaque `overlay` color by default.
+
+**Note**: with a custom `animation.entering` value, a Liquid Glass background (`GlassView` from `expo-glass-effect`) may not render on the first toast shown after the toast overlay mounts. The default entering animation does not have this limitation.
+
 ### Disabling All Animations
 
 Disable all animations including children by using `"disable-all"`. This cascades down to all child components (like Button in Toast.Action).
@@ -277,6 +308,7 @@ A toast dropped by the limit is dismissed as if `toast.hide(id)` had been called
 | `isSwipeable`           | `boolean`                                                     | `true`      | Whether the toast can be swiped to dismiss and dragged with rubber effect |
 | `animation`             | `ToastRootAnimation`                                          | -           | Animation configuration                                                   |
 | `isAnimatedStyleActive` | `boolean`                                                     | `true`      | Whether animated styles (react-native-reanimated) are active              |
+| `background`            | `React.ReactNode`                                             | -           | Layer rendered behind the content; `null` removes the default layer       |
 | `className`             | `string`                                                      | -           | Additional CSS class for the toast container                              |
 | `...ViewProps`          | `ViewProps`                                                   | -           | All standard React Native View props are supported                        |
 
@@ -302,6 +334,16 @@ Animation configuration for Toast component. Can be:
 | `entering.bottom`         | `EntryOrExitLayoutType`                  | `FadeInDown`<br/>`.springify()`<br/>`.withInitialValues({ opacity: 1, transform: [{ translateY: 100 }] })`<br/>`.mass(3)` | Custom entering animation for bottom placement                                   |
 | `exiting.top`             | `EntryOrExitLayoutType`                  | Keyframe animation with<br/>`translateY: -100, scale: 0.97, opacity: 0.5`                                                 | Custom exiting animation for top placement                                       |
 | `exiting.bottom`          | `EntryOrExitLayoutType`                  | Keyframe animation with<br/>`translateY: 100, scale: 0.97, opacity: 0.5`                                                  | Custom exiting animation for bottom placement                                    |
+
+### Toast.Background
+
+Absolute-fill container behind the toast content, clipped to the toast shape. With no children, the active library theme decides its content.
+
+| prop           | type              | default | description                                        |
+| -------------- | ----------------- | ------- | -------------------------------------------------- |
+| `children`     | `React.ReactNode` | -       | Custom background content (gradient, image, blur)  |
+| `className`    | `string`          | -       | Additional CSS class for the background container  |
+| `...ViewProps` | `ViewProps`       | -       | All standard React Native View props are supported |
 
 ### Toast.Title
 
@@ -350,15 +392,15 @@ For inherited props including `isDisabled` and all Button props, see [Button API
 
 Props for configuring toast behavior globally via `HeroUINativeProvider` config prop.
 
-| prop                                         | type                                                | default | description                                                                                                                                                                                                      |
-| -------------------------------------------- | --------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultProps`                               | `ToastGlobalConfig`                                 | -       | Global toast configuration used as defaults for all toasts                                                                                                                                                       |
-| `fullWindow` | `boolean \| FullWindowOptions` | `true` | iOS: render toasts in the full-window overlay so they show above native modals. Pass `{ accessibilityContainerViewIsModal }` for VoiceOver (unstable). No effect on Android |
-| `insets`                                     | `ToastInsets`                                       | -       | Insets for spacing from screen edges (added to safe area insets)                                                                                                                                                 |
-| `maxVisibleToasts`                           | `number`                                            | `3`     | Maximum number of visible toasts before opacity starts fading                                                                                                                                                    |
-| `maxToasts`                                  | `number`                                            | -       | Maximum number of toasts kept at once. A new toast past the limit dismisses the oldest ones, so `1` makes each toast replace the previous one                                                                    |
-| `contentWrapper`                             | `(children: React.ReactNode) => React.ReactElement` | -       | Custom wrapper function to wrap toast content                                                                                                                                                                    |
-| `children`                                   | `React.ReactNode`                                   | -       | Children to render                                                                                                                                                                                               |
+| prop               | type                                                | default | description                                                                                                                                                                 |
+| ------------------ | --------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultProps`     | `ToastGlobalConfig`                                 | -       | Global toast configuration used as defaults for all toasts                                                                                                                  |
+| `fullWindow`       | `boolean \| FullWindowOptions`                      | `true`  | iOS: render toasts in the full-window overlay so they show above native modals. Pass `{ accessibilityContainerViewIsModal }` for VoiceOver (unstable). No effect on Android |
+| `insets`           | `ToastInsets`                                       | -       | Insets for spacing from screen edges (added to safe area insets)                                                                                                            |
+| `maxVisibleToasts` | `number`                                            | `3`     | Maximum number of visible toasts before opacity starts fading                                                                                                               |
+| `maxToasts`        | `number`                                            | -       | Maximum number of toasts kept at once. A new toast past the limit dismisses the oldest ones, so `1` makes each toast replace the previous one                               |
+| `contentWrapper`   | `(children: React.ReactNode) => React.ReactElement` | -       | Custom wrapper function to wrap toast content                                                                                                                               |
+| `children`         | `React.ReactNode`                                   | -       | Children to render                                                                                                                                                          |
 
 #### ToastGlobalConfig
 
@@ -440,7 +482,7 @@ Toasts that are pushed behind the visible stack (beyond `maxVisibleToasts`) are 
 
 To drop older toasts instead of queueing them, set `maxToasts`. With `maxToasts={1}` every new toast replaces the previous one: the old toast plays its exit animation and its `onHide` runs, and it does not come back when the new toast is dismissed.
 
-Stack positions and heights live in Reanimated shared values and are animated on the UI thread: showing or dismissing a toast mounts or unmounts only that toast, and the toasts already on screen do not re-render. Toasts built from a string or config object never re-render when their position changes; a custom `component` toast re-renders when its `index` changes, since it receives the live `index` in its props. Only the front toast lays out at its natural height; the toasts behind it spring to that height and their content is covered. While the front toast is dragged, the toast behind it shows its content, so it is readable as the front one is swiped away.
+Stack positions and heights live in Reanimated shared values and are animated on the UI thread: showing or dismissing a toast mounts or unmounts only that toast, and the toasts already on screen do not re-render. Toasts built from a string or config object never re-render when their position changes; a custom `component` toast re-renders when its `index` changes, since it receives the live `index` in its props. Only the front toast lays out at its natural height; the toasts behind it spring to that height and their content fades out, so only their surface shows in the stack. Because nothing is painted over the surface, the stack works with any background: a gradient, an image, a blur or a translucent color. While the front toast is dragged, the toast behind it takes its own height and shows its content, so it is readable as the front one is swiped away.
 
 The `toast` object returned by `useToast()` is referentially stable, so showing or hiding a toast does not re-render the components that call the hook. A component re-renders when the first toast appears or the last one leaves only if it reads `isToastVisible`.
 

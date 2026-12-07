@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  isNativeOverlayHost,
   OverlayLayer,
   type FullWindowProp,
 } from '../../helpers/internal/components';
@@ -51,6 +52,27 @@ export function InsetsContainer({
   fullWindow,
 }: InsetsContainerProps) {
   const safeAreaInsets = useSafeAreaInsets();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+
+  /**
+   * A native overlay view has no size in the first layout pass after it
+   * mounts, so the first toast would be laid out against a zero-size
+   * container and moved once the overlay reports its size (visible as a jump,
+   * or as a slide from the corner on a toast with a layout transition). The
+   * overlay covers the window, so the container takes the window size up
+   * front. The height is only applied on iOS, where the overlay is known to
+   * match the window height.
+   */
+  const overlaySizeStyle = useMemo(
+    () =>
+      isNativeOverlayHost(fullWindow)
+        ? {
+            minWidth: windowWidth,
+            minHeight: Platform.OS === 'ios' ? windowHeight : undefined,
+          }
+        : undefined,
+    [fullWindow, windowWidth, windowHeight]
+  );
 
   const finalInsets = useMemo(() => {
     return {
@@ -66,12 +88,15 @@ export function InsetsContainer({
   const content = (
     <View
       className="absolute inset-0 pointer-events-box-none"
-      style={{
-        paddingTop: finalInsets.top,
-        paddingBottom: finalInsets.bottom,
-        paddingLeft: finalInsets.left,
-        paddingRight: finalInsets.right,
-      }}
+      style={[
+        {
+          paddingTop: finalInsets.top,
+          paddingBottom: finalInsets.bottom,
+          paddingLeft: finalInsets.left,
+          paddingRight: finalInsets.right,
+        },
+        overlaySizeStyle,
+      ]}
     >
       {contentWrapper ? contentWrapper(children) : children}
     </View>

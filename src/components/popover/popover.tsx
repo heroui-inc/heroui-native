@@ -6,15 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeColor } from '../../helpers/external/hooks';
 import { cn } from '../../helpers/external/utils';
 import {
-  FullWindowOverlay,
   HeroText,
+  isFullWindow,
+  OverlayLayer,
   ThemeBackground,
 } from '../../helpers/internal/components';
 import { PopupSheetContent } from '../../helpers/internal/components/popup-sheet-content';
-import {
-  AnimationSettingsProvider,
-  useAnimationSettings,
-} from '../../helpers/internal/contexts';
+import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import {
   usePopupOverlayAnimation,
   usePopupPopoverContentAnimation,
@@ -27,6 +25,7 @@ import type {
 } from '../../helpers/internal/types';
 import * as PopoverPrimitives from '../../primitives/popover';
 import * as PopoverPrimitivesTypes from '../../primitives/popover/popover.types';
+import { useIsInPortalScope } from '../../primitives/portal/portal';
 import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
 import { CloseButton } from '../close-button';
 import { ArrowSvg } from './arrow-svg';
@@ -142,44 +141,38 @@ const PopoverTrigger = forwardRef<
 const PopoverPortal = ({
   className,
   children,
-  disableFullWindowOverlay = false,
-  unstable_accessibilityContainerViewIsModal,
+  hostName,
+  fullWindow = false,
   ...props
 }: PopoverPortalProps) => {
   const { presentation } = usePopover();
-  const animationSettingsContext = useAnimationSettings();
-  const animationContext = usePopoverAnimation();
+  const isInPortalScope = useIsInPortalScope() && hostName === undefined;
 
   const portalClassName = popoverClassNames.portal({ className });
 
   /**
-   * The bottom sheet presents natively above everything, so it skips the
-   * full-window overlay layer that floating content needs.
+   * The bottom sheet presents natively above everything, so it renders in
+   * place: no portal and no overlay layer.
    */
-  const content = (
-    <View className={portalClassName} pointerEvents="box-none">
-      {children}
-    </View>
-  );
+  if (presentation === 'bottom-sheet') {
+    return (
+      <PopoverPrimitives.Portal hostName={hostName} {...props}>
+        {children}
+      </PopoverPrimitives.Portal>
+    );
+  }
 
   return (
-    <PopoverPrimitives.Portal {...props}>
-      <AnimationSettingsProvider value={animationSettingsContext}>
-        <PopoverAnimationProvider value={animationContext}>
-          {presentation === 'bottom-sheet' ? (
-            content
-          ) : (
-            <FullWindowOverlay
-              disableFullWindowOverlay={disableFullWindowOverlay}
-              unstable_accessibilityContainerViewIsModal={
-                unstable_accessibilityContainerViewIsModal
-              }
-            >
-              {content}
-            </FullWindowOverlay>
-          )}
-        </PopoverAnimationProvider>
-      </AnimationSettingsProvider>
+    <PopoverPrimitives.Portal
+      hostName={hostName}
+      inPlace={isFullWindow(fullWindow)}
+      {...props}
+    >
+      <OverlayLayer fullWindow={fullWindow} isInPortalScope={isInPortalScope}>
+        <View className={portalClassName} pointerEvents="box-none">
+          {children}
+        </View>
+      </OverlayLayer>
     </PopoverPrimitives.Portal>
   );
 };

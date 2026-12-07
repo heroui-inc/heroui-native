@@ -1,5 +1,6 @@
 import type { SharedValue } from 'react-native-reanimated';
 import type { ToastBaseConfig } from '../../components/toast/toast.base-types';
+import type { FullWindowOptions } from '../../helpers/internal/components';
 import type { ToastStackState } from './toast-store';
 
 /**
@@ -39,21 +40,19 @@ export interface ToastInsets {
  */
 export interface ToastProviderProps {
   /**
-   * When true, uses a regular View instead of FullWindowOverlay on iOS for toasts.
-   * Enables React Native element inspector but toasts won't appear above native modals.
-   * @default false
-   */
-  disableFullWindowOverlay?: boolean;
-  /**
-   * Controls whether VoiceOver treats the toast overlay window as a modal container.
-   * When `false`, VoiceOver can still access elements behind the overlay.
-   * When `true`, VoiceOver is restricted to elements inside the overlay.
-   * @default false
+   * Render toasts in react-native-screens' full-window overlay on iOS, so they
+   * show above native modals (formSheet, pageSheet, React Native `Modal`) that
+   * are open when a toast fires. Pass an object for overlay options.
+   *
+   * While toasts are visible the overlay sits above the app, so the React
+   * Native element inspector can't select elements behind them. Set to
+   * `false` while inspecting; toasts then render below native modals.
+   *
+   * Has no effect on Android, or on iOS without react-native-screens.
+   * @default true
    * @platform ios
-   * @unstable This prop maps directly to the native `accessibilityViewIsModal`
-   * on the container view and may change in a future react-native-screens release.
    */
-  unstable_accessibilityContainerViewIsModal?: boolean;
+  fullWindow?: boolean | FullWindowOptions;
   /**
    * Global toast configuration
    * These values are used as defaults for all toasts unless overridden locally

@@ -7,8 +7,47 @@ const NativeFullWindowOverlay = ReactNativeScreensPackage?.FullWindowOverlay;
 const TrueSheetOverlay = TrueSheetPackage?.TrueSheetOverlay;
 
 /**
- * Renders `children` in the native layer above every presented sheet.
- * Dialogs, toasts, menus, popovers, and selects pass through here. When
+ * Options for rendering in the iOS full-window overlay (`fullWindow`)
+ */
+export interface FullWindowOptions {
+  /**
+   * Whether VoiceOver treats the overlay as a modal container. When `true`,
+   * VoiceOver is restricted to the overlay's content; when `false`, elements
+   * behind it stay reachable.
+   * @default false
+   * @platform ios
+   * @unstable Maps to react-native-screens' `accessibilityViewIsModal` on the
+   * overlay container and may change with a future react-native-screens
+   * release.
+   */
+  accessibilityContainerViewIsModal?: boolean;
+}
+
+/**
+ * `fullWindow` prop: `true` or options to render in the iOS full-window
+ * overlay, `false` to render in the regular tree.
+ */
+export type FullWindowProp = boolean | FullWindowOptions;
+
+/**
+ * Whether content renders in the iOS full-window overlay: `fullWindow` is set,
+ * the platform is iOS and react-native-screens is installed.
+ *
+ * Portal content that does must render in place instead of also being
+ * teleported: the overlay is a native portal of its own, and two native moves
+ * break one-shot behaviour such as `TextInput` `autoFocus`.
+ */
+export function isFullWindow(fullWindow: FullWindowProp | undefined): boolean {
+  return (
+    fullWindow !== undefined &&
+    fullWindow !== false &&
+    Platform.OS === 'ios' &&
+    NativeFullWindowOverlay != null
+  );
+}
+
+/**
+ * Renders `children` in the native layer above every presented sheet. When
  * TrueSheet is not installed, `children` render where they already do.
  */
 export function AboveNativeSheet({ children }: { children: ReactNode }) {
@@ -20,71 +59,46 @@ export function AboveNativeSheet({ children }: { children: ReactNode }) {
 }
 
 /**
- * Props for the FullWindowOverlay component
+ * Layer that overlay content (dialogs, popovers, menus, selects, toasts)
+ * renders in:
  *
- * @description
- * FullWindowOverlay renders content in a separate native window on iOS,
- * which allows overlays (bottom sheets, dialogs, toasts) to appear above
- * native modals and the keyboard. However, this breaks the React Native
- * element inspector because it attaches to the main window.
- *
- * Set `disableFullWindowOverlay={true}` when you need to use the element
- * inspector during development. Note: when disabled, overlay content will
- * not render above native modals. iOS only; has no effect on Android.
+ * - `fullWindow` on iOS: react-native-screens' full-window overlay. It
+ *   attaches the content to the top of the app window, above native modals
+ *   (formSheet, pageSheet, React Native `Modal`) and their native headers. It
+ *   does not render above the software keyboard, which has its own system
+ *   window, and it blocks the React Native element inspector while mounted.
+ * - Inside a `PortalScope`: the scope's container, as is.
+ * - Otherwise: the layer above presented TrueSheet sheets.
  */
-export interface FullWindowOverlayProps {
-  /**
-   * When true, uses a regular View instead of FullWindowOverlay on iOS.
-   * Enables element inspector but overlay content won't appear above native modals.
-   * @default false
-   */
-  disableFullWindowOverlay: boolean;
-  /**
-   * Controls whether VoiceOver treats the overlay window as a modal container.
-   * When `false`, VoiceOver can still access elements behind the overlay.
-   * When `true`, VoiceOver is restricted to elements inside the overlay.
-   * @default false
-   * @platform ios
-   * @unstable This prop maps directly to the native `accessibilityViewIsModal`
-   * on the container view and may change in a future react-native-screens release.
-   */
-  unstable_accessibilityContainerViewIsModal?: boolean;
-  /**
-   * Content to render inside the overlay
-   */
-  children: ReactNode;
-}
-
-/**
- * Wrapper for react-native-screens FullWindowOverlay with optional disable prop.
- *
- * @description
- * On iOS, FullWindowOverlay creates a separate native window for overlay content,
- * which breaks the React Native element inspector. Use `disableFullWindowOverlay`
- * when debugging to render content in the main window instead.
- */
-export function FullWindowOverlay({
-  disableFullWindowOverlay,
-  unstable_accessibilityContainerViewIsModal = false,
+export function OverlayLayer({
+  fullWindow = false,
+  isInPortalScope = false,
   children,
-}: FullWindowOverlayProps) {
-  const content = <AboveNativeSheet>{children}</AboveNativeSheet>;
+}: {
+  fullWindow?: FullWindowProp;
+  isInPortalScope?: boolean;
+  children: ReactNode;
+}) {
+  if (NativeFullWindowOverlay && isFullWindow(fullWindow)) {
+    const accessibilityContainerViewIsModal =
+      typeof fullWindow === 'object'
+        ? fullWindow.accessibilityContainerViewIsModal
+        : undefined;
 
-  if (
-    Platform.OS !== 'ios' ||
-    disableFullWindowOverlay ||
-    !NativeFullWindowOverlay
-  ) {
-    return content;
+    return (
+      <NativeFullWindowOverlay
+        unstable_accessibilityContainerViewIsModal={
+          accessibilityContainerViewIsModal ?? false
+        }
+      >
+        <AboveNativeSheet>{children}</AboveNativeSheet>
+      </NativeFullWindowOverlay>
+    );
   }
 
-  return (
-    <NativeFullWindowOverlay
-      unstable_accessibilityContainerViewIsModal={
-        unstable_accessibilityContainerViewIsModal
-      }
-    >
-      {content}
-    </NativeFullWindowOverlay>
-  );
+  if (isInPortalScope) {
+    return <>{children}</>;
+  }
+
+  return <AboveNativeSheet>{children}</AboveNativeSheet>;
 }

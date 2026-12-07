@@ -7,15 +7,13 @@ import { useThemeColor } from '../../helpers/external/hooks';
 import { cn } from '../../helpers/external/utils';
 import {
   CheckIcon,
-  FullWindowOverlay,
   HeroText,
+  isFullWindow,
+  OverlayLayer,
   ThemeBackground,
 } from '../../helpers/internal/components';
 import { PopupSheetContent } from '../../helpers/internal/components/popup-sheet-content';
-import {
-  AnimationSettingsProvider,
-  useAnimationSettings,
-} from '../../helpers/internal/contexts';
+import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import {
   usePopupOverlayAnimation,
   usePopupPopoverContentAnimation,
@@ -29,6 +27,7 @@ import type {
 import { childrenToString } from '../../helpers/internal/utils';
 import * as MenuPrimitives from '../../primitives/menu';
 import * as MenuPrimitivesTypes from '../../primitives/menu/menu.types';
+import { useIsInPortalScope } from '../../primitives/portal/portal';
 import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
 import { CloseButton } from '../close-button';
 import { useSubMenu } from '../sub-menu';
@@ -149,44 +148,38 @@ const MenuTrigger = forwardRef<
 const MenuPortal = ({
   className,
   children,
-  disableFullWindowOverlay = false,
-  unstable_accessibilityContainerViewIsModal,
+  hostName,
+  fullWindow = false,
   ...props
 }: MenuPortalProps) => {
   const { presentation } = useMenu();
-  const animationSettingsContext = useAnimationSettings();
-  const animationContext = useMenuAnimation();
+  const isInPortalScope = useIsInPortalScope() && hostName === undefined;
 
   const portalClassName = menuClassNames.portal({ className });
 
   /**
-   * The bottom sheet presents natively above everything, so it skips the
-   * full-window overlay layer that floating content needs.
+   * The bottom sheet presents natively above everything, so it renders in
+   * place: no portal and no overlay layer.
    */
-  const content = (
-    <View className={portalClassName} pointerEvents="box-none">
-      {children}
-    </View>
-  );
+  if (presentation === 'bottom-sheet') {
+    return (
+      <MenuPrimitives.Portal hostName={hostName} {...props}>
+        {children}
+      </MenuPrimitives.Portal>
+    );
+  }
 
   return (
-    <MenuPrimitives.Portal {...props}>
-      <AnimationSettingsProvider value={animationSettingsContext}>
-        <MenuAnimationProvider value={animationContext}>
-          {presentation === 'bottom-sheet' ? (
-            content
-          ) : (
-            <FullWindowOverlay
-              disableFullWindowOverlay={disableFullWindowOverlay}
-              unstable_accessibilityContainerViewIsModal={
-                unstable_accessibilityContainerViewIsModal
-              }
-            >
-              {content}
-            </FullWindowOverlay>
-          )}
-        </MenuAnimationProvider>
-      </AnimationSettingsProvider>
+    <MenuPrimitives.Portal
+      hostName={hostName}
+      inPlace={isFullWindow(fullWindow)}
+      {...props}
+    >
+      <OverlayLayer fullWindow={fullWindow} isInPortalScope={isInPortalScope}>
+        <View className={portalClassName} pointerEvents="box-none">
+          {children}
+        </View>
+      </OverlayLayer>
     </MenuPrimitives.Portal>
   );
 };

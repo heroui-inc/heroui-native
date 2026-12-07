@@ -526,10 +526,9 @@ Animation configuration for Select.TriggerIndicator component. Can be:
 | prop                                         | type        | default | description                                                                                                                                                                                                      |
 | -------------------------------------------- | ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `children`                                   | `ReactNode` | -       | The portal content (required)                                                                                                                                                                                    |
-| `disableFullWindowOverlay`                   | `boolean`   | `false` | When true on iOS, uses View instead of FullWindowOverlay. Enables element inspector; overlay won't appear above native modals                                                                                    |
-| `unstable_accessibilityContainerViewIsModal` | `boolean`   | `false` | Controls whether VoiceOver treats the overlay window as a modal container. When `true`, VoiceOver is restricted to elements inside the overlay. iOS only. Unstable: may change with react-native-screens updates |
 | `className`                                  | `string`    | -       | Additional CSS classes for the portal container                                                                                                                                                                  |
 | `hostName`                                   | `string`    | -       | Optional name of the host element for the portal                                                                                                                                                                 |
+| `fullWindow` | `boolean \| FullWindowOptions` | `false` | iOS: render in the full-window overlay, above native modals and their headers. Inside native modals prefer `PortalScope`: with `fullWindow` the dropdown is positioned relative to the window. No effect on Android |
 | `forceMount`                                 | `boolean`   | -       | Whether to force mount the component in the DOM                                                                                                                                                                  |
 | `...ViewProps`                               | `ViewProps` | -       | All standard React Native View props are supported                                                                                                                                                               |
 
@@ -796,22 +795,20 @@ const { itemValue, label } = useSelectItem();
 
 ## Special Notes
 
-### Element Inspector (iOS)
+### Native Modal
 
-Select uses FullWindowOverlay on iOS. To enable the React Native element inspector during development, set `disableFullWindowOverlay={true}` on `Select.Portal`. Tradeoff: the select dropdown will not appear above native modals when disabled.
-
-### Native Modal (iOS)
-
-When a `Select` is opened inside a screen presented as a native modal (`presentation: 'modal' | 'formSheet' | 'pageSheet'`), the dropdown may render shifted upward. In the new architecture (Fabric), `react-native-screens` marks `RNSModalScreen` as a Fabric root, so the trigger's position is reported relative to the modal's origin while `FullWindowOverlay` (where the dropdown is mounted) is anchored to the iOS application window. Compensate by adding `safeAreaInsets.top` to `offset`:
+Inside a screen presented as a native modal (`presentation: 'modal' | 'formSheet' | 'pageSheet'`) or a React Native `<Modal>`, wrap the screen's root with `PortalScope`. This is required on iOS and Android: without it the dropdown renders in the app root, behind the modal. Inside the scope it renders in the modal, in the modal's coordinate space, so it opens right below its trigger:
 
 ```tsx
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PortalScope } from 'heroui-native';
 
-const insets = useSafeAreaInsets();
-
-<Select.Content presentation="popover" offset={insets.top + 10}>
-  ...
-</Select.Content>;
+export default function FormSheetScreen() {
+  return (
+    <PortalScope>
+      <Select>{/* ... */}</Select>
+    </PortalScope>
+  );
+}
 ```
 
-See `example/src/app/(home)/components/select-native-modal.tsx` for a complete example.
+`fullWindow` on `Select.Portal` (iOS) also renders above native modals, but positions the dropdown relative to the window while its trigger is measured relative to the modal, so it can open away from its trigger. Use `PortalScope` inside native modals.

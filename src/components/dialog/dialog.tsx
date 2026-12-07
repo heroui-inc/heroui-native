@@ -3,16 +3,14 @@ import { StyleSheet, type GestureResponderEvent } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 import {
-  FullWindowOverlay,
   HeroText,
+  OverlayLayer,
   PopupOverlayBlurView,
   PortalGestureRoot,
   ThemeBackground,
+  isFullWindow,
 } from '../../helpers/internal/components';
-import {
-  AnimationSettingsProvider,
-  useAnimationSettings,
-} from '../../helpers/internal/contexts';
+import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import {
   usePopupDialogContentAnimation,
   usePopupOverlayAnimation,
@@ -26,6 +24,7 @@ import type {
 } from '../../helpers/internal/types';
 import * as DialogPrimitives from '../../primitives/dialog';
 import * as DialogPrimitivesTypes from '../../primitives/dialog/dialog.types';
+import { useIsInPortalScope } from '../../primitives/portal/portal';
 import { CloseButton } from '../close-button';
 import {
   DialogAnimationProvider,
@@ -116,35 +115,29 @@ const DialogPortal = ({
   className,
   children,
   style,
-  disableFullWindowOverlay = false,
-  unstable_accessibilityContainerViewIsModal,
+  hostName,
+  fullWindow = false,
   ...props
 }: DialogPortalProps) => {
-  const animationSettingsContext = useAnimationSettings();
-  const animationContext = useDialogAnimation();
+  const isInPortalScope = useIsInPortalScope() && hostName === undefined;
 
   const portalClassName = dialogClassNames.portal({ className });
 
   return (
-    <DialogPrimitives.Portal {...props}>
-      <AnimationSettingsProvider value={animationSettingsContext}>
-        <DialogAnimationProvider value={animationContext}>
-          <FullWindowOverlay
-            disableFullWindowOverlay={disableFullWindowOverlay}
-            unstable_accessibilityContainerViewIsModal={
-              unstable_accessibilityContainerViewIsModal
-            }
-          >
-            <Animated.View
-              className={portalClassName}
-              style={style}
-              pointerEvents="box-none"
-            >
-              {children}
-            </Animated.View>
-          </FullWindowOverlay>
-        </DialogAnimationProvider>
-      </AnimationSettingsProvider>
+    <DialogPrimitives.Portal
+      hostName={hostName}
+      inPlace={isFullWindow(fullWindow)}
+      {...props}
+    >
+      <OverlayLayer fullWindow={fullWindow} isInPortalScope={isInPortalScope}>
+        <Animated.View
+          className={portalClassName}
+          style={style}
+          pointerEvents="box-none"
+        >
+          {children}
+        </Animated.View>
+      </OverlayLayer>
     </DialogPrimitives.Portal>
   );
 };

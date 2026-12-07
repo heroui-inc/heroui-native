@@ -3,28 +3,17 @@ import { useMemo } from 'react';
 import { Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  AboveNativeSheet,
-  FullWindowOverlay,
+  OverlayLayer,
+  type FullWindowProp,
 } from '../../helpers/internal/components';
 import type { ToastInsets } from './types';
 
 interface InsetsContainerProps {
   /**
-   * When true, uses a regular View instead of FullWindowOverlay on iOS.
-   * Enables element inspector but toasts won't appear above native modals.
-   * @default false
+   * Render toasts in the iOS full-window overlay (`true` or options) so they
+   * show above native modals, or in the regular tree (`false`)
    */
-  disableFullWindowOverlay: boolean;
-  /**
-   * Controls whether VoiceOver treats the overlay window as a modal container.
-   * When `false`, VoiceOver can still access elements behind the overlay.
-   * When `true`, VoiceOver is restricted to elements inside the overlay.
-   * @default false
-   * @platform ios
-   * @unstable This prop maps directly to the native `accessibilityViewIsModal`
-   * on the container view and may change in a future react-native-screens release.
-   */
-  unstable_accessibilityContainerViewIsModal?: boolean;
+  fullWindow: FullWindowProp;
   /**
    * Optional inset values for all edges
    * If not provided, defaults to platform-specific values:
@@ -59,8 +48,7 @@ export function InsetsContainer({
   insets,
   contentWrapper,
   children,
-  disableFullWindowOverlay,
-  unstable_accessibilityContainerViewIsModal,
+  fullWindow,
 }: InsetsContainerProps) {
   const safeAreaInsets = useSafeAreaInsets();
 
@@ -89,18 +77,5 @@ export function InsetsContainer({
     </View>
   );
 
-  if (Platform.OS !== 'ios') {
-    return <AboveNativeSheet>{content}</AboveNativeSheet>;
-  }
-
-  return (
-    <FullWindowOverlay
-      disableFullWindowOverlay={disableFullWindowOverlay}
-      unstable_accessibilityContainerViewIsModal={
-        unstable_accessibilityContainerViewIsModal
-      }
-    >
-      {content}
-    </FullWindowOverlay>
-  );
+  return <OverlayLayer fullWindow={fullWindow}>{content}</OverlayLayer>;
 }

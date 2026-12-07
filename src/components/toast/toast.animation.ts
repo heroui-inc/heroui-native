@@ -216,15 +216,32 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
    */
   const isCovered = useSharedValue(0);
 
+  /**
+   * Last stack position of the toast while it was in the stack. A hidden
+   * toast leaves the stack on the UI thread before React unmounts it and its
+   * exiting animation starts; until then (and during the exit) it keeps this
+   * position instead of animating to a fallback one.
+   */
+  const lastPosition = useSharedValue<{ index: number; total: number } | null>(
+    null
+  );
+
   useAnimatedReaction(
     () => {
       const heightsValue = heights.get();
       let isFront: boolean;
       let frontId: string | undefined;
+      let position: { index: number; total: number } | undefined;
       if (stack) {
         const stackValue = stack.get();
+        const stackIndex =
+          id !== undefined ? stackValue.positions[id] : undefined;
+        // Hidden (or not in the stack yet): keep the covers and the height
+        // it has, so it exits exactly as it was shown
+        if (stackIndex === undefined) return null;
         frontId = stackValue.frontId;
-        isFront = id !== undefined && stackValue.frontId === id;
+        isFront = stackValue.frontId === id;
+        position = { index: stackIndex, total: stackValue.total };
       } else {
         // Rendered outside the provider: the newest measured toast is in front
         const heightIds = Object.keys(heightsValue);
@@ -235,9 +252,13 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         isFront,
         front: frontId !== undefined ? heightsValue[frontId] : undefined,
         own: id !== undefined ? heightsValue[id] : undefined,
+        position,
       };
     },
     (current) => {
+      if (current === null) return;
+
+      if (current.position) lastPosition.set(current.position);
       isCovered.set(current.isFront ? 0 : 1);
 
       if (current.isFront) {
@@ -448,9 +469,22 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     // snapshot there, since `stack.get()` on the JS thread blocks on a
     // synchronous call to the UI thread after every stack change.
     const stackValue = isRNRuntime() && getStack ? getStack() : stack?.get();
-    const totalValue = stackValue ? stackValue.total : total.get();
-    const currentIndex =
-      (id !== undefined ? stackValue?.positions[id] : undefined) ?? index;
+    const stackIndex = id !== undefined ? stackValue?.positions[id] : undefined;
+    // A hidden toast is out of the stack but still on screen until its
+    // exiting animation ends: keep its last position (only read on the UI
+    // thread, where it is written)
+    const frozenPosition =
+      stackValue && stackIndex === undefined && !isRNRuntime()
+        ? lastPosition.get()
+        : null;
+    const totalValue = frozenPosition
+      ? frozenPosition.total
+      : stackValue
+        ? stackValue.total
+        : total.get();
+    const currentIndex = frozenPosition
+      ? frozenPosition.index
+      : (stackIndex ?? index);
 
     const inputRange = [totalValue - 1, totalValue - 2];
     const opacityInputRange = [

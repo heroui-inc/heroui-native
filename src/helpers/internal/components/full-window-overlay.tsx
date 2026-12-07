@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { Platform, useWindowDimensions } from 'react-native';
 import ReactNativeScreensPackage from '../../../optional/react-native-screens';
 import TrueSheetPackage from '../../../optional/true-sheet';
 
@@ -12,11 +12,22 @@ const TrueSheetOverlay = TrueSheetPackage?.TrueSheetOverlay;
  * TrueSheet is not installed, `children` render where they already do.
  */
 export function AboveNativeSheet({ children }: { children: ReactNode }) {
+  const { width, height } = useWindowDimensions();
+
   if (!TrueSheetOverlay) {
     return <>{children}</>;
   }
 
-  return <TrueSheetOverlay>{children}</TrueSheetOverlay>;
+  /**
+   * `TrueSheetOverlay` gets its window size from native state, which arrives
+   * only after it mounts, so on the first frame it is 0x0 and absolutely
+   * filled children (e.g. a centered dialog) lay out against nothing.
+   * The window size is the initial size; the native size overrides it as
+   * soon as it is reported.
+   */
+  return (
+    <TrueSheetOverlay style={{ width, height }}>{children}</TrueSheetOverlay>
+  );
 }
 
 /**

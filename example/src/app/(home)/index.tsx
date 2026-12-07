@@ -170,7 +170,7 @@ export default function App() {
   return (
     <ScreenScrollView>
       <AppText className="text-muted text-base text-center my-4">
-        v1.1.1
+        v1.1.2
       </AppText>
       <View className="gap-6">
         {cards.map((card, index) => (

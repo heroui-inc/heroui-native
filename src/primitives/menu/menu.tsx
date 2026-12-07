@@ -26,6 +26,7 @@ import {
   type LayoutPosition,
 } from '../../helpers/internal/hooks';
 import { Portal as PrimitivePortal } from '../portal';
+import { OverlayContextReset } from '../portal/portal';
 import * as Slot from '../slot';
 import type {
   CloseProps,
@@ -238,9 +239,10 @@ function Portal({ forceMount, hostName, inPlace, children }: PortalProps) {
   const value = useRootContext();
 
   // A bottom sheet presents natively above everything and already has this
-  // component's context, so it needs no portal: render it in place.
+  // component's context, so it needs no portal: render it in place, without
+  // the call site's list and scroll-view context.
   if (value.presentation === 'bottom-sheet') {
-    return <>{children}</>;
+    return <OverlayContextReset>{children}</OverlayContextReset>;
   }
 
   if (!value.triggerPosition) {

@@ -1,6 +1,7 @@
+import VirtualizedLists from '@react-native/virtualized-lists';
 import { act, render, screen } from '@testing-library/react-native';
 import { createContext, useContext } from 'react';
-import { Text } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 import { PortalProvider } from 'react-native-teleport';
 import {
   DEFAULT_PORTAL_HOST,
@@ -21,6 +22,33 @@ function Probe({ testID }: { testID: string }) {
 function ScopeProbe() {
   return (
     <Text testID="scope-probe">{useIsInPortalScope() ? 'in' : 'out'}</Text>
+  );
+}
+
+// React Native's nested-list context, read the way VirtualizedList reads it.
+const ListContext = (
+  VirtualizedLists.VirtualizedList as unknown as {
+    contextType: React.Context<unknown>;
+  }
+).contextType;
+
+function ListContextProbe({ testID }: { testID: string }) {
+  const list = useContext(ListContext);
+  const scroll = useContext(ScrollView.Context);
+  return (
+    <Text
+      testID={testID}
+    >{`list:${list ? 'set' : 'null'} scroll:${scroll ? 'set' : 'null'}`}</Text>
+  );
+}
+
+function InsideScreenList({ children }: { children: React.ReactNode }) {
+  return (
+    <ListContext.Provider value={{ horizontal: false }}>
+      <ScrollView.Context.Provider value={{ horizontal: false }}>
+        {children}
+      </ScrollView.Context.Provider>
+    </ListContext.Provider>
   );
 }
 
@@ -146,6 +174,32 @@ describe('Portal (react-native-teleport)', () => {
     warn.mockRestore();
     jest.useRealTimers();
   });
+
+  it.each([
+    ['teleported', false],
+    ['in place', true],
+  ])(
+    'clears the list and scroll-view context of the call site (%s)',
+    async (_label, inPlace) => {
+      await render(
+        <App>
+          <InsideScreenList>
+            <ListContextProbe testID="call-site" />
+            <Portal name="lists" inPlace={inPlace}>
+              <ListContextProbe testID="overlay" />
+            </Portal>
+          </InsideScreenList>
+        </App>
+      );
+
+      expect(screen.getByTestId('call-site')).toHaveTextContent(
+        'list:set scroll:set'
+      );
+      expect(screen.getByTestId('overlay')).toHaveTextContent(
+        'list:null scroll:null'
+      );
+    }
+  );
 
   it('does not warn when the host mounts in the same commit', async () => {
     jest.useFakeTimers();

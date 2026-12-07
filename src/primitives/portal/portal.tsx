@@ -1,11 +1,12 @@
 import * as React from 'react';
 import { createContext, useContext, useEffect, useId, useRef } from 'react';
-import { StyleSheet, View, type ViewProps } from 'react-native';
+import { ScrollView, StyleSheet, View, type ViewProps } from 'react-native';
 import {
   Portal as TeleportPortal,
   PortalHost as TeleportPortalHost,
   usePortal,
 } from 'react-native-teleport';
+import VirtualizedListsPackage from '../../optional/virtualized-lists';
 
 /**
  * Name of the host that `HeroUINativeProvider` mounts after the app content.
@@ -31,6 +32,43 @@ const PortalScopeContext = createContext<PortalScopeContextValue | null>(null);
  */
 export function useIsInPortalScope(): boolean {
   return useContext(PortalScopeContext) !== null;
+}
+
+// --------------------------------------------------
+
+/**
+ * Starts overlay content with no enclosing list or scroll view, as React
+ * Native's `Modal` does (same `VirtualizedListContextResetter`, which
+ * `@react-native/virtualized-lists` provides for portal-like components; it is
+ * installed with React Native and loaded optionally).
+ *
+ * Overlay content keeps the React tree of its call site, so without this a
+ * `FlatList` in the overlay sees a screen's `FlatList` as its parent. A
+ * nested list with the same orientation renders a plain `View` instead of a
+ * `ScrollView`: it stops scrolling and grows to its full content height,
+ * overflowing the overlay.
+ * @internal
+ */
+export function OverlayContextReset({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const content = (
+    <ScrollView.Context.Provider value={null}>
+      {children}
+    </ScrollView.Context.Provider>
+  );
+  const VirtualizedListContextResetter =
+    VirtualizedListsPackage?.VirtualizedListContextResetter;
+
+  if (!VirtualizedListContextResetter) {
+    return content;
+  }
+
+  return (
+    <VirtualizedListContextResetter>{content}</VirtualizedListContextResetter>
+  );
 }
 
 // --------------------------------------------------
@@ -104,7 +142,7 @@ export function Portal({
   }, [inPlace, isHostAvailable, target]);
 
   if (inPlace) {
-    return <>{children}</>;
+    return <OverlayContextReset>{children}</OverlayContextReset>;
   }
 
   if (!isHostAvailable) {
@@ -113,7 +151,7 @@ export function Portal({
 
   return (
     <TeleportPortal name={name} hostName={target}>
-      {children}
+      <OverlayContextReset>{children}</OverlayContextReset>
     </TeleportPortal>
   );
 }

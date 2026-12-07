@@ -1,6 +1,6 @@
 # Internal signals: store engine for components
 
-`signal.ts` (engine) and `../hooks/use-signal.ts` (React bindings) are the
+`signal.ts` (engine) and `use-signal.ts` (React bindings), in `src/helpers/internal/store/`, are the
 state layer under HeroUI Native components. It is **internal**:
 apps never see signals. Components expose props (`value` / `onValueChange`),
 ref methods (`getValue`, `subscribe({ callback, signal? })`) and
@@ -23,7 +23,7 @@ Compiler cannot fix that (measured below). The goal:
 ## API
 
 ```ts
-// utils/signal.ts
+// store/signal.ts
 signal(value)                            // get / set(value | updater) / subscribe
 computed([a, b, …], (a, b, …) => value)  // lazy, explicit sources, Object.is cut-off
 effect([a, b], (a, b) => cleanup?)       // runs now + once per round; returns dispose
@@ -36,7 +36,7 @@ keyedComputed(source, select, changed)   // a value per key: only `changed` keys
 subscribeSelection(source, select, (next, previous) => …)  // change-only callback
 bindAbortSignal(unsubscribe, abortSignal?)                 // AbortController support
 
-// hooks/use-signal.ts
+// store/use-signal.ts
 useSignal(source, selector?, isEqual?)   // re-render when the selected value changes
 useSignals([a, b], select?)              // several sources, one subscription
 useKeyedSignal / useKeyedSelection / useKeyedComputed
@@ -87,7 +87,16 @@ Keys   → dense array for integer keys < 16384, Map otherwise (strings, Julian 
   garbage-collected with it; only the scheduler (a few module variables) is
   shared, which makes `batch` and cross-component computeds work.
 - No recursion while walking, no Array/Set/Map in the notification core
-  (queues and lists are intrusive).
+  (queues and lists are intrusive). Reading a computed pulls its inputs
+  recursively: chains of 1000 computeds work, several thousand exceed the
+  stack (component graphs are a few levels deep).
+- **Errors:** a throwing listener, subscriber or computed does not stop the
+  round. The walk resumes at the next link and the queues drain completely;
+  the first error is rethrown to the writer (`set`, or the end of `batch`)
+  once every subscriber ran, so one failing subscriber (e.g. an app's
+  `ref.subscribe` callback) cannot starve the others or leave work queued
+  for a later write. A computed whose function throws keeps no stale value:
+  the next read recomputes, and throws again for the same inputs.
 
 ## Linked-list subscribers
 
@@ -252,10 +261,16 @@ Static Hermes) and revisit:
 
 ## Testing and measuring
 
-- Unit tests: `src/__tests__/signal.test.ts` (engine),
+- Unit tests: `__tests__/signal.test.ts` (engine),
   `use-signals.test.tsx`, `use-signal.test.tsx` (hooks, render counts,
   compound, controlled, subscriptions). Deliberately breaking the cut-off or
   the keyed selector fails 3 and 5 tests.
+- Edge cases: `__tests__/signal.edge-cases.test.ts` (errors in listeners and
+  computeds, `Object.is` corner cases, duplicate changed keys, deep chains,
+  `countSubscribers`) and `__tests__/use-signal.edge-cases.test.tsx`
+  (`useControllableSignal` mode switches, composed updaters, optimistic;
+  hooks under StrictMode with subscription counts). The error tests fail 6 of
+  13 against the engine before the error handling was added.
 - Device benchmark: a standalone Expo app (SDK 58, zero extra deps beyond the
   compared libraries) builds the same bench twice, React Compiler off and on
   (`EXPO_PUBLIC_REACT_COMPILER=1`), installed side by side. Suites: core,

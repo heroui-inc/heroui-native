@@ -1,4 +1,5 @@
-import { Children, forwardRef, useMemo } from 'react';
+import { useMemo, type ComponentProps, type RefObject } from 'react';
+import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useThemeColor } from '../../helpers/external/hooks';
 import {
@@ -7,26 +8,29 @@ import {
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
 import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
-import type { ViewRef } from '../../helpers/internal/types';
-import { createContext } from '../../helpers/internal/utils';
+import { useSubscription } from '../../helpers/internal/store';
 import * as AccordionPrimitive from '../../primitives/accordion';
 import {
-  AccordionAnimationProvider,
-  useAccordionAnimation,
+  getAccordionIndicatorTransitionStyle,
   useAccordionContentAnimation,
-  useAccordionIndicatorAnimation,
+  useAccordionIndicatorSettings,
+  useAccordionIndicatorSpringStyle,
   useAccordionRootAnimation,
+  type AccordionIndicatorAnimationSettings,
 } from './accordion.animation';
 import { DEFAULT_ICON_SIZE, DISPLAY_NAME } from './accordion.constants';
+import { useAccordionList, useIsLastItem } from './accordion.list';
 import { accordionClassNames, accordionStyleSheet } from './accordion.styles';
 import type {
   AccordionBackgroundProps,
   AccordionContentProps,
-  AccordionContextValue,
   AccordionIndicatorProps,
   AccordionItemProps,
   AccordionItemRenderProps,
   AccordionRootProps,
+  AccordionRootRef,
+  AccordionStyleConfig,
+  AccordionSubscribeOptions,
   AccordionTriggerProps,
 } from './accordion.types';
 
@@ -35,7 +39,7 @@ const AnimatedRootView = Animated.createAnimatedComponent(
 );
 
 const AnimatedItemView = Animated.createAnimatedComponent(
-  AccordionPrimitive.Item
+  AccordionPrimitive.ItemView
 );
 
 const AnimatedIndicator = Animated.createAnimatedComponent(
@@ -44,13 +48,16 @@ const AnimatedIndicator = Animated.createAnimatedComponent(
 
 // ------------------------------------------------------------------------------
 
-const [AccordionInnerProvider, useAccordionInnerContext] =
-  createContext<AccordionContextValue>({
-    name: 'AccordionInnerContext',
-  });
-
 const useAccordion = AccordionPrimitive.useRootContext;
 const useAccordionItem = AccordionPrimitive.useItemContext;
+
+/**
+ * The styled settings (variant, layout transition) of the item's Accordion,
+ * read from the item context: no extra subscription or context per part.
+ */
+function useStyleConfig(): AccordionStyleConfig {
+  return useAccordionItem().config.extra as AccordionStyleConfig;
+}
 
 // ------------------------------------------------------------------------------
 
@@ -61,24 +68,22 @@ const useAccordionItem = AccordionPrimitive.useItemContext;
  * other themes render nothing. Pass `children` to host arbitrary content
  * (gradients, images) with the container's positioning and clipping applied.
  */
-const Background = forwardRef<ViewRef, AccordionBackgroundProps>(
-  ({ className, ...props }, ref) => {
-    const backgroundClassName = accordionClassNames.background({ className });
+const Background = ({ className, ref, ...props }: AccordionBackgroundProps) => {
+  const backgroundClassName = accordionClassNames.background({ className });
 
-    return (
-      <ThemeBackground
-        ref={ref}
-        className={backgroundClassName}
-        fallbackColor="surface"
-        {...props}
-      />
-    );
-  }
-);
+  return (
+    <ThemeBackground
+      ref={ref}
+      className={backgroundClassName}
+      fallbackColor="surface"
+      {...props}
+    />
+  );
+};
 
 // ------------------------------------------------------------------------------
 
-const Root = forwardRef<ViewRef, AccordionRootProps>((props, ref) => {
+function Root<T = unknown>({ ref, ...props }: AccordionRootProps<T>) {
   const {
     children,
     variant = 'default',
@@ -89,6 +94,10 @@ const Root = forwardRef<ViewRef, AccordionRootProps>((props, ref) => {
     style,
     animation,
     background,
+    items,
+    keyExtractor,
+    renderItem,
+    extraData,
     ...restProps
   } = props;
 
@@ -107,25 +116,33 @@ const Root = forwardRef<ViewRef, AccordionRootProps>((props, ref) => {
       animation,
     });
 
-  const contextValue: AccordionContextValue = useMemo(
+  // Stored with the root settings in the Accordion store: items read it
+  // through their single subscription.
+  const separatorStyle = styles?.separator;
+  const styleConfig = useMemo<AccordionStyleConfig>(
     () => ({
       variant,
+      layoutTransition,
+      hideSeparator,
+      separatorClassName,
+      separatorStyle,
     }),
-    [variant]
+    [
+      variant,
+      layoutTransition,
+      hideSeparator,
+      separatorClassName,
+      separatorStyle,
+    ]
   );
 
+  // Shared with every HeroUI component rendered inside (e.g. a Button in
+  // the content), so it stays a context.
   const animationSettingsContextValue = useMemo(
     () => ({
       isAllAnimationsDisabled,
     }),
     [isAllAnimationsDisabled]
-  );
-
-  const animationContextValue = useMemo(
-    () => ({
-      layoutTransition,
-    }),
-    [layoutTransition]
   );
 
   /**
@@ -142,40 +159,34 @@ const Root = forwardRef<ViewRef, AccordionRootProps>((props, ref) => {
       <Background />
     ) : null;
 
+  const list = useAccordionList({
+    children,
+    items,
+    keyExtractor,
+    renderItem,
+    extraData,
+  });
+
   return (
     <AnimationSettingsProvider value={animationSettingsContextValue}>
-      <AccordionAnimationProvider value={animationContextValue}>
-        <AccordionInnerProvider value={contextValue}>
-          <AnimatedRootView
-            ref={ref}
-            className={containerClassName}
-            style={[accordionStyleSheet.root, style, styles?.container]}
-            layout={layoutTransition}
-            {...restProps}
-          >
-            {backgroundElement}
-            {Children.map(children, (child, index) => (
-              <>
-                {child}
-                {!hideSeparator && index < Children.count(children) - 1 && (
-                  <Animated.View
-                    className={separatorClassName}
-                    style={styles?.separator}
-                    layout={layoutTransition}
-                  />
-                )}
-              </>
-            ))}
-          </AnimatedRootView>
-        </AccordionInnerProvider>
-      </AccordionAnimationProvider>
+      <AnimatedRootView
+        ref={ref}
+        className={containerClassName}
+        style={[accordionStyleSheet.root, style, styles?.container]}
+        layout={layoutTransition}
+        extra={styleConfig}
+        {...restProps}
+      >
+        {backgroundElement}
+        {list}
+      </AnimatedRootView>
     </AnimationSettingsProvider>
   );
-});
+}
 
 // ------------------------------------------------------------------------------
 
-const Item = forwardRef<ViewRef, AccordionItemProps>((props, ref) => {
+const Item = ({ ref, ...props }: AccordionItemProps) => {
   const {
     children,
     value,
@@ -187,14 +198,28 @@ const Item = forwardRef<ViewRef, AccordionItemProps>((props, ref) => {
 
   const itemClassName = accordionClassNames.item({ className });
 
-  const { layoutTransition } = useAccordionAnimation();
-  const { value: rootValue } = useAccordion();
-
   const itemValue = value as string;
 
-  const isExpanded = Array.isArray(rootValue)
-    ? rootValue.includes(itemValue)
-    : rootValue === itemValue;
+  // The item's ONE subscription (its expanded state + the root settings),
+  // shared with every part through the item context. Other items opening
+  // or closing do not re-render it.
+  const state = AccordionPrimitive.useItemState(
+    itemValue,
+    isDisabledProp as boolean | undefined
+  );
+  const { isExpanded } = state;
+  const {
+    layoutTransition,
+    hideSeparator,
+    separatorClassName,
+    separatorStyle,
+  } = state.config.extra as AccordionStyleConfig;
+
+  // The item draws the separator below itself, inside its own animated
+  // view: it moves with the item's layout transition, with no animated view
+  // of its own.
+  const isLast = useIsLastItem();
+  const hasSeparator = !hideSeparator && !isLast;
 
   const renderProps: AccordionItemRenderProps = useMemo(
     () => ({
@@ -211,22 +236,28 @@ const Item = forwardRef<ViewRef, AccordionItemProps>((props, ref) => {
     <AnimatedItemView
       ref={ref}
       layout={layoutProp || layoutTransition}
-      value={value}
+      state={state}
       className={itemClassName}
-      isDisabled={isDisabledProp}
-      {...restProps}
+      // `value` and `isDisabled` went into `state`; the rest are view props.
+      {...(restProps as Omit<
+        ComponentProps<typeof AnimatedItemView>,
+        'state' | 'ref'
+      >)}
     >
       {content}
+      {hasSeparator && (
+        <View className={separatorClassName} style={separatorStyle} />
+      )}
     </AnimatedItemView>
   );
-});
+};
 
 // ------------------------------------------------------------------------------
 
-const Trigger = forwardRef<ViewRef, AccordionTriggerProps>((props, ref) => {
+const Trigger = ({ ref, ...props }: AccordionTriggerProps) => {
   const { children, className, ...restProps } = props;
 
-  const { variant } = useAccordionInnerContext();
+  const { variant } = useStyleConfig();
 
   const triggerClassName = accordionClassNames.trigger({
     variant,
@@ -244,11 +275,60 @@ const Trigger = forwardRef<ViewRef, AccordionTriggerProps>((props, ref) => {
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>
   );
-});
+};
 
 // ------------------------------------------------------------------------------
 
-const Indicator = forwardRef<ViewRef, AccordionIndicatorProps>((props, ref) => {
+type IndicatorViewProps = Omit<
+  AccordionIndicatorProps,
+  'animation' | 'iconProps' | 'isAnimatedStyleActive'
+> & {
+  settings: AccordionIndicatorAnimationSettings;
+  isExpanded: boolean;
+  /** Apply the rotation style (false: custom children or opted out) */
+  isRotating: boolean;
+};
+
+/** Default: the rotation is a CSS transition (no shared value or worklet). */
+const TransitionIndicatorView = ({
+  settings,
+  isExpanded,
+  isRotating,
+  style,
+  ref,
+  ...restProps
+}: IndicatorViewProps) => (
+  <AnimatedIndicator
+    ref={ref}
+    style={
+      isRotating
+        ? [getAccordionIndicatorTransitionStyle(settings, isExpanded), style]
+        : style
+    }
+    {...restProps}
+  />
+);
+
+/** Opt-in for a custom `rotation.springConfig`: a shared-value spring. */
+const SpringIndicatorView = ({
+  settings,
+  isExpanded,
+  isRotating,
+  style,
+  ref,
+  ...restProps
+}: IndicatorViewProps) => {
+  const rSpringStyle = useAccordionIndicatorSpringStyle(settings, isExpanded);
+  return (
+    <AnimatedIndicator
+      ref={ref}
+      style={isRotating ? [rSpringStyle, style] : style}
+      {...restProps}
+    />
+  );
+};
+
+const Indicator = ({ ref, ...props }: AccordionIndicatorProps) => {
   const {
     children,
     className,
@@ -265,49 +345,42 @@ const Indicator = forwardRef<ViewRef, AccordionIndicatorProps>((props, ref) => {
 
   const indicatorClassName = accordionClassNames.indicator({ className });
 
-  const { rContainerStyle } = useAccordionIndicatorAnimation({
-    animation,
-    isExpanded,
-  });
+  const settings = useAccordionIndicatorSettings({ animation });
 
-  const indicatorStyle = isAnimatedStyleActive
-    ? [rContainerStyle, style]
-    : style;
-
-  if (children) {
-    return (
-      <AnimatedIndicator
-        ref={ref}
-        className={indicatorClassName}
-        style={style}
-        {...restProps}
-      >
-        {children}
-      </AnimatedIndicator>
-    );
-  }
+  // Separate components, so switching between the transition and the
+  // spring remounts instead of changing the hooks of one component.
+  const IndicatorView =
+    settings.springConfig !== undefined
+      ? SpringIndicatorView
+      : TransitionIndicatorView;
 
   return (
-    <AnimatedIndicator
+    <IndicatorView
       ref={ref}
       className={indicatorClassName}
-      style={indicatorStyle}
+      style={style}
+      settings={settings}
+      isExpanded={isExpanded}
+      // Custom children are not rotated, as before.
+      isRotating={!children && isAnimatedStyleActive}
       {...restProps}
     >
-      <ChevronDownIcon
-        size={iconProps?.size ?? DEFAULT_ICON_SIZE}
-        color={iconProps?.color ?? themeColorForeground}
-      />
-    </AnimatedIndicator>
+      {children ?? (
+        <ChevronDownIcon
+          size={iconProps?.size ?? DEFAULT_ICON_SIZE}
+          color={iconProps?.color ?? themeColorForeground}
+        />
+      )}
+    </IndicatorView>
   );
-});
+};
 
 // ------------------------------------------------------------------------------
 
-const Content = forwardRef<ViewRef, AccordionContentProps>((props, ref) => {
+const Content = ({ ref, ...props }: AccordionContentProps) => {
   const { children, className, animation, ...restProps } = props;
 
-  const { variant } = useAccordionInnerContext();
+  const { variant } = useStyleConfig();
 
   const { isExpanded } = useAccordionItem();
 
@@ -333,7 +406,33 @@ const Content = forwardRef<ViewRef, AccordionContentProps>((props, ref) => {
       </AccordionPrimitive.Content>
     </Animated.View>
   );
-});
+};
+
+// ------------------------------------------------------------------------------
+
+/**
+ * Listens to the expanded item(s) of an Accordion through its ref, without
+ * re-rendering the calling component. Subscribes after mount and
+ * unsubscribes on unmount; an inline `callback` does not resubscribe.
+ *
+ * @example
+ * const ref = useRef<AccordionRootRef>(null);
+ * useAccordionSubscription(ref, {
+ *   callback: (value, previousValue) => analytics.track(value),
+ * });
+ * return <Accordion ref={ref}>…</Accordion>;
+ */
+function useAccordionSubscription(
+  ref: RefObject<AccordionRootRef | null>,
+  options: AccordionSubscribeOptions
+): void {
+  useSubscription(
+    (callback: AccordionSubscribeOptions['callback']) =>
+      ref.current?.subscribe({ callback, signal: options.signal }),
+    options.callback,
+    [ref, options.signal]
+  );
+}
 
 // ------------------------------------------------------------------------------
 
@@ -373,9 +472,10 @@ Content.displayName = DISPLAY_NAME.CONTENT;
  * Animated with layout transitions for smooth expand/collapse effects.
  * Supports custom entering and exiting animations.
  *
- * Props flow from Accordion to sub-components via context (variant).
- * Animation state flows via AccordionAnimationProvider.
- * Item expansion state is managed by the primitive accordion context.
+ * State lives in one store per Accordion (expanded value + root settings,
+ * including variant and layout transition). Each Item subscribes once and
+ * passes its state to its parts, so a toggle re-renders only the items that
+ * opened or closed.
  *
  * @see Full documentation: https://heroui.com/docs/native/components/accordion
  */
@@ -393,4 +493,4 @@ const CompoundAccordion = Object.assign(Root, {
 });
 
 export default CompoundAccordion;
-export { useAccordion, useAccordionItem };
+export { useAccordion, useAccordionItem, useAccordionSubscription };

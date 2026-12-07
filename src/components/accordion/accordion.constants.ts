@@ -32,7 +32,13 @@ export const ACCORDION_LAYOUT_TRANSITION = LinearTransition.springify()
 export const DEFAULT_ICON_SIZE = 16;
 
 /**
- * Spring configuration for indicator animation
+ * Default rotation transition of the indicator (CSS transition)
+ */
+export const INDICATOR_TRANSITION_DURATION = 300;
+export const INDICATOR_TRANSITION_EASING = 'ease-out';
+
+/**
+ * Indicator spring, used when `rotation.springConfig` is passed (merged)
  */
 export const INDICATOR_SPRING_CONFIG = {
   damping: 140,

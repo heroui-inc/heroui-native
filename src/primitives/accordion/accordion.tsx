@@ -1,72 +1,159 @@
-import { createContext, forwardRef, useContext, useId } from 'react';
+import {
+  createContext,
+  useContext,
+  useId,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
-import { useControllableState } from '../../helpers/internal/hooks';
+import {
+  bindAbortSignal,
+  keyedComputed,
+  signal,
+  subscribeSelection,
+  useControllableSignal,
+  useSignals,
+  type KeyedComputed,
+  type ReadonlySignal,
+  type Signal,
+} from '../../helpers/internal/store';
+import type { ViewRef } from '../../helpers/internal/types';
 import * as Slot from '../slot';
 import type {
+  AccordionConfig,
+  AccordionSubscribeOptions,
+  AccordionValue,
   ContentProps,
-  ContentRef,
   HeaderProps,
-  HeaderRef,
   IndicatorProps,
-  IndicatorRef,
+  ItemContextValue,
   ItemProps,
-  ItemRef,
   RootContext,
+  RootMethods,
   RootProps,
   RootRef,
   TriggerProps,
-  TriggerRef,
 } from './accordion.types';
-import { isItemSelected, toStringArray } from './accordion.utils';
+import {
+  changedItems,
+  getNextValue,
+  isItemSelected,
+  normalizeValue,
+} from './accordion.utils';
 
-const AccordionContext = createContext<RootContext | null>(null);
+/**
+ * The one store of an Accordion, created once per Root and shared through a
+ * context whose value never changes (no part re-renders because of the
+ * context itself).
+ *
+ * - `value`: the accepted value (the store's own in uncontrolled mode, the
+ *   prop in controlled mode).
+ * - `expanded`: "is this item expanded", one graph node per item value; a
+ *   toggle wakes only the items that opened or closed.
+ * - `config`: root settings (selection mode, disabled, collapsible, and the
+ *   styled layer's `extra`), replaced only when one of them changes.
+ *
+ * Each Item subscribes once to its `expanded` entry and `config` and hands
+ * the result to its parts through the item context.
+ */
+type AccordionStore = {
+  value: ReadonlySignal<AccordionValue>;
+  expanded: KeyedComputed<string, boolean>;
+  config: Signal<AccordionConfig>;
+  /** Requests a value; the updater sees the latest request */
+  setValue: (
+    next: AccordionValue | ((latest: AccordionValue) => AccordionValue)
+  ) => void;
+  /** Selection mode for reads outside render (ref methods) */
+  getSelectionMode: () => 'single' | 'multiple';
+};
 
-const Root = forwardRef<RootRef, RootProps>(
-  (
-    {
-      asChild,
-      selectionMode = 'single',
-      isDisabled,
-      isCollapsible = true,
-      value: valueProp,
-      onValueChange: onValueChangeProps,
-      defaultValue,
-      ...viewProps
-    },
-    ref
-  ) => {
-    const [
-      value = selectionMode === 'multiple' ? [] : undefined,
-      onValueChange,
-    ] = useControllableState<(string | undefined) | string[]>({
-      prop: valueProp,
-      defaultProp: defaultValue,
-      onChange: onValueChangeProps as (
-        state: string | string[] | undefined
-      ) => void,
-    });
+const AccordionContext = createContext<AccordionStore | null>(null);
 
-    const Component = asChild ? Slot.View : View;
+const Root = ({
+  asChild,
+  selectionMode = 'single',
+  isDisabled,
+  isCollapsible = true,
+  value: valueProp,
+  onValueChange: onValueChangeProps,
+  defaultValue,
+  extra,
+  ref,
+  ...viewProps
+}: RootProps) => {
+  const { store: value, setValue } = useControllableSignal<AccordionValue>({
+    prop: valueProp,
+    defaultProp: defaultValue,
+    onChange: onValueChangeProps as (value: AccordionValue) => void,
+  });
 
-    return (
-      <AccordionContext.Provider
-        value={{
-          selectionMode,
-          isDisabled,
-          isCollapsible,
-          value,
-          onValueChange,
-        }}
-      >
-        <Component ref={ref} {...viewProps} />
-      </AccordionContext.Provider>
-    );
-  }
-);
+  const config = useMemo<AccordionConfig>(
+    () => ({ selectionMode, isDisabled, isCollapsible, extra }),
+    [selectionMode, isDisabled, isCollapsible, extra]
+  );
+
+  // `value` and `setValue` keep their identity for the Root's lifetime, so
+  // the store is assembled once.
+  const store = useState<AccordionStore>(() => {
+    const configSignal = signal(config);
+    return {
+      value,
+      expanded: keyedComputed(value, isItemSelected, changedItems),
+      config: configSignal,
+      setValue,
+      getSelectionMode: () => configSignal.get().selectionMode,
+    };
+  })[0];
+
+  // A changed setting reaches the items before paint, in one round.
+  useLayoutEffect(() => {
+    store.config.set(config);
+  }, [store, config]);
+
+  const viewRef = useRef<ViewRef>(null);
+
+  useImperativeHandle(ref, () => {
+    const methods: RootMethods = {
+      getValue: () => normalizeValue(value.get(), store.getSelectionMode()),
+      subscribe: ({
+        callback,
+        signal: abortSignal,
+      }: AccordionSubscribeOptions) =>
+        bindAbortSignal(
+          subscribeSelection(
+            value,
+            (next) => normalizeValue(next, store.getSelectionMode()),
+            callback
+          ),
+          abortSignal
+        ),
+    };
+    // Methods go onto the native view itself (not a copy of it), so its
+    // prototype methods (`measure`, `focus`) and Reanimated keep working.
+    const node = viewRef.current;
+    return (node ? Object.assign(node, methods) : methods) as RootRef;
+  }, [store, value]);
+
+  const Component = asChild ? Slot.View : View;
+
+  return (
+    <AccordionContext.Provider value={store}>
+      <Component ref={viewRef} {...viewProps} />
+    </AccordionContext.Provider>
+  );
+};
 
 Root.displayName = 'HeroUINative.Primitive.Accordion.Root';
 
-function useRootContext() {
+/**
+ * The Accordion's store (internal: parts and tests). Reading it does not
+ * subscribe: the context value never changes.
+ */
+function useRootStore(): AccordionStore {
   const context = useContext(AccordionContext);
 
   if (!context) {
@@ -78,40 +165,90 @@ function useRootContext() {
   return context;
 }
 
+const selectRootContext = (value: AccordionValue, config: AccordionConfig) => ({
+  value,
+  config,
+});
+
+/**
+ * The root state for app code (`useAccordion`): re-renders on every value or
+ * setting change. Parts never call it; they read the item context.
+ */
+function useRootContext(): RootContext {
+  const store = useRootStore();
+  const { value, config } = useSignals(
+    [store.value, store.config],
+    selectRootContext
+  );
+
+  return {
+    selectionMode: config.selectionMode,
+    isDisabled: config.isDisabled,
+    isCollapsible: config.isCollapsible,
+    value: normalizeValue(value, config.selectionMode),
+    onValueChange: store.setValue as RootContext['onValueChange'],
+  };
+}
+
 // --------------------------------------------------
 
-type AccordionItemContext = ItemProps & {
-  nativeID: string;
-  isExpanded: boolean;
+const AccordionItemContext = createContext<ItemContextValue | null>(null);
+
+/**
+ * The state of one item: its expanded flag and the root settings, read with
+ * ONE subscription. Re-renders when this item opens or closes, or when a
+ * root setting changes; never because another item changed.
+ */
+function useItemState(value: string, isDisabled?: boolean): ItemContextValue {
+  const store = useRootStore();
+  const nativeID = useId();
+  const sources = useItemSources(store, value);
+  const [isExpanded, config] = useSignals(sources);
+
+  return useMemo(
+    () => ({ value, isDisabled, nativeID, isExpanded, config }),
+    [value, isDisabled, nativeID, isExpanded, config]
+  );
+}
+
+/** The item's sources, with a stable array while the item value is stable. */
+function useItemSources(store: AccordionStore, value: string) {
+  return useMemo(
+    () => [store.expanded.at(value), store.config] as const,
+    [store, value]
+  );
+}
+
+type ItemViewProps = Omit<ItemProps, 'value' | 'isDisabled'> & {
+  /** From `useItemState`, called by the component that renders this view */
+  state: ItemContextValue;
 };
 
-const AccordionItemContext = createContext<AccordionItemContext | null>(null);
+/**
+ * Provider + view of an item whose state was read by the caller. Lets the
+ * styled Item read the state once (it needs `isExpanded` for render props)
+ * and share that one subscription with the parts.
+ */
+const ItemView = ({ asChild, state, ref, ...viewProps }: ItemViewProps) => {
+  const Component = asChild ? Slot.View : View;
 
-const Item = forwardRef<ItemRef, ItemProps>(
-  ({ asChild, value, isDisabled, ...viewProps }, ref) => {
-    const { value: rootValue } = useRootContext();
-    const nativeID = useId();
+  return (
+    <AccordionItemContext.Provider value={state}>
+      <Component ref={ref} {...viewProps} />
+    </AccordionItemContext.Provider>
+  );
+};
 
-    const Component = asChild ? Slot.View : View;
+ItemView.displayName = 'HeroUINative.Primitive.Accordion.ItemView';
 
-    return (
-      <AccordionItemContext.Provider
-        value={{
-          value,
-          isDisabled,
-          nativeID,
-          isExpanded: isItemSelected(rootValue, value),
-        }}
-      >
-        <Component ref={ref} {...viewProps} />
-      </AccordionItemContext.Provider>
-    );
-  }
-);
+const Item = ({ value, isDisabled, ref, ...viewProps }: ItemProps) => {
+  const state = useItemState(value, isDisabled);
+  return <ItemView ref={ref} state={state} {...viewProps} />;
+};
 
 Item.displayName = 'HeroUINative.Primitive.Accordion.Item';
 
-function useItemContext() {
+function useItemContext(): ItemContextValue {
   const context = useContext(AccordionItemContext);
 
   if (!context) {
@@ -125,136 +262,106 @@ function useItemContext() {
 
 // --------------------------------------------------
 
-const Header = forwardRef<HeaderRef, HeaderProps>(
-  ({ asChild, ...props }, ref) => {
-    const { isDisabled: rootDisabled } = useRootContext();
-    const { isDisabled: itemDisabled, isExpanded } = useItemContext();
+const Header = ({ asChild, ref, ...props }: HeaderProps) => {
+  const { isDisabled: itemDisabled, isExpanded, config } = useItemContext();
 
-    const Component = asChild ? Slot.View : View;
-    return (
-      <Component
-        ref={ref}
-        role="heading"
-        aria-expanded={isExpanded}
-        aria-disabled={rootDisabled ?? itemDisabled}
-        {...props}
-      />
-    );
-  }
-);
+  const Component = asChild ? Slot.View : View;
+  return (
+    <Component
+      ref={ref}
+      role="heading"
+      aria-expanded={isExpanded}
+      aria-disabled={config.isDisabled ?? itemDisabled}
+      {...props}
+    />
+  );
+};
 
 Header.displayName = 'HeroUINative.Primitive.Accordion.Header';
 
 // --------------------------------------------------
 
-const Trigger = forwardRef<TriggerRef, TriggerProps>(
-  (
-    { asChild, onPress: onPressProp, isDisabled: disabledProp, ...props },
-    ref
-  ) => {
-    const {
-      isDisabled: rootDisabled,
-      selectionMode,
-      onValueChange,
-      value: rootValue,
-      isCollapsible,
-    } = useRootContext();
+const Trigger = ({
+  asChild,
+  onPress: onPressProp,
+  isDisabled: disabledProp,
+  ref,
+  ...props
+}: TriggerProps) => {
+  // The store's context never changes: reading `setValue` from it costs no
+  // subscription.
+  const { setValue } = useRootStore();
+  const {
+    nativeID,
+    isDisabled: itemDisabled,
+    value,
+    isExpanded,
+    config,
+  } = useItemContext();
+  const { isDisabled: rootDisabled, selectionMode, isCollapsible } = config;
 
-    const {
-      nativeID,
-      isDisabled: itemDisabled,
-      value,
-      isExpanded,
-    } = useItemContext();
+  function onPress(ev: GestureResponderEvent) {
+    if (rootDisabled || itemDisabled) return;
 
-    function onPress(ev: GestureResponderEvent) {
-      if (rootDisabled || itemDisabled) return;
-
-      if (selectionMode === 'single') {
-        const newValue = isCollapsible
-          ? value === rootValue
-            ? undefined
-            : value
-          : value;
-        onValueChange(newValue);
-      }
-
-      if (selectionMode === 'multiple') {
-        const rootToArray = toStringArray(rootValue);
-        const newValue = isCollapsible
-          ? rootToArray.includes(value)
-            ? rootToArray.filter((val) => val !== value)
-            : rootToArray.concat(value)
-          : [...new Set(rootToArray.concat(value))];
-        // @ts-ignore - `newValue` is of type `string[]` which is OK
-        onValueChange(newValue);
-      }
-
-      onPressProp?.(ev);
-    }
-
-    const isTriggerDisabled = disabledProp || rootDisabled || itemDisabled;
-    const Component = asChild ? Slot.Pressable : Pressable;
-
-    return (
-      <Component
-        ref={ref}
-        nativeID={nativeID}
-        aria-disabled={isTriggerDisabled}
-        role="button"
-        onPress={onPress}
-        accessibilityState={{
-          expanded: isExpanded,
-          disabled: isTriggerDisabled,
-        }}
-        disabled={isTriggerDisabled}
-        {...props}
-      />
+    // An updater reads the latest value at press time, so the trigger
+    // does not subscribe to the root value (and two presses in one tick
+    // compose).
+    setValue((latest) =>
+      getNextValue(latest, value, selectionMode, isCollapsible)
     );
+
+    onPressProp?.(ev);
   }
-);
+
+  const isTriggerDisabled = disabledProp || rootDisabled || itemDisabled;
+  const Component = asChild ? Slot.Pressable : Pressable;
+
+  return (
+    <Component
+      ref={ref}
+      nativeID={nativeID}
+      aria-disabled={isTriggerDisabled}
+      role="button"
+      onPress={onPress}
+      accessibilityState={{
+        expanded: isExpanded,
+        disabled: isTriggerDisabled,
+      }}
+      disabled={isTriggerDisabled}
+      {...props}
+    />
+  );
+};
 
 Trigger.displayName = 'HeroUINative.Primitive.Accordion.Trigger';
 
 // --------------------------------------------------
 
-const Indicator = forwardRef<IndicatorRef, IndicatorProps>(
-  ({ asChild, ...props }, ref) => {
-    const Component = asChild ? Slot.View : View;
+const Indicator = ({ asChild, ref, ...props }: IndicatorProps) => {
+  const Component = asChild ? Slot.View : View;
 
-    return (
-      <Component ref={ref} role="presentation" aria-hidden={true} {...props} />
-    );
-  }
-);
+  return (
+    <Component ref={ref} role="presentation" aria-hidden={true} {...props} />
+  );
+};
 
 Indicator.displayName = 'HeroUINative.Primitive.Accordion.Indicator';
 
 // --------------------------------------------------
 
-const Content = forwardRef<ContentRef, ContentProps>(
-  ({ asChild, forceMount, ...props }, ref) => {
-    const { selectionMode } = useRootContext();
-    const { nativeID, isExpanded } = useItemContext();
+const Content = ({ asChild, ref, ...props }: ContentProps) => {
+  const { nativeID, isExpanded } = useItemContext();
 
-    if (!forceMount) {
-      if (!isExpanded) {
-        return null;
-      }
-    }
-
-    const Component = asChild ? Slot.View : View;
-    return (
-      <Component
-        ref={ref}
-        aria-hidden={!(forceMount || isExpanded)}
-        aria-labelledby={nativeID}
-        role={selectionMode === 'single' ? 'region' : 'summary'}
-        {...props}
-      />
-    );
+  // Collapsed content is unmounted, never hidden.
+  if (!isExpanded) {
+    return null;
   }
-);
+
+  const Component = asChild ? Slot.View : View;
+  return (
+    <Component ref={ref} aria-labelledby={nativeID} role="region" {...props} />
+  );
+};
 
 Content.displayName = 'HeroUINative.Primitive.Accordion.Content';
 
@@ -263,8 +370,11 @@ export {
   Header,
   Indicator,
   Item,
+  ItemView,
   Root,
   Trigger,
   useItemContext,
+  useItemState,
   useRootContext,
+  useRootStore,
 };

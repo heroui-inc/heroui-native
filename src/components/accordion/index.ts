@@ -2,6 +2,7 @@ export {
   default as Accordion,
   useAccordion,
   useAccordionItem,
+  useAccordionSubscription,
 } from './accordion';
 export { ACCORDION_LAYOUT_TRANSITION as AccordionLayoutTransition } from './accordion.constants';
 export { accordionClassNames } from './accordion.styles';
@@ -12,7 +13,11 @@ export type {
   AccordionContextValue,
   AccordionIndicatorProps,
   AccordionItemProps,
+  AccordionRenderItemInfo,
   AccordionRootProps,
+  AccordionRootRef,
+  AccordionSubscribeOptions,
   AccordionTriggerProps,
+  AccordionValue,
   AccordionVariant,
 } from './accordion.types';

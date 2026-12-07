@@ -26,7 +26,7 @@ import {
   type SignalValues,
   type StoreListener,
   type Subscriber,
-} from '../utils/signal';
+} from './signal';
 
 const identity = <T>(value: T) => value;
 

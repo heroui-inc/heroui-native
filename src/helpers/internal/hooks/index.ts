@@ -11,4 +11,3 @@ export * from './use-popup-popover-content-animation';
 export * from './use-popup-root-animation';
 export * from './use-relative-position';
 export * from './use-resolved-style-property';
-export * from './use-signal';

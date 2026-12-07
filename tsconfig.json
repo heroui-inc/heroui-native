@@ -2,7 +2,8 @@
   "compilerOptions": {
     "rootDir": ".",
     "paths": {
-      "heroui-native": ["./src/index"]
+      "heroui-native": ["./src/index"],
+      "test-utils": ["./test-utils/index"]
     },
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,

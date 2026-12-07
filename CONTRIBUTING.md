@@ -132,6 +132,15 @@ We use [TypeScript](https://www.typescriptlang.org/) for type checking, [ESLint]
 
 Our pre-commit hooks verify that the linter and tests pass when committing.
 
+### Writing tests
+
+- **Every bug fix comes with a test that reproduces the bug.** Every new feature is tested and documented.
+- **Keep tests next to the code** in a `__tests__` folder of the component or primitive, e.g. `src/components/accordion/__tests__/accordion.list.test.tsx`. `__tests__` folders are excluded from the build and from the published package; a test file outside one would ship.
+- **Use the shared helpers** from `test-utils` (repo root, imported as `test-utils`) instead of copying them: `createRenderCounter` and `createCommitCounter` with `<Committed>` (which components re-rendered), `renderStrict` and `renderModes`, `pressByTestId`, `countSubscribers`.
+- **Run behaviour that depends on effects in both render modes** with `describe.each(renderModes)`. In StrictMode React renders twice and runs effects as mount → cleanup → mount in development; subscriptions and imperative handles must not break or duplicate.
+- **Check for leaks** in components that subscribe to a store: after unmount (or removing an item), `countSubscribers(signal)` must be back to zero.
+- **Type-test public APIs** with [`expect-type`](https://github.com/mmkal/expect-type) in a `*.types.test.ts` file (see `src/components/accordion/__tests__/accordion.types.test.ts`). `yarn typecheck` checks the assertions; use type-only imports so Jest does not load native modules.
+
 ### Publishing to npm
 
 We use [bumpp](https://github.com/antfu/bumpp) to make it easier to publish new versions. It handles common tasks like bumping version based on semver, creating tags and releases etc.

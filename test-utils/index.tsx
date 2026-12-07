@@ -10,7 +10,7 @@ import {
 } from '@testing-library/react-native';
 import { Profiler, StrictMode, type ReactElement, type ReactNode } from 'react';
 
-export { countSubscribers } from '../src/helpers/internal/utils/signal';
+export { countSubscribers } from '../src/helpers/internal/store/signal';
 
 // --------------------------------------------------
 // Rendering

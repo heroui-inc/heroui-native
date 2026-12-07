@@ -11,7 +11,7 @@ import {
   signal,
   type ReadonlySignal,
   type Signal,
-} from '../../utils/signal';
+} from '../signal';
 import {
   useControllableSignal,
   useKeyedSelection,

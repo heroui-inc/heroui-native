@@ -10,19 +10,17 @@ import {
 } from 'react';
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
 import {
-  useControllableSignal,
-  useSignals,
-} from '../../helpers/internal/hooks/use-signal';
-import type { ViewRef } from '../../helpers/internal/types';
-import {
   bindAbortSignal,
   keyedComputed,
   signal,
   subscribeSelection,
+  useControllableSignal,
+  useSignals,
   type KeyedComputed,
   type ReadonlySignal,
   type Signal,
-} from '../../helpers/internal/utils/signal';
+} from '../../helpers/internal/store';
+import type { ViewRef } from '../../helpers/internal/types';
 import * as Slot from '../slot';
 import type {
   AccordionConfig,

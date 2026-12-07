@@ -1,12 +1,8 @@
 import { act, render, screen } from '@testing-library/react-native';
 import { useLayoutEffect, useRef } from 'react';
 import { Text } from 'react-native';
-import { useSignals } from '../helpers/internal/hooks/use-signal';
-import {
-  keyedSelector,
-  keyedSignal,
-  signal,
-} from '../helpers/internal/utils/signal';
+import { keyedSelector, keyedSignal, signal } from '../signal';
+import { useSignals } from '../use-signal';
 
 function setup() {
   const labels = keyedSignal((id: number) => `Item ${id}`);

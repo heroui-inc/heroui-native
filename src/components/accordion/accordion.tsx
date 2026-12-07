@@ -8,7 +8,7 @@ import {
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
 import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
-import { useSubscription } from '../../helpers/internal/hooks';
+import { useSubscription } from '../../helpers/internal/store';
 import * as AccordionPrimitive from '../../primitives/accordion';
 import {
   getAccordionIndicatorTransitionStyle,

@@ -15,7 +15,7 @@ import {
   unlinkSubscriber,
   type ChangedKeys,
   type ReadonlySignal,
-} from '../helpers/internal/utils/signal';
+} from '../signal';
 
 describe('subscriptions', () => {
   it('notifies in subscription order', () => {

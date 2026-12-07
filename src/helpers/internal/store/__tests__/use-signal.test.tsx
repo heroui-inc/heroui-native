@@ -9,16 +9,6 @@ import {
 } from 'react';
 import { Text } from 'react-native';
 import {
-  useControllableSignal,
-  useKeyedComputed,
-  useKeyedSelection,
-  useKeyedSignal,
-  useSignal,
-  useSignalEffect,
-  useSignals,
-  useSubscription,
-} from '../helpers/internal/hooks/use-signal';
-import {
   batch,
   bindAbortSignal,
   computed,
@@ -29,7 +19,17 @@ import {
   type KeyedSelector,
   type ReadonlySignal,
   type Signal,
-} from '../helpers/internal/utils/signal';
+} from '../signal';
+import {
+  useControllableSignal,
+  useKeyedComputed,
+  useKeyedSelection,
+  useKeyedSignal,
+  useSignal,
+  useSignalEffect,
+  useSignals,
+  useSubscription,
+} from '../use-signal';
 
 /** Render counts per component name, reset per test. */
 const renders = new Map<string, number>();

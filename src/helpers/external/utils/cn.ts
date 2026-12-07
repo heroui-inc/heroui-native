@@ -50,31 +50,40 @@ export function cn(...args: CnOptions) {
   return twMerge(merged);
 }
 
+type RecipeConfig = NonNullable<Parameters<TV>[1]>;
+
+/**
+ * Recipe config with the v3-only `twMergeConfig` field. v4 dropped it from
+ * its types, so it is declared here to compile against both majors.
+ */
+type LegacyRecipeConfig = RecipeConfig & { twMergeConfig?: TWMergeConfig };
+
 /**
  * Builds the per-recipe config that works with `tailwind-variants` v3 and v4.
  *
  * - v4 calls the `twMerge` function and never reads `twMergeConfig`.
  * - v3 treats any truthy `twMerge` as "merge" and reads `twMergeConfig`.
  */
-const getRecipeConfig = (
-  config: Parameters<TV>[1]
-): NonNullable<Parameters<TV>[1]> => {
+const getRecipeConfig = (config: Parameters<TV>[1]): RecipeConfig => {
   if (config?.twMerge === false) {
     return config;
   }
 
-  return {
+  const legacyConfig = config as LegacyRecipeConfig | undefined;
+  const recipeConfig: LegacyRecipeConfig = {
     ...config,
     // v3 types `twMerge` as boolean; v4 also accepts a merge function.
     twMerge: twMerge as unknown as boolean,
     twMergeConfig: {
-      ...config?.twMergeConfig,
+      ...legacyConfig?.twMergeConfig,
       classGroups: {
-        ...config?.twMergeConfig?.classGroups,
+        ...legacyConfig?.twMergeConfig?.classGroups,
         ...twMergeConfig.classGroups,
       },
     },
   };
+
+  return recipeConfig;
 };
 
 /**

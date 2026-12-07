@@ -1,7 +1,9 @@
 /**
  * Behaviour of the toast store: the toast list, the stack layout sent to the
- * UI thread, auto-dismiss timers and the `maxToasts` limit.
+ * UI thread, the visibility flag, auto-dismiss timers and the `maxToasts`
+ * limit.
  */
+import { countSubscribers, effect } from '../../../helpers/internal/store';
 import {
   DEFAULT_TOAST_DURATION,
   ToastStore,
@@ -20,7 +22,7 @@ function entry(overrides: Partial<ToastStoreEntry> = {}): ToastStoreEntry {
 }
 
 function ids(store: ToastStore): string[] {
-  return store.getSnapshot().toasts.map((toast) => toast.id);
+  return store.toasts.get().map((toast) => toast.id);
 }
 
 beforeEach(() => {
@@ -57,12 +59,12 @@ describe('add', () => {
     const store = new ToastStore();
     const onShow = jest.fn();
     store.add(entry({ id: 'a' }));
-    const before = store.getSnapshot();
+    const before = store.toasts.get();
 
     const id = store.add(entry({ id: 'a', onShow }));
 
     expect(id).toBe('a');
-    expect(store.getSnapshot()).toBe(before);
+    expect(store.toasts.get()).toBe(before);
     expect(onShow).not.toHaveBeenCalled();
   });
 
@@ -77,16 +79,14 @@ describe('add', () => {
     expect(onShow).toHaveBeenCalledTimes(1);
   });
 
-  it('creates a new snapshot and a new list on every change', () => {
+  it('creates a new list on every change', () => {
     const store = new ToastStore();
-    const empty = store.getSnapshot();
+    const empty = store.toasts.get();
 
     store.add(entry({ id: 'a' }));
-    const one = store.getSnapshot();
 
-    expect(one).not.toBe(empty);
-    expect(one.toasts).not.toBe(empty.toasts);
-    expect(empty.toasts).toEqual([]);
+    expect(store.toasts.get()).not.toBe(empty);
+    expect(empty).toEqual([]);
   });
 });
 
@@ -141,27 +141,27 @@ describe('remove', () => {
   it('does nothing for an unknown id or an empty list', () => {
     const store = new ToastStore();
     const listener = jest.fn();
-    store.subscribe(listener);
+    store.toasts.subscribe(listener);
 
     store.remove();
     store.remove('all');
 
     store.add(entry({ id: 'a' }));
     listener.mockClear();
-    const before = store.getSnapshot();
+    const before = store.toasts.get();
 
     store.remove('missing');
 
-    expect(store.getSnapshot()).toBe(before);
+    expect(store.toasts.get()).toBe(before);
     expect(listener).not.toHaveBeenCalled();
   });
 });
 
-describe('subscriptions', () => {
-  it('notifies snapshot listeners on every change until they unsubscribe', () => {
+describe('toasts signal', () => {
+  it('notifies subscribers on every change until they unsubscribe', () => {
     const store = new ToastStore();
     const listener = jest.fn();
-    const unsubscribe = store.subscribe(listener);
+    const unsubscribe = store.toasts.subscribe(listener);
 
     store.add(entry({ id: 'a' }));
     store.remove('a');
@@ -172,44 +172,39 @@ describe('subscriptions', () => {
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
-  it('sends the current stack to a new stack listener straight away', () => {
+  it('has notified list and stack subscribers when the write returns', () => {
     const store = new ToastStore();
+    const onList = jest.fn();
+    const onStack = jest.fn();
+    store.toasts.subscribe(onList);
+    store.stack.subscribe(onStack);
+
     store.add(entry({ id: 'a' }));
-    const stacks: ToastStackState[] = [];
 
-    store.subscribeStack((stack) => stacks.push(stack));
-
-    expect(stacks).toEqual([{ total: 1, positions: { a: 0 }, frontId: 'a' }]);
+    expect(onList).toHaveBeenCalledTimes(1);
+    expect(onStack).toHaveBeenCalledTimes(1);
   });
 
-  it('notifies stack listeners before snapshot listeners', () => {
+  it('releases every subscription', () => {
     const store = new ToastStore();
-    const calls: string[] = [];
-    store.subscribe(() => calls.push('snapshot'));
-    store.subscribeStack(() => calls.push('stack'));
-    calls.length = 0;
+    const unsubscribers = [
+      store.toasts.subscribe(() => {}),
+      store.stack.subscribe(() => {}),
+      store.isVisible.subscribe(() => {}),
+      effect([store.stack], () => {}),
+    ];
 
-    store.add(entry({ id: 'a' }));
+    unsubscribers.forEach((unsubscribe) => unsubscribe());
 
-    expect(calls).toEqual(['stack', 'snapshot']);
-  });
-
-  it('stops notifying a stack listener that unsubscribed', () => {
-    const store = new ToastStore();
-    const listener = jest.fn();
-    const unsubscribe = store.subscribeStack(listener);
-    listener.mockClear();
-
-    unsubscribe();
-    store.add(entry({ id: 'a' }));
-
-    expect(listener).not.toHaveBeenCalled();
+    expect(countSubscribers(store.toasts)).toBe(0);
+    expect(countSubscribers(store.stack)).toBe(0);
+    expect(countSubscribers(store.isVisible)).toBe(0);
   });
 });
 
-describe('getStack', () => {
+describe('stack', () => {
   it('describes an empty stack', () => {
-    expect(new ToastStore().getStack()).toEqual({
+    expect(new ToastStore().stack.get()).toEqual({
       total: 0,
       positions: {},
       frontId: undefined,
@@ -220,7 +215,7 @@ describe('getStack', () => {
     const store = new ToastStore();
     ['a', 'b', 'c'].forEach((id) => store.add(entry({ id })));
 
-    expect(store.getStack()).toEqual({
+    expect(store.stack.get()).toEqual({
       total: 3,
       positions: { a: 0, b: 1, c: 2 },
       frontId: 'c',
@@ -228,11 +223,74 @@ describe('getStack', () => {
 
     store.remove('c');
 
-    expect(store.getStack()).toEqual({
+    expect(store.stack.get()).toEqual({
       total: 2,
       positions: { a: 0, b: 1 },
       frontId: 'b',
     });
+  });
+
+  it('keeps the same object until the list changes', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    const stack = store.stack.get();
+
+    expect(store.stack.get()).toBe(stack);
+
+    store.add(entry({ id: 'b' }));
+
+    expect(store.stack.get()).not.toBe(stack);
+  });
+
+  it('runs an effect with the current stack, then with every new one', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    const stacks: ToastStackState[] = [];
+
+    const dispose = effect([store.stack], (stack) => {
+      stacks.push(stack);
+    });
+    expect(stacks).toEqual([{ total: 1, positions: { a: 0 }, frontId: 'a' }]);
+
+    store.add(entry({ id: 'b' }));
+    expect(stacks[1]).toEqual({
+      total: 2,
+      positions: { a: 0, b: 1 },
+      frontId: 'b',
+    });
+
+    dispose();
+    store.remove('all');
+    expect(stacks).toHaveLength(2);
+  });
+});
+
+describe('isVisible', () => {
+  it('is true while any toast is shown', () => {
+    const store = new ToastStore();
+    expect(store.isVisible.get()).toBe(false);
+
+    store.add(entry({ id: 'a' }));
+    expect(store.isVisible.get()).toBe(true);
+
+    store.remove('a');
+    expect(store.isVisible.get()).toBe(false);
+  });
+
+  it('notifies only when the first toast appears or the last one leaves', () => {
+    const store = new ToastStore();
+    const listener = jest.fn();
+    store.isVisible.subscribe(listener);
+
+    store.add(entry({ id: 'a' }));
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    store.add(entry({ id: 'b' }));
+    store.remove('a');
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    store.remove('b');
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -350,13 +408,13 @@ describe('auto-dismiss', () => {
 });
 
 describe('maxToasts', () => {
-  it('drops the oldest toasts in the same change that adds the new one', () => {
+  it('drops the oldest toasts in the same write that adds the new one', () => {
     const store = new ToastStore();
     store.setMaxToasts(2);
     const listener = jest.fn();
     store.add(entry({ id: 'a' }));
     store.add(entry({ id: 'b' }));
-    store.subscribe(listener);
+    store.toasts.subscribe(listener);
 
     store.add(entry({ id: 'c' }));
 

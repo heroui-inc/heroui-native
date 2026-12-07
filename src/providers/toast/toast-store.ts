@@ -1,21 +1,14 @@
+import {
+  computed,
+  signal,
+  type ReadonlySignal,
+} from '../../helpers/internal/store';
 import type { ToastItem } from './types';
 
 /**
  * Default time in milliseconds before a toast hides itself
  */
 export const DEFAULT_TOAST_DURATION = 4000;
-
-/**
- * Immutable snapshot of the toast list. A new object (and a new `toasts`
- * array) is created on every change, so `useSyncExternalStore` consumers can
- * compare snapshots by reference.
- */
-export interface ToastStoreSnapshot {
-  /**
-   * Toasts in the order they were shown; the last one is the front toast
-   */
-  readonly toasts: readonly ToastItem[];
-}
 
 /**
  * Stack state the animated styles read on the UI thread. Written as one
@@ -42,16 +35,27 @@ export interface ToastStackState {
  */
 export type ToastStoreEntry = Omit<ToastItem, 'id'> & { id?: string };
 
-type Listener = () => void;
-
-type StackListener = (stack: ToastStackState) => void;
-
 interface ToastTimer {
   timeout: ReturnType<typeof setTimeout> | undefined;
   /** Time left when the timer was last started or paused */
   remaining: number;
   /** When the running timer was started, for computing the time left */
   startedAt: number;
+}
+
+/**
+ * Builds the stack layout of a toast list
+ */
+function toStackState(toasts: readonly ToastItem[]): ToastStackState {
+  const positions: Record<string, number> = {};
+  for (let index = 0; index < toasts.length; index++) {
+    positions[toasts[index]!.id] = index;
+  }
+  return {
+    total: toasts.length,
+    positions,
+    frontId: toasts[toasts.length - 1]?.id,
+  };
 }
 
 /**
@@ -72,17 +76,38 @@ function hasAutoDismiss(duration: ToastItem['duration']): duration is number {
  * Framework-agnostic toast state for one `ToastProvider`.
  *
  * Owns the toast list, the auto-dismiss timers and `onShow` / `onHide`
- * callbacks. React reads it through `useSyncExternalStore`; the UI thread
- * gets the stack layout through `subscribeStack`. All public methods are
- * stable arrow functions, so they can be handed to components without
- * breaking memoization.
+ * callbacks. The state is exposed as signals (`helpers/internal/store`):
+ * React reads `toasts` with `useSignal`, the UI thread gets `stack`, and
+ * `isVisible` only notifies when the first toast appears or the last one
+ * leaves. All public methods are stable arrow functions, so they can be
+ * handed to components without breaking memoization.
  */
 export class ToastStore {
-  private snapshot: ToastStoreSnapshot = { toasts: [] };
+  private readonly list = signal<readonly ToastItem[]>([]);
 
-  private readonly listeners = new Set<Listener>();
+  /**
+   * Toasts in the order they were shown; the last one is the front toast.
+   * A new array on every change.
+   */
+  readonly toasts: ReadonlySignal<readonly ToastItem[]> = this.list;
 
-  private readonly stackListeners = new Set<StackListener>();
+  /**
+   * Stack layout of the current list, for the animated styles on the UI
+   * thread. Derived lazily; a new object on every list change.
+   */
+  readonly stack: ReadonlySignal<ToastStackState> = computed(
+    [this.list],
+    toStackState
+  );
+
+  /**
+   * Whether any toast is shown. Subscribers are only notified when the
+   * value flips.
+   */
+  readonly isVisible: ReadonlySignal<boolean> = computed(
+    [this.list],
+    (toasts) => toasts.length > 0
+  );
 
   private readonly timers = new Map<string, ToastTimer>();
 
@@ -112,53 +137,6 @@ export class ToastStore {
   };
 
   // --------------------------------------------------
-  // Subscription
-
-  /**
-   * Subscribes to snapshot changes (`useSyncExternalStore` contract)
-   */
-  subscribe = (listener: Listener): (() => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  /**
-   * Returns the current immutable snapshot
-   */
-  getSnapshot = (): ToastStoreSnapshot => this.snapshot;
-
-  /**
-   * Subscribes to stack layout changes. The listener is called synchronously
-   * on every change, before React re-renders, and once immediately with the
-   * current stack.
-   */
-  subscribeStack = (listener: StackListener): (() => void) => {
-    this.stackListeners.add(listener);
-    listener(this.getStack());
-    return () => {
-      this.stackListeners.delete(listener);
-    };
-  };
-
-  /**
-   * Builds the stack layout for the current toast list
-   */
-  getStack = (): ToastStackState => {
-    const { toasts } = this.snapshot;
-    const positions: Record<string, number> = {};
-    toasts.forEach((toast, index) => {
-      positions[toast.id] = index;
-    });
-    return {
-      total: toasts.length,
-      positions,
-      frontId: toasts[toasts.length - 1]?.id,
-    };
-  };
-
-  // --------------------------------------------------
   // Mutations
 
   /**
@@ -168,30 +146,30 @@ export class ToastStore {
    * and the existing ID is returned.
    *
    * When a `maxToasts` limit is set and the new toast exceeds it, the oldest
-   * toasts are removed in the same commit (so the stack never renders over
+   * toasts are removed in the same write (so the stack never renders over
    * the limit) and their `onHide` callbacks run before the new `onShow`.
    *
    * @returns The ID of the shown (or already shown) toast
    */
   add = (entry: ToastStoreEntry): string => {
     if (entry.id !== undefined) {
-      const existing = this.snapshot.toasts.find(
-        (toast) => String(toast.id) === String(entry.id)
-      );
+      const existing = this.list
+        .get()
+        .find((toast) => String(toast.id) === String(entry.id));
       if (existing) return existing.id;
     }
 
     const id = entry.id ?? `toast-${Date.now()}-${this.idCounter++}`;
     const item: ToastItem = { ...entry, id };
 
-    const next = [...this.snapshot.toasts, item];
+    const next = [...this.list.get(), item];
     const overflow =
       this.maxToasts === undefined ? 0 : next.length - this.maxToasts;
     const dropped = overflow > 0 ? next.slice(0, overflow) : [];
 
     dropped.forEach((toast) => this.clearTimer(toast.id));
 
-    this.commit(overflow > 0 ? next.slice(overflow) : next);
+    this.list.set(overflow > 0 ? next.slice(overflow) : next);
 
     dropped.forEach((toast) => toast.onHide?.());
     item.onShow?.();
@@ -215,7 +193,7 @@ export class ToastStore {
    * - ID or array of IDs: hides those toasts
    */
   remove = (ids?: string | string[] | 'all'): void => {
-    const { toasts } = this.snapshot;
+    const toasts = this.list.get();
     if (toasts.length === 0) return;
 
     let toRemove: ToastItem[];
@@ -236,7 +214,7 @@ export class ToastStore {
     toRemove.forEach((toast) => this.clearTimer(toast.id));
 
     const removedIds = new Set(toRemove.map((toast) => toast.id));
-    this.commit(
+    this.list.set(
       ids === 'all' ? [] : toasts.filter((toast) => !removedIds.has(toast.id))
     );
 
@@ -297,23 +275,5 @@ export class ToastStore {
     if (!timer) return;
     if (timer.timeout !== undefined) clearTimeout(timer.timeout);
     this.timers.delete(id);
-  }
-
-  // --------------------------------------------------
-
-  /**
-   * Replaces the snapshot and notifies listeners. Stack listeners run first,
-   * so the stack layout is on its way to the UI thread before React
-   * re-renders the new list.
-   */
-  private commit(toasts: ToastItem[]): void {
-    this.snapshot = { toasts };
-
-    if (this.stackListeners.size > 0) {
-      const stack = this.getStack();
-      this.stackListeners.forEach((listener) => listener(stack));
-    }
-
-    this.listeners.forEach((listener) => listener());
   }
 }

@@ -8,12 +8,12 @@ import {
   useReducer,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react';
 import { View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 import { DefaultToast } from '../../components/toast/toast';
+import { effect, useSignal } from '../../helpers/internal/store';
 import { InsetsContainer } from './insets-container';
 import { ToastConfigContext } from './toast-config.context';
 import { ToastItemRenderer } from './toast-item-renderer';
@@ -181,8 +181,8 @@ function toStoreEntry(
  * Toast provider component
  * Wraps your app to enable toast functionality
  *
- * State lives in a `ToastStore` (one per provider) read through
- * `useSyncExternalStore`. The stack layout (count, positions, front toast)
+ * State lives in a `ToastStore` (one per provider), built on the internal
+ * signal store and read with `useSignal`. The stack layout (count, positions, front toast)
  * is mirrored into a shared value so every stack animation runs on the UI
  * thread: showing or hiding a toast mounts or unmounts only that toast.
  */
@@ -205,11 +205,7 @@ export function ToastProvider({
 
   useEffect(() => store.dispose, [store]);
 
-  const { toasts } = useSyncExternalStore(
-    store.subscribe,
-    store.getSnapshot,
-    store.getSnapshot
-  );
+  const toasts = useSignal(store.toasts);
 
   /**
    * Memoize global config to prevent unnecessary re-renders
@@ -235,7 +231,7 @@ export function ToastProvider({
   /**
    * Stack layout read by the animated styles on the UI thread
    */
-  const stack = useSharedValue<ToastStackState>(store.getStack());
+  const stack = useSharedValue<ToastStackState>(store.stack.get());
 
   /**
    * `1` while the front toast is dragged. The toast right behind it shows
@@ -247,15 +243,15 @@ export function ToastProvider({
 
   /**
    * Pushes every list change to the UI thread as one scheduled task, sent
-   * before React re-renders: the stack layout, the count, the end of any
-   * front-toast drag, and the heights of removed toasts (dropped in the same
-   * pass). A toast that mounts before the task has run reads the same layout
-   * from the store snapshot (`getStack`).
+   * inside the write that changed the list (so before React re-renders): the
+   * stack layout, the count, the end of any front-toast drag, and the heights
+   * of removed toasts (dropped in the same pass). A toast that mounts before
+   * the task has run reads the same layout from the store (`stack.get`).
    */
   useLayoutEffect(
     () =>
-      store.subscribeStack((nextStack) => {
-        // The snapshot is copied to the UI thread once per change
+      effect([store.stack], (nextStack) => {
+        // The stack is copied to the UI thread once per change
         scheduleOnUI((uiStack: ToastStackState) => {
           'worklet';
           stack.set(uiStack);
@@ -347,7 +343,7 @@ export function ToastProvider({
                     total={total}
                     heights={heights}
                     stack={stack}
-                    getStack={store.getStack}
+                    getStack={store.stack.get}
                     frontDrag={frontDrag}
                     timers={timers}
                     maxVisibleToasts={maxVisibleToasts}
@@ -405,15 +401,16 @@ export function useToast(): ToasterContextValue {
   const renderedVisibilityRef = useRef(false);
 
   useEffect(() => {
+    // `isVisible` only notifies when the value flips
     const onChange = () => {
       if (
         isVisibilityReadRef.current &&
-        store.getSnapshot().toasts.length > 0 !== renderedVisibilityRef.current
+        store.isVisible.get() !== renderedVisibilityRef.current
       ) {
         forceRender();
       }
     };
-    const unsubscribe = store.subscribe(onChange);
+    const unsubscribe = store.isVisible.subscribe(onChange);
     // Catch a change that happened between render and subscription
     onChange();
     return unsubscribe;
@@ -423,7 +420,7 @@ export function useToast(): ToasterContextValue {
     toast,
     // A getter, so reading the value subscribes this component to its changes
     get isToastVisible() {
-      const value = store.getSnapshot().toasts.length > 0;
+      const value = store.isVisible.get();
       isVisibilityReadRef.current = true;
       renderedVisibilityRef.current = value;
       return value;

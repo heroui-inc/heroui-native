@@ -32,6 +32,9 @@
       --default: var(--color-neutral-50);
       --default-foreground: var(--eclipse);
 
+      --fill: color-mix(in oklab, var(--foreground) 4.5%, transparent);
+      --fill-hover: color-mix(in oklab, var(--foreground) 7%, transparent);
+
       --accent: var(--color-neutral-950);
       --accent-foreground: var(--snow);
 
@@ -62,15 +65,11 @@
       --link: var(--foreground);
 
       /* Shadows */
-      --surface-shadow:
-        0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06),
-        0 0 1px 0 rgba(0, 0, 0, 0.06);
+      --surface-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.04);
       --overlay-shadow:
         0 2px 8px 0 rgba(0, 0, 0, 0.02), 0 -6px 12px 0 rgba(0, 0, 0, 0.01),
         0 14px 28px 0 rgba(0, 0, 0, 0.03);
-      --field-shadow:
-        0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06),
-        0 0 1px 0 rgba(0, 0, 0, 0.06);
+      --field-shadow: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.04);
     }
 
     @variant alpha-dark {
@@ -105,6 +104,9 @@
       --default: var(--color-neutral-900);
       --default-foreground: var(--snow);
 
+      --fill: color-mix(in oklab, var(--foreground) 9%, transparent);
+      --fill-hover: color-mix(in oklab, var(--foreground) 12%, transparent);
+
       --accent: var(--color-neutral-50);
       --accent-foreground: var(--eclipse);
 
@@ -135,9 +137,9 @@
       --link: var(--foreground);
 
       /* Shadows */
-      --surface-shadow: 0 0 0 0 transparent inset; /* No shadow on dark mode */
+      --surface-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
       --overlay-shadow: 0 0 1px 0 rgba(255, 255, 255, 0.2) inset;
-      --field-shadow: 0 0 0 0 transparent inset; /* Transparent shadow to allow ring utilities to work */
+      --field-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.4);
     }
   }
 }

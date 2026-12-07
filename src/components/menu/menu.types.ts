@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { TextProps, ViewProps } from 'react-native';
 import type { SharedValue, WithTimingConfig } from 'react-native-reanimated';
+import type { FullWindowOptions } from '../../helpers/internal/components';
 import type {
   Animation,
   AnimationRootDisableAll,
@@ -96,23 +97,29 @@ export interface MenuTriggerProps extends MenuPrimitivesTypes.TriggerProps {
 /**
  * Menu Portal component props
  */
-export interface MenuPortalProps extends MenuPrimitivesTypes.PortalProps {
+export interface MenuPortalProps
+  extends Omit<MenuPrimitivesTypes.PortalProps, 'inPlace'> {
   /**
-   * When true, uses a regular View instead of FullWindowOverlay on iOS.
-   * Enables React Native element inspector but overlay won't appear above native modals.
-   * @default false
-   */
-  disableFullWindowOverlay?: boolean;
-  /**
-   * Controls whether VoiceOver treats the overlay window as a modal container.
-   * When `false`, VoiceOver can still access elements behind the overlay.
-   * When `true`, VoiceOver is restricted to elements inside the overlay.
+   * Render in react-native-screens' full-window overlay on iOS, so the menu
+   * shows above everything in the window, including native modals (formSheet,
+   * pageSheet, React Native `Modal`) and their navigation headers. Pass an
+   * object for overlay options.
+   *
+   * While open, the overlay sits above the app, so the React Native element
+   * inspector can't select elements behind it.
+   *
+   * Inside a native modal, an anchored menu is positioned relative to the
+   * window while its trigger is measured relative to the modal, so it can
+   * open away from its trigger. Prefer `PortalScope` there.
+   *
+   * Has no effect on Android, or on iOS without react-native-screens: there
+   * the content renders through the portal (inside native modals, wrap the
+   * modal's root with `PortalScope`).
    * @default false
    * @platform ios
-   * @unstable This prop maps directly to the native `accessibilityViewIsModal`
-   * on the container view and may change in a future react-native-screens release.
    */
-  unstable_accessibilityContainerViewIsModal?: boolean;
+  fullWindow?: boolean | FullWindowOptions;
+
   /**
    * Additional CSS class for the portal container
    */

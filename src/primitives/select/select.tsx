@@ -26,6 +26,7 @@ import {
   type LayoutPosition,
 } from '../../helpers/internal/hooks';
 import { Portal as PrimitivePortal } from '../portal';
+import { OverlayContextReset } from '../portal/portal';
 import * as Slot from '../slot';
 import type {
   CloseProps,
@@ -299,29 +300,36 @@ const TriggerIndicator = forwardRef<TriggerIndicatorRef, TriggerIndicatorProps>(
 // --------------------------------------------------
 
 /**
- * @warning when using a custom `<PortalHost />`, you might have to adjust the Content's offset to account for nav elements like headers.
+ * Renders the overlay through the portal. The React tree stays here, so this
+ * component's context (and any provider above it) reaches the content.
  */
-function Portal({ forceMount, hostName, children }: PortalProps) {
+function Portal({ forceMount, hostName, inPlace, children }: PortalProps) {
   const value = useRootContext();
 
-  const isBottomSheet = value.presentation === 'bottom-sheet';
+  // A bottom sheet presents natively above everything and already has this
+  // component's context, so it needs no portal: render it in place, without
+  // the call site's list and scroll-view context.
+  if (value.presentation === 'bottom-sheet') {
+    return <OverlayContextReset>{children}</OverlayContextReset>;
+  }
   const isDialog = value.presentation === 'dialog';
 
-  // For popover presentation, triggerPosition is required
-  // For bottom-sheet and dialog, triggerPosition is not required
-  if (!value.triggerPosition && !isBottomSheet && !isDialog) {
+  // Popover presentation needs the trigger position; dialog does not.
+  if (!value.triggerPosition && !isDialog) {
     return null;
   }
 
-  if (!forceMount && !isBottomSheet) {
-    if (!value.isOpen) {
-      return null;
-    }
+  if (!forceMount && !value.isOpen) {
+    return null;
   }
 
   return (
-    <PrimitivePortal hostName={hostName} name={`${value.nativeID}_portal`}>
-      <RootContext.Provider value={value}>{children}</RootContext.Provider>
+    <PrimitivePortal
+      hostName={hostName}
+      inPlace={inPlace}
+      name={`${value.nativeID}_portal`}
+    >
+      {children}
     </PrimitivePortal>
   );
 }

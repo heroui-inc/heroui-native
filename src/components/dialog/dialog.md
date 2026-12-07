@@ -185,11 +185,10 @@ Animation configuration for dialog root component. Can be:
 | prop                       | type                   | default | description                                                                                                                   |
 | -------------------------- | ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `children`                 | `React.ReactNode`      | -       | Portal content (overlay and dialog)                                                                                           |
-| `disableFullWindowOverlay` | `boolean`              | `false` | When true on iOS, uses View instead of FullWindowOverlay. Enables element inspector; overlay won't appear above native modals |
-| `unstable_accessibilityContainerViewIsModal` | `boolean` | `false` | Controls whether VoiceOver treats the overlay window as a modal container. When `true`, VoiceOver is restricted to elements inside the overlay. iOS only. Unstable: may change with react-native-screens updates |
 | `className`                | `string`               | -       | Additional CSS classes for portal container                                                                                   |
 | `style`                    | `StyleProp<ViewStyle>` | -       | Additional styles for portal container                                                                                        |
 | `hostName`                 | `string`               | -       | Optional portal host name for specific container                                                                              |
+| `fullWindow` | `boolean \| FullWindowOptions` | `false` | iOS: render in the full-window overlay so the backdrop covers the whole window, native modal headers included. No effect on Android |
 | `forceMount`               | `boolean`              | -       | Force mount when closed for animation purposes                                                                                |
 
 ### Dialog.Overlay
@@ -302,4 +301,29 @@ const { progress, isDragging, isGestureReleaseAnimationRunning } =
 
 ### Element Inspector (iOS)
 
-Dialog uses FullWindowOverlay on iOS. To enable the React Native element inspector during development, set `disableFullWindowOverlay={true}` on `Dialog.Portal`. Tradeoff: the dialog will not appear above native modals when disabled.
+With `fullWindow`, the overlay sits above the app while the dialog is open, so the React Native element inspector can't select elements behind it. Close the dialog to inspect the screen.
+
+### Native Modal
+
+Inside a screen presented as a native modal (`presentation: 'modal' | 'formSheet' | 'pageSheet'`) or a React Native `<Modal>`, wrap the screen's root with `PortalScope`. The dialog then renders inside the modal, above its content. Without it the dialog renders in the app root, behind the modal.
+
+A dialog in a `PortalScope` covers the modal's content, but not native chrome such as the modal's navigation header. To cover the whole window on iOS, header included, add `fullWindow` to `Dialog.Portal`. It has no effect on Android, where the `PortalScope` keeps the dialog above the modal.
+
+```tsx
+import { PortalScope } from 'heroui-native';
+
+export default function FormSheetScreen() {
+  return (
+    <PortalScope>
+      <Dialog>
+        <Dialog.Trigger>{/* ... */}</Dialog.Trigger>
+        <Dialog.Portal fullWindow>
+          <Dialog.Overlay />
+          <Dialog.Content>{/* ... */}</Dialog.Content>
+        </Dialog.Portal>
+      </Dialog>
+    </PortalScope>
+  );
+}
+```
+

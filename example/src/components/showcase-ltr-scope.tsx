@@ -4,12 +4,11 @@ import { StyleSheet, View } from 'react-native';
 import { LayoutDirection } from 'uniwind';
 
 /**
- * Portal host that keeps showcase overlays inside the left-to-right scope.
+ * Portal host that keeps showcase overlays inside the left-to-right container.
  *
- * `Portal` writes into a module-level store and the default `PortalHost` renders
- * at the app root, which is outside this subtree. Overlays therefore have to
- * target this host explicitly via `hostName` or they would render right-to-left
- * while the showcase around them renders left-to-right.
+ * Overlays already receive `LayoutDirectionScope` through React context (the
+ * portal keeps the React tree in place). Targeting this host also keeps their
+ * native views inside the container that carries the `direction: 'ltr'` style.
  */
 export const SHOWCASE_PORTAL_HOST = 'showcase';
 

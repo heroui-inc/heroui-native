@@ -38,6 +38,13 @@ interface PortalProps extends ForceMountable {
   children: React.ReactNode;
   /** Optional portal host name to render into a specific portal container */
   hostName?: string;
+  /**
+   * Render the content in place instead of teleporting it into a host. Set by
+   * the styled component when the content renders in the iOS full-window
+   * overlay (`fullWindow`).
+   * @internal
+   */
+  inPlace?: boolean;
 }
 
 /**

@@ -9,17 +9,15 @@ import { cn } from '../../helpers/external/utils';
 import {
   CheckIcon,
   ChevronDownIcon,
-  FullWindowOverlay,
   HeroText,
+  isFullWindow,
+  OverlayLayer,
   PortalGestureRoot,
   ThemeBackground,
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
 import { PopupSheetContent } from '../../helpers/internal/components/popup-sheet-content';
-import {
-  AnimationSettingsProvider,
-  useAnimationSettings,
-} from '../../helpers/internal/contexts';
+import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import {
   usePopupDialogContentAnimation,
   usePopupOverlayAnimation,
@@ -31,6 +29,7 @@ import type {
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
+import { useIsInPortalScope } from '../../primitives/portal/portal';
 import * as SelectPrimitives from '../../primitives/select';
 import * as SelectPrimitivesTypes from '../../primitives/select/select.types';
 import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
@@ -305,44 +304,38 @@ const SelectTriggerIndicator = forwardRef<ViewRef, SelectTriggerIndicatorProps>(
 const SelectPortal = ({
   className,
   children,
-  disableFullWindowOverlay = false,
-  unstable_accessibilityContainerViewIsModal,
+  hostName,
+  fullWindow = false,
   ...props
 }: SelectPortalProps) => {
   const { presentation } = useSelect();
-  const animationSettingsContext = useAnimationSettings();
-  const animationContext = useSelectAnimation();
+  const isInPortalScope = useIsInPortalScope() && hostName === undefined;
 
   const portalClassName = selectClassNames.portal({ className });
 
   /**
-   * The bottom sheet presents natively above everything, so it skips the
-   * full-window overlay layer that floating content needs.
+   * The bottom sheet presents natively above everything, so it renders in
+   * place: no portal and no overlay layer.
    */
-  const content = (
-    <View className={portalClassName} pointerEvents="box-none">
-      {children}
-    </View>
-  );
+  if (presentation === 'bottom-sheet') {
+    return (
+      <SelectPrimitives.Portal hostName={hostName} {...props}>
+        {children}
+      </SelectPrimitives.Portal>
+    );
+  }
 
   return (
-    <SelectPrimitives.Portal {...props}>
-      <AnimationSettingsProvider value={animationSettingsContext}>
-        <SelectAnimationProvider value={animationContext}>
-          {presentation === 'bottom-sheet' ? (
-            content
-          ) : (
-            <FullWindowOverlay
-              disableFullWindowOverlay={disableFullWindowOverlay}
-              unstable_accessibilityContainerViewIsModal={
-                unstable_accessibilityContainerViewIsModal
-              }
-            >
-              {content}
-            </FullWindowOverlay>
-          )}
-        </SelectAnimationProvider>
-      </AnimationSettingsProvider>
+    <SelectPrimitives.Portal
+      hostName={hostName}
+      inPlace={isFullWindow(fullWindow)}
+      {...props}
+    >
+      <OverlayLayer fullWindow={fullWindow} isInPortalScope={isInPortalScope}>
+        <View className={portalClassName} pointerEvents="box-none">
+          {children}
+        </View>
+      </OverlayLayer>
     </SelectPrimitives.Portal>
   );
 };

@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { I18nManager } from 'react-native';
 import { SafeAreaListener } from 'react-native-safe-area-context';
+import { PortalProvider } from 'react-native-teleport';
 import { Uniwind } from 'uniwind';
 import { LayoutDirectionProvider } from '../../helpers/internal/contexts';
 import { useDevInfo } from '../../helpers/internal/hooks';
@@ -28,6 +29,24 @@ function SheetProvider({ children }: { children: React.ReactNode }) {
 }
 
 /**
+ * Mounts react-native-teleport's `PortalProvider` unless the app already does
+ * (`config.portalProvider: false`).
+ */
+function OptionalPortalProvider({
+  enabled,
+  children,
+}: {
+  enabled: boolean;
+  children: React.ReactNode;
+}) {
+  if (!enabled) {
+    return <>{children}</>;
+  }
+
+  return <PortalProvider>{children}</PortalProvider>;
+}
+
+/**
  * HeroUINativeProvider Component
  *
  * @description
@@ -40,7 +59,8 @@ function SheetProvider({ children }: { children: React.ReactNode }) {
  * - Global text component configuration
  * - Global text input component configuration
  * - Toast notification system
- * - Portal management for overlays
+ * - Portal management for overlays (react-native-teleport `PortalProvider`
+ *   plus the default `PortalHost`)
  * - TrueSheet provider for `BottomSheet` (when the package is installed)
  *
  * @param {HeroUINativeProviderProps} props - Provider configuration props
@@ -52,8 +72,15 @@ const HeroUINativeProvider: React.FC<HeroUINativeProviderProps> = ({
   children,
   config = {},
 }) => {
-  const { textProps, textInputProps, toast, animation, devInfo, isRTL } =
-    config;
+  const {
+    textProps,
+    textInputProps,
+    toast,
+    animation,
+    devInfo,
+    isRTL,
+    portalProvider = true,
+  } = config;
 
   useDevInfo(devInfo);
 
@@ -73,27 +100,29 @@ const HeroUINativeProvider: React.FC<HeroUINativeProviderProps> = ({
         Uniwind.updateInsets(insets);
       }}
     >
-      <SheetProvider>
-        <LayoutDirectionProvider value={layoutDirectionValue}>
-          <GlobalAnimationSettingsProvider animation={animation}>
-            <TextComponentProvider value={{ textProps }}>
-              <TextInputComponentProvider value={{ textInputProps }}>
-                {isToastEnabled ? (
-                  <ToastProvider {...toastProps}>
-                    {children}
-                    <PortalHost />
-                  </ToastProvider>
-                ) : (
-                  <>
-                    {children}
-                    <PortalHost />
-                  </>
-                )}
-              </TextInputComponentProvider>
-            </TextComponentProvider>
-          </GlobalAnimationSettingsProvider>
-        </LayoutDirectionProvider>
-      </SheetProvider>
+      <OptionalPortalProvider enabled={portalProvider}>
+        <SheetProvider>
+          <LayoutDirectionProvider value={layoutDirectionValue}>
+            <GlobalAnimationSettingsProvider animation={animation}>
+              <TextComponentProvider value={{ textProps }}>
+                <TextInputComponentProvider value={{ textInputProps }}>
+                  {isToastEnabled ? (
+                    <ToastProvider {...toastProps}>
+                      {children}
+                      <PortalHost />
+                    </ToastProvider>
+                  ) : (
+                    <>
+                      {children}
+                      <PortalHost />
+                    </>
+                  )}
+                </TextInputComponentProvider>
+              </TextComponentProvider>
+            </GlobalAnimationSettingsProvider>
+          </LayoutDirectionProvider>
+        </SheetProvider>
+      </OptionalPortalProvider>
     </SafeAreaListener>
   );
 };

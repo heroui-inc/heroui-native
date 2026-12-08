@@ -588,6 +588,203 @@ describe('auto-dismiss', () => {
   });
 });
 
+describe('expanded stack', () => {
+  it('expands and collapses a stack of two or more toasts', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    store.add(entry({ id: 'b' }));
+
+    expect(store.isExpanded.get()).toBe(false);
+
+    store.setExpanded(true);
+    expect(store.isExpanded.get()).toBe(true);
+
+    store.setExpanded(false);
+    expect(store.isExpanded.get()).toBe(false);
+  });
+
+  it('toggles between expanded and collapsed', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    store.add(entry({ id: 'b' }));
+
+    store.toggleExpanded();
+    expect(store.isExpanded.get()).toBe(true);
+
+    store.toggleExpanded();
+    expect(store.isExpanded.get()).toBe(false);
+  });
+
+  it.each([
+    ['no toast', 0],
+    ['a single toast', 1],
+  ])('does not expand with %s', (_name, count) => {
+    const store = new ToastStore();
+    for (let index = 0; index < count; index++) store.add(entry());
+
+    store.setExpanded(true);
+
+    expect(store.isExpanded.get()).toBe(false);
+  });
+
+  it('does not expand a stack that is not expandable', () => {
+    const store = new ToastStore();
+    store.setExpandable(false);
+    store.add(entry({ id: 'a' }));
+    store.add(entry({ id: 'b' }));
+
+    store.setExpanded(true);
+
+    expect(store.isExpanded.get()).toBe(false);
+  });
+
+  it('collapses when the stack stops being expandable', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    store.add(entry({ id: 'b' }));
+    store.setExpanded(true);
+
+    store.setExpandable(false);
+
+    expect(store.isExpanded.get()).toBe(false);
+  });
+
+  it('collapses when one toast is left', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    store.add(entry({ id: 'b' }));
+    store.add(entry({ id: 'c' }));
+    store.setExpanded(true);
+
+    store.remove('c');
+    expect(store.isExpanded.get()).toBe(true);
+
+    store.remove('b');
+    expect(store.isExpanded.get()).toBe(false);
+  });
+
+  it('collapses when every toast is hidden', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    store.add(entry({ id: 'b' }));
+    store.setExpanded(true);
+
+    store.remove('all');
+
+    expect(store.isExpanded.get()).toBe(false);
+  });
+
+  it('notifies only when the state flips', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    store.add(entry({ id: 'b' }));
+    const seen: boolean[] = [];
+    const dispose = effect([store.isExpanded], (value) => {
+      seen.push(value);
+    });
+
+    store.setExpanded(true);
+    store.setExpanded(true);
+    store.setExpanded(false);
+
+    expect(seen).toEqual([false, true, false]);
+    dispose();
+  });
+
+  it('dismisses no toast while expanded and resumes with the time left', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    store.add(entry({ id: 'b', duration: 2000 }));
+    jest.advanceTimersByTime(400);
+
+    store.setExpanded(true);
+    jest.advanceTimersByTime(60_000);
+    expect(ids(store)).toEqual(['a', 'b']);
+
+    store.setExpanded(false);
+    jest.advanceTimersByTime(599);
+    expect(ids(store)).toEqual(['a', 'b']);
+
+    jest.advanceTimersByTime(1);
+    expect(ids(store)).toEqual(['b']);
+
+    jest.advanceTimersByTime(1000);
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('holds the timer of a toast added while expanded', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    store.add(entry({ id: 'b' }));
+    store.setExpanded(true);
+
+    store.add(entry({ id: 'c', duration: 1000 }));
+    jest.advanceTimersByTime(60_000);
+    expect(ids(store)).toEqual(['a', 'b', 'c']);
+
+    store.setExpanded(false);
+    jest.advanceTimersByTime(1000);
+    expect(ids(store)).toEqual(['a', 'b']);
+  });
+
+  it('holds the timer of a toast updated or wiggled while expanded', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    store.add(entry({ id: 'b', duration: 1000 }));
+    store.setExpanded(true);
+
+    store.update('a', { duration: 500 });
+    store.wiggle('b');
+    jest.advanceTimersByTime(60_000);
+
+    expect(ids(store)).toEqual(['a', 'b']);
+  });
+
+  it('keeps a toast waiting that is resumed while expanded', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    store.add(entry({ id: 'b' }));
+    store.pauseTimer('a');
+    store.setExpanded(true);
+
+    store.resumeTimer('a');
+    jest.advanceTimersByTime(60_000);
+    expect(ids(store)).toEqual(['a', 'b']);
+
+    store.setExpanded(false);
+    jest.advanceTimersByTime(1000);
+    expect(ids(store)).toEqual(['b']);
+  });
+
+  it('keeps a paused toast paused after collapsing', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    store.add(entry({ id: 'b' }));
+    store.setExpanded(true);
+    store.pauseTimer('a');
+
+    store.setExpanded(false);
+    jest.advanceTimersByTime(60_000);
+    expect(ids(store)).toEqual(['a', 'b']);
+
+    store.resumeTimer('a');
+    jest.advanceTimersByTime(1000);
+    expect(ids(store)).toEqual(['b']);
+  });
+
+  it('resumes the timer of the last toast when the stack collapses on its own', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    store.add(entry({ id: 'b' }));
+    store.setExpanded(true);
+
+    store.remove('b');
+    jest.advanceTimersByTime(1000);
+
+    expect(ids(store)).toEqual([]);
+  });
+});
+
 describe('wiggle', () => {
   it('names the toast in a new wiggle request', () => {
     const store = new ToastStore();

@@ -5,7 +5,12 @@ import {
   useMemo,
   useRef,
 } from 'react';
-import { View, type LayoutChangeEvent } from 'react-native';
+import {
+  Pressable,
+  View,
+  type GestureResponderEvent,
+  type LayoutChangeEvent,
+} from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useThemeColor } from '../../helpers/external/hooks';
@@ -61,6 +66,12 @@ type MeasurableElement = {
 const [ToastProvider, useToast] = createContext<ToastContextValue>({
   name: 'ToastContext',
 });
+
+/**
+ * How far a touch may move and still count as a tap that expands or
+ * collapses the stack
+ */
+const TAP_SLOP = 10;
 
 /**
  * Fade of the icon that takes the spinner's place when loading ends. The
@@ -143,11 +154,19 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     style,
   });
 
-  const { isBehindStack, stack, getStack, frontDrag, timers, wiggle } =
-    useToastItem();
+  const {
+    isBehindStack,
+    stack,
+    getStack,
+    frontDrag,
+    timers,
+    wiggle,
+    expansion,
+  } = useToastItem();
 
   const {
     rContainerStyle,
+    rPositionStyle,
     rRootStyle,
     rContentStyle,
     onLayout: onLayoutHeight,
@@ -173,6 +192,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     frontDrag,
     timers,
     wiggle,
+    expansion,
     isBehindStack,
     isAnimatedStyleActive,
     isRowLayout,
@@ -219,6 +239,35 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     [onLayoutHeight, onLayoutProp]
   );
 
+  /**
+   * A tap on the toast expands the stack, or collapses an expanded one. The
+   * press also ends a drag of the toast (the pan gesture does not cancel
+   * it), so a touch that moved is not a tap: the drag has already decided
+   * what happens.
+   */
+  const pressStartRef = useRef({ x: 0, y: 0 });
+
+  const handlePressIn = useCallback((event: GestureResponderEvent) => {
+    pressStartRef.current = {
+      x: event.nativeEvent.pageX,
+      y: event.nativeEvent.pageY,
+    };
+  }, []);
+
+  const handlePress = useCallback(
+    (event: GestureResponderEvent) => {
+      const { x, y } = pressStartRef.current;
+      if (
+        Math.abs(event.nativeEvent.pageX - x) > TAP_SLOP ||
+        Math.abs(event.nativeEvent.pageY - y) > TAP_SLOP
+      ) {
+        return;
+      }
+      expansion?.toggle();
+    },
+    [expansion]
+  );
+
   const rootStyle = isAnimatedStyleActive
     ? [toastStyleSheet.root, rRootStyle, style, rootResetStyle]
     : [toastStyleSheet.root, style, rootResetStyle];
@@ -261,6 +310,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
             'absolute left-0 right-0',
             placement === 'top' ? 'top-0' : 'bottom-0'
           )}
+          style={isAnimatedStyleActive ? rPositionStyle : undefined}
           entering={isBehindStack ? undefined : entering}
           exiting={isBehindStack ? undefined : exiting}
         >
@@ -279,8 +329,21 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
                 measures the drag relative to this view, so it must not be the
                 view that moves with the finger: the translation would shrink
                 as the toast follows it and the toast would trail the finger.
+
+                A tap on it expands the stack, or collapses an expanded one.
+                Buttons inside the toast handle their own press, so they do
+                not toggle the stack. It is not an accessibility element
+                itself: that would hide the parts of the toast from screen
+                readers.
               */}
-              <View collapsable={false}>
+              <Pressable
+                collapsable={false}
+                accessible={false}
+                focusable={false}
+                disabled={!expansion || !isAnimatedStyleActive}
+                onPressIn={handlePressIn}
+                onPress={handlePress}
+              >
                 {/*
                   Stack position (translateY, scale, opacity) is animated on
                   this view rather than on the root. Android clips a scaled
@@ -323,7 +386,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
                     </Animated.View>
                   </AnimatedToastRoot>
                 </Animated.View>
-              </View>
+              </Pressable>
             </GestureDetector>
           </PortalGestureRoot>
         </Animated.View>
@@ -646,9 +709,17 @@ export function DefaultToast(props: DefaultToastProps) {
   const isSwipeable = localIsSwipeable ?? globalConfig?.isSwipeable;
   const animation = localAnimation ?? globalConfig?.animation;
 
+  /**
+   * `hide()` without an ID hides this toast. The store's `hide()` hides the
+   * front toast, which is only the same toast while the stack is collapsed:
+   * in an expanded stack the action of any toast can be pressed.
+   */
   const handleActionPress = () => {
     if (onActionPress) {
-      onActionPress({ show, hide });
+      onActionPress({
+        show,
+        hide: (ids) => hide(ids === undefined ? id : ids),
+      });
     }
   };
 

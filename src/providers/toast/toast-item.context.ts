@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 import type { ToastStackState, ToastWiggleEvent } from './toast-store';
-import type { ToastTimerControls } from './types';
+import type { ToastExpansionControls, ToastTimerControls } from './types';
 
 /**
  * Per-item state the toast provider hands to the toast it renders.
@@ -43,6 +43,11 @@ export interface ToastItemContextValue {
    * animation.
    */
   wiggle?: SharedValue<ToastWiggleEvent>;
+  /**
+   * Expanded state of the stack. Undefined when the stack cannot be
+   * expanded.
+   */
+  expansion?: ToastExpansionControls;
 }
 
 const ToastItemContext = createContext<ToastItemContextValue>({

@@ -8,6 +8,7 @@ import type {
 } from '../../providers/toast/toast-store';
 import type {
   ToastComponentProps,
+  ToastExpansionControls,
   ToastShowOptions,
   ToastTimerControls,
 } from '../../providers/toast/types';
@@ -46,6 +47,7 @@ export interface ToastRootProps
    * - `transform` (translateY) - Animated for vertical position transitions when toasts are stacked, and for swipe-to-dismiss gestures
    * - `transform` (scale) - Animated for size scaling transitions when toasts are stacked (toasts behind active one are scaled down), and for the wiggle animation
    * - `height` - Animated to the front toast's height while the toast is stacked behind it
+   * - `top` / `bottom` - Animated on the outermost wrapper to place the toast in the list while the stack is expanded
    *
    * `opacity` and `transform` are animated on a wrapper view around the root,
    * so an `opacity` or `transform` set here combines with the animation
@@ -249,6 +251,12 @@ export type UseToastRootAnimationOptions = Pick<
      * wiggle animation when a new request names it.
      */
     wiggle?: SharedValue<ToastWiggleEvent>;
+    /**
+     * Expanded state of the stack from the provider. While it is expanded
+     * the toast takes its own height, shows its content and moves to its
+     * place in the list.
+     */
+    expansion?: ToastExpansionControls;
     /**
      * Whether the toast mounts behind the visible stack, where it is fully
      * transparent and skips the entering animation

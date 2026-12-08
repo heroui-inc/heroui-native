@@ -30,6 +30,11 @@ interface InsetsContainerProps {
    */
   contentWrapper?: (children: ReactNode) => React.ReactElement;
   /**
+   * Layer rendered behind the toasts, across the whole container (the
+   * insets do not apply to it)
+   */
+  backdrop?: ReactNode;
+  /**
    * Children to render inside the container
    */
   children: ReactNode;
@@ -48,6 +53,7 @@ interface InsetsContainerProps {
 export function InsetsContainer({
   insets,
   contentWrapper,
+  backdrop,
   children,
   fullWindow,
 }: InsetsContainerProps) {
@@ -98,6 +104,7 @@ export function InsetsContainer({
         overlaySizeStyle,
       ]}
     >
+      {backdrop}
       {contentWrapper ? contentWrapper(children) : children}
     </View>
   );

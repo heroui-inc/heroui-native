@@ -103,6 +103,18 @@ const ROOT_LAYOUT_TRANSITION = LinearTransition.springify()
 const DRAG_SCALE = 0.995;
 
 /**
+ * Space between two toasts while the stack is expanded
+ */
+const EXPANDED_GAP = 8;
+
+/**
+ * How far (or how fast) the stack has to be pulled away from the screen edge
+ * to expand
+ */
+const EXPAND_DRAG_DISTANCE = 24;
+const EXPAND_DRAG_VELOCITY = 500;
+
+/**
  * Wiggle animation: the toast pulses twice to this scale and back
  */
 const WIGGLE_SCALE = 1.025;
@@ -129,6 +141,10 @@ const CONTENT_TIMING_CONFIG = { duration: 150 };
  *   only their surface shows in the stack. While the front toast is dragged,
  *   the toast right behind it takes its own height and shows its content.
  * - Swipe to dismiss with a rubber-band effect against the dismiss direction.
+ * - Expanded stack: while the stack is expanded every toast takes its own
+ *   height, shows its content and moves to its place in a list (the front
+ *   toast at the screen edge, the older ones after it). A pull away from the
+ *   edge expands the stack, a push back towards it collapses it.
  */
 export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
   const {
@@ -146,6 +162,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     frontDrag,
     timers,
     wiggle,
+    expansion,
     isBehindStack = false,
     isAnimatedStyleActive = true,
     isRowLayout = false,
@@ -339,11 +356,20 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     null
   );
 
+  /**
+   * Distance of the toast from the screen edge while the stack is expanded:
+   * the heights of the toasts in front of it plus the gaps. `0` while the
+   * stack is collapsed.
+   */
+  const listOffset = useSharedValue(0);
+
   useAnimatedReaction(
     () => {
       const heightsValue = heights.get();
       let isFront: boolean;
       let isRevealed = false;
+      let isExpanded = false;
+      let offset = 0;
       let frontId: string | undefined;
       let position: { index: number; total: number } | undefined;
       if (stack) {
@@ -356,9 +382,20 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         frontId = stackValue.frontId;
         isFront = stackValue.frontId === id;
         position = { index: stackIndex, total: stackValue.total };
+        isExpanded = expansion?.value.get() === 1 && stackValue.total > 1;
+        if (isExpanded) {
+          // Place in the list: after every toast in front of this one
+          for (const otherId in stackValue.positions) {
+            if (stackValue.positions[otherId]! > stackIndex) {
+              offset += (heightsValue[otherId] ?? 0) + EXPANDED_GAP;
+            }
+          }
+        }
         // Next in line while the front toast is dragged away
         isRevealed =
-          frontDrag?.get() === 1 && stackIndex === stackValue.total - 2;
+          !isExpanded &&
+          frontDrag?.get() === 1 &&
+          stackIndex === stackValue.total - 2;
       } else {
         // Rendered outside the provider: the newest measured toast is in front
         const heightIds = Object.keys(heightsValue);
@@ -368,6 +405,8 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       return {
         isFront,
         isRevealed,
+        isExpanded,
+        offset,
         front: frontId !== undefined ? heightsValue[frontId] : undefined,
         own: id !== undefined ? heightsValue[id] : undefined,
         position,
@@ -377,13 +416,18 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       if (current === null) return;
 
       if (current.position) lastPosition.set(current.position);
-      isContentVisible.set(current.isFront || current.isRevealed ? 1 : 0);
+      listOffset.set(current.offset);
+      isContentVisible.set(
+        current.isFront || current.isRevealed || current.isExpanded ? 1 : 0
+      );
 
-      if (current.isFront) {
+      // In an expanded stack every toast behaves like the front one
+      if (current.isFront || current.isExpanded) {
         if (isHeightFree.get()) return;
 
-        // Coming back to the front: spring to its own natural height, then
-        // release the explicit height so content changes can resize it.
+        // Coming back to the front (or expanding): spring to its own natural
+        // height, then release the explicit height so content changes can
+        // resize it.
         if (current.own === undefined || isAnimationDisabledValue) {
           isHeightFree.set(true);
           return;
@@ -536,7 +580,12 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       .onStart(() => {
         // The drag has started (not just a touch): let the toast behind the
         // front toast show its content while it is moved away
-        if (frontDrag && stack && stack.get().frontId === id) {
+        if (
+          frontDrag &&
+          stack &&
+          stack.get().frontId === id &&
+          expansion?.value.get() !== 1
+        ) {
           frontDrag.set(1);
         }
       })
@@ -546,6 +595,21 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         const translationY = event.translationY;
         const maxDragDistance = screenHeight;
         const rubberEffectDistance = 40;
+
+        if (expansion?.value.get() === 1) {
+          // Expanded stack: a toast is not swiped away; it follows the
+          // finger with the rubber effect in both directions
+          gestureTranslateY.set(
+            Math.sign(translationY) *
+              interpolate(
+                Math.abs(translationY),
+                [0, maxDragDistance],
+                [0, rubberEffectDistance],
+                Extrapolation.CLAMP
+              )
+          );
+          return;
+        }
 
         if (placement === 'top') {
           // Top placement: swipe up (negative Y) to dismiss, drag down (positive Y) with rubber effect
@@ -591,6 +655,29 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         const isDismissDirection =
           placement === 'top' ? translationY < 0 : translationY > 0;
 
+        if (expansion && expansion.value.get() === 1) {
+          // Expanded stack: a push towards the screen edge collapses it
+          if (shouldDismiss && isDismissDirection) {
+            scheduleOnRN(expansion.set, false);
+          }
+          gestureTranslateY.set(withSpring(0));
+          isDragging.set(false);
+          if (id && timers) scheduleOnRN(timers.resume, id);
+          return;
+        }
+
+        // A pull away from the screen edge expands a stack of two or more
+        const shouldExpand =
+          expansion !== undefined &&
+          !isDismissDirection &&
+          (Math.abs(translationY) > EXPAND_DRAG_DISTANCE ||
+            Math.abs(velocityY) > EXPAND_DRAG_VELOCITY) &&
+          stack !== undefined &&
+          stack.get().total > 1;
+        if (shouldExpand) {
+          scheduleOnRN(expansion.set, true);
+        }
+
         if (shouldDismiss && isDismissDirection && id) {
           // Continue the motion with the release velocity
           gestureTranslateY.set(
@@ -630,6 +717,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     stack,
     frontDrag,
     timers,
+    expansion,
   ]);
 
   const rContainerStyle = useAnimatedStyle(() => {
@@ -667,6 +755,15 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
 
     const pointerEvents = opacity <= 0 ? 'none' : 'auto';
 
+    // Expanded stack: the toasts are laid out as a list (`rPositionStyle`),
+    // not offset and scaled behind the front one. The first run happens on
+    // the JS thread, where the plain value is read (see `stackValue`).
+    const isExpanded =
+      totalValue > 1 &&
+      (isRNRuntime()
+        ? expansion?.get() === true
+        : expansion?.value.get() === 1);
+
     // During a drag the gesture drives translateY and scale
     if (isDragging.get()) {
       return {
@@ -689,17 +786,21 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     }
 
     // Stack position: toasts behind the front one move away and shrink
-    const translateY = interpolate(
-      currentIndex,
-      inputRange,
-      [translateYValue[0], translateYValue[1] * sign],
-      {
-        extrapolateLeft: Extrapolation.CLAMP,
-      }
-    );
-    const scale = interpolate(currentIndex, inputRange, scaleValue, {
-      extrapolateLeft: Extrapolation.CLAMP,
-    });
+    const translateY = isExpanded
+      ? 0
+      : interpolate(
+          currentIndex,
+          inputRange,
+          [translateYValue[0], translateYValue[1] * sign],
+          {
+            extrapolateLeft: Extrapolation.CLAMP,
+          }
+        );
+    const scale = isExpanded
+      ? 1
+      : interpolate(currentIndex, inputRange, scaleValue, {
+          extrapolateLeft: Extrapolation.CLAMP,
+        });
 
     if (isAnimationDisabledValue) {
       return {
@@ -724,6 +825,19 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         { scale: wiggleScale.get() },
       ],
     };
+  });
+
+  /**
+   * Place of the toast in the list of an expanded stack: its distance from
+   * the screen edge. Animated as a layout property (`top` / `bottom`) of the
+   * outermost view rather than as a transform, so the toast is laid out
+   * where it is drawn and receives touches there.
+   */
+  const rPositionStyle = useAnimatedStyle(() => {
+    const offset = isAnimationDisabledValue
+      ? listOffset.get()
+      : withTiming(listOffset.get(), translateYTimingConfig);
+    return placement === 'top' ? { top: offset } : { bottom: offset };
   });
 
   /**
@@ -761,6 +875,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
 
   return {
     rContainerStyle,
+    rPositionStyle,
     rRootStyle,
     rContentStyle,
     onLayout,

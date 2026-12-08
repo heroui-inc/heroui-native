@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 import { DefaultToast } from '../../components/toast/toast';
@@ -30,6 +30,7 @@ import { getToastContent, resolveToastUpdate } from './toast-update';
 import type {
   ToastComponentProps,
   ToasterContextValue,
+  ToastExpansionControls,
   ToastGlobalConfig,
   ToastPromiseOptions,
   ToastProviderProps,
@@ -201,6 +202,7 @@ export function ToastProvider({
   insets,
   maxVisibleToasts = 3,
   maxToasts,
+  isExpandable = true,
   contentWrapper,
   children,
   fullWindow = true,
@@ -215,7 +217,13 @@ export function ToastProvider({
 
   useEffect(() => store.dispose, [store]);
 
+  useEffect(() => {
+    store.setExpandable(isExpandable);
+  }, [store, isExpandable]);
+
   const toasts = useSignal(store.toasts);
+
+  const isExpanded = useSignal(store.isExpanded);
 
   /**
    * Memoize global config to prevent unnecessary re-renders
@@ -297,6 +305,35 @@ export function ToastProvider({
       }),
     [store, wiggleEvent]
   );
+
+  /**
+   * Expanded state of the stack, mirrored to the UI thread. Every toast
+   * lays itself out from it there, without a React re-render.
+   */
+  const expandedValue = useSharedValue(store.isExpanded.get() ? 1 : 0);
+
+  useLayoutEffect(
+    () =>
+      effect([store.isExpanded], (nextIsExpanded) => {
+        expandedValue.set(nextIsExpanded ? 1 : 0);
+      }),
+    [store, expandedValue]
+  );
+
+  const expansion = useMemo<ToastExpansionControls | undefined>(
+    () =>
+      isExpandable
+        ? {
+            value: expandedValue,
+            get: store.isExpanded.get,
+            set: store.setExpanded,
+            toggle: store.toggleExpanded,
+          }
+        : undefined,
+    [isExpandable, expandedValue, store]
+  );
+
+  const collapse = useCallback(() => store.setExpanded(false), [store]);
 
   const show = useCallback(
     (options: string | ToastShowOptions): string =>
@@ -409,6 +446,17 @@ export function ToastProvider({
             insets={insets}
             contentWrapper={contentWrapper}
             fullWindow={fullWindow}
+            backdrop={
+              // While the stack is expanded, a tap outside the toasts
+              // collapses it instead of reaching the app
+              isExpanded ? (
+                <Pressable
+                  className="absolute inset-0"
+                  aria-label="Collapse"
+                  onPress={collapse}
+                />
+              ) : null
+            }
           >
             <View className="flex-1">
               {toasts.slice(firstMountedIndex).map((toastItem, offset) => {
@@ -427,6 +475,7 @@ export function ToastProvider({
                     frontDrag={frontDrag}
                     timers={timers}
                     wiggle={wiggleEvent}
+                    expansion={expansion}
                     maxVisibleToasts={maxVisibleToasts}
                     isBehindStack={index < firstVisibleIndex}
                   />

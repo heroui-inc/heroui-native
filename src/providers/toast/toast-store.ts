@@ -160,6 +160,20 @@ export class ToastStore {
    */
   readonly wiggled: ReadonlySignal<ToastWiggleEvent> = this.wiggleEvent;
 
+  private readonly expanded = signal(false);
+
+  /**
+   * Whether the stack is expanded: the toasts are laid out one after
+   * another at their own height instead of stacked behind the front toast.
+   * No toast is dismissed automatically while the stack is expanded.
+   */
+  readonly isExpanded: ReadonlySignal<boolean> = this.expanded;
+
+  /**
+   * Whether the stack can be expanded at all
+   */
+  private isExpandable = true;
+
   private readonly timers = new Map<string, ToastTimer>();
 
   /**
@@ -192,6 +206,15 @@ export class ToastStore {
       maxToasts >= 1
         ? Math.floor(maxToasts)
         : undefined;
+  };
+
+  /**
+   * Sets whether the stack can be expanded. Turning it off collapses an
+   * expanded stack.
+   */
+  setExpandable = (isExpandable: boolean): void => {
+    this.isExpandable = isExpandable;
+    if (!isExpandable) this.setExpanded(false);
   };
 
   // --------------------------------------------------
@@ -232,6 +255,7 @@ export class ToastStore {
     dropped.forEach((toast) => this.forget(toast.id));
 
     this.list.set(overflow > 0 ? next.slice(overflow) : next);
+    this.collapseIfSingle();
 
     dropped.forEach((toast) => toast.onHide?.());
     item.onShow?.();
@@ -280,6 +304,7 @@ export class ToastStore {
     this.list.set(
       ids === 'all' ? [] : toasts.filter((toast) => !removedIds.has(toast.id))
     );
+    this.collapseIfSingle();
 
     toRemove.forEach((toast) => toast.onHide?.());
   };
@@ -353,6 +378,42 @@ export class ToastStore {
   };
 
   // --------------------------------------------------
+  // Expansion
+
+  /**
+   * Expands or collapses the stack. Expanding needs at least two toasts
+   * and an expandable stack; otherwise the stack stays collapsed.
+   *
+   * While the stack is expanded every auto-dismiss timer is stopped, so the
+   * toasts can be read. Collapsing resumes each timer with the time it had
+   * left, except for toasts that are paused on their own.
+   */
+  setExpanded = (isExpanded: boolean): void => {
+    const next = isExpanded && this.isExpandable && this.list.get().length > 1;
+    if (next === this.expanded.get()) return;
+
+    this.expanded.set(next);
+
+    if (next) {
+      this.timers.forEach((_timer, id) => this.stopTimer(id));
+      return;
+    }
+
+    for (const [id, timer] of [...this.timers]) {
+      if (timer.timeout === undefined && !this.paused.has(id)) {
+        this.startTimer(id, timer.remaining);
+      }
+    }
+  };
+
+  /**
+   * Expands a collapsed stack and collapses an expanded one
+   */
+  toggleExpanded = (): void => {
+    this.setExpanded(!this.expanded.get());
+  };
+
+  // --------------------------------------------------
   // Timers
 
   /**
@@ -362,19 +423,12 @@ export class ToastStore {
   pauseTimer = (id: string): void => {
     if (!this.list.get().some((toast) => toast.id === id)) return;
     this.paused.add(id);
-
-    const timer = this.timers.get(id);
-    if (!timer || timer.timeout === undefined) return;
-    clearTimeout(timer.timeout);
-    timer.timeout = undefined;
-    timer.remaining = Math.max(
-      0,
-      timer.remaining - (Date.now() - timer.startedAt)
-    );
+    this.stopTimer(id);
   };
 
   /**
-   * Resumes a paused auto-dismiss timer with the time it had left
+   * Resumes a paused auto-dismiss timer with the time it had left. While
+   * the stack is expanded the timer keeps waiting until it is collapsed.
    */
   resumeTimer = (id: string): void => {
     this.paused.delete(id);
@@ -398,20 +452,43 @@ export class ToastStore {
 
   /**
    * Starts (or restarts) the auto-dismiss timer of a toast. For a paused
-   * toast the timer is created stopped, with the full duration left.
+   * toast, and while the stack is expanded, the timer is created stopped,
+   * with the full duration left.
    */
   private startTimer(id: string, duration: number): void {
     this.clearTimer(id);
     this.timers.set(id, {
       remaining: duration,
       startedAt: Date.now(),
-      timeout: this.paused.has(id)
-        ? undefined
-        : setTimeout(() => {
-            this.timers.delete(id);
-            this.remove(id);
-          }, duration),
+      timeout:
+        this.paused.has(id) || this.expanded.get()
+          ? undefined
+          : setTimeout(() => {
+              this.timers.delete(id);
+              this.remove(id);
+            }, duration),
     });
+  }
+
+  /**
+   * Stops a running timer and keeps the time it had left
+   */
+  private stopTimer(id: string): void {
+    const timer = this.timers.get(id);
+    if (!timer || timer.timeout === undefined) return;
+    clearTimeout(timer.timeout);
+    timer.timeout = undefined;
+    timer.remaining = Math.max(
+      0,
+      timer.remaining - (Date.now() - timer.startedAt)
+    );
+  }
+
+  /**
+   * A stack of one toast (or none) has nothing to expand
+   */
+  private collapseIfSingle(): void {
+    if (this.list.get().length <= 1) this.setExpanded(false);
   }
 
   private clearTimer(id: string): void {

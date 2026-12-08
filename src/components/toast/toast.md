@@ -453,6 +453,29 @@ By default every toast is kept until it is dismissed: `maxVisibleToasts` only co
 
 A toast dropped by the limit is dismissed as if `toast.hide(id)` had been called: it plays its exit animation, its auto-dismiss timer is cleared and its `onHide` callback runs.
 
+### Expanding the Stack
+
+A stack of two or more toasts can be expanded into a list, where every toast is shown at its own height with its content:
+
+- **Expand**: tap the stack, or pull it away from the screen edge (down for `top` placement, up for `bottom`).
+- **Collapse**: tap a toast, tap outside the toasts, or push a toast back towards the screen edge. The stack also collapses on its own when one toast is left.
+
+While the stack is expanded no toast is dismissed automatically; the timers continue with the time they had left when it collapses. A tap outside the toasts only collapses the stack and does not reach the app. Toasts in the list are not swiped away: use their action or close button, or collapse the stack first.
+
+The list shows the same toasts as the collapsed stack (`maxVisibleToasts`). Turn the feature off with `isExpandable`:
+
+```tsx
+<HeroUINativeProvider
+  config={{
+    toast: {
+      isExpandable: false,
+    },
+  }}
+>
+  {children}
+</HeroUINativeProvider>
+```
+
 ## API Reference
 
 ### Toast
@@ -569,6 +592,7 @@ Props for configuring toast behavior globally via `HeroUINativeProvider` config 
 | `insets`           | `ToastInsets`                                       | -       | Insets for spacing from screen edges (added to safe area insets)                                                                                                            |
 | `maxVisibleToasts` | `number`                                            | `3`     | Maximum number of visible toasts before opacity starts fading                                                                                                               |
 | `maxToasts`        | `number`                                            | -       | Maximum number of toasts kept at once. A new toast past the limit dismisses the oldest ones, so `1` makes each toast replace the previous one                               |
+| `isExpandable`     | `boolean`                                           | `true`  | Whether a tap or a pull away from the screen edge expands the stack into a list                                                                                             |
 | `contentWrapper`   | `(children: React.ReactNode) => React.ReactElement` | -       | Custom wrapper function to wrap toast content                                                                                                                               |
 | `children`         | `React.ReactNode`                                   | -       | Children to render                                                                                                                                                          |
 
@@ -653,7 +677,7 @@ Options for showing a toast. Can be either a config object with default styling 
 | `label`         | `string`                                                                                                                          | -       | Label text for the toast                                                            |
 | `description`   | `string`                                                                                                                          | -       | Description text for the toast                                                      |
 | `actionLabel`   | `string`                                                                                                                          | -       | Action button label text                                                            |
-| `onActionPress` | `(helpers: { show: (options: string \| ToastShowOptions) => string; hide: (ids?: string \| string[] \| 'all') => void }) => void` | -       | Callback function called when the action button is pressed                          |
+| `onActionPress` | `(helpers: { show: (options: string \| ToastShowOptions) => string; hide: (ids?: string \| string[] \| 'all') => void }) => void` | -       | Called when the action button is pressed. `hide()` without an ID hides this toast   |
 | `icon`          | `React.ReactNode`                                                                                                                 | -       | Icon element to display in the toast                                                |
 | `isLoading`     | `boolean`                                                                                                                         | `false` | Show a spinner in place of the icon and hold auto-hide until it is `false` again    |
 | `onShow`        | `() => void`                                                                                                                      | -       | Callback function called when the toast is shown                                    |

@@ -84,6 +84,15 @@ export interface ToastProviderProps {
    */
   maxToasts?: number;
   /**
+   * Whether the stack can be expanded: a tap on the stack, or a pull away
+   * from the screen edge, lays the toasts out one after another at their
+   * own height. A tap on a toast or outside the toasts, or a push back
+   * towards the edge, collapses it again. No toast is dismissed
+   * automatically while the stack is expanded.
+   * @default true
+   */
+  isExpandable?: boolean;
+  /**
    * Custom wrapper function to wrap the toast content
    * Receives children and should return a component that wraps them
    * The wrapper should apply flex: 1 (via className or style) to ensure proper layout
@@ -181,7 +190,8 @@ export interface ToastShowConfig extends ToastBaseConfig {
   actionLabel?: string;
   /**
    * Callback function called when the action button is pressed
-   * Receives show and hide functions for programmatic toast control
+   * Receives show and hide functions for programmatic toast control;
+   * `hide()` without an ID hides this toast
    */
   onActionPress?: (helpers: {
     show: (options: string | ToastShowOptions) => string;
@@ -594,6 +604,26 @@ export interface ToastItemRendererProps {
    * @internal
    */
   wiggle?: SharedValue<ToastWiggleEvent>;
+  /**
+   * Expanded state of the stack; `undefined` when it cannot be expanded
+   * @internal
+   */
+  expansion?: ToastExpansionControls;
+}
+
+/**
+ * Expanded state of the stack, as handed to every toast
+ * @internal
+ */
+export interface ToastExpansionControls {
+  /** `1` while the stack is expanded, `0` while it is collapsed (UI thread) */
+  value: SharedValue<number>;
+  /** Reads the expanded state on the JS thread */
+  get: () => boolean;
+  /** Expands or collapses the stack */
+  set: (isExpanded: boolean) => void;
+  /** Expands a collapsed stack and collapses an expanded one */
+  toggle: () => void;
 }
 
 /**

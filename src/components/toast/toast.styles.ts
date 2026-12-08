@@ -16,6 +16,10 @@ import { combineStyles } from '../../helpers/internal/utils';
  * an `opacity` or `transform` set on the root combines with the animation
  * instead of replacing it. `height` is animated on the root itself.
  *
+ * The root also has a Reanimated layout transition (`layout` prop), so it
+ * animates to its new size when its content changes, e.g. after
+ * `toast.update()`. Pass your own `layout` to replace it.
+ *
  * The children are rendered in a content view that fades out while the toast
  * is stacked behind the front one. The root and its background layer stay
  * visible, so any background (gradient, image, blur, translucent color) works

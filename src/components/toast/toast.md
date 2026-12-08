@@ -105,6 +105,31 @@ For a translucent or blurred toast, also make the root itself translucent (for e
 
 **Note**: with a custom `animation.entering` value, a Liquid Glass background (`GlassView` from `expo-glass-effect`) may not render on the first toast shown after the toast overlay mounts. The default entering animation does not have this limitation.
 
+### Updating a Toast
+
+Change a toast that is already shown with `toast.update(id, options)`. The toast keeps its ID and its place in the stack, animates to its new size (the stack follows), and its auto-dismiss timer restarts.
+
+```tsx
+const { toast } = useToast();
+
+const id = toast.show({ label: 'Saving changes...', duration: 'persistent' });
+
+// Only the given fields change; the rest stay as they were
+toast.update(id, {
+  variant: 'success',
+  label: 'Changes saved',
+  duration: 3000,
+});
+
+// A string changes the label
+toast.update(id, 'Changes saved');
+```
+
+- A field that is present replaces the current one, also when it is `undefined`: `toast.update(id, { description: undefined })` removes the description.
+- `component` replaces the toast with a custom component; content fields (`label`, `variant`, ...) turn a custom component toast into the default toast.
+- `update` returns `false` when no toast with this ID is shown, for example because it was already dismissed.
+- `toast.show()` with the ID of a shown toast does not update it; it returns that ID.
+
 ### Disabling All Animations
 
 Disable all animations including children by using `"disable-all"`. This cascades down to all child components (like Button in Toast.Action).
@@ -432,15 +457,20 @@ Hook to access toast functionality. Must be used within a `ToastProvider` (provi
 
 | return value     | type           | description                              |
 | ---------------- | -------------- | ---------------------------------------- |
-| `toast`          | `ToastManager` | Toast manager with show and hide methods |
+| `toast`          | `ToastManager` | Toast manager with show, hide and update |
 | `isToastVisible` | `boolean`      | Whether any toast is currently visible   |
 
 #### ToastManager
 
-| method | type                                              | description                                                                                                                          |
-| ------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `show` | `(options: string \| ToastShowOptions) => string` | Show a toast. Returns the ID of the shown toast. Supports three usage patterns: simple string, config object, or custom component    |
-| `hide` | `(ids?: string \| string[] \| 'all') => void`     | Hide one or more toasts. No argument hides the last toast, 'all' hides all toasts, single ID or array of IDs hides specific toast(s) |
+| method   | type                                                             | description                                                                                                                                |
+| -------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `show`   | `(options: string \| ToastShowOptions) => string`                | Show a toast. Returns the ID of the shown toast. Supports three usage patterns: simple string, config object, or custom component          |
+| `hide`   | `(ids?: string \| string[] \| 'all') => void`                    | Hide one or more toasts. No argument hides the last toast, 'all' hides all toasts, single ID or array of IDs hides specific toast(s)       |
+| `update` | `(id: string, options: string \| ToastUpdateOptions) => boolean` | Update a shown toast in place. A string changes the label; an object changes the given fields. Returns `false` when the toast is not shown |
+
+#### ToastUpdateOptions
+
+The options of `toast.show()` without `id` and `onShow`. Everything is optional; only the given fields change.
 
 #### ToastShowOptions
 

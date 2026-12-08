@@ -139,6 +139,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     rContentStyle,
     onLayout: onLayoutHeight,
     recordMountHeight,
+    layoutTransition,
     entering,
     exiting,
     panGesture,
@@ -277,6 +278,9 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
                     className={rootClassName}
                     style={rootStyle}
                     onLayout={handleLayout}
+                    layout={
+                      isAnimatedStyleActive ? layoutTransition : undefined
+                    }
                     {...restProps}
                   >
                     {backgroundElement}

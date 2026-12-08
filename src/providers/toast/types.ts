@@ -241,6 +241,23 @@ export type ToastShowOptions =
   | (ToastShowConfig & { component?: never });
 
 /**
+ * Content of a default (library-built) toast: the config a toast is shown
+ * with, without its ID, duration and callbacks
+ */
+export type ToastContentConfig = Omit<
+  ToastShowConfig,
+  'id' | 'duration' | 'onShow' | 'onHide'
+>;
+
+/**
+ * Options for `toast.update()`: the options of `toast.show()` without `id`
+ * and `onShow`. Everything is optional; only the given fields change.
+ */
+export type ToastUpdateOptions =
+  | Omit<ToastShowOptionsWithComponent, 'id' | 'onShow'>
+  | (Omit<ToastShowConfig, 'id' | 'onShow'> & { component?: never });
+
+/**
  * Represents a single toast item in the state
  */
 export interface ToastItem {
@@ -275,6 +292,12 @@ export interface ToastItem {
    * @internal
    */
   isIndexIndependent?: boolean;
+  /**
+   * Content a library-built toast currently shows. `toast.update()` merges
+   * its content fields into it. `undefined` for custom `component` toasts.
+   * @internal
+   */
+  config?: ToastContentConfig;
 }
 
 /**
@@ -341,6 +364,32 @@ export interface ToastManager {
    * ```
    */
   hide: (ids?: string | string[] | 'all') => void;
+
+  /**
+   * Update a shown toast in place. The toast keeps its ID and its position
+   * in the stack, and its auto-dismiss timer restarts.
+   *
+   * @param id - ID of the toast to update
+   * @param options - A string (new label) or the fields to change
+   * @returns `false` when no toast with this ID is shown
+   *
+   * @example
+   * ```tsx
+   * const { toast } = useToast();
+   *
+   * const id = toast.show({ label: 'Saving...', duration: 'persistent' });
+   *
+   * // Change some fields; the rest stay as they were
+   * toast.update(id, { label: 'Saved', variant: 'success', duration: 3000 });
+   *
+   * // A string changes the label
+   * toast.update(id, 'Saved');
+   *
+   * // Replace the toast with a custom component
+   * toast.update(id, { component: (props) => <Toast {...props}>Done</Toast> });
+   * ```
+   */
+  update: (id: string, options: string | ToastUpdateOptions) => boolean;
 }
 
 /**

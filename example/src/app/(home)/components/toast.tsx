@@ -627,6 +627,75 @@ const CustomBackgroundsContent = () => {
 
 // ------------------------------------------------------------------------------
 
+const UPDATE_TOAST_ID = 'update-toast';
+
+const UpdatingContent = () => {
+  const { t } = useLingui();
+  const { toast } = useToast();
+
+  return (
+    <View className="flex-1 items-center justify-center px-5 gap-5">
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            id: UPDATE_TOAST_ID,
+            duration: 'persistent',
+            label: t`Saving changes...`,
+          })
+        }
+      >
+        {t`Show saving toast`}
+      </Button>
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.update(UPDATE_TOAST_ID, {
+            variant: 'success',
+            label: t`Changes saved`,
+            description: t`All your changes are stored in the cloud and synced to your other devices.`,
+            actionLabel: undefined,
+            duration: 4000,
+          })
+        }
+      >
+        {t`Update to success`}
+      </Button>
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.update(UPDATE_TOAST_ID, {
+            variant: 'danger',
+            label: t`Couldn't save`,
+            description: undefined,
+            actionLabel: t`Close`,
+            onActionPress: ({ hide }) => hide(UPDATE_TOAST_ID),
+            duration: 'persistent',
+          })
+        }
+      >
+        {t`Update to error`}
+      </Button>
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            label: t`Another toast`,
+            description: t`Shown in front of the saving toast`,
+          })
+        }
+      >
+        {t`Show another toast`}
+      </Button>
+      <Button onPress={() => toast.hide('all')} variant="danger-soft">
+        {t`Hide all toasts`}
+      </Button>
+    </View>
+  );
+};
+
+// ------------------------------------------------------------------------------
+
 const TOAST_VARIANTS_IOS: UsageVariant[] = [
   {
     value: 'default-variants',
@@ -663,6 +732,11 @@ const TOAST_VARIANTS_IOS: UsageVariant[] = [
     label: msg`Custom backgrounds`,
     content: <CustomBackgroundsContent />,
   },
+  {
+    value: 'updating',
+    label: msg`Updating`,
+    content: <UpdatingContent />,
+  },
 ];
 
 const TOAST_VARIANTS_ANDROID: UsageVariant[] = [
@@ -695,6 +769,11 @@ const TOAST_VARIANTS_ANDROID: UsageVariant[] = [
     value: 'custom-backgrounds',
     label: msg`Custom backgrounds`,
     content: <CustomBackgroundsContent />,
+  },
+  {
+    value: 'updating',
+    label: msg`Updating`,
+    content: <UpdatingContent />,
   },
 ];
 

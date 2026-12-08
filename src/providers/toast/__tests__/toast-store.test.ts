@@ -157,6 +157,187 @@ describe('remove', () => {
   });
 });
 
+describe('update', () => {
+  it('changes the given fields and keeps the rest, the id and the position', () => {
+    const store = new ToastStore();
+    const onHide = jest.fn();
+    const nextComponent = () => null as never;
+    ['a', 'b', 'c'].forEach((id) => store.add(entry({ id, onHide })));
+
+    const result = store.update('b', { component: nextComponent });
+
+    expect(result).toBe(true);
+    expect(ids(store)).toEqual(['a', 'b', 'c']);
+    const updated = store.toasts.get()[1]!;
+    expect(updated.component).toBe(nextComponent);
+    expect(updated.onHide).toBe(onHide);
+    expect(updated.duration).toBe('persistent');
+  });
+
+  it('builds the changes from the current item when given a function', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+
+    store.update('a', (item) => ({
+      duration: (item.duration as number) * 2,
+    }));
+
+    expect(store.toasts.get()[0]!.duration).toBe(2000);
+  });
+
+  it('replaces a field with undefined when the key is present', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', onHide: jest.fn() }));
+
+    store.update('a', { onHide: undefined });
+
+    expect(store.toasts.get()[0]!.onHide).toBeUndefined();
+  });
+
+  it('creates a new list and a new item, and keeps the other items', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    store.add(entry({ id: 'b' }));
+    const before = store.toasts.get();
+
+    store.update('b', { duration: 500 });
+
+    const after = store.toasts.get();
+    expect(after).not.toBe(before);
+    expect(after[0]).toBe(before[0]);
+    expect(after[1]).not.toBe(before[1]);
+  });
+
+  it('returns false and changes nothing for an unknown id', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    const listener = jest.fn();
+    store.toasts.subscribe(listener);
+
+    expect(store.update('missing', { duration: 500 })).toBe(false);
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('does not call onShow again', () => {
+    const store = new ToastStore();
+    const onShow = jest.fn();
+    store.add(entry({ id: 'a', onShow }));
+
+    store.update('a', { duration: 500 });
+
+    expect(onShow).toHaveBeenCalledTimes(1);
+  });
+
+  it('notifies list subscribers but keeps the stack and its subscribers', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    store.add(entry({ id: 'b' }));
+    const onList = jest.fn();
+    const onStack = jest.fn();
+    const onVisible = jest.fn();
+    store.toasts.subscribe(onList);
+    store.stack.subscribe(onStack);
+    store.isVisible.subscribe(onVisible);
+    const stack = store.stack.get();
+
+    store.update('a', { duration: 500 });
+
+    expect(onList).toHaveBeenCalledTimes(1);
+    expect(onStack).not.toHaveBeenCalled();
+    expect(onVisible).not.toHaveBeenCalled();
+    expect(store.stack.get()).toBe(stack);
+  });
+
+  it('restarts the timer with the current duration', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+
+    jest.advanceTimersByTime(900);
+    store.update('a', {});
+    jest.advanceTimersByTime(999);
+    expect(ids(store)).toEqual(['a']);
+
+    jest.advanceTimersByTime(1);
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('restarts the timer with a new duration', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+
+    store.update('a', { duration: 3000 });
+    jest.advanceTimersByTime(2999);
+    expect(ids(store)).toEqual(['a']);
+
+    jest.advanceTimersByTime(1);
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('starts a timer for a persistent toast that gets a duration', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+
+    store.update('a', { duration: 1000 });
+    jest.advanceTimersByTime(1000);
+
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('stops the timer of a toast that becomes persistent', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+
+    store.update('a', { duration: 'persistent' });
+    jest.advanceTimersByTime(60_000);
+
+    expect(ids(store)).toEqual(['a']);
+  });
+
+  it('keeps a paused toast paused and gives it the full time on resume', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    jest.advanceTimersByTime(400);
+    store.pauseTimer('a');
+
+    store.update('a', { duration: 2000 });
+    jest.advanceTimersByTime(60_000);
+    expect(ids(store)).toEqual(['a']);
+
+    store.resumeTimer('a');
+    jest.advanceTimersByTime(1999);
+    expect(ids(store)).toEqual(['a']);
+
+    jest.advanceTimersByTime(1);
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('keeps a paused persistent toast paused when it gets a duration', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    store.pauseTimer('a');
+
+    store.update('a', { duration: 1000 });
+    jest.advanceTimersByTime(60_000);
+    expect(ids(store)).toEqual(['a']);
+
+    store.resumeTimer('a');
+    jest.advanceTimersByTime(1000);
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('does not keep the paused state of a toast that was hidden', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    store.pauseTimer('a');
+    store.remove('a');
+
+    store.add(entry({ id: 'a', duration: 1000 }));
+    jest.advanceTimersByTime(1000);
+
+    expect(ids(store)).toEqual([]);
+  });
+});
+
 describe('toasts signal', () => {
   it('notifies subscribers on every change until they unsubscribe', () => {
     const store = new ToastStore();

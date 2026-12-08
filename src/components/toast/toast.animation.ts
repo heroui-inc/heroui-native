@@ -8,6 +8,7 @@ import {
   FadeInUp,
   interpolate,
   Keyframe,
+  LinearTransition,
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
@@ -84,6 +85,16 @@ const HEIGHT_SPRING_CONFIG = {
   stiffness: 1200,
   mass: 3,
 };
+
+/**
+ * Layout transition of the toast root: animates the root to its new size
+ * when its content changes (e.g. `toast.update()`), with the same spring as
+ * the stack height.
+ */
+const ROOT_LAYOUT_TRANSITION = LinearTransition.springify()
+  .damping(HEIGHT_SPRING_CONFIG.damping)
+  .stiffness(HEIGHT_SPRING_CONFIG.stiffness)
+  .mass(HEIGHT_SPRING_CONFIG.mass);
 
 /**
  * Scale of a toast while it is dragged
@@ -639,6 +650,9 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     rContentStyle,
     onLayout,
     recordMountHeight,
+    layoutTransition: isAnimationDisabledValue
+      ? undefined
+      : ROOT_LAYOUT_TRANSITION,
     isAllAnimationsDisabled,
     entering:
       isAnimationDisabledValue || isDefaultEntering

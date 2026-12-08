@@ -24,6 +24,7 @@ import {
   type ToastStackState,
   type ToastStoreEntry,
 } from './toast-store';
+import { getToastContent, resolveToastUpdate } from './toast-update';
 import type {
   ToastComponentProps,
   ToasterContextValue,
@@ -32,6 +33,7 @@ import type {
   ToastShowConfig,
   ToastShowOptions,
   ToastShowOptionsWithComponent,
+  ToastUpdateOptions,
 } from './types';
 
 /**
@@ -150,18 +152,22 @@ function toStoreEntry(
       component: createStringToastComponent(options, globalConfig),
       duration: DEFAULT_TOAST_DURATION,
       isIndexIndependent: true,
+      // A string toast always uses the default variant
+      config: { label: options, variant: 'default' },
     };
   }
 
   if (!('component' in options) || options.component === undefined) {
     const config = options as ToastShowConfig;
+    const content = getToastContent(config) ?? {};
     return {
       id: config.id,
-      component: createConfigToastComponent(config, globalConfig),
+      component: createConfigToastComponent(content, globalConfig),
       duration: config.duration ?? DEFAULT_TOAST_DURATION,
       onShow: config.onShow,
       onHide: config.onHide,
       isIndexIndependent: true,
+      config: content,
     };
   }
 
@@ -282,9 +288,28 @@ export function ToastProvider({
 
   const hide = store.remove;
 
+  const update = useCallback(
+    (id: string, options: string | ToastUpdateOptions): boolean =>
+      store.update(id, (item) => {
+        const { changes, config } = resolveToastUpdate(item, options);
+        if (!config) return changes;
+        // Content changed: rebuild the default toast from the merged content
+        return {
+          ...changes,
+          config,
+          component: createConfigToastComponent(
+            config,
+            globalConfigRef.current
+          ),
+          isIndexIndependent: true,
+        };
+      }),
+    [store]
+  );
+
   const contextValue = useMemo(
-    () => ({ toast: { show, hide }, store }),
-    [show, hide, store]
+    () => ({ toast: { show, hide, update }, store }),
+    [show, hide, update, store]
   );
 
   const timers = useMemo<ToastItemContextValue['timers']>(

@@ -44,19 +44,35 @@ interface ToastTimer {
 }
 
 /**
- * Builds the stack layout of a toast list
+ * Builds the stack layout of a toast list. Returns `previous` when it
+ * already describes the list, so a change that keeps the toasts and their
+ * order (an update of one toast) does not reach the UI thread.
  */
-function toStackState(toasts: readonly ToastItem[]): ToastStackState {
+function toStackState(
+  toasts: readonly ToastItem[],
+  previous: ToastStackState | undefined
+): ToastStackState {
+  let isSame = previous !== undefined && previous.total === toasts.length;
   const positions: Record<string, number> = {};
   for (let index = 0; index < toasts.length; index++) {
-    positions[toasts[index]!.id] = index;
+    const id = toasts[index]!.id;
+    positions[id] = index;
+    if (isSame && previous!.positions[id] !== index) isSame = false;
   }
+  if (isSame) return previous!;
   return {
     total: toasts.length,
     positions,
     frontId: toasts[toasts.length - 1]?.id,
   };
 }
+
+/**
+ * Changes `ToastStore.update` applies to a shown toast: any field of the
+ * item except its ID. A key that is present replaces the current value, also
+ * when it is `undefined`.
+ */
+export type ToastStoreUpdate = Partial<Omit<ToastItem, 'id'>>;
 
 /**
  * Whether a duration schedules an auto-dismiss: a finite, non-negative
@@ -91,13 +107,16 @@ export class ToastStore {
    */
   readonly toasts: ReadonlySignal<readonly ToastItem[]> = this.list;
 
+  private lastStack: ToastStackState | undefined;
+
   /**
    * Stack layout of the current list, for the animated styles on the UI
-   * thread. Derived lazily; a new object on every list change.
+   * thread. Derived lazily; a new object whenever a toast is added, removed
+   * or moved, the same object when a toast is only updated.
    */
   readonly stack: ReadonlySignal<ToastStackState> = computed(
     [this.list],
-    toStackState
+    (toasts) => (this.lastStack = toStackState(toasts, this.lastStack))
   );
 
   /**
@@ -110,6 +129,13 @@ export class ToastStore {
   );
 
   private readonly timers = new Map<string, ToastTimer>();
+
+  /**
+   * Toasts whose auto-dismiss is paused (e.g. held or dragged). Kept apart
+   * from the timers so a toast that gets its first timer while it is paused
+   * (a persistent toast updated to a finite duration) stays paused.
+   */
+  private readonly paused = new Set<string>();
 
   private idCounter = 0;
 
@@ -167,7 +193,7 @@ export class ToastStore {
       this.maxToasts === undefined ? 0 : next.length - this.maxToasts;
     const dropped = overflow > 0 ? next.slice(0, overflow) : [];
 
-    dropped.forEach((toast) => this.clearTimer(toast.id));
+    dropped.forEach((toast) => this.forget(toast.id));
 
     this.list.set(overflow > 0 ? next.slice(overflow) : next);
 
@@ -211,7 +237,7 @@ export class ToastStore {
 
     if (toRemove.length === 0) return;
 
-    toRemove.forEach((toast) => this.clearTimer(toast.id));
+    toRemove.forEach((toast) => this.forget(toast.id));
 
     const removedIds = new Set(toRemove.map((toast) => toast.id));
     this.list.set(
@@ -221,13 +247,57 @@ export class ToastStore {
     toRemove.forEach((toast) => toast.onHide?.());
   };
 
+  /**
+   * Changes a shown toast in place: it keeps its ID and its position in the
+   * stack. `changes` is an object, or a function that builds it from the
+   * current item.
+   *
+   * The auto-dismiss timer restarts with the toast's (possibly new)
+   * duration, so the updated content stays on screen for the full time; a
+   * toast that is paused stays paused and gets the full time when it
+   * resumes. `onShow` is not called again.
+   *
+   * @returns `false` when no toast with this ID is shown
+   */
+  update = (
+    id: string,
+    changes: ToastStoreUpdate | ((item: ToastItem) => ToastStoreUpdate)
+  ): boolean => {
+    const toasts = this.list.get();
+    const index = toasts.findIndex((toast) => String(toast.id) === String(id));
+    const current = toasts[index];
+    if (!current) return false;
+
+    const item: ToastItem = {
+      ...current,
+      ...(typeof changes === 'function' ? changes(current) : changes),
+      id: current.id,
+    };
+
+    const next = [...toasts];
+    next[index] = item;
+    this.list.set(next);
+
+    if (hasAutoDismiss(item.duration)) {
+      this.startTimer(item.id, item.duration);
+    } else {
+      this.clearTimer(item.id);
+    }
+
+    return true;
+  };
+
   // --------------------------------------------------
   // Timers
 
   /**
-   * Pauses the auto-dismiss timer of a toast (e.g. while it is dragged)
+   * Pauses the auto-dismiss of a toast (e.g. while it is dragged). A timer
+   * started for the toast while it is paused waits for `resumeTimer`.
    */
   pauseTimer = (id: string): void => {
+    if (!this.list.get().some((toast) => toast.id === id)) return;
+    this.paused.add(id);
+
     const timer = this.timers.get(id);
     if (!timer || timer.timeout === undefined) return;
     clearTimeout(timer.timeout);
@@ -242,6 +312,8 @@ export class ToastStore {
    * Resumes a paused auto-dismiss timer with the time it had left
    */
   resumeTimer = (id: string): void => {
+    this.paused.delete(id);
+
     const timer = this.timers.get(id);
     if (!timer || timer.timeout !== undefined) return;
     this.startTimer(id, timer.remaining);
@@ -256,17 +328,24 @@ export class ToastStore {
       if (timer.timeout !== undefined) clearTimeout(timer.timeout);
     });
     this.timers.clear();
+    this.paused.clear();
   };
 
+  /**
+   * Starts (or restarts) the auto-dismiss timer of a toast. For a paused
+   * toast the timer is created stopped, with the full duration left.
+   */
   private startTimer(id: string, duration: number): void {
     this.clearTimer(id);
     this.timers.set(id, {
       remaining: duration,
       startedAt: Date.now(),
-      timeout: setTimeout(() => {
-        this.timers.delete(id);
-        this.remove(id);
-      }, duration),
+      timeout: this.paused.has(id)
+        ? undefined
+        : setTimeout(() => {
+            this.timers.delete(id);
+            this.remove(id);
+          }, duration),
     });
   }
 
@@ -275,5 +354,13 @@ export class ToastStore {
     if (!timer) return;
     if (timer.timeout !== undefined) clearTimeout(timer.timeout);
     this.timers.delete(id);
+  }
+
+  /**
+   * Drops the timer and the paused state of a toast that leaves the list
+   */
+  private forget(id: string): void {
+    this.clearTimer(id);
+    this.paused.delete(id);
   }
 }

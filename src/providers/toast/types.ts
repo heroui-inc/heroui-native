@@ -518,6 +518,33 @@ export interface ToastManager {
   wiggle: (id: string) => boolean;
 
   /**
+   * Expand the stack into a list, as a tap on the stack does. Nothing
+   * happens with fewer than two toasts, or when the provider has
+   * `isExpandable` turned off.
+   *
+   * @example
+   * ```tsx
+   * const { toast } = useToast();
+   *
+   * toast.expand();
+   * ```
+   */
+  expand: () => void;
+
+  /**
+   * Collapse an expanded stack, as a tap outside the toasts does
+   *
+   * @example
+   * ```tsx
+   * const { toast } = useToast();
+   *
+   * // For example before navigating to another screen
+   * toast.collapse();
+   * ```
+   */
+  collapse: () => void;
+
+  /**
    * Show a toast that follows a promise: the loading state while it is
    * pending, then the success or error state. Each state is a string, a
    * config object or a custom component.

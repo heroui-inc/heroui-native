@@ -490,7 +490,18 @@ A stack of two or more toasts can be expanded into a list, where every toast is 
 
 While the stack is expanded no toast is dismissed automatically; the timers continue with the time they had left when it collapses. A tap outside the toasts only collapses the stack and does not reach the app. Toasts in the list are not swiped away: use their action or close button, or collapse the stack first.
 
-The list shows the same toasts as the collapsed stack (`maxVisibleToasts`). Turn the feature off with `isExpandable`:
+Expand or collapse the stack from code with `toast.expand()` and `toast.collapse()`:
+
+```tsx
+const { toast } = useToast();
+
+toast.expand();
+
+// For example before navigating to another screen
+toast.collapse();
+```
+
+The list shows the same toasts as the collapsed stack (`maxVisibleToasts`). Turn the feature off with `isExpandable` (`toast.expand()` then does nothing):
 
 ```tsx
 <HeroUINativeProvider
@@ -652,20 +663,22 @@ Insets for spacing from screen edges. Values are added to safe area insets.
 
 Hook to access toast functionality. Must be used within a `ToastProvider` (provided by `HeroUINativeProvider`).
 
-| return value     | type           | description                                               |
-| ---------------- | -------------- | --------------------------------------------------------- |
-| `toast`          | `ToastManager` | Toast manager with show, hide, update, wiggle and promise |
-| `isToastVisible` | `boolean`      | Whether any toast is currently visible                    |
+| return value     | type           | description                                                             |
+| ---------------- | -------------- | ----------------------------------------------------------------------- |
+| `toast`          | `ToastManager` | Toast manager: show, hide, update, wiggle, promise, expand and collapse |
+| `isToastVisible` | `boolean`      | Whether any toast is currently visible                                  |
 
 #### ToastManager
 
-| method    | type                                                                                        | description                                                                                                                                |
-| --------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `show`    | `(options: string \| ToastShowOptions) => string`                                           | Show a toast. Returns the ID of the shown toast. Supports three usage patterns: simple string, config object, or custom component          |
-| `hide`    | `(ids?: string \| string[] \| 'all') => void`                                               | Hide one or more toasts. No argument hides the last toast, 'all' hides all toasts, single ID or array of IDs hides specific toast(s)       |
-| `update`  | `(id: string, options: string \| ToastUpdateOptions) => boolean`                            | Update a shown toast in place. A string changes the label; an object changes the given fields. Returns `false` when the toast is not shown |
-| `wiggle`  | `(id: string) => boolean`                                                                   | Draw attention to a shown toast with a short pulse and restart its timer. Returns `false` when the toast is not shown                      |
-| `promise` | `<T>(promise: Promise<T> \| (() => Promise<T>), options: ToastPromiseOptions<T>) => string` | Show a toast that follows a promise through its loading, success and error states. Returns the ID of the toast                             |
+| method     | type                                                                                        | description                                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `show`     | `(options: string \| ToastShowOptions) => string`                                           | Show a toast. Returns the ID of the shown toast. Supports three usage patterns: simple string, config object, or custom component          |
+| `hide`     | `(ids?: string \| string[] \| 'all') => void`                                               | Hide one or more toasts. No argument hides the last toast, 'all' hides all toasts, single ID or array of IDs hides specific toast(s)       |
+| `update`   | `(id: string, options: string \| ToastUpdateOptions) => boolean`                            | Update a shown toast in place. A string changes the label; an object changes the given fields. Returns `false` when the toast is not shown |
+| `wiggle`   | `(id: string) => boolean`                                                                   | Draw attention to a shown toast with a short pulse and restart its timer. Returns `false` when the toast is not shown                      |
+| `promise`  | `<T>(promise: Promise<T> \| (() => Promise<T>), options: ToastPromiseOptions<T>) => string` | Show a toast that follows a promise through its loading, success and error states. Returns the ID of the toast                             |
+| `expand`   | `() => void`                                                                                | Expand the stack into a list. Needs at least two toasts and an expandable stack                                                            |
+| `collapse` | `() => void`                                                                                | Collapse an expanded stack                                                                                                                 |
 
 #### ToastUpdateOptions
 

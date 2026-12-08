@@ -346,6 +346,8 @@ export function ToastProvider({
     [isExpandable, expandedValue, store]
   );
 
+  const expand = useCallback(() => store.setExpanded(true), [store]);
+
   const collapse = useCallback(() => store.setExpanded(false), [store]);
 
   const show = useCallback(
@@ -413,8 +415,11 @@ export function ToastProvider({
   );
 
   const contextValue = useMemo(
-    () => ({ toast: { show, hide, update, wiggle, promise }, store }),
-    [show, hide, update, wiggle, promise, store]
+    () => ({
+      toast: { show, hide, update, wiggle, promise, expand, collapse },
+      store,
+    }),
+    [show, hide, update, wiggle, promise, expand, collapse, store]
   );
 
   const timers = useMemo<ToastItemContextValue['timers']>(

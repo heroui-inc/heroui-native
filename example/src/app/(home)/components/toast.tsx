@@ -300,6 +300,9 @@ const DifferentContentSizesContent = () => {
       >
         {t`Large toast`}
       </Button>
+      <Button variant="secondary" onPress={() => toast.expand()}>
+        {t`Expand stack`}
+      </Button>
       <Button onPress={() => toast.hide('all')} variant="danger-soft">
         {t`Hide all toasts`}
       </Button>

@@ -481,6 +481,20 @@ By default every toast is kept until it is dismissed: `maxVisibleToasts` only co
 
 A toast dropped by the limit is dismissed as if `toast.hide(id)` had been called: it plays its exit animation, its auto-dismiss timer is cleared and its `onHide` callback runs with the reason `'limit'`.
 
+### Swipe Direction
+
+A toast is swiped towards the screen edge it sits at to dismiss it (up for `top` placement, down for `bottom`). Set `swipeDirection` to dismiss it sideways instead, or either way:
+
+```tsx
+// Swipe left or right to dismiss
+toast.show({ label: 'Message archived', swipeDirection: 'horizontal' });
+
+// Swipe up, left or right
+toast.show({ label: 'Message archived', swipeDirection: 'both' });
+```
+
+Set it for every toast with `defaultProps` on the provider, or per toast on `Toast` and in `toast.show()`. With `'horizontal'`, a pull away from the screen edge still expands the stack. `isSwipeable={false}` turns swiping off altogether.
+
 ### Expanding the Stack
 
 A stack of two or more toasts can be expanded into a list, where every toast is shown at its own height with its content:
@@ -488,7 +502,7 @@ A stack of two or more toasts can be expanded into a list, where every toast is 
 - **Expand**: tap the stack, or pull it away from the screen edge (down for `top` placement, up for `bottom`).
 - **Collapse**: tap a toast, tap outside the toasts, or push a toast back towards the screen edge. The stack also collapses on its own when one toast is left.
 
-While the stack is expanded no toast is dismissed automatically; the timers continue with the time they had left when it collapses. A tap outside the toasts only collapses the stack and does not reach the app. Toasts in the list are not swiped away: use their action or close button, or collapse the stack first.
+While the stack is expanded no toast is dismissed automatically; the timers continue with the time they had left when it collapses. A tap outside the toasts only collapses the stack and does not reach the app. A toast in the list is dismissed with a swipe to the left or right, whatever its `swipeDirection` is; a vertical drag collapses the stack instead.
 
 Expand or collapse the stack from code with `toast.expand()` and `toast.collapse()`:
 
@@ -519,17 +533,18 @@ The list shows the same toasts as the collapsed stack (`maxVisibleToasts`). Turn
 
 ### Toast
 
-| prop                    | type                                                          | default     | description                                                               |
-| ----------------------- | ------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------- |
-| `variant`               | `'default' \| 'accent' \| 'success' \| 'warning' \| 'danger'` | `'default'` | Visual variant of the toast                                               |
-| `placement`             | `'top' \| 'bottom'`                                           | `'top'`     | Placement of the toast on screen                                          |
-| `isSwipeable`           | `boolean`                                                     | `true`      | Whether the toast can be swiped to dismiss and dragged with rubber effect |
-| `animation`             | `ToastRootAnimation`                                          | -           | Animation configuration                                                   |
-| `isAnimatedStyleActive` | `boolean`                                                     | `true`      | Whether animated styles (react-native-reanimated) are active              |
-| `background`            | `React.ReactNode`                                             | -           | Layer rendered behind the content; `null` removes the default layer       |
-| `isLoading`             | `boolean`                                                     | `false`     | Whether the toast is loading; `Toast.Indicator` shows a spinner           |
-| `className`             | `string`                                                      | -           | Additional CSS class for the toast container                              |
-| `...ViewProps`          | `ViewProps`                                                   | -           | All standard React Native View props are supported                        |
+| prop                    | type                                                          | default      | description                                                                 |
+| ----------------------- | ------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------- |
+| `variant`               | `'default' \| 'accent' \| 'success' \| 'warning' \| 'danger'` | `'default'`  | Visual variant of the toast                                                 |
+| `placement`             | `'top' \| 'bottom'`                                           | `'top'`      | Placement of the toast on screen                                            |
+| `isSwipeable`           | `boolean`                                                     | `true`       | Whether the toast can be swiped to dismiss and dragged with rubber effect   |
+| `swipeDirection`        | `'vertical' \| 'horizontal' \| 'both'`                        | `'vertical'` | Direction the toast is swiped in to dismiss it while the stack is collapsed |
+| `animation`             | `ToastRootAnimation`                                          | -            | Animation configuration                                                     |
+| `isAnimatedStyleActive` | `boolean`                                                     | `true`       | Whether animated styles (react-native-reanimated) are active                |
+| `background`            | `React.ReactNode`                                             | -            | Layer rendered behind the content; `null` removes the default layer         |
+| `isLoading`             | `boolean`                                                     | `false`      | Whether the toast is loading; `Toast.Indicator` shows a spinner             |
+| `className`             | `string`                                                      | -            | Additional CSS class for the toast container                                |
+| `...ViewProps`          | `ViewProps`                                                   | -            | All standard React Native View props are supported                          |
 
 #### ToastRootAnimation
 
@@ -639,12 +654,13 @@ Props for configuring toast behavior globally via `HeroUINativeProvider` config 
 
 Global toast configuration used as defaults for all toasts unless overridden locally.
 
-| prop          | type                                                          | description                                                               |
-| ------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `variant`     | `'default' \| 'accent' \| 'success' \| 'warning' \| 'danger'` | Visual variant of the toast                                               |
-| `placement`   | `'top' \| 'bottom'`                                           | Placement of the toast on screen                                          |
-| `isSwipeable` | `boolean`                                                     | Whether the toast can be swiped to dismiss and dragged with rubber effect |
-| `animation`   | `ToastRootAnimation`                                          | Animation configuration for toast                                         |
+| prop             | type                                                          | description                                                               |
+| ---------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `variant`        | `'default' \| 'accent' \| 'success' \| 'warning' \| 'danger'` | Visual variant of the toast                                               |
+| `placement`      | `'top' \| 'bottom'`                                           | Placement of the toast on screen                                          |
+| `isSwipeable`    | `boolean`                                                     | Whether the toast can be swiped to dismiss and dragged with rubber effect |
+| `swipeDirection` | `'vertical' \| 'horizontal' \| 'both'`                        | Direction the toast is swiped in to dismiss it                            |
+| `animation`      | `ToastRootAnimation`                                          | Animation configuration for toast                                         |
 
 #### ToastInsets
 
@@ -686,18 +702,19 @@ The options of `toast.show()` without `id` and `onShow`. Everything is optional;
 
 #### ToastPromiseOptions
 
-| prop          | type                                                           | default | description                                                                                  |
-| ------------- | -------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
-| `loading`     | `ToastPromiseState`                                            | -       | Toast shown while the promise is pending. Never dismissed automatically                      |
-| `success`     | `ToastPromiseState \| ((data: T) => ToastPromiseState)`        | -       | Toast shown when the promise is fulfilled. When omitted, the toast is hidden                 |
-| `error`       | `ToastPromiseState \| ((error: unknown) => ToastPromiseState)` | -       | Toast shown when the promise is rejected. When omitted, the toast is hidden                  |
-| `duration`    | `number \| 'persistent'`                                       | `4000`  | How long the success or error toast stays. A `duration` in the state itself takes precedence |
-| `id`          | `string`                                                       | -       | Optional ID for the toast. A shown toast with this ID is switched to the loading state       |
-| `placement`   | `'top' \| 'bottom'`                                            | -       | Placement of the toast, for states shown as default toasts                                   |
-| `isSwipeable` | `boolean`                                                      | -       | Whether the toast can be swiped to dismiss, for states shown as default toasts               |
-| `animation`   | `ToastRootAnimation`                                           | -       | Animation configuration, for states shown as default toasts                                  |
-| `onShow`      | `() => void`                                                   | -       | Callback function called when the toast is shown                                             |
-| `onHide`      | `(reason: ToastHideReason) => void`                            | -       | Called when the toast is hidden, with the [reason](#hide-reason)                             |
+| prop             | type                                                           | default | description                                                                                  |
+| ---------------- | -------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `loading`        | `ToastPromiseState`                                            | -       | Toast shown while the promise is pending. Never dismissed automatically                      |
+| `success`        | `ToastPromiseState \| ((data: T) => ToastPromiseState)`        | -       | Toast shown when the promise is fulfilled. When omitted, the toast is hidden                 |
+| `error`          | `ToastPromiseState \| ((error: unknown) => ToastPromiseState)` | -       | Toast shown when the promise is rejected. When omitted, the toast is hidden                  |
+| `duration`       | `number \| 'persistent'`                                       | `4000`  | How long the success or error toast stays. A `duration` in the state itself takes precedence |
+| `id`             | `string`                                                       | -       | Optional ID for the toast. A shown toast with this ID is switched to the loading state       |
+| `placement`      | `'top' \| 'bottom'`                                            | -       | Placement of the toast, for states shown as default toasts                                   |
+| `isSwipeable`    | `boolean`                                                      | -       | Whether the toast can be swiped to dismiss, for states shown as default toasts               |
+| `swipeDirection` | `'vertical' \| 'horizontal' \| 'both'`                         | -       | Direction the toast is swiped in to dismiss it                                               |
+| `animation`      | `ToastRootAnimation`                                           | -       | Animation configuration, for states shown as default toasts                                  |
+| `onShow`         | `() => void`                                                   | -       | Callback function called when the toast is shown                                             |
+| `onHide`         | `(reason: ToastHideReason) => void`                            | -       | Called when the toast is hidden, with the [reason](#hide-reason)                             |
 
 `ToastPromiseState` is a string (the label) or the options of `toast.show()` without `id`, `onShow` and `onHide`: a config object or `{ component, duration }`.
 
@@ -707,22 +724,23 @@ Options for showing a toast. Can be either a config object with default styling 
 
 **When using config object (without component):**
 
-| prop            | type                                                                                                                              | default | description                                                                         |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------- |
-| `variant`       | `'default' \| 'accent' \| 'success' \| 'warning' \| 'danger'`                                                                     | -       | Visual variant of the toast                                                         |
-| `placement`     | `'top' \| 'bottom'`                                                                                                               | -       | Placement of the toast on screen                                                    |
-| `isSwipeable`   | `boolean`                                                                                                                         | -       | Whether the toast can be swiped to dismiss                                          |
-| `animation`     | `ToastRootAnimation \| false \| "disabled" \| "disable-all"`                                                                      | -       | Animation configuration for toast                                                   |
-| `duration`      | `number \| 'persistent'`                                                                                                          | `4000`  | Duration in milliseconds before auto-hide. Set to 'persistent' to prevent auto-hide |
-| `id`            | `string`                                                                                                                          | -       | Optional ID for the toast. If not provided, one will be generated                   |
-| `label`         | `string`                                                                                                                          | -       | Label text for the toast                                                            |
-| `description`   | `string`                                                                                                                          | -       | Description text for the toast                                                      |
-| `actionLabel`   | `string`                                                                                                                          | -       | Action button label text                                                            |
-| `onActionPress` | `(helpers: { show: (options: string \| ToastShowOptions) => string; hide: (ids?: string \| string[] \| 'all') => void }) => void` | -       | Called when the action button is pressed. `hide()` without an ID hides this toast   |
-| `icon`          | `React.ReactNode`                                                                                                                 | -       | Icon element to display in the toast                                                |
-| `isLoading`     | `boolean`                                                                                                                         | `false` | Show a spinner in place of the icon and hold auto-hide until it is `false` again    |
-| `onShow`        | `() => void`                                                                                                                      | -       | Callback function called when the toast is shown                                    |
-| `onHide`        | `(reason: ToastHideReason) => void`                                                                                               | -       | Called when the toast is hidden, with the [reason](#hide-reason)                    |
+| prop             | type                                                                                                                              | default | description                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `variant`        | `'default' \| 'accent' \| 'success' \| 'warning' \| 'danger'`                                                                     | -       | Visual variant of the toast                                                         |
+| `placement`      | `'top' \| 'bottom'`                                                                                                               | -       | Placement of the toast on screen                                                    |
+| `isSwipeable`    | `boolean`                                                                                                                         | -       | Whether the toast can be swiped to dismiss                                          |
+| `swipeDirection` | `'vertical' \| 'horizontal' \| 'both'`                                                                                            | -       | Direction the toast is swiped in to dismiss it                                      |
+| `animation`      | `ToastRootAnimation \| false \| "disabled" \| "disable-all"`                                                                      | -       | Animation configuration for toast                                                   |
+| `duration`       | `number \| 'persistent'`                                                                                                          | `4000`  | Duration in milliseconds before auto-hide. Set to 'persistent' to prevent auto-hide |
+| `id`             | `string`                                                                                                                          | -       | Optional ID for the toast. If not provided, one will be generated                   |
+| `label`          | `string`                                                                                                                          | -       | Label text for the toast                                                            |
+| `description`    | `string`                                                                                                                          | -       | Description text for the toast                                                      |
+| `actionLabel`    | `string`                                                                                                                          | -       | Action button label text                                                            |
+| `onActionPress`  | `(helpers: { show: (options: string \| ToastShowOptions) => string; hide: (ids?: string \| string[] \| 'all') => void }) => void` | -       | Called when the action button is pressed. `hide()` without an ID hides this toast   |
+| `icon`           | `React.ReactNode`                                                                                                                 | -       | Icon element to display in the toast                                                |
+| `isLoading`      | `boolean`                                                                                                                         | `false` | Show a spinner in place of the icon and hold auto-hide until it is `false` again    |
+| `onShow`         | `() => void`                                                                                                                      | -       | Callback function called when the toast is shown                                    |
+| `onHide`         | `(reason: ToastHideReason) => void`                                                                                               | -       | Called when the toast is hidden, with the [reason](#hide-reason)                    |
 
 **When using custom component:**
 

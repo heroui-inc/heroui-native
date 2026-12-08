@@ -785,6 +785,59 @@ const PromiseContent = () => {
 
 // ------------------------------------------------------------------------------
 
+const SwipeDirectionContent = () => {
+  const { t } = useLingui();
+  const { toast } = useToast();
+
+  return (
+    <View className="flex-1 items-center justify-center px-5 gap-5">
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            label: t`Vertical swipe`,
+            description: t`Swipe up to dismiss. This is the default.`,
+            duration: 8000,
+          })
+        }
+      >
+        {t`Vertical (default)`}
+      </Button>
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            swipeDirection: 'horizontal',
+            label: t`Horizontal swipe`,
+            description: t`Swipe left or right to dismiss.`,
+            duration: 8000,
+          })
+        }
+      >
+        {t`Horizontal`}
+      </Button>
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            swipeDirection: 'both',
+            label: t`Swipe any way`,
+            description: t`Swipe up, left or right to dismiss.`,
+            duration: 8000,
+          })
+        }
+      >
+        {t`Both`}
+      </Button>
+      <Button onPress={() => toast.hide('all')} variant="danger-soft">
+        {t`Hide all toasts`}
+      </Button>
+    </View>
+  );
+};
+
+// ------------------------------------------------------------------------------
+
 const WIGGLE_TOAST_ID = 'wiggle-toast';
 
 const WiggleContent = () => {
@@ -948,6 +1001,11 @@ const TOAST_VARIANTS_IOS: UsageVariant[] = [
     label: msg`Wiggle`,
     content: <WiggleContent />,
   },
+  {
+    value: 'swipe-direction',
+    label: msg`Swipe direction`,
+    content: <SwipeDirectionContent />,
+  },
 ];
 
 const TOAST_VARIANTS_ANDROID: UsageVariant[] = [
@@ -1000,6 +1058,11 @@ const TOAST_VARIANTS_ANDROID: UsageVariant[] = [
     value: 'wiggle',
     label: msg`Wiggle`,
     content: <WiggleContent />,
+  },
+  {
+    value: 'swipe-direction',
+    label: msg`Swipe direction`,
+    content: <SwipeDirectionContent />,
   },
 ];
 

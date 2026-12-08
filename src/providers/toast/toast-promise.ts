@@ -40,14 +40,20 @@ export interface ToastPromiseControls {
  */
 function getSharedConfig(
   options: ToastPromiseOptions<any>
-): Pick<ToastPromiseOptions, 'placement' | 'isSwipeable' | 'animation'> {
+): Pick<
+  ToastPromiseOptions,
+  'placement' | 'isSwipeable' | 'swipeDirection' | 'animation'
+> {
   const shared: Pick<
     ToastPromiseOptions,
-    'placement' | 'isSwipeable' | 'animation'
+    'placement' | 'isSwipeable' | 'swipeDirection' | 'animation'
   > = {};
   if (options.placement !== undefined) shared.placement = options.placement;
   if (options.isSwipeable !== undefined) {
     shared.isSwipeable = options.isSwipeable;
+  }
+  if (options.swipeDirection !== undefined) {
+    shared.swipeDirection = options.swipeDirection;
   }
   if (options.animation !== undefined) shared.animation = options.animation;
   return shared;

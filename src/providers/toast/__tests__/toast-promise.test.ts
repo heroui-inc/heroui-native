@@ -95,8 +95,13 @@ describe('getPromiseLoadingContent', () => {
         loading: 'Saving',
         placement: 'bottom',
         isSwipeable: false,
+        swipeDirection: 'horizontal',
       })
-    ).toMatchObject({ placement: 'bottom', isSwipeable: false });
+    ).toMatchObject({
+      placement: 'bottom',
+      isSwipeable: false,
+      swipeDirection: 'horizontal',
+    });
   });
 
   it('lets a state override a shared presentation option', () => {

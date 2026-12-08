@@ -115,6 +115,25 @@ const EXPAND_DRAG_DISTANCE = 24;
 const EXPAND_DRAG_VELOCITY = 500;
 
 /**
+ * Axis a drag is locked to once the finger has moved
+ */
+const DRAG_AXIS_NONE = 0;
+const DRAG_AXIS_X = 1;
+const DRAG_AXIS_Y = 2;
+
+/**
+ * A toast swiped sideways keeps moving at the speed it was released with
+ * until it is off the screen, and is only hidden then: its exiting animation
+ * (towards the screen edge) never shows. The speed has a lower bound, so a
+ * toast released slowly still leaves promptly.
+ */
+const SWIPE_OUT_MIN_SPEED = 1400;
+const SWIPE_OUT_MIN_DURATION = 80;
+const SWIPE_OUT_MAX_DURATION = 320;
+/** How far past the screen width it travels, so its shadow is gone too */
+const SWIPE_OUT_OVERSHOOT = 48;
+
+/**
  * Wiggle animation: the toast pulses twice to this scale and back
  */
 const WIGGLE_SCALE = 1.025;
@@ -140,11 +159,13 @@ const CONTENT_TIMING_CONFIG = { duration: 150 };
  * - Content: the content of toasts behind the front one is faded out, so
  *   only their surface shows in the stack. While the front toast is dragged,
  *   the toast right behind it takes its own height and shows its content.
- * - Swipe to dismiss with a rubber-band effect against the dismiss direction.
+ * - Swipe to dismiss with a rubber-band effect against the dismiss direction:
+ *   towards the screen edge, sideways, or both (`swipeDirection`).
  * - Expanded stack: while the stack is expanded every toast takes its own
  *   height, shows its content and moves to its place in a list (the front
  *   toast at the screen edge, the older ones after it). A pull away from the
- *   edge expands the stack, a push back towards it collapses it.
+ *   edge expands the stack, a push back towards it collapses it, and a
+ *   sideways swipe dismisses one toast of the list.
  */
 export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
   const {
@@ -156,6 +177,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     hide,
     id,
     isSwipeable = true,
+    swipeDirection = 'vertical',
     maxVisibleToasts = 3,
     stack,
     getStack,
@@ -169,7 +191,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     isRowLayout = false,
   } = options;
 
-  const { height: screenHeight } = useWindowDimensions();
+  const { height: screenHeight, width: screenWidth } = useWindowDimensions();
 
   const { animationConfig, isAnimationDisabled } =
     getRootAnimationState(animation);
@@ -327,6 +349,12 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
   // Gesture state shared values
   const isDragging = useSharedValue(false);
   const gestureTranslateY = useSharedValue(0);
+  const gestureTranslateX = useSharedValue(0);
+  /**
+   * Axis the current drag is locked to. A drag only goes sideways where a
+   * sideways swipe dismisses the toast; otherwise it is vertical.
+   */
+  const dragAxis = useSharedValue(DRAG_AXIS_NONE);
 
   /**
    * Height handling. The front toast lays out at its natural height
@@ -562,17 +590,20 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
    * `GestureDetector` reattach its native handler.
    */
   const panGesture = useMemo(() => {
+    // Hides a toast that was swiped away. Through the provider `onHide`
+    // gets the `'swipe'` reason.
+    const hideSwiped = (toastId: string) => {
+      if (dismiss) {
+        dismiss(toastId, 'swipe');
+      } else {
+        hide?.(toastId);
+      }
+    };
+
     // Delays the hide call based on velocity so the decay animation can play
     const delayedHide = (toastId: string, velocity: number) => {
       const velocityBasedTimeout = Math.min(200, Math.abs(velocity));
-      setTimeout(() => {
-        // Through the provider `onHide` gets the `'swipe'` reason
-        if (dismiss) {
-          dismiss(toastId, 'swipe');
-        } else {
-          hide?.(toastId);
-        }
-      }, velocityBasedTimeout);
+      setTimeout(() => hideSwiped(toastId), velocityBasedTimeout);
     };
 
     return Gesture.Pan()
@@ -580,6 +611,8 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       .onBegin(() => {
         isDragging.set(true);
         gestureTranslateY.set(0);
+        gestureTranslateX.set(0);
+        dragAxis.set(DRAG_AXIS_NONE);
         // Keep the toast on screen while the user holds it
         if (id && timers) scheduleOnRN(timers.pause, id);
       })
@@ -601,51 +634,52 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         const translationY = event.translationY;
         const maxDragDistance = screenHeight;
         const rubberEffectDistance = 40;
+        const isStackExpanded = expansion?.value.get() === 1;
 
-        if (expansion?.value.get() === 1) {
-          // Expanded stack: a toast is not swiped away; it follows the
-          // finger with the rubber effect in both directions
-          gestureTranslateY.set(
-            Math.sign(translationY) *
-              interpolate(
-                Math.abs(translationY),
-                [0, maxDragDistance],
-                [0, rubberEffectDistance],
-                Extrapolation.CLAMP
-              )
+        // The first movement decides the axis. Sideways only where a
+        // sideways swipe dismisses the toast: in an expanded stack, or when
+        // `swipeDirection` allows it.
+        if (dragAxis.get() === DRAG_AXIS_NONE) {
+          const canSwipeSideways =
+            isStackExpanded || swipeDirection !== 'vertical';
+          dragAxis.set(
+            canSwipeSideways &&
+              Math.abs(event.translationX) > Math.abs(translationY)
+              ? DRAG_AXIS_X
+              : DRAG_AXIS_Y
           );
+        }
+
+        if (dragAxis.get() === DRAG_AXIS_X) {
+          gestureTranslateX.set(event.translationX);
           return;
         }
 
-        if (placement === 'top') {
-          // Top placement: swipe up (negative Y) to dismiss, drag down (positive Y) with rubber effect
-          if (translationY < 0) {
-            gestureTranslateY.set(translationY);
-          } else if (translationY > 0) {
-            gestureTranslateY.set(
-              interpolate(
-                translationY,
-                [0, maxDragDistance],
-                [0, rubberEffectDistance],
-                Extrapolation.CLAMP
-              )
-            );
-          }
-        } else {
-          // Bottom placement: swipe down (positive Y) to dismiss, drag up (negative Y) with rubber effect
-          if (translationY > 0) {
-            gestureTranslateY.set(translationY);
-          } else if (translationY < 0) {
-            gestureTranslateY.set(
-              -interpolate(
-                Math.abs(translationY),
-                [0, maxDragDistance],
-                [0, rubberEffectDistance],
-                Extrapolation.CLAMP
-              )
-            );
-          }
+        // Towards the screen edge (up for top placement, down for bottom)
+        // the toast follows the finger and can be swiped away, unless the
+        // stack is expanded or only sideways swipes dismiss. Everything
+        // else gets the rubber effect.
+        const isTowardsEdge =
+          placement === 'top' ? translationY < 0 : translationY > 0;
+
+        if (
+          isTowardsEdge &&
+          !isStackExpanded &&
+          swipeDirection !== 'horizontal'
+        ) {
+          gestureTranslateY.set(translationY);
+          return;
         }
+
+        gestureTranslateY.set(
+          Math.sign(translationY) *
+            interpolate(
+              Math.abs(translationY),
+              [0, maxDragDistance],
+              [0, rubberEffectDistance],
+              Extrapolation.CLAMP
+            )
+        );
       })
       .onFinalize((event) => {
         const translationY = event.translationY;
@@ -660,6 +694,45 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
 
         const isDismissDirection =
           placement === 'top' ? translationY < 0 : translationY > 0;
+
+        if (dragAxis.get() === DRAG_AXIS_X) {
+          const translationX = event.translationX;
+          const velocityX = event.velocityX;
+          const isFlick = Math.abs(velocityX) > velocityThreshold;
+
+          if ((Math.abs(translationX) > dismissThreshold || isFlick) && id) {
+            // Carry on to the side it was swiped (or flicked) to, at the
+            // release speed, until it is off the screen; hide it only then.
+            // It stays there until it unmounts, so `isDragging` is not reset.
+            const side = (isFlick ? velocityX : translationX) < 0 ? -1 : 1;
+            const target = side * (screenWidth + SWIPE_OUT_OVERSHOOT);
+            const speed = Math.max(Math.abs(velocityX), SWIPE_OUT_MIN_SPEED);
+            const duration = Math.min(
+              SWIPE_OUT_MAX_DURATION,
+              Math.max(
+                SWIPE_OUT_MIN_DURATION,
+                (Math.abs(target - translationX) / speed) * 1000
+              )
+            );
+            const toastId = id;
+            gestureTranslateX.set(
+              withTiming(
+                target,
+                { duration, easing: Easing.linear },
+                (finished) => {
+                  // Not finished: the toast was caught again mid-flight
+                  if (finished) scheduleOnRN(hideSwiped, toastId);
+                }
+              )
+            );
+          } else {
+            gestureTranslateX.set(withSpring(0));
+            isDragging.set(false);
+            frontDrag?.set(0);
+            if (id && timers) scheduleOnRN(timers.resume, id);
+          }
+          return;
+        }
 
         if (expansion && expansion.value.get() === 1) {
           // Expanded stack: a push towards the screen edge collapses it
@@ -684,7 +757,12 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
           scheduleOnRN(expansion.set, true);
         }
 
-        if (shouldDismiss && isDismissDirection && id) {
+        if (
+          shouldDismiss &&
+          isDismissDirection &&
+          swipeDirection !== 'horizontal' &&
+          id
+        ) {
           // Continue the motion with the release velocity
           gestureTranslateY.set(
             withDecay(
@@ -719,8 +797,12 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     isAnimationDisabledValue,
     isDragging,
     isSwipeable,
+    swipeDirection,
     placement,
     screenHeight,
+    screenWidth,
+    gestureTranslateX,
+    dragAxis,
     stack,
     frontDrag,
     timers,
@@ -781,6 +863,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         transform: [
           { translateY: enterTranslateY.get() },
           { translateY: gestureTranslateY.get() },
+          { translateX: gestureTranslateX.get() },
           {
             // Slight press-in while the toast is held
             scale: isAnimationDisabledValue
@@ -816,6 +899,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         transform: [
           { translateY: enterTranslateY.get() },
           { translateY },
+          { translateX: 0 },
           { scale },
           { scale: wiggleScale.get() },
         ],
@@ -828,6 +912,8 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       transform: [
         { translateY: enterTranslateY.get() },
         { translateY: withTiming(translateY, translateYTimingConfig) },
+        // Returns a toast that was dragged sideways and released
+        { translateX: withTiming(0, translateYTimingConfig) },
         { scale: withTiming(scale, scaleTimingConfig) },
         { scale: wiggleScale.get() },
       ],

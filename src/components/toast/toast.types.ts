@@ -235,6 +235,7 @@ export type UseToastRootAnimationOptions = Pick<
   | 'placement'
   | 'hide'
   | 'isSwipeable'
+  | 'swipeDirection'
   | 'maxVisibleToasts'
 > &
   Pick<ToastComponentProps, 'id'> & {
@@ -317,6 +318,11 @@ export interface DefaultToastProps extends ToastComponentProps {
    * Whether the toast can be swiped to dismiss and dragged with rubber effect
    */
   isSwipeable?: ToastRootProps['isSwipeable'];
+  /**
+   * Direction the toast is swiped in to dismiss it
+   * @default 'vertical'
+   */
+  swipeDirection?: ToastRootProps['swipeDirection'];
   /**
    * Label text for the toast
    */

@@ -79,6 +79,9 @@ function mergeToastConfig(
   if (localConfig.isSwipeable !== undefined) {
     result.isSwipeable = localConfig.isSwipeable;
   }
+  if (localConfig.swipeDirection !== undefined) {
+    result.swipeDirection = localConfig.swipeDirection;
+  }
   if (localConfig.animation !== undefined) {
     result.animation = localConfig.animation;
   }
@@ -104,6 +107,7 @@ function createStringToastComponent(
         variant={mergedConfig.variant}
         placement={mergedConfig.placement}
         isSwipeable={mergedConfig.isSwipeable}
+        swipeDirection={mergedConfig.swipeDirection}
         animation={mergedConfig.animation}
       />
     );
@@ -122,6 +126,7 @@ function createConfigToastComponent(
       variant: config.variant,
       placement: config.placement,
       isSwipeable: config.isSwipeable,
+      swipeDirection: config.swipeDirection,
       animation: config.animation,
     });
     return (
@@ -130,6 +135,7 @@ function createConfigToastComponent(
         variant={mergedConfig.variant}
         placement={mergedConfig.placement}
         isSwipeable={mergedConfig.isSwipeable}
+        swipeDirection={mergedConfig.swipeDirection}
         animation={mergedConfig.animation}
         label={config.label}
         description={config.description}

@@ -23,6 +23,15 @@ export type ToastVariant =
 export type ToastPlacement = 'top' | 'bottom';
 
 /**
+ * Direction a toast in a collapsed stack is swiped in to dismiss it
+ * - `'vertical'`: towards the screen edge it sits at (up for `top`
+ *   placement, down for `bottom`)
+ * - `'horizontal'`: to the left or to the right
+ * - `'both'`: either of the two
+ */
+export type ToastSwipeDirection = 'vertical' | 'horizontal' | 'both';
+
+/**
  * Animation configuration for toast root component
  */
 export type ToastRootAnimation = AnimationRoot<{
@@ -140,6 +149,13 @@ export interface ToastBaseConfig {
    * @default true
    */
   isSwipeable?: boolean;
+  /**
+   * Direction the toast is swiped in to dismiss it while the stack is
+   * collapsed. In an expanded stack a toast is always dismissed with a
+   * horizontal swipe, whatever this is set to.
+   * @default 'vertical'
+   */
+  swipeDirection?: ToastSwipeDirection;
   /**
    * Animation configuration for toast
    * - `false` or `"disabled"`: Disable only root animations

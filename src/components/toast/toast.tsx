@@ -127,6 +127,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     style,
     animation: localAnimation,
     isSwipeable: localIsSwipeable,
+    swipeDirection: localSwipeDirection,
     isAnimatedStyleActive = true,
     hide,
     onLayout: onLayoutProp,
@@ -140,6 +141,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
   const placement = localPlacement ?? globalConfig?.placement ?? 'top';
   const animation = localAnimation ?? globalConfig?.animation;
   const isSwipeable = localIsSwipeable ?? globalConfig?.isSwipeable;
+  const swipeDirection = localSwipeDirection ?? globalConfig?.swipeDirection;
 
   // Access id from props (id is omitted from ToastRootProps type but available at runtime)
   const toastProps = props as ToastRootProps & Pick<ToastComponentProps, 'id'>;
@@ -190,6 +192,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     hide,
     id,
     isSwipeable,
+    swipeDirection,
     maxVisibleToasts,
     stack,
     getStack,
@@ -737,6 +740,7 @@ export function DefaultToast(props: DefaultToastProps) {
     variant: localVariant,
     placement: localPlacement,
     isSwipeable: localIsSwipeable,
+    swipeDirection: localSwipeDirection,
     animation: localAnimation,
     label,
     description,
@@ -755,6 +759,7 @@ export function DefaultToast(props: DefaultToastProps) {
   const variant = localVariant ?? globalConfig?.variant ?? 'default';
   const placement = localPlacement ?? globalConfig?.placement ?? 'top';
   const isSwipeable = localIsSwipeable ?? globalConfig?.isSwipeable;
+  const swipeDirection = localSwipeDirection ?? globalConfig?.swipeDirection;
   const animation = localAnimation ?? globalConfig?.animation;
 
   /**
@@ -777,6 +782,7 @@ export function DefaultToast(props: DefaultToastProps) {
       variant={variant}
       placement={placement}
       isSwipeable={isSwipeable}
+      swipeDirection={swipeDirection}
       animation={animation}
       className="flex-row gap-3"
       isLoading={isLoading}

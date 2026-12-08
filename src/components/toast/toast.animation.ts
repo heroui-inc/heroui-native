@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react';
 import { useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import {
   cancelAnimation,
   Easing,
   Extrapolation,
+  FadeIn,
   FadeInDown,
   FadeInUp,
   interpolate,
@@ -18,8 +19,10 @@ import {
   withSequence,
   withSpring,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { isRNRuntime, scheduleOnRN } from 'react-native-worklets';
+import { useAnimationSettings } from '../../helpers/internal/contexts';
 import { useCombinedAnimationDisabledState } from '../../helpers/internal/hooks';
 import {
   getAnimationValueMergedConfig,
@@ -27,6 +30,7 @@ import {
   getIsAnimationDisabledValue,
   getRootAnimationState,
 } from '../../helpers/internal/utils';
+import type { ToastStackState } from '../../providers/toast/toast-store';
 import type { ToastTimerControls } from '../../providers/toast/types';
 import type { UseToastRootAnimationOptions } from './toast.types';
 
@@ -135,6 +139,19 @@ const SWIPE_OUT_MIN_DURATION = 80;
 const SWIPE_OUT_MAX_DURATION = 320;
 /** How far past the screen width it travels, so its shadow is gone too */
 const SWIPE_OUT_OVERSHOOT = 48;
+
+/**
+ * Fade of the parts of a toast (title, description, action) when its content
+ * changes while it is shown (`toast.update()`, a promise toast that
+ * settles): the old part fades out as the new one fades in over it.
+ */
+const PART_ENTERING = FadeIn.duration(200);
+const PART_EXIT_DURATION = 150;
+/**
+ * How long a part that leaves together with its toast is kept as it is. Long
+ * enough for any exiting animation of the toast, which removes it.
+ */
+const PART_LEAVE_HOLD_DURATION = 1000;
 
 /**
  * Wiggle animation: the toast pulses twice to this scale and back
@@ -1046,4 +1063,54 @@ export function useToastProgressAnimation(options: {
   }));
 
   return { rIndicatorStyle };
+}
+
+// --------------------------------------------------
+
+/**
+ * Entering and exiting animations of a part of the toast that appears,
+ * changes or goes away while the toast is shown. The title and description
+ * are keyed by their text, so a new text mounts a new element.
+ *
+ * - A new part fades in, unless it is part of the first render of the
+ *   toast.
+ * - A part that is replaced or removed fades out, unless the toast itself
+ *   is leaving: then it stays as it is and the toast's own exiting animation
+ *   takes it along with the rest.
+ */
+export function useToastPartTransition(options: {
+  isMountedRef: RefObject<boolean> | undefined;
+  id: string | undefined;
+  stack: SharedValue<ToastStackState> | undefined;
+}) {
+  const { isMountedRef, id, stack } = options;
+
+  const { isAllAnimationsDisabled } = useAnimationSettings();
+
+  const exiting = useCallback(() => {
+    'worklet';
+    // A hidden toast is out of the stack on the UI thread before React
+    // unmounts it, so by now the stack tells whether the toast is leaving
+    const isToastLeaving =
+      stack !== undefined &&
+      id !== undefined &&
+      stack.get().positions[id] === undefined;
+    return {
+      initialValues: { opacity: 1 },
+      animations: {
+        opacity: isToastLeaving
+          ? withTiming(1, { duration: PART_LEAVE_HOLD_DURATION })
+          : withTiming(0, { duration: PART_EXIT_DURATION }),
+      },
+    };
+  }, [stack, id]);
+
+  if (isAllAnimationsDisabled) {
+    return { entering: undefined, exiting: undefined };
+  }
+
+  return {
+    entering: isMountedRef?.current ? PART_ENTERING : undefined,
+    exiting,
+  };
 }

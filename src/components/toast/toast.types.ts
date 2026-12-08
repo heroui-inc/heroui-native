@@ -230,6 +230,12 @@ export interface ToastContextValue {
     text: string | undefined
   ) => void;
   /**
+   * Whether the toast has mounted. Parts that appear or change afterwards
+   * (a new title after `toast.update()`, a description that is added) fade
+   * in; on the first render of the toast they do not.
+   */
+  isMountedRef?: React.RefObject<boolean>;
+  /**
    * ID of the toast
    */
   id?: string;

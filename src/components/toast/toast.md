@@ -111,7 +111,7 @@ For a translucent or blurred toast, also make the root itself translucent (for e
 
 ### Updating a Toast
 
-Change a toast that is already shown with `toast.update(id, options)`. The toast keeps its ID and its place in the stack, animates to its new size (the stack follows), and its auto-dismiss timer restarts.
+Change a toast that is already shown with `toast.update(id, options)`. The toast keeps its ID and its place in the stack, its auto-dismiss timer restarts, and the change is animated: the toast resizes (the stack follows), and the title, description and action fade from the old content to the new.
 
 ```tsx
 const { toast } = useToast();
@@ -133,6 +133,7 @@ toast.update(id, 'Changes saved');
 - `component` replaces the toast with a custom component; content fields (`label`, `variant`, ...) turn a custom component toast into the default toast.
 - `update` returns `false` when no toast with this ID is shown, for example because it was already dismissed.
 - `toast.show()` with the ID of a shown toast does not update it; the toast [wiggles](#wiggle) and that ID is returned.
+- In a custom toast, `Toast.Title` and `Toast.Description` crossfade on their own when their text changes, as long as their children are plain text.
 
 ### Hide Reason
 

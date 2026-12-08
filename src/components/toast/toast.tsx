@@ -37,6 +37,7 @@ import type { ToastComponentProps } from '../../providers/toast/types';
 import { Button } from '../button';
 import { Spinner } from '../spinner';
 import {
+  useToastPartTransition,
   useToastProgressAnimation,
   useToastRootAnimation,
 } from './toast.animation';
@@ -58,6 +59,8 @@ import type {
 import { getAnnouncementText } from './toast.utils';
 
 const AnimatedToastRoot = Animated.createAnimatedComponent(ToastPrimitive.Root);
+
+const AnimatedHeroText = Animated.createAnimatedComponent(HeroText);
 
 /**
  * Layout getters of a host element ref (`ReactNativeElement`, React Native
@@ -306,6 +309,16 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     label: restProps['aria-label'] ?? restProps.accessibilityLabel,
   });
 
+  /**
+   * Set once the toast has mounted, so its parts know whether they are part
+   * of the first render or appeared later
+   */
+  const isMountedRef = useRef(false);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+  }, []);
+
   const contextValue = useMemo(
     () => ({
       variant,
@@ -313,6 +326,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
       hide,
       dismiss,
       setAnnouncementPart,
+      isMountedRef,
       id,
     }),
     [variant, isLoading, hide, dismiss, setAnnouncementPart, id]
@@ -510,7 +524,15 @@ const ToastIndicator = forwardRef<ViewRef, ToastIndicatorProps>(
 const ToastTitle = forwardRef<ViewRef, ToastTitleProps>((props, ref) => {
   const { children, className, ...restProps } = props;
 
-  const { variant, setAnnouncementPart } = useToast();
+  const { variant, setAnnouncementPart, isMountedRef, id } = useToast();
+
+  const { stack } = useToastItem();
+
+  const { entering, exiting } = useToastPartTransition({
+    isMountedRef,
+    id,
+    stack,
+  });
 
   // The title is read out when the toast is announced to VoiceOver
   const announcementText = getAnnouncementText(children);
@@ -526,9 +548,19 @@ const ToastTitle = forwardRef<ViewRef, ToastTitleProps>((props, ref) => {
   });
 
   return (
-    <HeroText ref={ref} className={labelClassName} {...restProps}>
+    // Keyed by its text: a new text mounts a new element, which fades in
+    // over the old one as it fades out. Not on the first render of the
+    // toast, and not for children that are not plain text.
+    <AnimatedHeroText
+      key={announcementText}
+      ref={ref}
+      className={labelClassName}
+      entering={entering}
+      exiting={exiting}
+      {...restProps}
+    >
       {children}
-    </HeroText>
+    </AnimatedHeroText>
   );
 });
 
@@ -538,7 +570,15 @@ const ToastDescription = forwardRef<ViewRef, ToastDescriptionProps>(
   (props, ref) => {
     const { children, className, ...restProps } = props;
 
-    const { setAnnouncementPart } = useToast();
+    const { setAnnouncementPart, isMountedRef, id } = useToast();
+
+    const { stack } = useToastItem();
+
+    const { entering, exiting } = useToastPartTransition({
+      isMountedRef,
+      id,
+      stack,
+    });
 
     // The description is read out when the toast is announced to VoiceOver
     const announcementText = getAnnouncementText(children);
@@ -553,12 +593,44 @@ const ToastDescription = forwardRef<ViewRef, ToastDescriptionProps>(
     });
 
     return (
-      <HeroText ref={ref} className={descriptionClassName} {...restProps}>
+      // Keyed by its text, like the title: a new text crossfades in
+      <AnimatedHeroText
+        key={announcementText}
+        ref={ref}
+        className={descriptionClassName}
+        entering={entering}
+        exiting={exiting}
+        {...restProps}
+      >
         {children}
-      </HeroText>
+      </AnimatedHeroText>
     );
   }
 );
+
+// --------------------------------------------------
+
+/**
+ * Fades a part of the default toast in when an update adds it and out when
+ * an update removes it (see `useToastPartTransition`)
+ */
+function ToastPartTransition({ children }: { children: React.ReactNode }) {
+  const { isMountedRef, id } = useToast();
+
+  const { stack } = useToastItem();
+
+  const { entering, exiting } = useToastPartTransition({
+    isMountedRef,
+    id,
+    stack,
+  });
+
+  return (
+    <Animated.View entering={entering} exiting={exiting}>
+      {children}
+    </Animated.View>
+  );
+}
 
 // --------------------------------------------------
 
@@ -847,7 +919,9 @@ export function DefaultToast(props: DefaultToastProps) {
         {description && <ToastDescription>{description}</ToastDescription>}
       </View>
       {actionLabel && (
-        <ToastAction onPress={handleActionPress}>{actionLabel}</ToastAction>
+        <ToastPartTransition>
+          <ToastAction onPress={handleActionPress}>{actionLabel}</ToastAction>
+        </ToastPartTransition>
       )}
       {hasProgress && <ToastProgress />}
     </ToastRoot>

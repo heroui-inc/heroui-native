@@ -132,6 +132,7 @@ function createConfigToastComponent(
         actionLabel={config.actionLabel}
         onActionPress={config.onActionPress}
         icon={config.icon}
+        isLoading={config.isLoading}
       />
     );
   };

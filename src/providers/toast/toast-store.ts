@@ -89,6 +89,17 @@ function hasAutoDismiss(duration: ToastItem['duration']): duration is number {
 }
 
 /**
+ * Time after which a toast is dismissed automatically, or `undefined` when
+ * it stays until it is hidden manually. A default toast in the loading
+ * state (`config.isLoading`) is never dismissed automatically: its duration
+ * starts counting when an update ends the loading state.
+ */
+function getAutoDismissDuration(item: ToastItem): number | undefined {
+  if (item.config?.isLoading) return undefined;
+  return hasAutoDismiss(item.duration) ? item.duration : undefined;
+}
+
+/**
  * Framework-agnostic toast state for one `ToastProvider`.
  *
  * Owns the toast list, the auto-dismiss timers and `onShow` / `onHide`
@@ -166,7 +177,8 @@ export class ToastStore {
   // Mutations
 
   /**
-   * Adds a toast and starts its auto-dismiss timer.
+   * Adds a toast and starts its auto-dismiss timer (a toast in the loading
+   * state gets none).
    *
    * When `entry.id` matches a toast that is already shown, nothing is added
    * and the existing ID is returned.
@@ -205,8 +217,9 @@ export class ToastStore {
      * dismissed on the next macrotask rather than inside the caller's
      * `show()` call.
      */
-    if (hasAutoDismiss(item.duration)) {
-      this.startTimer(id, item.duration);
+    const duration = getAutoDismissDuration(item);
+    if (duration !== undefined) {
+      this.startTimer(id, duration);
     }
 
     return id;
@@ -255,7 +268,8 @@ export class ToastStore {
    * The auto-dismiss timer restarts with the toast's (possibly new)
    * duration, so the updated content stays on screen for the full time; a
    * toast that is paused stays paused and gets the full time when it
-   * resumes. `onShow` is not called again.
+   * resumes. A toast that is (still) in the loading state after the update
+   * has no timer. `onShow` is not called again.
    *
    * @returns `false` when no toast with this ID is shown
    */
@@ -278,8 +292,9 @@ export class ToastStore {
     next[index] = item;
     this.list.set(next);
 
-    if (hasAutoDismiss(item.duration)) {
-      this.startTimer(item.id, item.duration);
+    const duration = getAutoDismissDuration(item);
+    if (duration !== undefined) {
+      this.startTimer(item.id, duration);
     } else {
       this.clearTimer(item.id);
     }

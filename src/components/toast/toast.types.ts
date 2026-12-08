@@ -12,6 +12,7 @@ import type {
   ButtonRootProps,
   ButtonRootPropsScaleHighlight,
 } from '../button/button.types';
+import type { SpinnerProps } from '../spinner/spinner.types';
 import type { ToastBaseConfig, ToastVariant } from './toast.base-types';
 
 export type * from './toast.base-types';
@@ -86,12 +87,44 @@ export interface ToastRootProps
    */
   background?: React.ReactNode;
   /**
+   * Whether the toast is in the loading state. `Toast.Indicator` shows a
+   * spinner while it is `true`, and the toast is announced as busy to
+   * assistive technologies.
+   *
+   * This prop does not hold the auto-dismiss timer of a custom component
+   * toast; show it with `duration: 'persistent'` and set a duration with
+   * `toast.update()` when loading ends.
+   * @default false
+   */
+  isLoading?: boolean;
+  /**
    * Whether animated styles (react-native-reanimated) are active
    * When `false`, the animated style is removed and you can implement custom logic
    * This prop should only be used when you want to write custom styling logic instead of the default animated styles
    * @default true
    */
   isAnimatedStyleActive?: boolean;
+}
+
+/**
+ * Props for the Toast.Indicator component
+ */
+export interface ToastIndicatorProps extends ViewProps {
+  /**
+   * Icon shown while the toast is not loading. While the toast is loading
+   * (`isLoading` on `Toast`), a spinner is shown in its place. With no
+   * children and no loading state, nothing is rendered.
+   */
+  children?: React.ReactNode;
+  /**
+   * Additional CSS class for the indicator container
+   */
+  className?: string;
+  /**
+   * Props for the spinner shown while the toast is loading. Its color
+   * follows the toast variant by default.
+   */
+  spinnerProps?: SpinnerProps;
 }
 
 /**
@@ -151,6 +184,10 @@ export interface ToastContextValue {
    * Visual variant of the toast
    */
   variant: ToastVariant;
+  /**
+   * Whether the toast is in the loading state
+   */
+  isLoading: boolean;
   /**
    * Function to hide the toast
    */
@@ -263,4 +300,10 @@ export interface DefaultToastProps extends ToastComponentProps {
    * Icon element to display in the toast
    */
   icon?: React.ReactNode;
+  /**
+   * Whether the toast is in the loading state: a spinner takes the place of
+   * the icon
+   * @default false
+   */
+  isLoading?: boolean;
 }

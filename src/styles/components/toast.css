@@ -14,6 +14,14 @@
     overflow: hidden;
   }
 
+  /* Indicator - loading: as tall as one line of the label, spinner centered */
+
+  .toast__indicator--loading {
+    height: calc(var(--spacing) * 6);
+    align-items: center;
+    justify-content: center;
+  }
+
   .toast__label {
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);

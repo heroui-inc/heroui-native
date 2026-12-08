@@ -63,6 +63,24 @@ const background = tv({
   base: 'toast__background',
 });
 
+/**
+ * Indicator style definition: the slot in front of the title that holds the
+ * icon, or the spinner while the toast is loading. The spinner is centered
+ * on the first line of the title.
+ */
+const indicator = tv({
+  base: 'toast__indicator',
+  variants: {
+    isLoading: {
+      true: 'toast__indicator--loading',
+      false: '',
+    },
+  },
+  defaultVariants: {
+    isLoading: false,
+  },
+});
+
 const label = tv({
   base: 'toast__label',
   variants: {
@@ -102,6 +120,7 @@ const action = tv({
 export const toastClassNames = combineStyles({
   root,
   background,
+  indicator,
   label,
   description,
   action,

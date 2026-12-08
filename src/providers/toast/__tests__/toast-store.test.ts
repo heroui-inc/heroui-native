@@ -588,6 +588,91 @@ describe('auto-dismiss', () => {
   });
 });
 
+describe('loading state', () => {
+  it('keeps a loading toast past its duration', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000, config: { isLoading: true } }));
+
+    jest.advanceTimersByTime(60_000);
+
+    expect(ids(store)).toEqual(['a']);
+  });
+
+  it('starts the full duration when an update ends the loading state', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000, config: { isLoading: true } }));
+    jest.advanceTimersByTime(5000);
+
+    store.update('a', { config: { isLoading: false } });
+
+    jest.advanceTimersByTime(999);
+    expect(ids(store)).toEqual(['a']);
+
+    jest.advanceTimersByTime(1);
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('stops the timer when an update starts the loading state', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    jest.advanceTimersByTime(500);
+
+    store.update('a', { config: { isLoading: true } });
+    jest.advanceTimersByTime(60_000);
+
+    expect(ids(store)).toEqual(['a']);
+  });
+
+  it('keeps a loading toast that is updated without ending the loading state', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000, config: { isLoading: true } }));
+
+    store.update('a', { config: { isLoading: true, label: 'Still saving' } });
+    jest.advanceTimersByTime(60_000);
+
+    expect(ids(store)).toEqual(['a']);
+  });
+
+  it('keeps a toast that stops loading with a persistent duration', () => {
+    const store = new ToastStore();
+    store.add(
+      entry({ id: 'a', duration: 'persistent', config: { isLoading: true } })
+    );
+
+    store.update('a', { config: { isLoading: false } });
+    jest.advanceTimersByTime(60_000);
+
+    expect(ids(store)).toEqual(['a']);
+  });
+
+  it('keeps a toast paused when loading ends while it is paused', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000, config: { isLoading: true } }));
+    store.pauseTimer('a');
+
+    store.update('a', { config: { isLoading: false } });
+    jest.advanceTimersByTime(60_000);
+    expect(ids(store)).toEqual(['a']);
+
+    store.resumeTimer('a');
+    jest.advanceTimersByTime(1000);
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('still hides a loading toast manually', () => {
+    const store = new ToastStore();
+    const onHide = jest.fn();
+    store.add(
+      entry({ id: 'a', duration: 1000, config: { isLoading: true }, onHide })
+    );
+
+    store.remove('a');
+
+    expect(ids(store)).toEqual([]);
+    expect(onHide).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('maxToasts', () => {
   it('drops the oldest toasts in the same write that adds the new one', () => {
     const store = new ToastStore();

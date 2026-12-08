@@ -25,14 +25,12 @@ import {
   ImageToast,
   TranslucentToast,
 } from '../../../components/toast/custom-background-toasts';
-import {
-  LoadingToast,
-  useLoadingState,
-} from '../../../components/toast/loading-toast';
+import { LoadingToast } from '../../../components/toast/loading-toast';
 import {
   ProgressToast,
   useProgressState,
 } from '../../../components/toast/progress-toast';
+import { SyncToast } from '../../../components/toast/sync-toast';
 
 const StyledFeather = withUniwind(Feather);
 
@@ -402,7 +400,6 @@ const CustomToastsContent = () => {
   const { toast, isToastVisible } = useToast();
   const LOADING_TOAST_ID = 'loading-toast';
   const PROGRESS_TOAST_ID = 'progress-toast';
-  const { setIsLoading } = useLoadingState();
   const { setProgress, resetProgress } = useProgressState();
 
   /**
@@ -432,7 +429,11 @@ const CustomToastsContent = () => {
   };
 
   const renderLoadingToast = useCallback((props: ToastComponentProps) => {
-    return <LoadingToast {...props} />;
+    return <LoadingToast {...props} isLoading />;
+  }, []);
+
+  const renderLoadedToast = useCallback((props: ToastComponentProps) => {
+    return <LoadingToast {...props} isLoading={false} />;
   }, []);
 
   const renderProgressToast = useCallback((props: ToastComponentProps) => {
@@ -445,9 +446,8 @@ const CustomToastsContent = () => {
 
   const handleShowLoadingToast = async () => {
     /**
-     * Set loading to true and show toast
+     * Show the toast in its loading state. It stays until it is updated.
      */
-    setIsLoading(true);
     toast.show({
       id: LOADING_TOAST_ID,
       duration: 'persistent',
@@ -466,9 +466,13 @@ const CustomToastsContent = () => {
       console.error('Failed to load data:', error);
     } finally {
       /**
-       * Set loading to false when operation completes
+       * Switch the toast to its loaded state when the operation completes
+       * and let it hide itself shortly after
        */
-      setIsLoading(false);
+      toast.update(LOADING_TOAST_ID, {
+        component: renderLoadedToast,
+        duration: 750,
+      });
     }
   };
 
@@ -696,6 +700,110 @@ const UpdatingContent = () => {
 
 // ------------------------------------------------------------------------------
 
+/**
+ * How long the simulated requests of the loading examples take
+ */
+const LOADING_EXAMPLE_DELAY = 2500;
+
+const renderSyncingToast = (props: ToastComponentProps) => (
+  <SyncToast {...props} isLoading />
+);
+
+const renderSyncedToast = (props: ToastComponentProps) => (
+  <SyncToast {...props} isLoading={false} />
+);
+
+const LoadingContent = () => {
+  const { t } = useLingui();
+  const { toast } = useToast();
+
+  /**
+   * Shows a loading toast and updates it when the simulated request ends.
+   * The toast is not dismissed while it is loading; its duration starts
+   * counting when `isLoading` is set back to `false`.
+   */
+  const save = (isSuccessful: boolean) => {
+    const id = toast.show({
+      label: t`Saving changes...`,
+      isLoading: true,
+    });
+
+    setTimeout(() => {
+      if (isSuccessful) {
+        toast.update(id, {
+          isLoading: false,
+          variant: 'success',
+          label: t`Changes saved`,
+          description: t`All your changes are stored in the cloud.`,
+          icon: (
+            <View className="mt-0.5">
+              <ShieldCheckIcon
+                size={20}
+                colorClassName="accent-success-soft-foreground"
+              />
+            </View>
+          ),
+        });
+      } else {
+        toast.update(id, {
+          isLoading: false,
+          variant: 'danger',
+          label: t`Couldn't save`,
+          description: t`Check your connection and try again.`,
+          actionLabel: t`Close`,
+          onActionPress: ({ hide }) => hide(id),
+          duration: 'persistent',
+        });
+      }
+    }, LOADING_EXAMPLE_DELAY);
+  };
+
+  /**
+   * A custom component toast is not held by its `isLoading` prop, so it is
+   * shown as persistent and gets a duration when loading ends
+   */
+  const sync = () => {
+    const id = toast.show({
+      duration: 'persistent',
+      component: renderSyncingToast,
+    });
+
+    setTimeout(() => {
+      toast.update(id, { component: renderSyncedToast, duration: 4000 });
+    }, LOADING_EXAMPLE_DELAY);
+  };
+
+  return (
+    <View className="flex-1 items-center justify-center px-5 gap-5">
+      <Button variant="secondary" onPress={() => save(true)}>
+        {t`Save changes`}
+      </Button>
+      <Button variant="secondary" onPress={() => save(false)}>
+        {t`Save with an error`}
+      </Button>
+      <Button variant="secondary" onPress={sync}>
+        {t`Custom loading toast`}
+      </Button>
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            label: t`Another toast`,
+            description: t`Shown in front of the loading toast`,
+          })
+        }
+      >
+        {t`Show another toast`}
+      </Button>
+      <Button onPress={() => toast.hide('all')} variant="danger-soft">
+        {t`Hide all toasts`}
+      </Button>
+    </View>
+  );
+};
+
+// ------------------------------------------------------------------------------
+
 const TOAST_VARIANTS_IOS: UsageVariant[] = [
   {
     value: 'default-variants',
@@ -737,6 +845,11 @@ const TOAST_VARIANTS_IOS: UsageVariant[] = [
     label: msg`Updating`,
     content: <UpdatingContent />,
   },
+  {
+    value: 'loading',
+    label: msg`Loading`,
+    content: <LoadingContent />,
+  },
 ];
 
 const TOAST_VARIANTS_ANDROID: UsageVariant[] = [
@@ -774,6 +887,11 @@ const TOAST_VARIANTS_ANDROID: UsageVariant[] = [
     value: 'updating',
     label: msg`Updating`,
     content: <UpdatingContent />,
+  },
+  {
+    value: 'loading',
+    label: msg`Loading`,
+    content: <LoadingContent />,
   },
 ];
 

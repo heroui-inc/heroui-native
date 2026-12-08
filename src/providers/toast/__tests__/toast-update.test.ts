@@ -62,6 +62,31 @@ describe('resolveToastUpdate', () => {
     });
   });
 
+  it('ends the loading state and keeps the other content', () => {
+    const shown = item({ config: { label: 'Saving', isLoading: true } });
+
+    const { changes, config } = resolveToastUpdate(shown, {
+      isLoading: false,
+      variant: 'success',
+    });
+
+    expect(changes).toEqual({});
+    expect(config).toEqual({
+      label: 'Saving',
+      isLoading: false,
+      variant: 'success',
+    });
+  });
+
+  it('keeps the loading state when the update does not mention it', () => {
+    const shown = item({ config: { label: 'Saving', isLoading: true } });
+
+    expect(resolveToastUpdate(shown, 'Still saving').config).toEqual({
+      label: 'Still saving',
+      isLoading: true,
+    });
+  });
+
   it('clears a content field that is present as undefined', () => {
     const shown = item({
       config: { label: 'Saving', description: 'Please wait' },

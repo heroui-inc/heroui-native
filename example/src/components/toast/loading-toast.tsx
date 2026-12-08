@@ -1,62 +1,33 @@
 import Feather from '@expo/vector-icons/Feather';
 import { useLingui } from '@lingui/react/macro';
-import {
-  cn,
-  Spinner,
-  Toast,
-  useThemeColor,
-  type ToastComponentProps,
-} from 'heroui-native';
-import { useEffect } from 'react';
+import { cn, Toast, type ToastComponentProps } from 'heroui-native';
 import { View } from 'react-native';
 import { LinearTransition } from 'react-native-reanimated';
 import { withUniwind } from 'uniwind';
-import { useSharedState } from './use-shared-state';
 
 const StyledFeather = withUniwind(Feather);
 
-const LOADING_STATE_KEY = 'loading-toast-state';
-
-/**
- * Hook to access and update shared loading state
- * Can be used in both parent component and toast component
- *
- * When setIsLoading is called, all components using this hook will re-render
- * with the new loading state, even if they're memoized or rendered separately
- */
-export const useLoadingState = () => {
-  const { state: isLoading, setState: setIsLoading } = useSharedState<boolean>(
-    LOADING_STATE_KEY,
-    false
-  );
-
-  return { isLoading, setIsLoading };
+type LoadingToastProps = ToastComponentProps & {
+  /**
+   * Whether the data is still loading. The toast is shown with `true` and
+   * switched to `false` with `toast.update()` when loading completes.
+   */
+  isLoading: boolean;
 };
 
 /**
- * Loading toast component that shows "Loading..." initially
- * and switches to "Loaded successfully" after loading completes
- * Uses shared loading state from useLoadingState hook
+ * Loading toast that shows "Loading..." with a spinner and switches to
+ * "Loaded successfully" with a check icon. `Toast.Indicator` shows the
+ * spinner while `isLoading` is set on the toast and the icon afterwards.
  */
-export const LoadingToast = (props: ToastComponentProps) => {
-  const { id, hide } = props;
+export const LoadingToast = ({ isLoading, ...props }: LoadingToastProps) => {
   const { t } = useLingui();
-  const { isLoading } = useLoadingState();
-
-  const themeColorMuted = useThemeColor('muted');
-
-  useEffect(() => {
-    if (!isLoading) {
-      setTimeout(() => {
-        hide(id);
-      }, 750);
-    }
-  }, [isLoading, hide, id]);
 
   return (
     <Toast
       // @ts-ignore
       layout={LinearTransition.springify().mass(2)}
+      isLoading={isLoading}
       className={cn(
         'mx-auto flex-row gap-3 rounded-full p-2',
         isLoading ? 'w-[130px]' : 'w-[200px]'
@@ -65,18 +36,14 @@ export const LoadingToast = (props: ToastComponentProps) => {
       {...props}
     >
       <View className="flex-1 flex-row items-center gap-2">
-        <View
+        <Toast.Indicator
           className={cn(
             'size-7 items-center justify-center rounded-full',
             isLoading ? 'bg-muted/10' : 'bg-success/10'
           )}
         >
-          {isLoading ? (
-            <Spinner size="sm" color={themeColorMuted} />
-          ) : (
-            <StyledFeather name="check" size={18} className="text-success" />
-          )}
-        </View>
+          <StyledFeather name="check" size={18} className="text-success" />
+        </Toast.Indicator>
         <Toast.Title
           className={cn(
             'text-sm',

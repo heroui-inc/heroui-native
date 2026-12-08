@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
-import Animated from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useThemeColor } from '../../helpers/external/hooks';
 import { cn, colorKit } from '../../helpers/external/utils';
 import {
@@ -17,7 +17,10 @@ import {
   ThemeBackground,
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
-import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
+import {
+  AnimationSettingsProvider,
+  useAnimationSettings,
+} from '../../helpers/internal/contexts';
 import type { ViewRef } from '../../helpers/internal/types';
 import { createContext } from '../../helpers/internal/utils';
 import { composeRefs } from '../../primitives/slot/utils';
@@ -26,6 +29,7 @@ import { useToastConfig } from '../../providers/toast/toast-config.context';
 import { useToastItem } from '../../providers/toast/toast-item.context';
 import type { ToastComponentProps } from '../../providers/toast/types';
 import { Button } from '../button';
+import { Spinner } from '../spinner';
 import { useToastRootAnimation } from './toast.animation';
 import { DISPLAY_NAME } from './toast.constants';
 import { useContentLayoutStyle } from './toast.hooks';
@@ -37,6 +41,7 @@ import type {
   ToastCloseProps,
   ToastContextValue,
   ToastDescriptionProps,
+  ToastIndicatorProps,
   ToastRootProps,
   ToastTitleProps,
 } from './toast.types';
@@ -56,6 +61,12 @@ type MeasurableElement = {
 const [ToastProvider, useToast] = createContext<ToastContextValue>({
   name: 'ToastContext',
 });
+
+/**
+ * Fade of the icon that takes the spinner's place when loading ends. The
+ * spinner fades out over it with its own exiting animation.
+ */
+const INDICATOR_ICON_ENTERING = FadeIn.duration(200);
 
 // --------------------------------------------------
 
@@ -98,6 +109,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     heights,
     maxVisibleToasts,
     background,
+    isLoading = false,
     className,
     style,
     animation: localAnimation,
@@ -217,10 +229,11 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
   const contextValue = useMemo(
     () => ({
       variant,
+      isLoading,
       hide,
       id,
     }),
-    [variant, hide, id]
+    [variant, isLoading, hide, id]
   );
 
   /**
@@ -281,6 +294,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
                     layout={
                       isAnimatedStyleActive ? layoutTransition : undefined
                     }
+                    aria-busy={isLoading || undefined}
                     {...restProps}
                   >
                     {backgroundElement}
@@ -312,6 +326,82 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     </AnimationSettingsProvider>
   );
 });
+
+// --------------------------------------------------
+
+const ToastIndicator = forwardRef<ViewRef, ToastIndicatorProps>(
+  (props, ref) => {
+    const { children, className, spinnerProps, ...restProps } = props;
+
+    const { variant, isLoading } = useToast();
+
+    const { isAllAnimationsDisabled } = useAnimationSettings();
+
+    const [
+      themeColorMuted,
+      themeColorAccentSoftForeground,
+      themeColorSuccessSoftForeground,
+      themeColorWarningSoftForeground,
+      themeColorDangerSoftForeground,
+    ] = useThemeColor([
+      'muted',
+      'accent-soft-foreground',
+      'success-soft-foreground',
+      'warning-soft-foreground',
+      'danger-soft-foreground',
+    ]);
+
+    /**
+     * Whether the indicator has shown the spinner. The icon only fades in
+     * when it takes the spinner's place, not when the toast mounts with it.
+     */
+    const hasBeenLoadingRef = useRef(isLoading);
+    if (isLoading) {
+      hasBeenLoadingRef.current = true;
+    }
+
+    if (!isLoading && (children === undefined || children === null)) {
+      return null;
+    }
+
+    const spinnerColorMap: Record<ToastContextValue['variant'], string> = {
+      default: themeColorMuted,
+      accent: themeColorAccentSoftForeground,
+      success: themeColorSuccessSoftForeground,
+      warning: themeColorWarningSoftForeground,
+      danger: themeColorDangerSoftForeground,
+    };
+
+    const indicatorClassName = toastClassNames.indicator({
+      isLoading,
+      className,
+    });
+
+    const iconElement =
+      hasBeenLoadingRef.current && !isAllAnimationsDisabled ? (
+        <Animated.View key="icon" entering={INDICATOR_ICON_ENTERING}>
+          {children}
+        </Animated.View>
+      ) : (
+        children
+      );
+
+    return (
+      <View ref={ref} className={indicatorClassName} {...restProps}>
+        {isLoading ? (
+          <Spinner
+            key="spinner"
+            size="sm"
+            color={spinnerColorMap[variant]}
+            {...spinnerProps}
+          />
+        ) : (
+          iconElement
+        )}
+      </View>
+    );
+  }
+);
 
 // --------------------------------------------------
 
@@ -537,6 +627,7 @@ export function DefaultToast(props: DefaultToastProps) {
     actionLabel,
     onActionPress,
     icon,
+    isLoading,
     hide,
     show,
     ...toastComponentProps
@@ -564,11 +655,12 @@ export function DefaultToast(props: DefaultToastProps) {
       isSwipeable={isSwipeable}
       animation={animation}
       className="flex-row gap-3"
+      isLoading={isLoading}
       hide={hide}
       show={show}
       {...toastComponentProps}
     >
-      {icon && <View>{icon}</View>}
+      {(isLoading || icon) && <ToastIndicator>{icon}</ToastIndicator>}
       <View className="flex-1">
         {label && <ToastTitle>{label}</ToastTitle>}
         {description && <ToastDescription>{description}</ToastDescription>}
@@ -584,6 +676,7 @@ export function DefaultToast(props: DefaultToastProps) {
 
 ToastRoot.displayName = DISPLAY_NAME.TOAST_ROOT;
 ToastBackground.displayName = DISPLAY_NAME.TOAST_BACKGROUND;
+ToastIndicator.displayName = DISPLAY_NAME.TOAST_INDICATOR;
 ToastTitle.displayName = DISPLAY_NAME.TOAST_TITLE;
 ToastDescription.displayName = DISPLAY_NAME.TOAST_DESCRIPTION;
 ToastAction.displayName = DISPLAY_NAME.TOAST_ACTION;
@@ -600,6 +693,9 @@ ToastClose.displayName = DISPLAY_NAME.TOAST_CLOSE;
  * such as gradients with the container's positioning and clipping applied.
  * Replaceable via the `background` prop on Toast.
  *
+ * @component Toast.Indicator - Slot in front of the title for an icon. Shows a
+ * spinner in its place while the toast is loading (`isLoading` on Toast).
+ *
  * @component Toast.Title - Title/heading text of the toast notification.
  *
  * @component Toast.Description - Descriptive text content of the toast.
@@ -609,13 +705,15 @@ ToastClose.displayName = DISPLAY_NAME.TOAST_CLOSE;
  *
  * @component Toast.Close - Close button for dismissing the toast. Renders as an icon-only button.
  *
- * Props flow from Toast to sub-components via context (variant).
+ * Props flow from Toast to sub-components via context (variant, isLoading).
  *
  * @see Full documentation: https://heroui.com/docs/native/components/toast
  */
 const CompoundToast = Object.assign(ToastRoot, {
   /** Theme-aware background container behind the toast surface */
   Background: ToastBackground,
+  /** Toast indicator - icon slot, shows a spinner while the toast is loading */
+  Indicator: ToastIndicator,
   /** Toast title - renders text content */
   Title: ToastTitle,
   /** Toast description - renders descriptive text */

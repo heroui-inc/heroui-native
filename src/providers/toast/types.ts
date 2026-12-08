@@ -192,6 +192,13 @@ export interface ToastShowConfig extends ToastBaseConfig {
    */
   icon?: React.ReactNode;
   /**
+   * Whether the toast is in the loading state. A spinner takes the place of
+   * the `icon`, and the toast is not dismissed automatically: `duration`
+   * starts counting when `toast.update()` sets `isLoading` back to `false`.
+   * @default false
+   */
+  isLoading?: boolean;
+  /**
    * Callback function called when the toast is shown
    */
   onShow?: () => void;

@@ -12,6 +12,7 @@ import { Toast, useToast } from 'heroui-native';
 
 ```tsx
 <Toast>
+  <Toast.Indicator>...</Toast.Indicator>
   <Toast.Title>...</Toast.Title>
   <Toast.Description>...</Toast.Description>
   <Toast.Action>...</Toast.Action>
@@ -20,6 +21,7 @@ import { Toast, useToast } from 'heroui-native';
 ```
 
 - **Toast**: Main container that displays notification messages. Handles positioning, animations, and swipe gestures.
+- **Toast.Indicator**: Slot in front of the title for an icon. Shows a spinner in its place while the toast is loading.
 - **Toast.Title**: Title text of the toast notification. Inherits variant styling from parent Toast context.
 - **Toast.Description**: Descriptive text content displayed below the title.
 - **Toast.Action**: Action button within the toast. Button variant is automatically determined based on toast variant but can be overridden.
@@ -129,6 +131,63 @@ toast.update(id, 'Changes saved');
 - `component` replaces the toast with a custom component; content fields (`label`, `variant`, ...) turn a custom component toast into the default toast.
 - `update` returns `false` when no toast with this ID is shown, for example because it was already dismissed.
 - `toast.show()` with the ID of a shown toast does not update it; it returns that ID.
+
+### Loading State
+
+Set `isLoading` to show a spinner in place of the icon. A loading toast is not dismissed automatically: its `duration` starts counting when `toast.update()` sets `isLoading` back to `false`.
+
+```tsx
+const { toast } = useToast();
+
+const id = toast.show({ label: 'Saving changes...', isLoading: true });
+
+try {
+  await saveChanges();
+  toast.update(id, {
+    isLoading: false,
+    variant: 'success',
+    label: 'Changes saved',
+  });
+} catch {
+  toast.update(id, {
+    isLoading: false,
+    variant: 'danger',
+    label: "Couldn't save",
+  });
+}
+```
+
+In a custom component, set `isLoading` on `Toast` and add `Toast.Indicator`. It shows the spinner while the toast is loading and its children (your icon) otherwise.
+
+```tsx
+const SyncToast = ({
+  isLoading,
+  ...props
+}: ToastComponentProps & { isLoading: boolean }) => (
+  <Toast
+    isLoading={isLoading}
+    className="flex-row items-center gap-3"
+    {...props}
+  >
+    <Toast.Indicator>
+      <CheckIcon />
+    </Toast.Indicator>
+    <Toast.Title>{isLoading ? 'Syncing...' : 'Synced'}</Toast.Title>
+  </Toast>
+);
+
+const id = toast.show({
+  duration: 'persistent',
+  component: (props) => <SyncToast {...props} isLoading />,
+});
+
+toast.update(id, {
+  duration: 4000,
+  component: (props) => <SyncToast {...props} isLoading={false} />,
+});
+```
+
+**Note**: `isLoading` on a custom `Toast` only controls `Toast.Indicator`. The auto-dismiss timer of a custom component toast follows its `duration`, so show it with `duration: 'persistent'` while it is loading.
 
 ### Disabling All Animations
 
@@ -334,6 +393,7 @@ A toast dropped by the limit is dismissed as if `toast.hide(id)` had been called
 | `animation`             | `ToastRootAnimation`                                          | -           | Animation configuration                                                   |
 | `isAnimatedStyleActive` | `boolean`                                                     | `true`      | Whether animated styles (react-native-reanimated) are active              |
 | `background`            | `React.ReactNode`                                             | -           | Layer rendered behind the content; `null` removes the default layer       |
+| `isLoading`             | `boolean`                                                     | `false`     | Whether the toast is loading; `Toast.Indicator` shows a spinner           |
 | `className`             | `string`                                                      | -           | Additional CSS class for the toast container                              |
 | `...ViewProps`          | `ViewProps`                                                   | -           | All standard React Native View props are supported                        |
 
@@ -369,6 +429,17 @@ Absolute-fill container behind the toast content, clipped to the toast shape. Wi
 | `children`     | `React.ReactNode` | -       | Custom background content (gradient, image, blur)  |
 | `className`    | `string`          | -       | Additional CSS class for the background container  |
 | `...ViewProps` | `ViewProps`       | -       | All standard React Native View props are supported |
+
+### Toast.Indicator
+
+Slot for the icon of the toast. While the toast is loading it shows a spinner, colored to match the toast variant. With no children and no loading state it renders nothing.
+
+| prop           | type              | default | description                                                        |
+| -------------- | ----------------- | ------- | ------------------------------------------------------------------ |
+| `children`     | `React.ReactNode` | -       | Icon shown while the toast is not loading                          |
+| `spinnerProps` | `SpinnerProps`    | -       | Props for the [Spinner](../spinner/spinner.md) shown while loading |
+| `className`    | `string`          | -       | Additional CSS class for the indicator container                   |
+| `...ViewProps` | `ViewProps`       | -       | All standard React Native View props are supported                 |
 
 ### Toast.Title
 
@@ -491,6 +562,7 @@ Options for showing a toast. Can be either a config object with default styling 
 | `actionLabel`   | `string`                                                                                                                          | -       | Action button label text                                                            |
 | `onActionPress` | `(helpers: { show: (options: string \| ToastShowOptions) => string; hide: (ids?: string \| string[] \| 'all') => void }) => void` | -       | Callback function called when the action button is pressed                          |
 | `icon`          | `React.ReactNode`                                                                                                                 | -       | Icon element to display in the toast                                                |
+| `isLoading`     | `boolean`                                                                                                                         | `false` | Show a spinner in place of the icon and hold auto-hide until it is `false` again    |
 | `onShow`        | `() => void`                                                                                                                      | -       | Callback function called when the toast is shown                                    |
 | `onHide`        | `() => void`                                                                                                                      | -       | Callback function called when the toast is hidden                                   |
 

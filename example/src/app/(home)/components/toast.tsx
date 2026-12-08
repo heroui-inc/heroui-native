@@ -838,6 +838,67 @@ const SwipeDirectionContent = () => {
 
 // ------------------------------------------------------------------------------
 
+const PROGRESS_COUNTDOWN_TOAST_ID = 'countdown-toast';
+
+const CountdownContent = () => {
+  const { t } = useLingui();
+  const { toast } = useToast();
+
+  return (
+    <View className="flex-1 items-center justify-center px-5 gap-5">
+      {/* The bar follows the timer: hold the toast and it stops */}
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            id: PROGRESS_COUNTDOWN_TOAST_ID,
+            hasProgress: true,
+            duration: 6000,
+            label: t`Message archived`,
+            description: t`Hold the toast to stop the countdown.`,
+            actionLabel: t`Undo`,
+            onActionPress: ({ hide }) => hide(),
+          })
+        }
+      >
+        {t`Countdown toast (press again)`}
+      </Button>
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            hasProgress: true,
+            variant: 'success',
+            duration: 6000,
+            label: t`Plan upgraded`,
+            description: t`You can continue using HeroUI Chat and more`,
+          })
+        }
+      >
+        {t`Success toast`}
+      </Button>
+      {/* No bar while loading; it starts when the promise settles */}
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.promise(saveChanges(true), {
+            loading: { label: t`Saving changes...`, hasProgress: true },
+            success: { label: t`Changes saved`, hasProgress: true },
+            duration: 6000,
+          })
+        }
+      >
+        {t`Promise toast`}
+      </Button>
+      <Button onPress={() => toast.hide('all')} variant="danger-soft">
+        {t`Hide all toasts`}
+      </Button>
+    </View>
+  );
+};
+
+// ------------------------------------------------------------------------------
+
 const WIGGLE_TOAST_ID = 'wiggle-toast';
 
 const WiggleContent = () => {
@@ -1006,6 +1067,11 @@ const TOAST_VARIANTS_IOS: UsageVariant[] = [
     label: msg`Swipe direction`,
     content: <SwipeDirectionContent />,
   },
+  {
+    value: 'countdown',
+    label: msg`Countdown`,
+    content: <CountdownContent />,
+  },
 ];
 
 const TOAST_VARIANTS_ANDROID: UsageVariant[] = [
@@ -1063,6 +1129,11 @@ const TOAST_VARIANTS_ANDROID: UsageVariant[] = [
     value: 'swipe-direction',
     label: msg`Swipe direction`,
     content: <SwipeDirectionContent />,
+  },
+  {
+    value: 'countdown',
+    label: msg`Countdown`,
+    content: <CountdownContent />,
   },
 ];
 

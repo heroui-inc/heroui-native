@@ -60,6 +60,43 @@
     text-align: left;
   }
 
+  /* Progress: countdown bar along the bottom edge of the toast */
+
+  .toast__progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+  }
+
+  .toast__progress-indicator {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Progress indicator - variant */
+
+  .toast__progress-indicator--variant-default {
+    background-color: var(--color-muted);
+  }
+
+  .toast__progress-indicator--variant-accent {
+    background-color: var(--color-accent);
+  }
+
+  .toast__progress-indicator--variant-success {
+    background-color: var(--color-success);
+  }
+
+  .toast__progress-indicator--variant-warning {
+    background-color: var(--color-warning);
+  }
+
+  .toast__progress-indicator--variant-danger {
+    background-color: var(--color-danger);
+  }
+
   /* Action - variant */
 
   .toast__action--variant-success {

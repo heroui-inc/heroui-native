@@ -46,6 +46,24 @@ export interface ToastWiggleEvent {
  */
 export type ToastStoreEntry = Omit<ToastItem, 'id'> & { id?: string };
 
+/**
+ * Auto-dismiss timer of a toast, as reported to `watchTimer` listeners
+ */
+export interface ToastTimerState {
+  /** Full duration of the toast in milliseconds */
+  total: number;
+  /** Time left in milliseconds, at the moment the state was read */
+  remaining: number;
+  /**
+   * Whether the time is running down. `false` while the timer is stopped:
+   * the toast is held or dragged, the stack is expanded or the app is in
+   * the background.
+   */
+  isRunning: boolean;
+}
+
+type ToastTimerListener = (state: ToastTimerState | undefined) => void;
+
 interface ToastTimer {
   timeout: ReturnType<typeof setTimeout> | undefined;
   /** Time left when the timer was last started or paused */
@@ -181,6 +199,11 @@ export class ToastStore {
   private suspended = false;
 
   private readonly timers = new Map<string, ToastTimer>();
+
+  /**
+   * Listeners for the timer of a toast, keyed by toast ID
+   */
+  private readonly timerListeners = new Map<string, Set<ToastTimerListener>>();
 
   /**
    * Toasts whose auto-dismiss is paused (e.g. held or dragged). Kept apart
@@ -457,6 +480,32 @@ export class ToastStore {
   };
 
   /**
+   * Reports the auto-dismiss timer of a toast: `listener` is called now and
+   * again whenever the timer starts, stops or is cleared. It gets
+   * `undefined` while the toast has no timer (a persistent or loading
+   * toast). Used to draw a countdown that follows the real timer.
+   *
+   * @returns Function that stops the reports
+   */
+  watchTimer = (id: string, listener: ToastTimerListener): (() => void) => {
+    let listeners = this.timerListeners.get(id);
+    if (!listeners) {
+      listeners = new Set();
+      this.timerListeners.set(id, listeners);
+    }
+    listeners.add(listener);
+
+    listener(this.getTimerState(id));
+
+    return () => {
+      const current = this.timerListeners.get(id);
+      if (!current) return;
+      current.delete(listener);
+      if (current.size === 0) this.timerListeners.delete(id);
+    };
+  };
+
+  /**
    * Clears every timer. Call when the owning provider unmounts so no timer
    * outlives the tree it dispatches into.
    */
@@ -466,6 +515,7 @@ export class ToastStore {
     });
     this.timers.clear();
     this.paused.clear();
+    this.timerListeners.clear();
   };
 
   /**
@@ -502,7 +552,7 @@ export class ToastStore {
    * background), the timer is created stopped, with the full duration left.
    */
   private startTimer(id: string, duration: number): void {
-    this.clearTimer(id);
+    this.clearTimer(id, false);
     this.timers.set(id, {
       remaining: duration,
       startedAt: Date.now(),
@@ -514,6 +564,7 @@ export class ToastStore {
               this.remove(id, 'timeout');
             }, duration),
     });
+    this.notifyTimer(id);
   }
 
   /**
@@ -528,6 +579,34 @@ export class ToastStore {
       0,
       timer.remaining - (Date.now() - timer.startedAt)
     );
+    this.notifyTimer(id);
+  }
+
+  /**
+   * Current state of the timer of a toast; `undefined` without a timer
+   */
+  private getTimerState(id: string): ToastTimerState | undefined {
+    const timer = this.timers.get(id);
+    if (!timer) return undefined;
+
+    const item = this.list.get().find((toast) => toast.id === id);
+    const isRunning = timer.timeout !== undefined;
+    const remaining = isRunning
+      ? Math.max(0, timer.remaining - (Date.now() - timer.startedAt))
+      : timer.remaining;
+
+    return {
+      total: (item && getAutoDismissDuration(item)) ?? timer.remaining,
+      remaining,
+      isRunning,
+    };
+  }
+
+  private notifyTimer(id: string): void {
+    const listeners = this.timerListeners.get(id);
+    if (!listeners) return;
+    const state = this.getTimerState(id);
+    listeners.forEach((listener) => listener(state));
   }
 
   /**
@@ -537,11 +616,16 @@ export class ToastStore {
     if (this.list.get().length <= 1) this.setExpanded(false);
   }
 
-  private clearTimer(id: string): void {
+  /**
+   * Removes the timer of a toast. `notify` is turned off by `startTimer`,
+   * which reports the new timer itself.
+   */
+  private clearTimer(id: string, notify = true): void {
     const timer = this.timers.get(id);
     if (!timer) return;
     if (timer.timeout !== undefined) clearTimeout(timer.timeout);
     this.timers.delete(id);
+    if (notify) this.notifyTimer(id);
   }
 
   /**

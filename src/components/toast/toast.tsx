@@ -36,7 +36,10 @@ import { useToastItem } from '../../providers/toast/toast-item.context';
 import type { ToastComponentProps } from '../../providers/toast/types';
 import { Button } from '../button';
 import { Spinner } from '../spinner';
-import { useToastRootAnimation } from './toast.animation';
+import {
+  useToastProgressAnimation,
+  useToastRootAnimation,
+} from './toast.animation';
 import { DISPLAY_NAME } from './toast.constants';
 import { useContentLayoutStyle, useToastAnnouncement } from './toast.hooks';
 import { toastClassNames, toastStyleSheet } from './toast.styles';
@@ -48,6 +51,7 @@ import type {
   ToastContextValue,
   ToastDescriptionProps,
   ToastIndicatorProps,
+  ToastProgressProps,
   ToastRootProps,
   ToastTitleProps,
 } from './toast.types';
@@ -728,6 +732,52 @@ const ToastClose = forwardRef<ViewRef, ToastCloseProps>((props, ref) => {
 
 // --------------------------------------------------
 
+const ToastProgress = forwardRef<ViewRef, ToastProgressProps>((props, ref) => {
+  const { className, classNames, ...restProps } = props;
+
+  const { variant, id } = useToast();
+
+  const { timers } = useToastItem();
+
+  const { isAllAnimationsDisabled } = useAnimationSettings();
+
+  const { rIndicatorStyle } = useToastProgressAnimation({ id, timers });
+
+  // Nothing to count down outside the provider, and no countdown when
+  // animations are turned off
+  if (!timers || id === undefined || isAllAnimationsDisabled) {
+    return null;
+  }
+
+  const { track, indicator } = toastClassNames.progress({ variant });
+
+  const trackClassName = track({
+    className: [className, classNames?.track],
+  });
+
+  const indicatorClassName = indicator({
+    className: classNames?.indicator,
+  });
+
+  return (
+    // Decorative: the time left is not announced to screen readers
+    <View
+      ref={ref}
+      aria-hidden
+      pointerEvents="none"
+      className={trackClassName}
+      {...restProps}
+    >
+      <Animated.View
+        className={indicatorClassName}
+        style={[toastStyleSheet.progressIndicator, rIndicatorStyle]}
+      />
+    </View>
+  );
+});
+
+// --------------------------------------------------
+
 /**
  * Default styled toast component for simplified toast.show() API
  * Used internally when showing toasts with string or config object (without component)
@@ -748,6 +798,7 @@ export function DefaultToast(props: DefaultToastProps) {
     onActionPress,
     icon,
     isLoading,
+    hasProgress,
     hide,
     show,
     ...toastComponentProps
@@ -798,6 +849,7 @@ export function DefaultToast(props: DefaultToastProps) {
       {actionLabel && (
         <ToastAction onPress={handleActionPress}>{actionLabel}</ToastAction>
       )}
+      {hasProgress && <ToastProgress />}
     </ToastRoot>
   );
 }
@@ -811,6 +863,7 @@ ToastTitle.displayName = DISPLAY_NAME.TOAST_TITLE;
 ToastDescription.displayName = DISPLAY_NAME.TOAST_DESCRIPTION;
 ToastAction.displayName = DISPLAY_NAME.TOAST_ACTION;
 ToastClose.displayName = DISPLAY_NAME.TOAST_CLOSE;
+ToastProgress.displayName = DISPLAY_NAME.TOAST_PROGRESS;
 
 /**
  * Compound Toast component with sub-components
@@ -835,6 +888,9 @@ ToastClose.displayName = DISPLAY_NAME.TOAST_CLOSE;
  *
  * @component Toast.Close - Close button for dismissing the toast. Renders as an icon-only button.
  *
+ * @component Toast.Progress - Countdown bar along the bottom edge that runs
+ * down with the auto-dismiss timer of the toast and stops whenever it does.
+ *
  * Props flow from Toast to sub-components via context (variant, isLoading).
  *
  * @see Full documentation: https://heroui.com/docs/native/components/toast
@@ -852,6 +908,8 @@ const CompoundToast = Object.assign(ToastRoot, {
   Action: ToastAction,
   /** Toast close button - renders icon-only close button */
   Close: ToastClose,
+  /** Toast progress - countdown bar bound to the auto-dismiss timer */
+  Progress: ToastProgress,
 });
 
 export default CompoundToast;

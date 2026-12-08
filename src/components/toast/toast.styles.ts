@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { I18nManager, StyleSheet } from 'react-native';
 import { tv } from '../../helpers/external/utils/cn';
 import { combineStyles } from '../../helpers/internal/utils';
 
@@ -117,6 +117,34 @@ const action = tv({
   },
 });
 
+/**
+ * Progress style definition: a bar along the bottom edge of the toast whose
+ * indicator shrinks as the time of the toast runs out.
+ *
+ * @note ANIMATED PROPERTIES (cannot be set via className):
+ * - `transform` (scaleX) of the indicator - Animated with the auto-dismiss
+ *   timer of the toast
+ * - `opacity` of the indicator - `0` while the toast has no timer
+ */
+const progress = tv({
+  slots: {
+    track: 'toast__progress',
+    indicator: 'toast__progress-indicator',
+  },
+  variants: {
+    variant: {
+      default: { indicator: 'toast__progress-indicator--variant-default' },
+      accent: { indicator: 'toast__progress-indicator--variant-accent' },
+      success: { indicator: 'toast__progress-indicator--variant-success' },
+      warning: { indicator: 'toast__progress-indicator--variant-warning' },
+      danger: { indicator: 'toast__progress-indicator--variant-danger' },
+    },
+  },
+  defaultVariants: {
+    variant: 'default',
+  },
+});
+
 export const toastClassNames = combineStyles({
   root,
   background,
@@ -124,10 +152,17 @@ export const toastClassNames = combineStyles({
   label,
   description,
   action,
+  progress,
 });
+
+export type ToastProgressSlots = keyof ReturnType<typeof progress>;
 
 export const toastStyleSheet = StyleSheet.create({
   root: {
     borderCurve: 'continuous',
+  },
+  // The indicator shrinks towards the start edge
+  progressIndicator: {
+    transformOrigin: I18nManager.isRTL ? 'right' : 'left',
   },
 });

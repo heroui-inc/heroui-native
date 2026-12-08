@@ -588,6 +588,180 @@ describe('auto-dismiss', () => {
   });
 });
 
+describe('watchTimer', () => {
+  it('reports the running timer right away', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    jest.advanceTimersByTime(250);
+    const listener = jest.fn();
+
+    store.watchTimer('a', listener);
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith({
+      total: 1000,
+      remaining: 750,
+      isRunning: true,
+    });
+  });
+
+  it.each([
+    ['a persistent toast', entry({ id: 'a', duration: 'persistent' })],
+    [
+      'a loading toast',
+      entry({ id: 'a', duration: 1000, config: { isLoading: true } }),
+    ],
+  ])('reports undefined for %s', (_name, toast) => {
+    const store = new ToastStore();
+    store.add(toast);
+    const listener = jest.fn();
+
+    store.watchTimer('a', listener);
+
+    expect(listener).toHaveBeenCalledWith(undefined);
+  });
+
+  it('reports a pause with the time left and the resume after it', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    const listener = jest.fn();
+    store.watchTimer('a', listener);
+    listener.mockClear();
+
+    jest.advanceTimersByTime(400);
+    store.pauseTimer('a');
+    expect(listener).toHaveBeenLastCalledWith({
+      total: 1000,
+      remaining: 600,
+      isRunning: false,
+    });
+
+    jest.advanceTimersByTime(5000);
+    store.resumeTimer('a');
+    expect(listener).toHaveBeenLastCalledWith({
+      total: 1000,
+      remaining: 600,
+      isRunning: true,
+    });
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports the stop and the resume of an expanded stack', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    store.add(entry({ id: 'b' }));
+    const listener = jest.fn();
+    store.watchTimer('a', listener);
+    jest.advanceTimersByTime(300);
+
+    store.setExpanded(true);
+    expect(listener).toHaveBeenLastCalledWith({
+      total: 1000,
+      remaining: 700,
+      isRunning: false,
+    });
+
+    store.setExpanded(false);
+    expect(listener).toHaveBeenLastCalledWith({
+      total: 1000,
+      remaining: 700,
+      isRunning: true,
+    });
+  });
+
+  it('reports the stop while the app is in the background', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    const listener = jest.fn();
+    store.watchTimer('a', listener);
+
+    store.setSuspended(true);
+
+    expect(listener).toHaveBeenLastCalledWith({
+      total: 1000,
+      remaining: 1000,
+      isRunning: false,
+    });
+  });
+
+  it('reports one restart for an update with a new duration', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    const listener = jest.fn();
+    store.watchTimer('a', listener);
+    listener.mockClear();
+    jest.advanceTimersByTime(400);
+
+    store.update('a', { duration: 3000 });
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith({
+      total: 3000,
+      remaining: 3000,
+      isRunning: true,
+    });
+  });
+
+  it('reports the restart of a wiggle', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    const listener = jest.fn();
+    store.watchTimer('a', listener);
+    jest.advanceTimersByTime(400);
+
+    store.wiggle('a');
+
+    expect(listener).toHaveBeenLastCalledWith({
+      total: 1000,
+      remaining: 1000,
+      isRunning: true,
+    });
+  });
+
+  it('reports the timer that starts when loading ends, and its loss when loading starts', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000, config: { isLoading: true } }));
+    const listener = jest.fn();
+    store.watchTimer('a', listener);
+
+    store.update('a', { config: { isLoading: false } });
+    expect(listener).toHaveBeenLastCalledWith({
+      total: 1000,
+      remaining: 1000,
+      isRunning: true,
+    });
+
+    store.update('a', { config: { isLoading: true } });
+    expect(listener).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it('stops reporting after the returned function is called', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    const listener = jest.fn();
+    const stop = store.watchTimer('a', listener);
+    listener.mockClear();
+
+    stop();
+    store.pauseTimer('a');
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('only reports the timer of the watched toast', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    store.add(entry({ id: 'b', duration: 1000 }));
+    const listener = jest.fn();
+    store.watchTimer('a', listener);
+    listener.mockClear();
+
+    store.pauseTimer('b');
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+});
+
 describe('suspended (app not active)', () => {
   it('dismisses no toast while suspended and resumes with the time left', () => {
     const store = new ToastStore();

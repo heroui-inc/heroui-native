@@ -9,4 +9,5 @@ export const DISPLAY_NAME = {
   TOAST_DESCRIPTION: 'HeroUINative.Toast.Description',
   TOAST_ACTION: 'HeroUINative.Toast.Action',
   TOAST_CLOSE: 'HeroUINative.Toast.Close',
+  TOAST_PROGRESS: 'HeroUINative.Toast.Progress',
 } as const;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import {
+  cancelAnimation,
   Easing,
   Extrapolation,
   FadeInDown,
@@ -9,6 +10,7 @@ import {
   interpolate,
   Keyframe,
   LinearTransition,
+  ReduceMotion,
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
@@ -25,6 +27,7 @@ import {
   getIsAnimationDisabledValue,
   getRootAnimationState,
 } from '../../helpers/internal/utils';
+import type { ToastTimerControls } from '../../providers/toast/types';
 import type { UseToastRootAnimationOptions } from './toast.types';
 
 // --------------------------------------------------
@@ -985,4 +988,62 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     exiting: isAnimationDisabledValue ? undefined : exitingAnimation,
     panGesture,
   };
+}
+
+// --------------------------------------------------
+
+/**
+ * Animation hook for Toast.Progress.
+ *
+ * The indicator follows the auto-dismiss timer of the toast instead of
+ * running an animation of its own: every time the timer starts, stops or
+ * restarts, the indicator jumps to the time that is left and, while the
+ * timer runs, shrinks to nothing over exactly that time. So it stops when
+ * the toast is held or dragged, the stack is expanded or the app is in the
+ * background, and starts over after an update or a wiggle.
+ */
+export function useToastProgressAnimation(options: {
+  id: string | undefined;
+  timers: ToastTimerControls | undefined;
+}) {
+  const { id, timers } = options;
+
+  /** Part of the duration that is left, from `1` down to `0` */
+  const progress = useSharedValue(1);
+  /** `0` while the toast has no timer (persistent or loading) */
+  const hasTimer = useSharedValue(0);
+
+  useEffect(() => {
+    if (!timers || id === undefined) return;
+
+    return timers.watch(id, (state) => {
+      if (!state) {
+        cancelAnimation(progress);
+        hasTimer.set(0);
+        return;
+      }
+
+      hasTimer.set(1);
+      progress.set(
+        state.total > 0 ? Math.min(1, state.remaining / state.total) : 0
+      );
+      if (state.isRunning) {
+        progress.set(
+          withTiming(0, {
+            duration: state.remaining,
+            easing: Easing.linear,
+            // The bar shows how much time is left; it is not decoration
+            reduceMotion: ReduceMotion.Never,
+          })
+        );
+      }
+    });
+  }, [id, timers, progress, hasTimer]);
+
+  const rIndicatorStyle = useAnimatedStyle(() => ({
+    opacity: hasTimer.get(),
+    transform: [{ scaleX: progress.get() }],
+  }));
+
+  return { rIndicatorStyle };
 }

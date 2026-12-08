@@ -1,6 +1,6 @@
 import type { ViewProps } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
-import type { ViewRef } from '../../helpers/internal/types';
+import type { ElementSlots, ViewRef } from '../../helpers/internal/types';
 import type * as ToastPrimitive from '../../primitives/toast';
 import type {
   ToastStackState,
@@ -19,6 +19,7 @@ import type {
 } from '../button/button.types';
 import type { SpinnerProps } from '../spinner/spinner.types';
 import type { ToastBaseConfig, ToastVariant } from './toast.base-types';
+import type { ToastProgressSlots } from './toast.styles';
 
 export type * from './toast.base-types';
 
@@ -181,6 +182,23 @@ export type ToastCloseProps = ButtonRootProps & {
     color?: string;
   };
 };
+
+/**
+ * Props for the Toast.Progress component
+ */
+export interface ToastProgressProps extends ViewProps {
+  /**
+   * Additional CSS class for the track (the bar along the bottom edge)
+   */
+  className?: string;
+  /**
+   * Additional CSS classes for the slots
+   *
+   * @note The `transform` (scaleX) and `opacity` of the indicator are
+   * animated with the auto-dismiss timer and cannot be set via className.
+   */
+  classNames?: ElementSlots<ToastProgressSlots>;
+}
 
 /**
  * Context values shared between Toast components
@@ -353,4 +371,9 @@ export interface DefaultToastProps extends ToastComponentProps {
    * @default false
    */
   isLoading?: boolean;
+  /**
+   * Whether the toast shows a countdown bar for its duration
+   * @default false
+   */
+  hasProgress?: boolean;
 }

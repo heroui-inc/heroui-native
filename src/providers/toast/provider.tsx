@@ -143,6 +143,7 @@ function createConfigToastComponent(
         onActionPress={config.onActionPress}
         icon={config.icon}
         isLoading={config.isLoading}
+        hasProgress={config.hasProgress}
       />
     );
   };
@@ -429,7 +430,11 @@ export function ToastProvider({
   );
 
   const timers = useMemo<ToastItemContextValue['timers']>(
-    () => ({ pause: store.pauseTimer, resume: store.resumeTimer }),
+    () => ({
+      pause: store.pauseTimer,
+      resume: store.resumeTimer,
+      watch: store.watchTimer,
+    }),
     [store]
   );
 

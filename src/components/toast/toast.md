@@ -17,6 +17,7 @@ import { Toast, useToast } from 'heroui-native';
   <Toast.Description>...</Toast.Description>
   <Toast.Action>...</Toast.Action>
   <Toast.Close />
+  <Toast.Progress />
 </Toast>
 ```
 
@@ -26,6 +27,7 @@ import { Toast, useToast } from 'heroui-native';
 - **Toast.Description**: Descriptive text content displayed below the title.
 - **Toast.Action**: Action button within the toast. Button variant is automatically determined based on toast variant but can be overridden.
 - **Toast.Close**: Close button for dismissing the toast. Renders as an icon-only button that calls hide when pressed.
+- **Toast.Progress**: Countdown bar along the bottom edge that runs down with the toast's auto-dismiss timer.
 
 ## Usage
 
@@ -481,6 +483,28 @@ By default every toast is kept until it is dismissed: `maxVisibleToasts` only co
 
 A toast dropped by the limit is dismissed as if `toast.hide(id)` had been called: it plays its exit animation, its auto-dismiss timer is cleared and its `onHide` callback runs with the reason `'limit'`.
 
+### Countdown
+
+Show how much time a toast has left with a countdown bar. Set `hasProgress` on a default toast, or add `Toast.Progress` to a custom one:
+
+```tsx
+toast.show({
+  label: 'Message archived',
+  actionLabel: 'Undo',
+  hasProgress: true,
+  duration: 6000,
+});
+```
+
+```tsx
+<Toast variant="success" {...props}>
+  <Toast.Title>Plan upgraded</Toast.Title>
+  <Toast.Progress classNames={{ indicator: 'bg-success/50' }} />
+</Toast>
+```
+
+The bar follows the real timer of the toast instead of running on its own. It stops whenever the timer does (see [Auto-Dismiss Timers](#auto-dismiss-timers)), starts over after `toast.update()` or a [wiggle](#wiggle), and is not shown for a persistent or loading toast.
+
 ### Swipe Direction
 
 A toast is swiped towards the screen edge it sits at to dismiss it (up for `top` placement, down for `bottom`). Set `swipeDirection` to dismiss it sideways instead, or either way:
@@ -673,6 +697,16 @@ Insets for spacing from screen edges. Values are added to safe area insets.
 | `left`   | `number` | -       | Inset from the left edge in pixels (added to safe area inset). Default: 12                                |
 | `right`  | `number` | -       | Inset from the right edge in pixels (added to safe area inset). Default: 12                               |
 
+### Toast.Progress
+
+Countdown bar bound to the auto-dismiss timer of the toast. Its color follows the toast variant. It renders nothing outside a toast shown by the provider, and when animations are disabled.
+
+| prop           | type                                     | default | description                                        |
+| -------------- | ---------------------------------------- | ------- | -------------------------------------------------- |
+| `className`    | `string`                                 | -       | Additional CSS class for the track                 |
+| `classNames`   | `{ track?: string; indicator?: string }` | -       | Additional CSS classes for the slots               |
+| `...ViewProps` | `ViewProps`                              | -       | All standard React Native View props are supported |
+
 ## Hooks
 
 ### useToast
@@ -739,6 +773,7 @@ Options for showing a toast. Can be either a config object with default styling 
 | `onActionPress`  | `(helpers: { show: (options: string \| ToastShowOptions) => string; hide: (ids?: string \| string[] \| 'all') => void }) => void` | -       | Called when the action button is pressed. `hide()` without an ID hides this toast   |
 | `icon`           | `React.ReactNode`                                                                                                                 | -       | Icon element to display in the toast                                                |
 | `isLoading`      | `boolean`                                                                                                                         | `false` | Show a spinner in place of the icon and hold auto-hide until it is `false` again    |
+| `hasProgress`    | `boolean`                                                                                                                         | `false` | Show a countdown bar that runs down with the toast's `duration`                     |
 | `onShow`         | `() => void`                                                                                                                      | -       | Callback function called when the toast is shown                                    |
 | `onHide`         | `(reason: ToastHideReason) => void`                                                                                               | -       | Called when the toast is hidden, with the [reason](#hide-reason)                    |
 

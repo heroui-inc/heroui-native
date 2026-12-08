@@ -1,7 +1,11 @@
 import type { SharedValue } from 'react-native-reanimated';
 import type { ToastBaseConfig } from '../../components/toast/toast.base-types';
 import type { FullWindowOptions } from '../../helpers/internal/components';
-import type { ToastStackState, ToastWiggleEvent } from './toast-store';
+import type {
+  ToastStackState,
+  ToastTimerState,
+  ToastWiggleEvent,
+} from './toast-store';
 
 /**
  * Global toast configuration
@@ -224,6 +228,14 @@ export interface ToastShowConfig extends ToastBaseConfig {
    * @default false
    */
   isLoading?: boolean;
+  /**
+   * Whether the toast shows a countdown bar that runs down with its
+   * `duration`. The bar stops whenever the timer does (the toast is held,
+   * the stack is expanded, the app is in the background) and is not shown
+   * for a persistent or loading toast.
+   * @default false
+   */
+  hasProgress?: boolean;
   /**
    * Callback function called when the toast is shown
    */
@@ -703,6 +715,15 @@ export interface ToastTimerControls {
   pause: (id: string) => void;
   /** Restarts a paused auto-dismiss timer with the time it had left */
   resume: (id: string) => void;
+  /**
+   * Reports the timer of a toast now and whenever it starts, stops or is
+   * cleared; `undefined` while the toast has no timer. Returns a function
+   * that stops the reports.
+   */
+  watch: (
+    id: string,
+    listener: (state: ToastTimerState | undefined) => void
+  ) => () => void;
 }
 
 /**

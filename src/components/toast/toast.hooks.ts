@@ -215,3 +215,32 @@ export function useToastAnnouncement({
 
   return setAnnouncementPart;
 }
+
+// --------------------------------------------------
+
+/**
+ * Key for a text part (title, description) that crossfades when its text
+ * changes.
+ *
+ * The key changes, which mounts a new element that fades in over the old
+ * one, only when the text changes together with the toast itself
+ * (`updateVersion`: `toast.update()`, a promise toast that settles). A text
+ * that changes on its own, such as a percentage the component keeps in its
+ * state, keeps the key and is swapped in place: it would otherwise fade in
+ * again on every change.
+ */
+export function useTextTransitionKey(
+  text: string | undefined,
+  updateVersion: number | undefined
+): number {
+  const stateRef = useRef({ text, updateVersion, key: 0 });
+  const state = stateRef.current;
+
+  if (text !== state.text && updateVersion !== state.updateVersion) {
+    state.key += 1;
+  }
+  state.text = text;
+  state.updateVersion = updateVersion;
+
+  return state.key;
+}

@@ -28,6 +28,13 @@ export interface ToastItemContextValue {
    */
   isStacked?: boolean;
   /**
+   * Counts the changes of the toast made with `toast.update()` or by a
+   * promise toast that settles. A text that changes together with it
+   * crossfades; a text that changes on its own (a counter, a percentage
+   * kept in the component's state) is swapped without an animation.
+   */
+  updateVersion?: number;
+  /**
    * Stack layout (count, positions, front toast) read on the UI thread.
    * Undefined when a `Toast` is rendered outside the provider; the `index`
    * and `total` props are used then.

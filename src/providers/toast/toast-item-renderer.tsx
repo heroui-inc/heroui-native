@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import { ToastItemContext } from './toast-item.context';
 import type { ToastItemRendererProps } from './types';
 
@@ -40,10 +40,24 @@ export const ToastItemRenderer = memo(
       );
     }
 
+    /**
+     * Goes up every time the item changes: the toast was updated (or a
+     * promise toast settled)
+     */
+    const versionRef = useRef({ item: toastItem, version: 0 });
+    if (versionRef.current.item !== toastItem) {
+      versionRef.current = {
+        item: toastItem,
+        version: versionRef.current.version + 1,
+      };
+    }
+    const updateVersion = versionRef.current.version;
+
     const itemContextValue = useMemo(
       () => ({
         isBehindStack,
         isStacked,
+        updateVersion,
         stack,
         getStack,
         frontDrag,
@@ -55,6 +69,7 @@ export const ToastItemRenderer = memo(
       [
         isBehindStack,
         isStacked,
+        updateVersion,
         stack,
         getStack,
         frontDrag,

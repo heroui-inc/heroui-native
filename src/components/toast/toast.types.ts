@@ -236,6 +236,12 @@ export interface ToastContextValue {
    */
   isMountedRef?: React.RefObject<boolean>;
   /**
+   * Counts the updates of the toast (`toast.update()`, a settling promise
+   * toast). The title and description crossfade when their text changes
+   * together with it.
+   */
+  updateVersion?: number;
+  /**
    * ID of the toast
    */
   id?: string;

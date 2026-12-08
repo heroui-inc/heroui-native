@@ -42,7 +42,11 @@ import {
   useToastRootAnimation,
 } from './toast.animation';
 import { DISPLAY_NAME } from './toast.constants';
-import { useContentLayoutStyle, useToastAnnouncement } from './toast.hooks';
+import {
+  useContentLayoutStyle,
+  useTextTransitionKey,
+  useToastAnnouncement,
+} from './toast.hooks';
 import { toastClassNames, toastStyleSheet } from './toast.styles';
 import type {
   DefaultToastProps,
@@ -168,6 +172,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
   const {
     isBehindStack,
     isStacked = false,
+    updateVersion,
     stack,
     getStack,
     frontDrag,
@@ -327,9 +332,10 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
       dismiss,
       setAnnouncementPart,
       isMountedRef,
+      updateVersion,
       id,
     }),
-    [variant, isLoading, hide, dismiss, setAnnouncementPart, id]
+    [variant, isLoading, hide, dismiss, setAnnouncementPart, updateVersion, id]
   );
 
   /**
@@ -524,7 +530,8 @@ const ToastIndicator = forwardRef<ViewRef, ToastIndicatorProps>(
 const ToastTitle = forwardRef<ViewRef, ToastTitleProps>((props, ref) => {
   const { children, className, ...restProps } = props;
 
-  const { variant, setAnnouncementPart, isMountedRef, id } = useToast();
+  const { variant, setAnnouncementPart, isMountedRef, updateVersion, id } =
+    useToast();
 
   const { stack } = useToastItem();
 
@@ -537,6 +544,8 @@ const ToastTitle = forwardRef<ViewRef, ToastTitleProps>((props, ref) => {
   // The title is read out when the toast is announced to VoiceOver
   const announcementText = getAnnouncementText(children);
 
+  const transitionKey = useTextTransitionKey(announcementText, updateVersion);
+
   useEffect(() => {
     setAnnouncementPart?.('title', announcementText);
     return () => setAnnouncementPart?.('title', undefined);
@@ -548,11 +557,12 @@ const ToastTitle = forwardRef<ViewRef, ToastTitleProps>((props, ref) => {
   });
 
   return (
-    // Keyed by its text: a new text mounts a new element, which fades in
-    // over the old one as it fades out. Not on the first render of the
-    // toast, and not for children that are not plain text.
+    // A new key mounts a new element, which fades in over the old one as it
+    // fades out. The key changes when the text changes with an update of
+    // the toast, not on the first render and not for a text that changes on
+    // its own (see `useTextTransitionKey`).
     <AnimatedHeroText
-      key={announcementText}
+      key={transitionKey}
       ref={ref}
       className={labelClassName}
       entering={entering}
@@ -570,7 +580,7 @@ const ToastDescription = forwardRef<ViewRef, ToastDescriptionProps>(
   (props, ref) => {
     const { children, className, ...restProps } = props;
 
-    const { setAnnouncementPart, isMountedRef, id } = useToast();
+    const { setAnnouncementPart, isMountedRef, updateVersion, id } = useToast();
 
     const { stack } = useToastItem();
 
@@ -583,6 +593,8 @@ const ToastDescription = forwardRef<ViewRef, ToastDescriptionProps>(
     // The description is read out when the toast is announced to VoiceOver
     const announcementText = getAnnouncementText(children);
 
+    const transitionKey = useTextTransitionKey(announcementText, updateVersion);
+
     useEffect(() => {
       setAnnouncementPart?.('description', announcementText);
       return () => setAnnouncementPart?.('description', undefined);
@@ -593,9 +605,9 @@ const ToastDescription = forwardRef<ViewRef, ToastDescriptionProps>(
     });
 
     return (
-      // Keyed by its text, like the title: a new text crossfades in
+      // Keyed like the title: a text changed by an update crossfades in
       <AnimatedHeroText
-        key={announcementText}
+        key={transitionKey}
         ref={ref}
         className={descriptionClassName}
         entering={entering}

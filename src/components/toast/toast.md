@@ -133,7 +133,7 @@ toast.update(id, 'Changes saved');
 - `component` replaces the toast with a custom component; content fields (`label`, `variant`, ...) turn a custom component toast into the default toast.
 - `update` returns `false` when no toast with this ID is shown, for example because it was already dismissed.
 - `toast.show()` with the ID of a shown toast does not update it; the toast [wiggles](#wiggle) and that ID is returned.
-- In a custom toast, `Toast.Title` and `Toast.Description` crossfade on their own when their text changes, as long as their children are plain text.
+- In a custom toast, `Toast.Title` and `Toast.Description` crossfade on their own when an update changes their text, as long as their children are plain text. A text the component changes itself (a counter or a percentage in its state) is swapped without an animation.
 
 ### Hide Reason
 

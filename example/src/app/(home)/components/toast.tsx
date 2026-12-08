@@ -444,36 +444,17 @@ const CustomToastsContent = () => {
     return <AchievementToast {...props} />;
   }, []);
 
-  const handleShowLoadingToast = async () => {
-    /**
-     * Show the toast in its loading state. It stays until it is updated.
-     */
-    toast.show({
+  /**
+   * The toast follows the promise: the loading component while the data
+   * loads, then the loaded component, which hides itself shortly after.
+   * No `error` state is given, so the toast is hidden if loading fails.
+   */
+  const handleShowLoadingToast = () => {
+    toast.promise(loadData, {
       id: LOADING_TOAST_ID,
-      duration: 'persistent',
-      component: renderLoadingToast,
+      loading: { component: renderLoadingToast },
+      success: { component: renderLoadedToast, duration: 750 },
     });
-
-    try {
-      /**
-       * Perform the actual async operation
-       */
-      await loadData();
-    } catch (error) {
-      /**
-       * Handle errors if needed
-       */
-      console.error('Failed to load data:', error);
-    } finally {
-      /**
-       * Switch the toast to its loaded state when the operation completes
-       * and let it hide itself shortly after
-       */
-      toast.update(LOADING_TOAST_ID, {
-        component: renderLoadedToast,
-        duration: 750,
-      });
-    }
   };
 
   const handleShowProgressToast = async () => {
@@ -701,9 +682,23 @@ const UpdatingContent = () => {
 // ------------------------------------------------------------------------------
 
 /**
- * How long the simulated requests of the loading examples take
+ * How long the simulated requests of the promise examples take
  */
-const LOADING_EXAMPLE_DELAY = 2500;
+const REQUEST_DELAY = 2500;
+
+/**
+ * Simulates saving: resolves with the number of synced files, or rejects
+ */
+const saveChanges = (isSuccessful: boolean) =>
+  new Promise<{ fileCount: number }>((resolve, reject) => {
+    setTimeout(() => {
+      if (isSuccessful) {
+        resolve({ fileCount: 12 });
+      } else {
+        reject(new Error('Network request failed'));
+      }
+    }, REQUEST_DELAY);
+  });
 
 const renderSyncingToast = (props: ToastComponentProps) => (
   <SyncToast {...props} isLoading />
@@ -713,65 +708,48 @@ const renderSyncedToast = (props: ToastComponentProps) => (
   <SyncToast {...props} isLoading={false} />
 );
 
-const LoadingContent = () => {
+const PromiseContent = () => {
   const { t } = useLingui();
   const { toast } = useToast();
 
   /**
-   * Shows a loading toast and updates it when the simulated request ends.
-   * The toast is not dismissed while it is loading; its duration starts
-   * counting when `isLoading` is set back to `false`.
+   * The toast shows the loading state while the promise is pending, then
+   * the success or error state. Its duration starts counting when the
+   * promise settles.
    */
   const save = (isSuccessful: boolean) => {
-    const id = toast.show({
-      label: t`Saving changes...`,
-      isLoading: true,
+    const id = toast.promise(saveChanges(isSuccessful), {
+      loading: t`Saving changes...`,
+      success: ({ fileCount }) => ({
+        label: t`Changes saved`,
+        description: t`${fileCount} files are stored in the cloud.`,
+        icon: (
+          <View className="mt-0.5">
+            <ShieldCheckIcon
+              size={20}
+              colorClassName="accent-success-soft-foreground"
+            />
+          </View>
+        ),
+      }),
+      error: (error) => ({
+        label: t`Couldn't save`,
+        description: error instanceof Error ? error.message : undefined,
+        actionLabel: t`Close`,
+        onActionPress: ({ hide }) => hide(id),
+        duration: 'persistent',
+      }),
     });
-
-    setTimeout(() => {
-      if (isSuccessful) {
-        toast.update(id, {
-          isLoading: false,
-          variant: 'success',
-          label: t`Changes saved`,
-          description: t`All your changes are stored in the cloud.`,
-          icon: (
-            <View className="mt-0.5">
-              <ShieldCheckIcon
-                size={20}
-                colorClassName="accent-success-soft-foreground"
-              />
-            </View>
-          ),
-        });
-      } else {
-        toast.update(id, {
-          isLoading: false,
-          variant: 'danger',
-          label: t`Couldn't save`,
-          description: t`Check your connection and try again.`,
-          actionLabel: t`Close`,
-          onActionPress: ({ hide }) => hide(id),
-          duration: 'persistent',
-        });
-      }
-    }, LOADING_EXAMPLE_DELAY);
   };
 
   /**
-   * A custom component toast is not held by its `isLoading` prop, so it is
-   * shown as persistent and gets a duration when loading ends
+   * Every state can be a custom component
    */
-  const sync = () => {
-    const id = toast.show({
-      duration: 'persistent',
-      component: renderSyncingToast,
+  const sync = () =>
+    toast.promise(saveChanges(true), {
+      loading: { component: renderSyncingToast },
+      success: { component: renderSyncedToast },
     });
-
-    setTimeout(() => {
-      toast.update(id, { component: renderSyncedToast, duration: 4000 });
-    }, LOADING_EXAMPLE_DELAY);
-  };
 
   return (
     <View className="flex-1 items-center justify-center px-5 gap-5">
@@ -782,7 +760,69 @@ const LoadingContent = () => {
         {t`Save with an error`}
       </Button>
       <Button variant="secondary" onPress={sync}>
-        {t`Custom loading toast`}
+        {t`Custom components`}
+      </Button>
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            label: t`Another toast`,
+            description: t`Shown in front of the promise toast`,
+          })
+        }
+      >
+        {t`Show another toast`}
+      </Button>
+      <Button onPress={() => toast.hide('all')} variant="danger-soft">
+        {t`Hide all toasts`}
+      </Button>
+    </View>
+  );
+};
+
+// ------------------------------------------------------------------------------
+
+/**
+ * How long each step of the manual loading example takes
+ */
+const UPLOAD_STEP_DELAY = 1200;
+
+const LoadingContent = () => {
+  const { t } = useLingui();
+  const { toast } = useToast();
+
+  /**
+   * A loading toast driven by hand, for work that is more than one promise.
+   * The toast is not dismissed while `isLoading` is set; its duration starts
+   * counting when `toast.update()` sets it back to `false`.
+   */
+  const upload = async () => {
+    const totalFiles = 3;
+
+    const id = toast.show({
+      label: t`Uploading files...`,
+      description: t`Preparing`,
+      isLoading: true,
+    });
+
+    for (let file = 1; file <= totalFiles; file++) {
+      await new Promise((resolve) => setTimeout(resolve, UPLOAD_STEP_DELAY));
+      toast.update(id, { description: t`File ${file} of ${totalFiles}` });
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, UPLOAD_STEP_DELAY));
+    toast.update(id, {
+      isLoading: false,
+      variant: 'success',
+      label: t`Upload complete`,
+      description: t`${totalFiles} files uploaded`,
+    });
+  };
+
+  return (
+    <View className="flex-1 items-center justify-center px-5 gap-5">
+      <Button variant="secondary" onPress={upload}>
+        {t`Upload files`}
       </Button>
       <Button
         variant="secondary"
@@ -846,6 +886,11 @@ const TOAST_VARIANTS_IOS: UsageVariant[] = [
     content: <UpdatingContent />,
   },
   {
+    value: 'promise',
+    label: msg`Promise`,
+    content: <PromiseContent />,
+  },
+  {
     value: 'loading',
     label: msg`Loading`,
     content: <LoadingContent />,
@@ -887,6 +932,11 @@ const TOAST_VARIANTS_ANDROID: UsageVariant[] = [
     value: 'updating',
     label: msg`Updating`,
     content: <UpdatingContent />,
+  },
+  {
+    value: 'promise',
+    label: msg`Promise`,
+    content: <PromiseContent />,
   },
   {
     value: 'loading',

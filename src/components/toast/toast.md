@@ -187,7 +187,55 @@ toast.update(id, {
 });
 ```
 
-**Note**: `isLoading` on a custom `Toast` only controls `Toast.Indicator`. The auto-dismiss timer of a custom component toast follows its `duration`, so show it with `duration: 'persistent'` while it is loading.
+**Note**: `isLoading` on a custom `Toast` only controls `Toast.Indicator`. The auto-dismiss timer of a custom component toast follows its `duration`, so show it with `duration: 'persistent'` while it is loading. `toast.promise()` does this for you.
+
+### Promise
+
+`toast.promise()` shows a toast that follows a promise: the loading state while it is pending, then the success or error state. Each state is a string (the label), a config object or a custom component.
+
+```tsx
+const { toast } = useToast();
+
+toast.promise(saveChanges(), {
+  loading: 'Saving changes...',
+  success: 'Changes saved',
+  error: "Couldn't save",
+});
+```
+
+Build the success or error state from the result or the error by passing a function:
+
+```tsx
+toast.promise(uploadFiles(), {
+  loading: { label: 'Uploading...', description: 'Keep the app open' },
+  success: (result) => `${result.count} files uploaded`,
+  error: (error) => ({
+    label: 'Upload failed',
+    description: error instanceof Error ? error.message : undefined,
+    duration: 'persistent',
+  }),
+});
+```
+
+Use custom components for any of the states:
+
+```tsx
+toast.promise(syncLibrary(), {
+  loading: { component: (props) => <SyncToast {...props} isLoading /> },
+  success: {
+    component: (props) => <SyncToast {...props} isLoading={false} />,
+    duration: 2000,
+  },
+});
+```
+
+- The loading toast shows a spinner and is not dismissed automatically. The duration starts counting when the promise settles.
+- A string or config gets the `success` variant when the promise is fulfilled and `danger` when it is rejected, unless it sets a `variant`.
+- Each state replaces the previous one as a whole; a `description` or `icon` of the loading state does not carry over.
+- Without a `success` or `error` state, the toast is hidden for that outcome.
+- A toast that was hidden while the promise was pending (for example swiped away) stays hidden.
+- `toast.promise()` returns the toast ID. Pass a function instead of a promise to have it called for you.
+- With the `id` of a toast that is already shown, that toast is switched to the loading state. When several promises share an `id`, only the latest one settles the toast.
 
 ### Disabling All Animations
 
@@ -526,22 +574,40 @@ Insets for spacing from screen edges. Values are added to safe area insets.
 
 Hook to access toast functionality. Must be used within a `ToastProvider` (provided by `HeroUINativeProvider`).
 
-| return value     | type           | description                              |
-| ---------------- | -------------- | ---------------------------------------- |
-| `toast`          | `ToastManager` | Toast manager with show, hide and update |
-| `isToastVisible` | `boolean`      | Whether any toast is currently visible   |
+| return value     | type           | description                                       |
+| ---------------- | -------------- | ------------------------------------------------- |
+| `toast`          | `ToastManager` | Toast manager with show, hide, update and promise |
+| `isToastVisible` | `boolean`      | Whether any toast is currently visible            |
 
 #### ToastManager
 
-| method   | type                                                             | description                                                                                                                                |
-| -------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `show`   | `(options: string \| ToastShowOptions) => string`                | Show a toast. Returns the ID of the shown toast. Supports three usage patterns: simple string, config object, or custom component          |
-| `hide`   | `(ids?: string \| string[] \| 'all') => void`                    | Hide one or more toasts. No argument hides the last toast, 'all' hides all toasts, single ID or array of IDs hides specific toast(s)       |
-| `update` | `(id: string, options: string \| ToastUpdateOptions) => boolean` | Update a shown toast in place. A string changes the label; an object changes the given fields. Returns `false` when the toast is not shown |
+| method    | type                                                                                        | description                                                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `show`    | `(options: string \| ToastShowOptions) => string`                                           | Show a toast. Returns the ID of the shown toast. Supports three usage patterns: simple string, config object, or custom component          |
+| `hide`    | `(ids?: string \| string[] \| 'all') => void`                                               | Hide one or more toasts. No argument hides the last toast, 'all' hides all toasts, single ID or array of IDs hides specific toast(s)       |
+| `update`  | `(id: string, options: string \| ToastUpdateOptions) => boolean`                            | Update a shown toast in place. A string changes the label; an object changes the given fields. Returns `false` when the toast is not shown |
+| `promise` | `<T>(promise: Promise<T> \| (() => Promise<T>), options: ToastPromiseOptions<T>) => string` | Show a toast that follows a promise through its loading, success and error states. Returns the ID of the toast                             |
 
 #### ToastUpdateOptions
 
 The options of `toast.show()` without `id` and `onShow`. Everything is optional; only the given fields change.
+
+#### ToastPromiseOptions
+
+| prop          | type                                                           | default | description                                                                                  |
+| ------------- | -------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| `loading`     | `ToastPromiseState`                                            | -       | Toast shown while the promise is pending. Never dismissed automatically                      |
+| `success`     | `ToastPromiseState \| ((data: T) => ToastPromiseState)`        | -       | Toast shown when the promise is fulfilled. When omitted, the toast is hidden                 |
+| `error`       | `ToastPromiseState \| ((error: unknown) => ToastPromiseState)` | -       | Toast shown when the promise is rejected. When omitted, the toast is hidden                  |
+| `duration`    | `number \| 'persistent'`                                       | `4000`  | How long the success or error toast stays. A `duration` in the state itself takes precedence |
+| `id`          | `string`                                                       | -       | Optional ID for the toast. A shown toast with this ID is switched to the loading state       |
+| `placement`   | `'top' \| 'bottom'`                                            | -       | Placement of the toast, for states shown as default toasts                                   |
+| `isSwipeable` | `boolean`                                                      | -       | Whether the toast can be swiped to dismiss, for states shown as default toasts               |
+| `animation`   | `ToastRootAnimation`                                           | -       | Animation configuration, for states shown as default toasts                                  |
+| `onShow`      | `() => void`                                                   | -       | Callback function called when the toast is shown                                             |
+| `onHide`      | `() => void`                                                   | -       | Callback function called when the toast is hidden                                            |
+
+`ToastPromiseState` is a string (the label) or the options of `toast.show()` without `id`, `onShow` and `onHide`: a config object or `{ component, duration }`.
 
 #### ToastShowOptions
 

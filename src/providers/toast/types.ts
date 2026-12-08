@@ -265,6 +265,67 @@ export type ToastUpdateOptions =
   | (Omit<ToastShowConfig, 'id' | 'onShow'> & { component?: never });
 
 /**
+ * Options of one state of a promise toast: a default toast config or a
+ * custom component, without the ID and the callbacks (those are given once
+ * for the whole promise toast)
+ */
+export type ToastPromiseStateOptions =
+  | Omit<ToastShowOptionsWithComponent, 'id' | 'onShow' | 'onHide'>
+  | (Omit<ToastShowConfig, 'id' | 'onShow' | 'onHide'> & {
+      component?: never;
+    });
+
+/**
+ * One state of a promise toast: a string (the label) or options
+ */
+export type ToastPromiseState = string | ToastPromiseStateOptions;
+
+/**
+ * Options for `toast.promise()`
+ */
+export interface ToastPromiseOptions<T = unknown>
+  extends Omit<ToastBaseConfig, 'variant'> {
+  /**
+   * Optional ID for the toast. With the ID of a toast that is already
+   * shown, that toast is switched to the loading state.
+   */
+  id?: string;
+  /**
+   * Toast shown while the promise is pending. A string or config is shown
+   * with a spinner. It is not dismissed automatically; a `duration` given
+   * here is ignored.
+   */
+  loading: ToastPromiseState;
+  /**
+   * Toast shown when the promise is fulfilled, or a function that builds it
+   * from the result. A string or config gets the `success` variant unless
+   * it sets one. When omitted, the toast is hidden.
+   */
+  success?: ToastPromiseState | ((data: T) => ToastPromiseState);
+  /**
+   * Toast shown when the promise is rejected, or a function that builds it
+   * from the error. A string or config gets the `danger` variant unless it
+   * sets one. When omitted, the toast is hidden.
+   */
+  error?: ToastPromiseState | ((error: unknown) => ToastPromiseState);
+  /**
+   * How long the success or error toast stays, in milliseconds, counted
+   * from the moment the promise settles. A `duration` in the success or
+   * error state takes precedence.
+   * @default 4000
+   */
+  duration?: number | 'persistent';
+  /**
+   * Callback function called when the toast is shown
+   */
+  onShow?: () => void;
+  /**
+   * Callback function called when the toast is hidden
+   */
+  onHide?: () => void;
+}
+
+/**
  * Represents a single toast item in the state
  */
 export interface ToastItem {
@@ -397,6 +458,46 @@ export interface ToastManager {
    * ```
    */
   update: (id: string, options: string | ToastUpdateOptions) => boolean;
+
+  /**
+   * Show a toast that follows a promise: the loading state while it is
+   * pending, then the success or error state. Each state is a string, a
+   * config object or a custom component.
+   *
+   * The toast is not dismissed while the promise is pending; its duration
+   * starts counting when the promise settles. A toast that was hidden in
+   * the meantime stays hidden.
+   *
+   * @param promise - The promise, or a function that returns it
+   * @param options - The loading, success and error states
+   * @returns The ID of the toast
+   *
+   * @example
+   * ```tsx
+   * const { toast } = useToast();
+   *
+   * toast.promise(saveChanges(), {
+   *   loading: 'Saving changes...',
+   *   success: 'Changes saved',
+   *   error: "Couldn't save",
+   * });
+   *
+   * // Build a state from the result or the error
+   * toast.promise(uploadFiles(), {
+   *   loading: { label: 'Uploading...', description: 'Keep the app open' },
+   *   success: (result) => `${result.count} files uploaded`,
+   *   error: (error) => ({
+   *     label: 'Upload failed',
+   *     description: String(error),
+   *     duration: 'persistent',
+   *   }),
+   * });
+   * ```
+   */
+  promise: <T>(
+    promise: Promise<T> | (() => Promise<T>),
+    options: ToastPromiseOptions<T>
+  ) => string;
 }
 
 /**

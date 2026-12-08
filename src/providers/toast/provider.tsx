@@ -18,6 +18,7 @@ import { InsetsContainer } from './insets-container';
 import { ToastConfigContext } from './toast-config.context';
 import { ToastItemRenderer } from './toast-item-renderer';
 import type { ToastItemContextValue } from './toast-item.context';
+import { runToastPromise, type ToastPromiseControls } from './toast-promise';
 import {
   DEFAULT_TOAST_DURATION,
   ToastStore,
@@ -29,6 +30,7 @@ import type {
   ToastComponentProps,
   ToasterContextValue,
   ToastGlobalConfig,
+  ToastPromiseOptions,
   ToastProviderProps,
   ToastShowConfig,
   ToastShowOptions,
@@ -308,9 +310,44 @@ export function ToastProvider({
     [store]
   );
 
+  /**
+   * The latest `toast.promise()` call per toast ID
+   */
+  const promiseOwnersRef = useRef<ToastPromiseControls['owners']>(new Map());
+
+  const promise = useCallback(
+    <T,>(
+      input: Promise<T> | (() => Promise<T>),
+      options: ToastPromiseOptions<T>
+    ): string =>
+      runToastPromise(
+        {
+          show,
+          hide,
+          owners: promiseOwnersRef.current,
+          // Replaces the toast as a whole: unlike `update`, the previous
+          // content is not merged in
+          replace: (id, content, callbacks) =>
+            store.update(id, () => {
+              const entry = toStoreEntry(content, globalConfigRef.current);
+              return {
+                component: entry.component,
+                duration: entry.duration,
+                config: entry.config,
+                isIndexIndependent: entry.isIndexIndependent ?? false,
+                ...callbacks,
+              };
+            }),
+        },
+        input,
+        options
+      ),
+    [store, show, hide]
+  );
+
   const contextValue = useMemo(
-    () => ({ toast: { show, hide, update }, store }),
-    [show, hide, update, store]
+    () => ({ toast: { show, hide, update, promise }, store }),
+    [show, hide, update, promise, store]
   );
 
   const timers = useMemo<ToastItemContextValue['timers']>(

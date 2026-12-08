@@ -9,8 +9,9 @@ import type { ToastItemRendererProps } from './types';
  * value, so a toast does not need to re-render when the toasts around it are
  * shown or dismissed. It re-renders only when:
  * - its item changes,
- * - it moves behind / back into the visible stack (`isBehindStack`), which
- *   re-renders `Toast` alone: the content element is memoized,
+ * - it moves behind / back into the visible stack (`isBehindStack`), or
+ *   behind / in front of the front toast (`isStacked`, for screen readers),
+ *   which re-renders `Toast` alone: the content element is memoized,
  * - its `index` changes, for custom `component` toasts only, which receive
  *   the live `index` as part of `ToastComponentProps`.
  */
@@ -31,6 +32,7 @@ export const ToastItemRenderer = memo(
     dismiss,
     maxVisibleToasts,
     isBehindStack = false,
+    isStacked = false,
   }: ToastItemRendererProps) => {
     if (typeof toastItem.component !== 'function') {
       throw new Error(
@@ -41,6 +43,7 @@ export const ToastItemRenderer = memo(
     const itemContextValue = useMemo(
       () => ({
         isBehindStack,
+        isStacked,
         stack,
         getStack,
         frontDrag,
@@ -51,6 +54,7 @@ export const ToastItemRenderer = memo(
       }),
       [
         isBehindStack,
+        isStacked,
         stack,
         getStack,
         frontDrag,
@@ -93,6 +97,7 @@ export const ToastItemRenderer = memo(
     // and wiggle are stable references for the lifetime of the provider
     prevProps.toastItem === nextProps.toastItem &&
     prevProps.isBehindStack === nextProps.isBehindStack &&
+    prevProps.isStacked === nextProps.isStacked &&
     prevProps.expansion === nextProps.expansion &&
     prevProps.maxVisibleToasts === nextProps.maxVisibleToasts &&
     (nextProps.toastItem.isIndexIndependent === true ||

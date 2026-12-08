@@ -470,6 +470,7 @@ export function ToastProvider({
               isExpanded ? (
                 <Pressable
                   className="absolute inset-0"
+                  role="button"
                   aria-label="Collapse"
                   onPress={collapse}
                 />
@@ -497,6 +498,7 @@ export function ToastProvider({
                     dismiss={store.remove}
                     maxVisibleToasts={maxVisibleToasts}
                     isBehindStack={index < firstVisibleIndex}
+                    isStacked={!isExpanded && index < toasts.length - 1}
                   />
                 );
               })}

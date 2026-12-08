@@ -21,6 +21,13 @@ export interface ToastItemContextValue {
    */
   isBehindStack: boolean;
   /**
+   * Whether the toast is stacked behind the front toast of a collapsed
+   * stack. Its content is faded out there, so the toast is hidden from
+   * screen readers too. `false` for the front toast and in an expanded
+   * stack.
+   */
+  isStacked?: boolean;
+  /**
    * Stack layout (count, positions, front toast) read on the UI thread.
    * Undefined when a `Toast` is rendered outside the provider; the `index`
    * and `total` props are used then.

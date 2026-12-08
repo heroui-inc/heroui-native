@@ -204,6 +204,14 @@ export interface ToastContextValue {
    */
   dismiss?: ToastDismiss;
   /**
+   * Registers the text of the title or the description, which is read out
+   * when the toast is announced to VoiceOver
+   */
+  setAnnouncementPart?: (
+    part: 'title' | 'description',
+    text: string | undefined
+  ) => void;
+  /**
    * ID of the toast
    */
   id?: string;

@@ -1,6 +1,7 @@
 import {
   forwardRef,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -37,7 +38,7 @@ import { Button } from '../button';
 import { Spinner } from '../spinner';
 import { useToastRootAnimation } from './toast.animation';
 import { DISPLAY_NAME } from './toast.constants';
-import { useContentLayoutStyle } from './toast.hooks';
+import { useContentLayoutStyle, useToastAnnouncement } from './toast.hooks';
 import { toastClassNames, toastStyleSheet } from './toast.styles';
 import type {
   DefaultToastProps,
@@ -50,6 +51,7 @@ import type {
   ToastRootProps,
   ToastTitleProps,
 } from './toast.types';
+import { getAnnouncementText } from './toast.utils';
 
 const AnimatedToastRoot = Animated.createAnimatedComponent(ToastPrimitive.Root);
 
@@ -156,6 +158,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
 
   const {
     isBehindStack,
+    isStacked = false,
     stack,
     getStack,
     frontDrag,
@@ -281,15 +284,31 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     [isAllAnimationsDisabled]
   );
 
+  /**
+   * How the toast is announced to screen readers. A danger toast is an
+   * alert that interrupts; the others are status messages that wait their
+   * turn. `role` and `aria-live` on the toast override this.
+   */
+  const role = restProps.role ?? (variant === 'danger' ? 'alert' : 'status');
+  const ariaLive =
+    restProps['aria-live'] ?? (variant === 'danger' ? 'assertive' : 'polite');
+
+  const setAnnouncementPart = useToastAnnouncement({
+    isHidden: isStacked,
+    isAssertive: ariaLive === 'assertive',
+    label: restProps['aria-label'] ?? restProps.accessibilityLabel,
+  });
+
   const contextValue = useMemo(
     () => ({
       variant,
       isLoading,
       hide,
       dismiss,
+      setAnnouncementPart,
       id,
     }),
-    [variant, isLoading, hide, dismiss, id]
+    [variant, isLoading, hide, dismiss, setAnnouncementPart, id]
   );
 
   /**
@@ -365,7 +384,12 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
                       isAnimatedStyleActive ? layoutTransition : undefined
                     }
                     aria-busy={isLoading || undefined}
+                    // Stacked behind the front toast: its content is not
+                    // shown, so screen readers skip it as well
+                    aria-hidden={isStacked || undefined}
                     {...restProps}
+                    role={role}
+                    aria-live={ariaLive}
                   >
                     {backgroundElement}
                     {/*
@@ -479,7 +503,15 @@ const ToastIndicator = forwardRef<ViewRef, ToastIndicatorProps>(
 const ToastTitle = forwardRef<ViewRef, ToastTitleProps>((props, ref) => {
   const { children, className, ...restProps } = props;
 
-  const { variant } = useToast();
+  const { variant, setAnnouncementPart } = useToast();
+
+  // The title is read out when the toast is announced to VoiceOver
+  const announcementText = getAnnouncementText(children);
+
+  useEffect(() => {
+    setAnnouncementPart?.('title', announcementText);
+    return () => setAnnouncementPart?.('title', undefined);
+  }, [setAnnouncementPart, announcementText]);
 
   const labelClassName = toastClassNames.label({
     variant,
@@ -498,6 +530,16 @@ const ToastTitle = forwardRef<ViewRef, ToastTitleProps>((props, ref) => {
 const ToastDescription = forwardRef<ViewRef, ToastDescriptionProps>(
   (props, ref) => {
     const { children, className, ...restProps } = props;
+
+    const { setAnnouncementPart } = useToast();
+
+    // The description is read out when the toast is announced to VoiceOver
+    const announcementText = getAnnouncementText(children);
+
+    useEffect(() => {
+      setAnnouncementPart?.('description', announcementText);
+      return () => setAnnouncementPart?.('description', undefined);
+    }, [setAnnouncementPart, announcementText]);
 
     const descriptionClassName = toastClassNames.description({
       className,

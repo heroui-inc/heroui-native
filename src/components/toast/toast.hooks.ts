@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { StyleSheet } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 import { useResolveClassNames } from 'uniwind';
 
 interface UseContentLayoutStyleParams {
@@ -115,4 +115,103 @@ export function useContentLayoutStyle({
       isRowLayout,
     };
   }, [resolvedRootClassName, style]);
+}
+
+// --------------------------------------------------
+
+/**
+ * Part of a toast whose text is read out when the toast is announced
+ */
+export type ToastAnnouncementPart = 'title' | 'description';
+
+interface UseToastAnnouncementParams {
+  /**
+   * Whether the toast is hidden from screen readers (stacked behind the
+   * front toast). It is announced once it is not.
+   */
+  isHidden: boolean;
+  /**
+   * Whether the announcement interrupts what the screen reader is saying
+   */
+  isAssertive: boolean;
+  /**
+   * Text to announce in place of the title and description
+   */
+  label: string | undefined;
+}
+
+/**
+ * Announces a toast to VoiceOver.
+ *
+ * Android announces a toast through its live region (`aria-live` on the
+ * root); iOS has no live regions, so the text is posted as an announcement
+ * there. The text is the `label`, or else the title and description, which
+ * register their text through the returned function. A toast is announced
+ * when it is shown and again whenever its text changes (for example when a
+ * promise toast settles), but never twice with the same text.
+ *
+ * @returns Function the title and description call with their text
+ */
+export function useToastAnnouncement({
+  isHidden,
+  isAssertive,
+  label,
+}: UseToastAnnouncementParams) {
+  const partsRef = useRef<Partial<Record<ToastAnnouncementPart, string>>>({});
+  const lastAnnouncedRef = useRef<string | undefined>(undefined);
+  const isScheduledRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  const optionsRef = useRef({ isHidden, isAssertive, label });
+  optionsRef.current = { isHidden, isAssertive, label };
+
+  /**
+   * Announces once per round of changes: the title and the description
+   * usually change together
+   */
+  const schedule = useCallback(() => {
+    if (Platform.OS !== 'ios' || isScheduledRef.current) return;
+    isScheduledRef.current = true;
+    queueMicrotask(() => {
+      isScheduledRef.current = false;
+      const options = optionsRef.current;
+      if (!isMountedRef.current || options.isHidden) return;
+
+      const { title, description } = partsRef.current;
+      const text =
+        options.label ??
+        [title, description].filter((part) => part !== undefined).join(', ');
+      if (text === '' || text === lastAnnouncedRef.current) return;
+
+      lastAnnouncedRef.current = text;
+      AccessibilityInfo.announceForAccessibilityWithOptions(text, {
+        // An assertive toast interrupts; a polite one waits its turn
+        queue: !options.isAssertive,
+      });
+    });
+  }, []);
+
+  const setAnnouncementPart = useCallback(
+    (part: ToastAnnouncementPart, text: string | undefined) => {
+      if (partsRef.current[part] === text) return;
+      partsRef.current[part] = text;
+      schedule();
+    },
+    [schedule]
+  );
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  // Also when the toast comes out from behind the front toast, or gets a
+  // new label
+  useEffect(() => {
+    if (!isHidden) schedule();
+  }, [isHidden, label, schedule]);
+
+  return setAnnouncementPart;
 }

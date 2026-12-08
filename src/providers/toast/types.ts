@@ -629,6 +629,12 @@ export interface ToastItemRendererProps {
    */
   isBehindStack?: boolean;
   /**
+   * Whether the toast is stacked behind the front toast of a collapsed
+   * stack, where its content is not shown. It is hidden from screen
+   * readers then.
+   */
+  isStacked?: boolean;
+  /**
    * Stack layout (count, positions, front toast) read on the UI thread
    * @internal
    */

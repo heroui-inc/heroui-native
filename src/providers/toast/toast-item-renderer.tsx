@@ -26,6 +26,7 @@ export const ToastItemRenderer = memo(
     getStack,
     frontDrag,
     timers,
+    wiggle,
     maxVisibleToasts,
     isBehindStack = false,
   }: ToastItemRendererProps) => {
@@ -36,8 +37,8 @@ export const ToastItemRenderer = memo(
     }
 
     const itemContextValue = useMemo(
-      () => ({ isBehindStack, stack, getStack, frontDrag, timers }),
-      [isBehindStack, stack, getStack, frontDrag, timers]
+      () => ({ isBehindStack, stack, getStack, frontDrag, timers, wiggle }),
+      [isBehindStack, stack, getStack, frontDrag, timers, wiggle]
     );
 
     /**
@@ -68,8 +69,8 @@ export const ToastItemRenderer = memo(
     );
   },
   (prevProps, nextProps) =>
-    // show, hide, total, heights, stack, getStack, frontDrag and timers are
-    // stable references for the lifetime of the provider
+    // show, hide, total, heights, stack, getStack, frontDrag, timers and
+    // wiggle are stable references for the lifetime of the provider
     prevProps.toastItem === nextProps.toastItem &&
     prevProps.isBehindStack === nextProps.isBehindStack &&
     prevProps.maxVisibleToasts === nextProps.maxVisibleToasts &&

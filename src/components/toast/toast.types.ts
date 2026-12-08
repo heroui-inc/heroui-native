@@ -2,7 +2,10 @@ import type { ViewProps } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import type { ViewRef } from '../../helpers/internal/types';
 import type * as ToastPrimitive from '../../primitives/toast';
-import type { ToastStackState } from '../../providers/toast/toast-store';
+import type {
+  ToastStackState,
+  ToastWiggleEvent,
+} from '../../providers/toast/toast-store';
 import type {
   ToastComponentProps,
   ToastShowOptions,
@@ -41,7 +44,7 @@ export interface ToastRootProps
    * @note The following style properties are occupied by animations and cannot be set via className:
    * - `opacity` - Animated for visibility transitions when toasts are pushed beyond visible stack limits
    * - `transform` (translateY) - Animated for vertical position transitions when toasts are stacked, and for swipe-to-dismiss gestures
-   * - `transform` (scale) - Animated for size scaling transitions when toasts are stacked (toasts behind active one are scaled down)
+   * - `transform` (scale) - Animated for size scaling transitions when toasts are stacked (toasts behind active one are scaled down), and for the wiggle animation
    * - `height` - Animated to the front toast's height while the toast is stacked behind it
    *
    * `opacity` and `transform` are animated on a wrapper view around the root,
@@ -241,6 +244,11 @@ export type UseToastRootAnimationOptions = Pick<
      * Pauses / resumes the auto-dismiss timer while the toast is dragged
      */
     timers?: ToastTimerControls;
+    /**
+     * The latest wiggle request from the provider. The toast plays its
+     * wiggle animation when a new request names it.
+     */
+    wiggle?: SharedValue<ToastWiggleEvent>;
     /**
      * Whether the toast mounts behind the visible stack, where it is fully
      * transparent and skips the entering animation

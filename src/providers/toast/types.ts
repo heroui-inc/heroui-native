@@ -1,7 +1,7 @@
 import type { SharedValue } from 'react-native-reanimated';
 import type { ToastBaseConfig } from '../../components/toast/toast.base-types';
 import type { FullWindowOptions } from '../../helpers/internal/components';
-import type { ToastStackState } from './toast-store';
+import type { ToastStackState, ToastWiggleEvent } from './toast-store';
 
 /**
  * Global toast configuration
@@ -385,6 +385,10 @@ export interface ToastManager {
    * @param options - Toast configuration options or simple string
    * @returns The ID of the shown toast
    *
+   * With the `id` of a toast that is already shown, no new toast is added:
+   * that toast wiggles and its auto-dismiss timer restarts. Use `update` to
+   * change it.
+   *
    * @example
    * ```tsx
    * const toast = useToast();
@@ -458,6 +462,26 @@ export interface ToastManager {
    * ```
    */
   update: (id: string, options: string | ToastUpdateOptions) => boolean;
+
+  /**
+   * Draw attention to a shown toast: it plays a short wiggle animation and
+   * its auto-dismiss timer restarts. `show` does the same when it is called
+   * with the ID of a toast that is already shown.
+   *
+   * @param id - ID of the toast to wiggle
+   * @returns `false` when no toast with this ID is shown
+   *
+   * @example
+   * ```tsx
+   * const { toast } = useToast();
+   *
+   * const id = toast.show({ label: 'You are offline', duration: 'persistent' });
+   *
+   * // Later, when the user tries something that needs a connection
+   * toast.wiggle(id);
+   * ```
+   */
+  wiggle: (id: string) => boolean;
 
   /**
    * Show a toast that follows a promise: the loading state while it is
@@ -565,6 +589,11 @@ export interface ToastItemRendererProps {
    * @internal
    */
   timers?: ToastTimerControls;
+  /**
+   * The latest wiggle request, read on the UI thread
+   * @internal
+   */
+  wiggle?: SharedValue<ToastWiggleEvent>;
 }
 
 /**

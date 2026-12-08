@@ -77,6 +77,20 @@ export type ToastRootAnimation = AnimationRoot<{
      */
     timingConfig?: WithTimingConfig;
   }>;
+  wiggle?: AnimationValue<{
+    /**
+     * Scale the toast grows to at the peak of each pulse of the wiggle
+     * animation (`toast.wiggle()`, or `toast.show()` with the ID of a shown
+     * toast). The toast pulses twice.
+     * @default 1.025
+     */
+    value?: number;
+    /**
+     * Timing of each half of a pulse (growing, or shrinking back)
+     * @default { duration: 125 }
+     */
+    timingConfig?: WithTimingConfig;
+  }>;
   entering?: AnimationValue<{
     /**
      * Custom entering animation for top placement

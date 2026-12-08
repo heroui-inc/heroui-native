@@ -143,7 +143,8 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     style,
   });
 
-  const { isBehindStack, stack, getStack, frontDrag, timers } = useToastItem();
+  const { isBehindStack, stack, getStack, frontDrag, timers, wiggle } =
+    useToastItem();
 
   const {
     rContainerStyle,
@@ -171,6 +172,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     getStack,
     frontDrag,
     timers,
+    wiggle,
     isBehindStack,
     isAnimatedStyleActive,
     isRowLayout,

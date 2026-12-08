@@ -31,6 +31,17 @@ export interface ToastStackState {
 }
 
 /**
+ * The latest request to wiggle a toast. `token` grows with every request,
+ * so wiggling the same toast twice is seen as two requests.
+ */
+export interface ToastWiggleEvent {
+  /** ID of the toast to wiggle; `undefined` before the first request */
+  id: string | undefined;
+  /** Number of the request, counted up from 1 */
+  token: number;
+}
+
+/**
  * A toast item as accepted by `ToastStore.add`, before an ID is assigned
  */
 export type ToastStoreEntry = Omit<ToastItem, 'id'> & { id?: string };
@@ -139,6 +150,16 @@ export class ToastStore {
     (toasts) => toasts.length > 0
   );
 
+  private readonly wiggleEvent = signal<ToastWiggleEvent>({
+    id: undefined,
+    token: 0,
+  });
+
+  /**
+   * The latest wiggle request, for the animation on the UI thread
+   */
+  readonly wiggled: ReadonlySignal<ToastWiggleEvent> = this.wiggleEvent;
+
   private readonly timers = new Map<string, ToastTimer>();
 
   /**
@@ -180,8 +201,8 @@ export class ToastStore {
    * Adds a toast and starts its auto-dismiss timer (a toast in the loading
    * state gets none).
    *
-   * When `entry.id` matches a toast that is already shown, nothing is added
-   * and the existing ID is returned.
+   * When `entry.id` matches a toast that is already shown, nothing is
+   * added: that toast wiggles (see `wiggle`) and its ID is returned.
    *
    * When a `maxToasts` limit is set and the new toast exceeds it, the oldest
    * toasts are removed in the same write (so the stack never renders over
@@ -194,7 +215,10 @@ export class ToastStore {
       const existing = this.list
         .get()
         .find((toast) => String(toast.id) === String(entry.id));
-      if (existing) return existing.id;
+      if (existing) {
+        this.wiggle(existing.id);
+        return existing.id;
+      }
     }
 
     const id = entry.id ?? `toast-${Date.now()}-${this.idCounter++}`;
@@ -297,6 +321,32 @@ export class ToastStore {
       this.startTimer(item.id, duration);
     } else {
       this.clearTimer(item.id);
+    }
+
+    return true;
+  };
+
+  /**
+   * Draws attention to a shown toast: asks it to play its wiggle animation
+   * and restarts its auto-dismiss timer, so it stays for its full duration
+   * again. A paused toast stays paused.
+   *
+   * @returns `false` when no toast with this ID is shown
+   */
+  wiggle = (id: string): boolean => {
+    const item = this.list
+      .get()
+      .find((toast) => String(toast.id) === String(id));
+    if (!item) return false;
+
+    this.wiggleEvent.set({
+      id: item.id,
+      token: this.wiggleEvent.get().token + 1,
+    });
+
+    const duration = getAutoDismissDuration(item);
+    if (duration !== undefined) {
+      this.startTimer(item.id, duration);
     }
 
     return true;

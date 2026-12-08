@@ -130,7 +130,31 @@ toast.update(id, 'Changes saved');
 - A field that is present replaces the current one, also when it is `undefined`: `toast.update(id, { description: undefined })` removes the description.
 - `component` replaces the toast with a custom component; content fields (`label`, `variant`, ...) turn a custom component toast into the default toast.
 - `update` returns `false` when no toast with this ID is shown, for example because it was already dismissed.
-- `toast.show()` with the ID of a shown toast does not update it; it returns that ID.
+- `toast.show()` with the ID of a shown toast does not update it; the toast [wiggles](#wiggle) and that ID is returned.
+
+### Wiggle
+
+Draw attention to a toast that is already shown with `toast.wiggle(id)`. The toast pulses twice and its auto-dismiss timer restarts.
+
+```tsx
+const { toast } = useToast();
+
+const id = toast.show({ label: 'You are offline', duration: 'persistent' });
+
+// Later, when the user tries something that needs a connection
+toast.wiggle(id);
+```
+
+`toast.show()` with the ID of a toast that is already shown does the same instead of adding a second toast, so a repeated action points the user at the toast they already have:
+
+```tsx
+// The first press shows the toast, every further press wiggles it
+toast.show({ id: 'offline', label: 'You are offline' });
+```
+
+- `wiggle` returns `false` when no toast with this ID is shown.
+- A persistent or loading toast wiggles without getting a timer.
+- Customize the pulse with `animation.wiggle` on the toast; no wiggle plays when animations are disabled.
 
 ### Loading State
 
@@ -463,6 +487,8 @@ Animation configuration for Toast component. Can be:
 | `translateY.timingConfig` | `WithTimingConfig`                       | `{ duration: 300 }`                                                                                                       | Animation timing configuration for translateY transitions                        |
 | `scale.value`             | `[number, number]`                       | `[1, 0.97]`                                                                                                               | Scale interpolation values for depth effect of stacked toasts                    |
 | `scale.timingConfig`      | `WithTimingConfig`                       | `{ duration: 300 }`                                                                                                       | Animation timing configuration for scale transitions                             |
+| `wiggle.value`            | `number`                                 | `1.035`                                                                                                                   | Scale at the peak of each pulse of the wiggle animation                          |
+| `wiggle.timingConfig`     | `WithTimingConfig`                       | `{ duration: 150 }`                                                                                                       | Timing of each half of a pulse; the toast pulses twice                           |
 | `entering.top`            | `EntryOrExitLayoutType`                  | `FadeInUp`<br/>`.springify()`<br/>`.withInitialValues({ opacity: 1, transform: [{ translateY: -100 }] })`<br/>`.mass(3)`  | Custom entering animation for top placement                                      |
 | `entering.bottom`         | `EntryOrExitLayoutType`                  | `FadeInDown`<br/>`.springify()`<br/>`.withInitialValues({ opacity: 1, transform: [{ translateY: 100 }] })`<br/>`.mass(3)` | Custom entering animation for bottom placement                                   |
 | `exiting.top`             | `EntryOrExitLayoutType`                  | Keyframe animation with<br/>`translateY: -100, scale: 0.97, opacity: 0.5`                                                 | Custom exiting animation for top placement                                       |
@@ -574,10 +600,10 @@ Insets for spacing from screen edges. Values are added to safe area insets.
 
 Hook to access toast functionality. Must be used within a `ToastProvider` (provided by `HeroUINativeProvider`).
 
-| return value     | type           | description                                       |
-| ---------------- | -------------- | ------------------------------------------------- |
-| `toast`          | `ToastManager` | Toast manager with show, hide, update and promise |
-| `isToastVisible` | `boolean`      | Whether any toast is currently visible            |
+| return value     | type           | description                                               |
+| ---------------- | -------------- | --------------------------------------------------------- |
+| `toast`          | `ToastManager` | Toast manager with show, hide, update, wiggle and promise |
+| `isToastVisible` | `boolean`      | Whether any toast is currently visible                    |
 
 #### ToastManager
 
@@ -586,6 +612,7 @@ Hook to access toast functionality. Must be used within a `ToastProvider` (provi
 | `show`    | `(options: string \| ToastShowOptions) => string`                                           | Show a toast. Returns the ID of the shown toast. Supports three usage patterns: simple string, config object, or custom component          |
 | `hide`    | `(ids?: string \| string[] \| 'all') => void`                                               | Hide one or more toasts. No argument hides the last toast, 'all' hides all toasts, single ID or array of IDs hides specific toast(s)       |
 | `update`  | `(id: string, options: string \| ToastUpdateOptions) => boolean`                            | Update a shown toast in place. A string changes the label; an object changes the given fields. Returns `false` when the toast is not shown |
+| `wiggle`  | `(id: string) => boolean`                                                                   | Draw attention to a shown toast with a short pulse and restart its timer. Returns `false` when the toast is not shown                      |
 | `promise` | `<T>(promise: Promise<T> \| (() => Promise<T>), options: ToastPromiseOptions<T>) => string` | Show a toast that follows a promise through its loading, success and error states. Returns the ID of the toast                             |
 
 #### ToastUpdateOptions

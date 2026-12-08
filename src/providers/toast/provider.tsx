@@ -24,6 +24,7 @@ import {
   ToastStore,
   type ToastStackState,
   type ToastStoreEntry,
+  type ToastWiggleEvent,
 } from './toast-store';
 import { getToastContent, resolveToastUpdate } from './toast-update';
 import type {
@@ -283,6 +284,20 @@ export function ToastProvider({
     [store, stack, total, heights, frontDrag]
   );
 
+  /**
+   * The latest wiggle request, mirrored to the UI thread. The toast it
+   * names plays its wiggle animation without a React re-render.
+   */
+  const wiggleEvent = useSharedValue<ToastWiggleEvent>(store.wiggled.get());
+
+  useLayoutEffect(
+    () =>
+      effect([store.wiggled], (event) => {
+        wiggleEvent.set(event);
+      }),
+    [store, wiggleEvent]
+  );
+
   const show = useCallback(
     (options: string | ToastShowOptions): string =>
       store.add(toStoreEntry(options, globalConfigRef.current)),
@@ -290,6 +305,8 @@ export function ToastProvider({
   );
 
   const hide = store.remove;
+
+  const wiggle = store.wiggle;
 
   const update = useCallback(
     (id: string, options: string | ToastUpdateOptions): boolean =>
@@ -346,8 +363,8 @@ export function ToastProvider({
   );
 
   const contextValue = useMemo(
-    () => ({ toast: { show, hide, update, promise }, store }),
-    [show, hide, update, promise, store]
+    () => ({ toast: { show, hide, update, wiggle, promise }, store }),
+    [show, hide, update, wiggle, promise, store]
   );
 
   const timers = useMemo<ToastItemContextValue['timers']>(
@@ -409,6 +426,7 @@ export function ToastProvider({
                     getStack={store.stack.get}
                     frontDrag={frontDrag}
                     timers={timers}
+                    wiggle={wiggleEvent}
                     maxVisibleToasts={maxVisibleToasts}
                     isBehindStack={index < firstVisibleIndex}
                   />

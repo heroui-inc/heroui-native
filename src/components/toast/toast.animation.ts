@@ -13,6 +13,7 @@ import {
   useAnimatedStyle,
   useSharedValue,
   withDecay,
+  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
@@ -102,6 +103,12 @@ const ROOT_LAYOUT_TRANSITION = LinearTransition.springify()
 const DRAG_SCALE = 0.995;
 
 /**
+ * Wiggle animation: the toast pulses twice to this scale and back
+ */
+const WIGGLE_SCALE = 1.025;
+const WIGGLE_TIMING_CONFIG = { duration: 125 };
+
+/**
  * Fade of the content when a toast moves behind the front toast or back to
  * the front, and when the front toast starts being dragged
  */
@@ -138,6 +145,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     getStack,
     frontDrag,
     timers,
+    wiggle,
     isBehindStack = false,
     isAnimatedStyleActive = true,
     isRowLayout = false,
@@ -220,6 +228,19 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     defaultValue: { duration: 300 },
   });
 
+  // Wiggle animation
+  const wiggleScaleValue = getAnimationValueProperty({
+    animationValue: animationConfig?.wiggle,
+    property: 'value',
+    defaultValue: WIGGLE_SCALE,
+  });
+
+  const wiggleTimingConfig = getAnimationValueMergedConfig({
+    animationValue: animationConfig?.wiggle,
+    property: 'timingConfig',
+    defaultValue: WIGGLE_TIMING_CONFIG,
+  });
+
   const enteringAnimation =
     placement === 'top' ? enteringTopValue : enteringBottomValue;
   const exitingAnimation =
@@ -250,6 +271,40 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       enterTranslateY.set(withSpring(0, ENTER_SPRING_CONFIG));
     }
   }, [enterTranslateY]);
+
+  /**
+   * Extra scale of the wiggle animation, multiplied into the stack scale.
+   * A new wiggle request for this toast pulses it twice; a request that
+   * arrives during a wiggle starts over from the current scale.
+   */
+  const wiggleScale = useSharedValue(1);
+
+  useAnimatedReaction(
+    () => wiggle?.get(),
+    (event, previous) => {
+      // `previous` is null on the first run: a request made before this
+      // toast mounted (e.g. for an earlier toast with the same ID) is not
+      // for it
+      if (
+        !event ||
+        previous === null ||
+        previous === undefined ||
+        event.token === previous.token ||
+        event.id !== id ||
+        isAnimationDisabledValue
+      ) {
+        return;
+      }
+      wiggleScale.set(
+        withSequence(
+          withTiming(wiggleScaleValue, wiggleTimingConfig),
+          withTiming(1, wiggleTimingConfig),
+          withTiming(wiggleScaleValue, wiggleTimingConfig),
+          withTiming(1, wiggleTimingConfig)
+        )
+      );
+    }
+  );
 
   // Gesture state shared values
   const isDragging = useSharedValue(false);
@@ -628,6 +683,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
               ? DRAG_SCALE
               : withSpring(DRAG_SCALE),
           },
+          { scale: wiggleScale.get() },
         ],
       };
     }
@@ -653,6 +709,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
           { translateY: enterTranslateY.get() },
           { translateY },
           { scale },
+          { scale: wiggleScale.get() },
         ],
       };
     }
@@ -664,6 +721,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         { translateY: enterTranslateY.get() },
         { translateY: withTiming(translateY, translateYTimingConfig) },
         { scale: withTiming(scale, scaleTimingConfig) },
+        { scale: wiggleScale.get() },
       ],
     };
   });

@@ -782,6 +782,51 @@ const PromiseContent = () => {
 
 // ------------------------------------------------------------------------------
 
+const WIGGLE_TOAST_ID = 'wiggle-toast';
+
+const WiggleContent = () => {
+  const { t } = useLingui();
+  const { toast } = useToast();
+
+  return (
+    <View className="flex-1 items-center justify-center px-5 gap-5">
+      {/* Shown again with the same ID, the toast wiggles instead */}
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            id: WIGGLE_TOAST_ID,
+            variant: 'warning',
+            label: t`You are offline`,
+            description: t`Changes will sync when you are back online.`,
+          })
+        }
+      >
+        {t`Show toast (press again)`}
+      </Button>
+      <Button variant="secondary" onPress={() => toast.wiggle(WIGGLE_TOAST_ID)}>
+        {t`Wiggle toast`}
+      </Button>
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            label: t`Another toast`,
+            description: t`Shown in front of the offline toast`,
+          })
+        }
+      >
+        {t`Show another toast`}
+      </Button>
+      <Button onPress={() => toast.hide('all')} variant="danger-soft">
+        {t`Hide all toasts`}
+      </Button>
+    </View>
+  );
+};
+
+// ------------------------------------------------------------------------------
+
 /**
  * How long each step of the manual loading example takes
  */
@@ -895,6 +940,11 @@ const TOAST_VARIANTS_IOS: UsageVariant[] = [
     label: msg`Loading`,
     content: <LoadingContent />,
   },
+  {
+    value: 'wiggle',
+    label: msg`Wiggle`,
+    content: <WiggleContent />,
+  },
 ];
 
 const TOAST_VARIANTS_ANDROID: UsageVariant[] = [
@@ -942,6 +992,11 @@ const TOAST_VARIANTS_ANDROID: UsageVariant[] = [
     value: 'loading',
     label: msg`Loading`,
     content: <LoadingContent />,
+  },
+  {
+    value: 'wiggle',
+    label: msg`Wiggle`,
+    content: <WiggleContent />,
   },
 ];
 

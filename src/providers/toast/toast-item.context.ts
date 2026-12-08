@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
-import type { ToastStackState } from './toast-store';
+import type { ToastStackState, ToastWiggleEvent } from './toast-store';
 import type { ToastTimerControls } from './types';
 
 /**
@@ -38,6 +38,11 @@ export interface ToastItemContextValue {
    * Pauses / resumes the auto-dismiss timer, e.g. while the toast is dragged
    */
   timers?: ToastTimerControls;
+  /**
+   * The latest wiggle request. The toast it names plays its wiggle
+   * animation.
+   */
+  wiggle?: SharedValue<ToastWiggleEvent>;
 }
 
 const ToastItemContext = createContext<ToastItemContextValue>({

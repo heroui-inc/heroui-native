@@ -588,6 +588,110 @@ describe('auto-dismiss', () => {
   });
 });
 
+describe('wiggle', () => {
+  it('names the toast in a new wiggle request', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+
+    expect(store.wiggled.get()).toEqual({ id: undefined, token: 0 });
+
+    expect(store.wiggle('a')).toBe(true);
+
+    expect(store.wiggled.get()).toEqual({ id: 'a', token: 1 });
+  });
+
+  it('makes a new request every time the same toast is wiggled', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    const seen: number[] = [];
+    const dispose = effect([store.wiggled], (event) => {
+      seen.push(event.token);
+    });
+
+    store.wiggle('a');
+    store.wiggle('a');
+
+    expect(seen).toEqual([0, 1, 2]);
+    dispose();
+  });
+
+  it('returns false and makes no request for a toast that is not shown', () => {
+    const store = new ToastStore();
+
+    expect(store.wiggle('missing')).toBe(false);
+
+    expect(store.wiggled.get().token).toBe(0);
+  });
+
+  it('wiggles the shown toast when one is added with the same ID', () => {
+    const store = new ToastStore();
+    const onShow = jest.fn();
+    store.add(entry({ id: 'a' }));
+
+    expect(store.add(entry({ id: 'a', onShow }))).toBe('a');
+
+    expect(ids(store)).toEqual(['a']);
+    expect(onShow).not.toHaveBeenCalled();
+    expect(store.wiggled.get()).toEqual({ id: 'a', token: 1 });
+  });
+
+  it('does not change the toast list or the stack', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    const toasts = store.toasts.get();
+    const stack = store.stack.get();
+
+    store.wiggle('a');
+
+    expect(store.toasts.get()).toBe(toasts);
+    expect(store.stack.get()).toBe(stack);
+  });
+
+  it('restarts the auto-dismiss timer', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    jest.advanceTimersByTime(900);
+
+    store.wiggle('a');
+
+    jest.advanceTimersByTime(999);
+    expect(ids(store)).toEqual(['a']);
+
+    jest.advanceTimersByTime(1);
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('keeps a persistent toast and a loading toast without a timer', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 'persistent' }));
+    store.add(entry({ id: 'b', duration: 1000, config: { isLoading: true } }));
+
+    store.wiggle('a');
+    store.wiggle('b');
+    jest.advanceTimersByTime(60_000);
+
+    expect(ids(store)).toEqual(['a', 'b']);
+  });
+
+  it('keeps a paused toast paused, with its full duration left', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    jest.advanceTimersByTime(900);
+    store.pauseTimer('a');
+
+    store.wiggle('a');
+    jest.advanceTimersByTime(60_000);
+    expect(ids(store)).toEqual(['a']);
+
+    store.resumeTimer('a');
+    jest.advanceTimersByTime(999);
+    expect(ids(store)).toEqual(['a']);
+
+    jest.advanceTimersByTime(1);
+    expect(ids(store)).toEqual([]);
+  });
+});
+
 describe('loading state', () => {
   it('keeps a loading toast past its duration', () => {
     const store = new ToastStore();

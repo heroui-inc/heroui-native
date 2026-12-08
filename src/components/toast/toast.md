@@ -723,6 +723,15 @@ Options for showing a toast. Can be either a config object with default styling 
 
 ## Special Notes
 
+### Auto-Dismiss Timers
+
+The auto-dismiss timer of a toast stops in these cases, and later continues with the time that was left:
+
+- while the app is not active (in the background, or inactive on iOS, for example under the app switcher), so a toast does not expire unseen,
+- while the user holds or drags the toast,
+- while the stack is [expanded](#expanding-the-stack),
+- while the toast is [loading](#loading-state) (the full duration starts when loading ends).
+
 ### Showing Many Toasts
 
 Toasts that are pushed behind the visible stack (beyond `maxVisibleToasts`) are fully transparent, so only the visible stack and the one toast fading out behind it are mounted. The others stay queued with their auto-dismiss timers running and mount again, without an entering animation, once toasts in front of them are dismissed. Calling `toast.show()` many times in a row therefore keeps the rendering cost bounded by `maxVisibleToasts`.

@@ -174,6 +174,12 @@ export class ToastStore {
    */
   private isExpandable = true;
 
+  /**
+   * Whether auto-dismiss is suspended because the app is not in the
+   * foreground
+   */
+  private suspended = false;
+
   private readonly timers = new Map<string, ToastTimer>();
 
   /**
@@ -398,18 +404,9 @@ export class ToastStore {
     const next = isExpanded && this.isExpandable && this.list.get().length > 1;
     if (next === this.expanded.get()) return;
 
+    const wereTimersHeld = this.areTimersHeld();
     this.expanded.set(next);
-
-    if (next) {
-      this.timers.forEach((_timer, id) => this.stopTimer(id));
-      return;
-    }
-
-    for (const [id, timer] of [...this.timers]) {
-      if (timer.timeout === undefined && !this.paused.has(id)) {
-        this.startTimer(id, timer.remaining);
-      }
-    }
+    this.syncHeldTimers(wereTimersHeld);
   };
 
   /**
@@ -423,6 +420,20 @@ export class ToastStore {
   // Timers
 
   /**
+   * Suspends auto-dismiss while the app is not in the foreground, so a
+   * toast does not run out while nobody can see it. Every timer stops and
+   * keeps the time it had left; it continues when the app is active again
+   * (unless the toast is paused on its own or the stack is expanded).
+   */
+  setSuspended = (isSuspended: boolean): void => {
+    if (isSuspended === this.suspended) return;
+
+    const wereTimersHeld = this.areTimersHeld();
+    this.suspended = isSuspended;
+    this.syncHeldTimers(wereTimersHeld);
+  };
+
+  /**
    * Pauses the auto-dismiss of a toast (e.g. while it is dragged). A timer
    * started for the toast while it is paused waits for `resumeTimer`.
    */
@@ -434,7 +445,8 @@ export class ToastStore {
 
   /**
    * Resumes a paused auto-dismiss timer with the time it had left. While
-   * the stack is expanded the timer keeps waiting until it is collapsed.
+   * every timer is held (expanded stack, app in the background) it keeps
+   * waiting.
    */
   resumeTimer = (id: string): void => {
     this.paused.delete(id);
@@ -457,9 +469,37 @@ export class ToastStore {
   };
 
   /**
+   * Whether every timer is held: while the stack is expanded and while the
+   * app is not in the foreground
+   */
+  private areTimersHeld(): boolean {
+    return this.expanded.get() || this.suspended;
+  }
+
+  /**
+   * Stops or resumes the timers after a change of the expanded or
+   * suspended state. `wereHeld` is `areTimersHeld()` from before the change.
+   */
+  private syncHeldTimers(wereHeld: boolean): void {
+    const areHeld = this.areTimersHeld();
+    if (areHeld === wereHeld) return;
+
+    if (areHeld) {
+      this.timers.forEach((_timer, id) => this.stopTimer(id));
+      return;
+    }
+
+    for (const [id, timer] of [...this.timers]) {
+      if (timer.timeout === undefined && !this.paused.has(id)) {
+        this.startTimer(id, timer.remaining);
+      }
+    }
+  }
+
+  /**
    * Starts (or restarts) the auto-dismiss timer of a toast. For a paused
-   * toast, and while the stack is expanded, the timer is created stopped,
-   * with the full duration left.
+   * toast, and while every timer is held (expanded stack, app in the
+   * background), the timer is created stopped, with the full duration left.
    */
   private startTimer(id: string, duration: number): void {
     this.clearTimer(id);
@@ -467,7 +507,7 @@ export class ToastStore {
       remaining: duration,
       startedAt: Date.now(),
       timeout:
-        this.paused.has(id) || this.expanded.get()
+        this.paused.has(id) || this.areTimersHeld()
           ? undefined
           : setTimeout(() => {
               this.timers.delete(id);

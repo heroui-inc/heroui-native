@@ -588,6 +588,114 @@ describe('auto-dismiss', () => {
   });
 });
 
+describe('suspended (app not active)', () => {
+  it('dismisses no toast while suspended and resumes with the time left', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    jest.advanceTimersByTime(400);
+
+    store.setSuspended(true);
+    jest.advanceTimersByTime(60_000);
+    expect(ids(store)).toEqual(['a']);
+
+    store.setSuspended(false);
+    jest.advanceTimersByTime(599);
+    expect(ids(store)).toEqual(['a']);
+
+    jest.advanceTimersByTime(1);
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('holds the timer of a toast added, updated or wiggled while suspended', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    store.setSuspended(true);
+
+    store.add(entry({ id: 'b', duration: 1000 }));
+    store.update('a', { duration: 500 });
+    store.wiggle('b');
+    jest.advanceTimersByTime(60_000);
+    expect(ids(store)).toEqual(['a', 'b']);
+
+    store.setSuspended(false);
+    jest.advanceTimersByTime(500);
+    expect(ids(store)).toEqual(['b']);
+
+    jest.advanceTimersByTime(500);
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('keeps a paused toast paused when the app is active again', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    store.pauseTimer('a');
+    store.setSuspended(true);
+
+    store.setSuspended(false);
+    jest.advanceTimersByTime(60_000);
+    expect(ids(store)).toEqual(['a']);
+
+    store.resumeTimer('a');
+    jest.advanceTimersByTime(1000);
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('keeps the timers stopped while the stack is still expanded', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    store.add(entry({ id: 'b', duration: 1000 }));
+    store.setExpanded(true);
+    store.setSuspended(true);
+
+    store.setSuspended(false);
+    jest.advanceTimersByTime(60_000);
+    expect(ids(store)).toEqual(['a', 'b']);
+
+    store.setExpanded(false);
+    jest.advanceTimersByTime(1000);
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('keeps the timers stopped when the stack collapses while suspended', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    store.add(entry({ id: 'b', duration: 1000 }));
+    store.setExpanded(true);
+    store.setSuspended(true);
+
+    store.setExpanded(false);
+    jest.advanceTimersByTime(60_000);
+    expect(ids(store)).toEqual(['a', 'b']);
+
+    store.setSuspended(false);
+    jest.advanceTimersByTime(1000);
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('still hides a toast manually while suspended', () => {
+    const store = new ToastStore();
+    const onHide = jest.fn();
+    store.add(entry({ id: 'a', duration: 1000, onHide }));
+    store.setSuspended(true);
+
+    store.remove('a');
+
+    expect(ids(store)).toEqual([]);
+    expect(onHide).toHaveBeenCalledWith('programmatic');
+  });
+
+  it('does nothing when the state does not change', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    jest.advanceTimersByTime(400);
+
+    store.setSuspended(false);
+    jest.advanceTimersByTime(600);
+
+    expect(ids(store)).toEqual([]);
+  });
+});
+
 describe('hide reason', () => {
   it('reports programmatic for a toast hidden by ID', () => {
     const store = new ToastStore();

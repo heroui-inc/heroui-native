@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Pressable, View } from 'react-native';
+import { AppState, Pressable, View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 import { DefaultToast } from '../../components/toast/toast';
@@ -220,6 +220,19 @@ export function ToastProvider({
   useEffect(() => {
     store.setExpandable(isExpandable);
   }, [store, isExpandable]);
+
+  /**
+   * No toast is dismissed automatically while the app is not active
+   * (in the background, or inactive on iOS, e.g. under the app switcher):
+   * its timers stop and continue when the app is active again.
+   */
+  useEffect(() => {
+    store.setSuspended(AppState.currentState !== 'active');
+    const subscription = AppState.addEventListener('change', (state) => {
+      store.setSuspended(state !== 'active');
+    });
+    return () => subscription.remove();
+  }, [store]);
 
   const toasts = useSignal(store.toasts);
 

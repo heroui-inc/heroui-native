@@ -138,7 +138,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
 
   // Layout the content view takes over from the root, so wrapping the
   // children does not change how they are laid out
-  const { contentStyle, rootResetStyle } = useContentLayoutStyle({
+  const { contentStyle, rootResetStyle, isRowLayout } = useContentLayoutStyle({
     rootClassName,
     style,
   });
@@ -150,6 +150,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     rRootStyle,
     rContentStyle,
     onLayout: onLayoutHeight,
+    onContentLayout,
     recordMountHeight,
     layoutTransition,
     entering,
@@ -172,6 +173,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     timers,
     isBehindStack,
     isAnimatedStyleActive,
+    isRowLayout,
   });
 
   const rootRef = useRef<ViewRef>(null);
@@ -313,6 +315,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
                           ? [contentStyle, rContentStyle]
                           : contentStyle
                       }
+                      onLayout={onContentLayout}
                     >
                       {children}
                     </Animated.View>

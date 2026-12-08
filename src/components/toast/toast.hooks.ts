@@ -13,6 +13,12 @@ interface ContentLayoutStyle {
   contentStyle: ViewStyle;
   /** Style that removes from the root what the content view took over */
   rootResetStyle: ViewStyle | undefined;
+  /**
+   * Whether the root lays out its children in a row, where the content
+   * view gets its height from the cross axis (`alignSelf`) instead of the
+   * main axis (`flexGrow`)
+   */
+  isRowLayout: boolean;
 }
 
 /**
@@ -79,12 +85,14 @@ export function useContentLayoutStyle({
       ...(style ? StyleSheet.flatten(style) : undefined),
     };
 
+    const isRowLayout = rootStyle.flexDirection?.startsWith('row') ?? false;
+
     const contentStyle: Record<string, unknown> = {
       alignSelf: 'stretch',
       flexGrow: 1,
       // A row root sizes the wrapper on its main axis: let it shrink to the
       // available width so text wraps
-      flexShrink: rootStyle.flexDirection?.startsWith('row') ? 1 : 0,
+      flexShrink: isRowLayout ? 1 : 0,
     };
 
     for (const key of CONTAINER_STYLE_KEYS) {
@@ -104,6 +112,7 @@ export function useContentLayoutStyle({
     return {
       contentStyle: contentStyle as ViewStyle,
       rootResetStyle: rootResetStyle as ViewStyle | undefined,
+      isRowLayout,
     };
   }, [resolvedRootClassName, style]);
 }

@@ -251,6 +251,12 @@ export type UseToastRootAnimationOptions = Pick<
      * entering animation is part of them.
      */
     isAnimatedStyleActive?: boolean;
+    /**
+     * Whether the root lays out its children in a row. Decides how the
+     * content view is released to its natural height while the toast is
+     * stacked, so that height can be measured.
+     */
+    isRowLayout?: boolean;
   };
 
 /**

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import {
@@ -140,6 +140,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     timers,
     isBehindStack = false,
     isAnimatedStyleActive = true,
+    isRowLayout = false,
   } = options;
 
   const { height: screenHeight } = useWindowDimensions();
@@ -366,27 +367,53 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
   );
 
   /**
+   * Height of the root that is not content: its borders. Measured while the
+   * height is free and added to the content height measured while stacked.
+   */
+  const rootChromeHeight = useSharedValue(0);
+
+  /**
+   * Latest layout heights of the root and of the content view
+   */
+  const rootLayoutHeightRef = useRef<number | undefined>(undefined);
+  const contentLayoutHeightRef = useRef<number | undefined>(undefined);
+
+  /**
    * Writes the natural height of this toast to `heights` on the UI thread.
    * An unchanged height does not notify the animated styles that read it.
-   * With `onlyWhenFree`, heights measured under an explicit (stacked) height
-   * are ignored.
+   *
+   * While the height is free, the root is at its natural height. While the
+   * toast is stacked, the root has the front toast's height, so the natural
+   * height comes from the content view instead: its content is hidden then
+   * and laid out at its own height (see `rContentStyle`). This keeps the
+   * height right when a stacked toast changes its content, e.g. after
+   * `toast.update()`.
    */
-  const recordHeight = useCallback(
-    (measuredHeight: number, onlyWhenFree: boolean) => {
-      if (id === undefined) return;
-      heights.modify((value) => {
-        'worklet';
+  const recordLayoutHeight = useCallback(() => {
+    if (id === undefined) return;
+    const rootHeight = rootLayoutHeightRef.current;
+    const contentHeight = contentLayoutHeightRef.current;
+    heights.modify((value) => {
+      'worklet';
+      let naturalHeight: number | undefined;
+      if (isHeightFree.get()) {
+        naturalHeight = rootHeight;
         if (
-          (onlyWhenFree && !isHeightFree.get()) ||
-          value[id] === measuredHeight
+          rootHeight !== undefined &&
+          contentHeight !== undefined &&
+          isContentVisible.get() === 1
         ) {
-          return value;
+          rootChromeHeight.set(rootHeight - contentHeight);
         }
-        return { ...value, [id]: measuredHeight };
-      }, false);
-    },
-    [heights, id, isHeightFree]
-  );
+      } else if (isContentVisible.get() === 0 && contentHeight !== undefined) {
+        naturalHeight = contentHeight + rootChromeHeight.get();
+      }
+      if (naturalHeight === undefined || value[id] === naturalHeight) {
+        return value;
+      }
+      return { ...value, [id]: naturalHeight };
+    }, false);
+  }, [heights, id, isHeightFree, isContentVisible, rootChromeHeight]);
 
   /**
    * Records the height measured synchronously at mount. Every toast mounts
@@ -394,18 +421,40 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
    * mounts behind the stack.
    */
   const recordMountHeight = useCallback(
-    (measuredHeight: number) => recordHeight(measuredHeight, false),
-    [recordHeight]
+    (measuredHeight: number) => {
+      if (id === undefined) return;
+      rootLayoutHeightRef.current = measuredHeight;
+      heights.modify((value) => {
+        'worklet';
+        if (value[id] === measuredHeight) return value;
+        return { ...value, [id]: measuredHeight };
+      }, false);
+    },
+    [heights, id]
   );
 
   /**
-   * Keeps the natural height up to date when the content of the front toast
-   * changes size after mount.
+   * Keeps the natural height up to date when the toast changes size after
+   * mount
    */
   const onLayout = useCallback(
-    (event: LayoutChangeEvent) =>
-      recordHeight(event.nativeEvent.layout.height, true),
-    [recordHeight]
+    (event: LayoutChangeEvent) => {
+      rootLayoutHeightRef.current = event.nativeEvent.layout.height;
+      recordLayoutHeight();
+    },
+    [recordLayoutHeight]
+  );
+
+  /**
+   * Keeps the natural height up to date when the content changes size
+   * while the toast is stacked behind the front one
+   */
+  const onContentLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      contentLayoutHeightRef.current = event.nativeEvent.layout.height;
+      recordLayoutHeight();
+    },
+    [recordLayoutHeight]
   );
 
   /**
@@ -636,11 +685,19 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
    */
   const rContentStyle = useAnimatedStyle(() => {
     const contentOpacity = isContentVisible.get();
+    // Hidden behind the front toast: the content stops filling the root
+    // (which has the front toast's height) and takes its own height, so the
+    // natural height of the toast can be measured while it is stacked. A
+    // column root sizes the content on the main axis, a row root on the
+    // cross axis.
+    const isReleased = contentOpacity === 0 && !isHeightFree.get();
     return {
       pointerEvents: contentOpacity === 0 ? 'none' : 'auto',
       opacity: isAnimationDisabledValue
         ? contentOpacity
         : withTiming(contentOpacity, CONTENT_TIMING_CONFIG),
+      flexGrow: isReleased && !isRowLayout ? 0 : 1,
+      alignSelf: isReleased && isRowLayout ? 'flex-start' : 'stretch',
     };
   });
 
@@ -649,6 +706,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     rRootStyle,
     rContentStyle,
     onLayout,
+    onContentLayout,
     recordMountHeight,
     layoutTransition: isAnimationDisabledValue
       ? undefined

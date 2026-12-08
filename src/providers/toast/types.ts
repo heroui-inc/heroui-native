@@ -121,6 +121,22 @@ export interface ToastProviderProps {
 }
 
 /**
+ * Why a toast was hidden, as passed to `onHide`
+ * - `'timeout'`: its duration passed
+ * - `'swipe'`: the user swiped it away
+ * - `'close'`: the user pressed its close button (`Toast.Close`)
+ * - `'programmatic'`: it was hidden from code with `toast.hide()` (or the
+ *   `hide` helper), for example by its action button
+ * - `'limit'`: a new toast pushed it past `maxToasts`
+ */
+export type ToastHideReason =
+  | 'timeout'
+  | 'swipe'
+  | 'close'
+  | 'programmatic'
+  | 'limit';
+
+/**
  * Props passed to the toast component function
  */
 export interface ToastComponentProps {
@@ -213,9 +229,11 @@ export interface ToastShowConfig extends ToastBaseConfig {
    */
   onShow?: () => void;
   /**
-   * Callback function called when the toast is hidden
+   * Callback function called when the toast is hidden, with the reason:
+   * its duration passed, the user swiped it away or closed it, it was
+   * hidden from code, or it was dropped by `maxToasts`
    */
-  onHide?: () => void;
+  onHide?: (reason: ToastHideReason) => void;
 }
 
 /**
@@ -243,9 +261,11 @@ export interface ToastShowOptionsWithComponent {
    */
   onShow?: () => void;
   /**
-   * Callback function called when the toast is hidden
+   * Callback function called when the toast is hidden, with the reason:
+   * its duration passed, the user swiped it away or closed it, it was
+   * hidden from code, or it was dropped by `maxToasts`
    */
-  onHide?: () => void;
+  onHide?: (reason: ToastHideReason) => void;
 }
 
 /**
@@ -330,9 +350,11 @@ export interface ToastPromiseOptions<T = unknown>
    */
   onShow?: () => void;
   /**
-   * Callback function called when the toast is hidden
+   * Callback function called when the toast is hidden, with the reason:
+   * its duration passed, the user swiped it away or closed it, it was
+   * hidden from code, or it was dropped by `maxToasts`
    */
-  onHide?: () => void;
+  onHide?: (reason: ToastHideReason) => void;
 }
 
 /**
@@ -358,9 +380,11 @@ export interface ToastItem {
    */
   onShow?: () => void;
   /**
-   * Callback function called when the toast is hidden
+   * Callback function called when the toast is hidden, with the reason:
+   * its duration passed, the user swiped it away or closed it, it was
+   * hidden from code, or it was dropped by `maxToasts`
    */
-  onHide?: () => void;
+  onHide?: (reason: ToastHideReason) => void;
   /**
    * Set for toasts built by the library from a string or config object,
    * whose component does not read `index`. Such toasts are not re-rendered
@@ -609,7 +633,18 @@ export interface ToastItemRendererProps {
    * @internal
    */
   expansion?: ToastExpansionControls;
+  /**
+   * Hides a toast with the reason passed to its `onHide`
+   * @internal
+   */
+  dismiss?: ToastDismiss;
 }
+
+/**
+ * Hides a toast and reports why to its `onHide` callback
+ * @internal
+ */
+export type ToastDismiss = (id: string, reason: ToastHideReason) => void;
 
 /**
  * Expanded state of the stack, as handed to every toast

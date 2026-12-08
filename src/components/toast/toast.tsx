@@ -162,6 +162,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     timers,
     wiggle,
     expansion,
+    dismiss,
   } = useToastItem();
 
   const {
@@ -193,6 +194,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     timers,
     wiggle,
     expansion,
+    dismiss,
     isBehindStack,
     isAnimatedStyleActive,
     isRowLayout,
@@ -284,9 +286,10 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
       variant,
       isLoading,
       hide,
+      dismiss,
       id,
     }),
-    [variant, isLoading, hide, id]
+    [variant, isLoading, hide, dismiss, id]
   );
 
   /**
@@ -636,7 +639,7 @@ const ToastClose = forwardRef<ViewRef, ToastCloseProps>((props, ref) => {
     onPress,
     ...restProps
   } = props;
-  const { hide, id } = useToast();
+  const { hide, dismiss, id } = useToast();
 
   const themeColorMuted = useThemeColor('muted');
 
@@ -646,7 +649,10 @@ const ToastClose = forwardRef<ViewRef, ToastCloseProps>((props, ref) => {
    * Otherwise, use the provided onPress handler
    */
   const handlePress = (event: any) => {
-    if (hide && id) {
+    if (dismiss && id) {
+      // Rendered by the provider: `onHide` gets the `'close'` reason
+      dismiss(id, 'close');
+    } else if (hide && id) {
       hide(id);
     }
     if (onPress && typeof onPress === 'function') {

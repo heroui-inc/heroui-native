@@ -588,6 +588,96 @@ describe('auto-dismiss', () => {
   });
 });
 
+describe('hide reason', () => {
+  it('reports programmatic for a toast hidden by ID', () => {
+    const store = new ToastStore();
+    const onHide = jest.fn();
+    store.add(entry({ id: 'a', onHide }));
+
+    store.remove('a');
+
+    expect(onHide).toHaveBeenCalledWith('programmatic');
+  });
+
+  it('reports programmatic for every toast hidden with no argument or all', () => {
+    const store = new ToastStore();
+    const onHideA = jest.fn();
+    const onHideB = jest.fn();
+    const onHideC = jest.fn();
+    store.add(entry({ id: 'a', onHide: onHideA }));
+    store.add(entry({ id: 'b', onHide: onHideB }));
+    store.add(entry({ id: 'c', onHide: onHideC }));
+
+    store.remove();
+    store.remove('all');
+
+    expect(onHideC).toHaveBeenCalledWith('programmatic');
+    expect(onHideA).toHaveBeenCalledWith('programmatic');
+    expect(onHideB).toHaveBeenCalledWith('programmatic');
+  });
+
+  it('reports timeout for a toast whose duration passed', () => {
+    const store = new ToastStore();
+    const onHide = jest.fn();
+    store.add(entry({ id: 'a', duration: 1000, onHide }));
+
+    jest.advanceTimersByTime(1000);
+
+    expect(onHide).toHaveBeenCalledTimes(1);
+    expect(onHide).toHaveBeenCalledWith('timeout');
+  });
+
+  it('reports timeout after the timer was paused and resumed', () => {
+    const store = new ToastStore();
+    const onHide = jest.fn();
+    store.add(entry({ id: 'a', duration: 1000, onHide }));
+    store.pauseTimer('a');
+    store.resumeTimer('a');
+
+    jest.advanceTimersByTime(1000);
+
+    expect(onHide).toHaveBeenCalledWith('timeout');
+  });
+
+  it('reports limit for a toast dropped by maxToasts', () => {
+    const store = new ToastStore();
+    store.setMaxToasts(1);
+    const onHide = jest.fn();
+    store.add(entry({ id: 'a', onHide }));
+
+    store.add(entry({ id: 'b' }));
+
+    expect(onHide).toHaveBeenCalledTimes(1);
+    expect(onHide).toHaveBeenCalledWith('limit');
+  });
+
+  it.each(['swipe', 'close'] as const)(
+    'passes on the %s reason it is given',
+    (reason) => {
+      const store = new ToastStore();
+      const onHide = jest.fn();
+      store.add(entry({ id: 'a', onHide }));
+
+      store.remove('a', reason);
+
+      expect(onHide).toHaveBeenCalledWith(reason);
+    }
+  );
+
+  it('reports the reason to the callback set by an update', () => {
+    const store = new ToastStore();
+    const first = jest.fn();
+    const second = jest.fn();
+    store.add(entry({ id: 'a', duration: 1000, onHide: first }));
+    store.update('a', { onHide: second });
+
+    jest.advanceTimersByTime(1000);
+
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledWith('timeout');
+  });
+});
+
 describe('expanded stack', () => {
   it('expands and collapses a stack of two or more toasts', () => {
     const store = new ToastStore();

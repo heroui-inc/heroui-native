@@ -1,7 +1,11 @@
 import { createContext, useContext } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 import type { ToastStackState, ToastWiggleEvent } from './toast-store';
-import type { ToastExpansionControls, ToastTimerControls } from './types';
+import type {
+  ToastDismiss,
+  ToastExpansionControls,
+  ToastTimerControls,
+} from './types';
 
 /**
  * Per-item state the toast provider hands to the toast it renders.
@@ -48,6 +52,11 @@ export interface ToastItemContextValue {
    * expanded.
    */
   expansion?: ToastExpansionControls;
+  /**
+   * Hides a toast with the reason passed to its `onHide` (a swipe, the
+   * close button). Outside the provider the `hide` prop is used instead.
+   */
+  dismiss?: ToastDismiss;
 }
 
 const ToastItemContext = createContext<ToastItemContextValue>({

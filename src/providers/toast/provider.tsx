@@ -476,6 +476,7 @@ export function ToastProvider({
                     timers={timers}
                     wiggle={wiggleEvent}
                     expansion={expansion}
+                    dismiss={store.remove}
                     maxVisibleToasts={maxVisibleToasts}
                     isBehindStack={index < firstVisibleIndex}
                   />

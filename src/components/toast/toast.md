@@ -132,6 +132,34 @@ toast.update(id, 'Changes saved');
 - `update` returns `false` when no toast with this ID is shown, for example because it was already dismissed.
 - `toast.show()` with the ID of a shown toast does not update it; the toast [wiggles](#wiggle) and that ID is returned.
 
+### Hide Reason
+
+`onHide` receives the reason the toast was hidden, so you can tell a toast the user dismissed from one that timed out:
+
+```tsx
+toast.show({
+  label: 'Message archived',
+  actionLabel: 'Undo',
+  onActionPress: ({ hide }) => {
+    restoreMessage();
+    hide();
+  },
+  onHide: (reason) => {
+    if (reason === 'timeout' || reason === 'swipe') {
+      deleteMessagePermanently();
+    }
+  },
+});
+```
+
+| reason           | when                                                                     |
+| ---------------- | ------------------------------------------------------------------------ |
+| `'timeout'`      | The toast's `duration` passed                                            |
+| `'swipe'`        | The user swiped the toast away                                           |
+| `'close'`        | The user pressed `Toast.Close`                                           |
+| `'programmatic'` | `toast.hide()` or the `hide` helper was called, for example by an action |
+| `'limit'`        | A new toast pushed it past `maxToasts`                                   |
+
 ### Wiggle
 
 Draw attention to a toast that is already shown with `toast.wiggle(id)`. The toast pulses twice and its auto-dismiss timer restarts.
@@ -451,7 +479,7 @@ By default every toast is kept until it is dismissed: `maxVisibleToasts` only co
 </HeroUINativeProvider>
 ```
 
-A toast dropped by the limit is dismissed as if `toast.hide(id)` had been called: it plays its exit animation, its auto-dismiss timer is cleared and its `onHide` callback runs.
+A toast dropped by the limit is dismissed as if `toast.hide(id)` had been called: it plays its exit animation, its auto-dismiss timer is cleared and its `onHide` callback runs with the reason `'limit'`.
 
 ### Expanding the Stack
 
@@ -656,7 +684,7 @@ The options of `toast.show()` without `id` and `onShow`. Everything is optional;
 | `isSwipeable` | `boolean`                                                      | -       | Whether the toast can be swiped to dismiss, for states shown as default toasts               |
 | `animation`   | `ToastRootAnimation`                                           | -       | Animation configuration, for states shown as default toasts                                  |
 | `onShow`      | `() => void`                                                   | -       | Callback function called when the toast is shown                                             |
-| `onHide`      | `() => void`                                                   | -       | Callback function called when the toast is hidden                                            |
+| `onHide`      | `(reason: ToastHideReason) => void`                            | -       | Called when the toast is hidden, with the [reason](#hide-reason)                             |
 
 `ToastPromiseState` is a string (the label) or the options of `toast.show()` without `id`, `onShow` and `onHide`: a config object or `{ component, duration }`.
 
@@ -681,7 +709,7 @@ Options for showing a toast. Can be either a config object with default styling 
 | `icon`          | `React.ReactNode`                                                                                                                 | -       | Icon element to display in the toast                                                |
 | `isLoading`     | `boolean`                                                                                                                         | `false` | Show a spinner in place of the icon and hold auto-hide until it is `false` again    |
 | `onShow`        | `() => void`                                                                                                                      | -       | Callback function called when the toast is shown                                    |
-| `onHide`        | `() => void`                                                                                                                      | -       | Callback function called when the toast is hidden                                   |
+| `onHide`        | `(reason: ToastHideReason) => void`                                                                                               | -       | Called when the toast is hidden, with the [reason](#hide-reason)                    |
 
 **When using custom component:**
 
@@ -691,7 +719,7 @@ Options for showing a toast. Can be either a config object with default styling 
 | `component` | `(props: ToastComponentProps) => React.ReactElement` | -       | A function that receives toast props and returns a React element                    |
 | `duration`  | `number \| 'persistent'`                             | `4000`  | Duration in milliseconds before auto-hide. Set to 'persistent' to prevent auto-hide |
 | `onShow`    | `() => void`                                         | -       | Callback function called when the toast is shown                                    |
-| `onHide`    | `() => void`                                         | -       | Callback function called when the toast is hidden                                   |
+| `onHide`    | `(reason: ToastHideReason) => void`                  | -       | Called when the toast is hidden, with the [reason](#hide-reason)                    |
 
 ## Special Notes
 

@@ -24,7 +24,7 @@ export interface ToastPromiseControls {
   replace: (
     id: string,
     content: ToastPromiseContent,
-    callbacks?: { onHide: (() => void) | undefined }
+    callbacks?: { onHide: ToastPromiseOptions['onHide'] }
   ) => boolean;
   /** Hides a toast */
   hide: (id: string) => void;

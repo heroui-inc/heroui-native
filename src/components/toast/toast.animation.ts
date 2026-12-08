@@ -163,6 +163,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     timers,
     wiggle,
     expansion,
+    dismiss,
     isBehindStack = false,
     isAnimatedStyleActive = true,
     isRowLayout = false,
@@ -565,7 +566,12 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     const delayedHide = (toastId: string, velocity: number) => {
       const velocityBasedTimeout = Math.min(200, Math.abs(velocity));
       setTimeout(() => {
-        hide?.(toastId);
+        // Through the provider `onHide` gets the `'swipe'` reason
+        if (dismiss) {
+          dismiss(toastId, 'swipe');
+        } else {
+          hide?.(toastId);
+        }
       }, velocityBasedTimeout);
     };
 
@@ -708,6 +714,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
   }, [
     gestureTranslateY,
     hide,
+    dismiss,
     id,
     isAnimationDisabledValue,
     isDragging,

@@ -3,7 +3,7 @@ import {
   signal,
   type ReadonlySignal,
 } from '../../helpers/internal/store';
-import type { ToastItem } from './types';
+import type { ToastHideReason, ToastItem } from './types';
 
 /**
  * Default time in milliseconds before a toast hides itself
@@ -257,7 +257,7 @@ export class ToastStore {
     this.list.set(overflow > 0 ? next.slice(overflow) : next);
     this.collapseIfSingle();
 
-    dropped.forEach((toast) => toast.onHide?.());
+    dropped.forEach((toast) => toast.onHide?.('limit'));
     item.onShow?.();
 
     /**
@@ -278,8 +278,14 @@ export class ToastStore {
    * - No argument: hides the last (front) toast
    * - `'all'`: hides every toast
    * - ID or array of IDs: hides those toasts
+   *
+   * `reason` is passed to `onHide`. It defaults to `'programmatic'`: this
+   * is the `toast.hide()` apps call.
    */
-  remove = (ids?: string | string[] | 'all'): void => {
+  remove = (
+    ids?: string | string[] | 'all',
+    reason: ToastHideReason = 'programmatic'
+  ): void => {
     const toasts = this.list.get();
     if (toasts.length === 0) return;
 
@@ -306,7 +312,7 @@ export class ToastStore {
     );
     this.collapseIfSingle();
 
-    toRemove.forEach((toast) => toast.onHide?.());
+    toRemove.forEach((toast) => toast.onHide?.(reason));
   };
 
   /**
@@ -465,7 +471,7 @@ export class ToastStore {
           ? undefined
           : setTimeout(() => {
               this.timers.delete(id);
-              this.remove(id);
+              this.remove(id, 'timeout');
             }, duration),
     });
   }

@@ -8,6 +8,7 @@ import type {
 } from '../../providers/toast/toast-store';
 import type {
   ToastComponentProps,
+  ToastDismiss,
   ToastExpansionControls,
   ToastShowOptions,
   ToastTimerControls,
@@ -198,6 +199,11 @@ export interface ToastContextValue {
    */
   hide?: (ids?: string | string[] | 'all') => void;
   /**
+   * Hides the toast with a reason for its `onHide` callback. Set when the
+   * toast is rendered by the provider.
+   */
+  dismiss?: ToastDismiss;
+  /**
    * ID of the toast
    */
   id?: string;
@@ -251,6 +257,11 @@ export type UseToastRootAnimationOptions = Pick<
      * wiggle animation when a new request names it.
      */
     wiggle?: SharedValue<ToastWiggleEvent>;
+    /**
+     * Hides the toast with a reason; used to report a swipe to `onHide`.
+     * Without it the `hide` prop is called.
+     */
+    dismiss?: ToastDismiss;
     /**
      * Expanded state of the stack from the provider. While it is expanded
      * the toast takes its own height, shows its content and moves to its

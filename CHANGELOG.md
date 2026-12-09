@@ -1,3 +1,22 @@
+## <small>1.1.2 (2026-12-07)</small>
+
+* chore: prepare v1.1.2 release ([3f5836b](https://github.com/heroui-inc/heroui-native/commit/3f5836b))
+* chore(deps): develop against tailwind-variants v4 ([13f7cb5](https://github.com/heroui-inc/heroui-native/commit/13f7cb5))
+* fix(cn): support tailwind-variants v4 ([49030dc](https://github.com/heroui-inc/heroui-native/commit/49030dc)), closes [#554](https://github.com/heroui-inc/heroui-native/issues/554)
+* fix(cn): type the recipe config for tailwind-variants v3 and v4 ([bef8fa7](https://github.com/heroui-inc/heroui-native/commit/bef8fa7))
+* fix(overlay): size TrueSheetOverlay to the window on its first frame ([4d652c4](https://github.com/heroui-inc/heroui-native/commit/4d652c4)), closes [#553](https://github.com/heroui-inc/heroui-native/issues/553)
+* fix(scroll-shadow): guard Platform.constants for react-native-web ([e99a62c](https://github.com/heroui-inc/heroui-native/commit/e99a62c)), closes [#552](https://github.com/heroui-inc/heroui-native/issues/552)
+* fix(spinner): use unique svg gradient ids per instance ([10034cd](https://github.com/heroui-inc/heroui-native/commit/10034cd)), closes [#540](https://github.com/heroui-inc/heroui-native/issues/540)
+* fix(theme): raise the dark surface and field ring to 14% white ([7e99d5a](https://github.com/heroui-inc/heroui-native/commit/7e99d5a))
+* fix(web): sync popup content layout after positioning ([4657a51](https://github.com/heroui-inc/heroui-native/commit/4657a51)), closes [#532](https://github.com/heroui-inc/heroui-native/issues/532)
+* feat(theme): add translucent fill token for insets ([e4984b1](https://github.com/heroui-inc/heroui-native/commit/e4984b1))
+* feat(theme): draw surface and field edges with a 1px ring shadow ([6f7a42d](https://github.com/heroui-inc/heroui-native/commit/6f7a42d)), closes [heroui-inc/heroui#7085](https://github.com/heroui-inc/heroui/issues/7085)
+* feat(theme): give dark surfaces and fields a light 1px ring shadow ([eb6e14a](https://github.com/heroui-inc/heroui-native/commit/eb6e14a)), closes [heroui-inc/heroui#7087](https://github.com/heroui-inc/heroui/issues/7087)
+* test: remove cn tests and the tailwind-variants-v4 dev dependency ([fae4694](https://github.com/heroui-inc/heroui-native/commit/fae4694))
+* refactor(theme): stop switching field variants inside surfaces ([532f932](https://github.com/heroui-inc/heroui-native/commit/532f932))
+
+
+
 ## <small>1.1.1 (2026-11-19)</small>
 
 * chore: bump TrueSheet to 4.1.0 and drop the dimBlur patch ([94a3edb](https://github.com/heroui-inc/heroui-native/commit/94a3edb)), closes [lodev09/react-native-true-sheet#991](https://github.com/lodev09/react-native-true-sheet/issues/991)

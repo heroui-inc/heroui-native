@@ -19,6 +19,7 @@ import {
   useAugmentedRef,
   useControllableState,
   useRelativePosition,
+  useWebContentLayoutSync,
   type LayoutPosition,
 } from '../../helpers/internal/hooks';
 import { Portal as PrimitivePortal } from '../portal';
@@ -331,6 +332,13 @@ const Content = forwardRef<ContentRef, ContentProps>(
       disablePositioningStyle,
     });
 
+    const contentRef = useWebContentLayoutSync({
+      ref,
+      positionStyle,
+      contentLayout,
+      setContentLayout,
+    });
+
     // Calculate content width based on width prop
     const widthStyle: { width?: number | `${number}%` } = {};
     if (width === 'trigger' && triggerPosition) {
@@ -357,7 +365,7 @@ const Content = forwardRef<ContentRef, ContentProps>(
 
     return (
       <Component
-        ref={ref}
+        ref={contentRef}
         role="dialog"
         nativeID={nativeID}
         aria-modal={true}

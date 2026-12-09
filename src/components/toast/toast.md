@@ -740,7 +740,7 @@ Distance of the toasts from the screen edges. Each value is measured from the ph
 
 ### Toast.Progress
 
-Countdown bar bound to the auto-dismiss timer of the toast. Its color follows the toast variant. It renders nothing outside a toast shown by the provider, and when animations are disabled.
+Countdown bar bound to the auto-dismiss timer of the toast. Its color follows the toast variant. It renders nothing outside a toast shown by the provider. It keeps running when animations are disabled, since it shows how much time is left.
 
 | prop           | type                                     | default | description                                        |
 | -------------- | ---------------------------------------- | ------- | -------------------------------------------------- |
@@ -833,7 +833,7 @@ Options for showing a toast. Can be either a config object with default styling 
 - **Announcements**: a toast is announced to screen readers when it is shown, and again when its text changes (for example when a promise toast settles). Android uses a live region; on iOS, where live regions do not exist, the title and description are posted as a VoiceOver announcement.
 - **Priority**: a `danger` toast is an alert (`role="alert"`, `aria-live="assertive"`) and interrupts what the screen reader is saying. Every other toast is a status message (`role="status"`, `aria-live="polite"`) and waits its turn. Pass `role` and `aria-live` to `Toast` to override this.
 - **Custom text**: the announcement on iOS reads `Toast.Title` and `Toast.Description` when their children are plain text. For a custom toast with other content, pass `aria-label` to `Toast` with the text to announce.
-- **Stacked toasts**: a toast behind the front toast does not show its content, so it is hidden from screen readers too. It is announced when it comes to the front. In an [expanded stack](#expanding-the-stack) every toast is reachable.
+- **Stacked toasts**: a toast behind the front toast does not show its content, so it is hidden from screen readers too. It is announced when it comes to the front. In an [expanded stack](#expanding-the-stack) every row of the list is reachable; the toasts piled behind the last row are not, until they become rows.
 
 ```tsx
 // A custom toast with its own announcement text and priority

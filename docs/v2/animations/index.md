@@ -11,7 +11,7 @@ In v2, `className` decides what each state of a component looks like, and the `a
 
 - **Every animated state is a data attribute.** A part that animates exposes the state it animates on, such as `data-selected`, `data-pressed` or `data-open`. The look of each state is a class, so you style it like anything else: `data-[selected=true]:bg-success`.
 - **No property is reserved for animation any more.** The "occupied by animations and cannot be set via className" notes and `isAnimatedStyleActive` go away from every part that animates through CSS.
-- **One `animation` shape across the library:** `{ duration, easing, delay }` for a curve, `{ duration, bounce, delay }` for a spring, `false` to turn motion off, and `'disable-all'` on a compound root to turn it off for every part inside.
+- **One `animation` shape across the library:** `{ duration, easing, delay }` for a curve, `{ duration, bounce, delay }` for a spring, `false` to turn motion off, and `'disable-all'` on a compound root to turn it off for every part inside. A part that animates several things can time each one separately through a channel key, such as `{ duration: 175, transform: { duration: 222, bounce: -0.06 } }`.
 - **State changes and loops run natively.** Reanimated CSS transitions and keyframes replace `useAnimatedStyle` for everything that reacts to React state (selected, pressed, open, loaded) and for loops (Spinner, Skeleton, the OTP caret).
 - **Springs become CSS.** A spring is `duration` plus `bounce`. It is compiled once into a CSS `linear()` curve, so it costs the same per frame as an ordinary curve.
 
@@ -131,20 +131,30 @@ type MotionSpring = {
   delay?: number;             // ms
 };
 
-type MotionTransition = MotionCurve | MotionSpring;
+type Motion = MotionCurve | MotionSpring;
 
-// A part
-animation?: false | MotionTransition;
+// A part. `Channel` is the set of things the part animates, typed per part:
+// usually style properties ('backgroundColor' | 'opacity' | 'transform'),
+// or named layers on composite components (Button: 'scale' | 'highlight' | 'ripple').
+animation?: false | (Motion & { [C in Channel]?: Motion | false });
 
-// A compound root
-animation?: false | 'disable-all' | MotionTransition;
+// A compound root adds 'disable-all'
+animation?: false | 'disable-all' | (Motion & { [C in Channel]?: Motion | false });
 
-// A part that mounts and unmounts
-animation?: false | (MotionTransition & {
+// A part that mounts and unmounts adds `entering` / `exiting`
+// (and `layout` where the part has a layout transition)
+animation?: false | (Motion & {
   entering?: EntryOrExitLayoutType;
   exiting?: EntryOrExitLayoutType;
 });
 ```
+
+- The top-level timing applies to every channel of the part.
+- A channel key overrides one channel. `false` on a channel makes that change instant while the others still move.
+- A part gets channels only when it animates more than one thing with different defaults, or when one of them is commonly turned off on its own. A part with a single channel takes just `Motion`.
+- `transform` is one channel. Scale, rotation and translation on the same view share one timing; where they need different timings, the component splits them across two views.
+
+The full mapping from every v1 setting, with what was dropped and why, is in the [audit](./migration-plan.md#v1--v2-audit).
 
 Before and after, on Switch:
 
@@ -164,7 +174,10 @@ Before and after, on Switch:
   className="data-[selected=true]:bg-success data-[pressed=true]:scale-90"
   animation={{ duration: 200 }}
 >
-  <Switch.Thumb className="start-1" animation={{ duration: 222, bounce: -0.06 }} />
+  <Switch.Thumb
+    className="start-1"
+    animation={{ duration: 175, transform: { duration: 222, bounce: -0.06 } }} // color on a curve, travel as a spring
+  />
 </Switch>
 ```
 
@@ -192,15 +205,15 @@ Numbers will be recorded with the benchmark screen (100 instances, Release build
 
 ## Decided against
 
-| Idea                                                                    | Why not                                                                                |
-| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Named motion presets (`'fast'`, `'snappy'`, `'bouncy'`)                 | Not wanted; a duration says it directly.                                               |
-| Timing in className (`duration-300`, `transition-*`, `animate-*`)       | Would fight with Uniwind; Uniwind Pro swaps components when it sees animation classes. |
-| UI-thread-first state (press or Tabs index driven by a gesture worklet) | Too complex, and it cannot drive className.                                            |
-| Cross-fading a state layer instead of interpolating colors              | Cosmetic.                                                                              |
-| A softer Reduce Motion policy (fade instead of stop)                    | Cosmetic.                                                                              |
-| Full `data-*` state vocabulary on every part                            | A separate task; this one adds only what animations need.                              |
-| Per-property timing in one `animation` object                           | Can be added later without a breaking change.                                          |
+| Idea                                                                    | Why not                                                                                                                                                                                                   |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Named motion presets (`'fast'`, `'snappy'`, `'bouncy'`)                 | Not wanted; a duration says it directly.                                                                                                                                                                  |
+| Timing in className (`duration-300`, `transition-*`, `animate-*`)       | Would fight with Uniwind; Uniwind Pro swaps components when it sees animation classes.                                                                                                                    |
+| UI-thread-first state (press or Tabs index driven by a gesture worklet) | Too complex, and it cannot drive className.                                                                                                                                                               |
+| Cross-fading a state layer instead of interpolating colors              | Cosmetic.                                                                                                                                                                                                 |
+| A softer Reduce Motion policy (fade instead of stop)                    | Cosmetic.                                                                                                                                                                                                 |
+| Full `data-*` state vocabulary on every part                            | A separate task; this one adds only what animations need.                                                                                                                                                 |
+| Carrying over every v1 knob                                             | v2 keeps a setting only when it can express it better: values move to classes, timings fold into one shape, and duplicates and internals are dropped (see the [audit](./migration-plan.md#v1--v2-audit)). |
 
 ## Prior art
 

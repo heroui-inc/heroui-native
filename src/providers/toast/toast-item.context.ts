@@ -17,9 +17,10 @@ import type {
 export interface ToastItemContextValue {
   /**
    * Whether the toast sits behind the visible stack (`index` is beyond
-   * `maxVisibleToasts`), where it is fully transparent. Such a toast mounts
-   * and unmounts without its entering / exiting layout animation, so it never
-   * flashes into view while it is hidden.
+   * `maxVisibleToasts`), where it is fully transparent, or shows only as
+   * part of the pile behind the rows of an expanded stack. Such a toast
+   * mounts and unmounts without its entering / exiting layout animation, so
+   * it never flashes into view while it is hidden.
    */
   isBehindStack: boolean;
   /**

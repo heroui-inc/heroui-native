@@ -580,7 +580,7 @@ toast.expand();
 toast.collapse();
 ```
 
-The list shows the same toasts as the collapsed stack (`maxVisibleToasts`). Turn the feature off with `isExpandable` (`toast.expand()` then does nothing):
+The list shows the newest toasts as rows, as many as the collapsed stack shows (`maxVisibleToasts`). When there are more, the older ones stay stacked behind the last row, so it is clear that the list goes on; they become rows as toasts in front of them are dismissed. Turn the feature off with `isExpandable` (`toast.expand()` then does nothing):
 
 ```tsx
 <HeroUINativeProvider

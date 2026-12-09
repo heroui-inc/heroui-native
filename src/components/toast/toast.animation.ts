@@ -32,6 +32,7 @@ import {
 } from '../../helpers/internal/utils';
 import type { ToastStacks } from '../../providers/toast/toast-store';
 import type { ToastTimerControls } from '../../providers/toast/types';
+import { EXPANDED_PILE_SIZE } from './toast.constants';
 import type { UseToastRootAnimationOptions } from './toast.types';
 
 // --------------------------------------------------
@@ -217,11 +218,13 @@ const CONTENT_TIMING_CONFIG = { duration: 150 };
  *   the toast right behind it takes its own height and shows its content.
  * - Swipe to dismiss with a rubber-band effect against the dismiss direction:
  *   towards the screen edge, sideways, or both (`swipeDirection`).
- * - Expanded stack: while the stack is expanded every toast takes its own
- *   height, shows its content and moves to its place in a list (the front
- *   toast at the screen edge, the older ones after it). A pull away from the
- *   edge expands the stack, a push back towards it collapses it, and a
- *   sideways swipe dismisses one toast of the list.
+ * - Expanded stack: while the stack is expanded the newest toasts
+ *   (`maxVisibleToasts`) take their own height, show their content and move
+ *   to their place in a list (the front toast at the screen edge, the older
+ *   ones after it). Toasts older than that stay piled behind the last row of
+ *   the list, like the toasts behind the front one of a collapsed stack. A
+ *   pull away from the edge expands the stack, a push back towards it
+ *   collapses it, and a sideways swipe dismisses one toast of the list.
  */
 export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
   const {
@@ -459,7 +462,9 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       let isFront: boolean;
       let isRevealed = false;
       let isExpanded = false;
+      let isPiled = false;
       let offset = 0;
+      let rowHeight: number | undefined;
       let frontId: string | undefined;
       let position: { index: number; total: number } | undefined;
       if (stack) {
@@ -475,10 +480,21 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         position = { index: stackIndex, total: stackValue.total };
         isExpanded = expansion?.value.get() === 1 && stackValue.total > 1;
         if (isExpanded) {
-          // Place in the list: after every toast in front of this one
+          // The newest toasts are the rows of the list. Older ones stay in
+          // a pile behind the last row: same place, same height.
+          const lastRowIndex = Math.max(
+            0,
+            stackValue.total - Math.max(1, maxVisibleToasts)
+          );
+          isPiled = stackIndex < lastRowIndex;
+          const anchorIndex = isPiled ? lastRowIndex : stackIndex;
+          // Place in the list: after every toast in front of the row
           for (const otherId in stackValue.positions) {
-            if (stackValue.positions[otherId]! > stackIndex) {
+            const otherIndex = stackValue.positions[otherId]!;
+            if (otherIndex > anchorIndex) {
               offset += (heightsValue[otherId] ?? 0) + EXPANDED_GAP;
+            } else if (isPiled && otherIndex === anchorIndex) {
+              rowHeight = heightsValue[otherId];
             }
           }
         }
@@ -500,7 +516,9 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         isFront,
         isRevealed,
         isExpanded,
+        isPiled,
         offset,
+        row: rowHeight,
         front: frontId !== undefined ? heightsValue[frontId] : undefined,
         own: id !== undefined ? heightsValue[id] : undefined,
         position,
@@ -511,12 +529,13 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
 
       if (current.position) lastPosition.set(current.position);
       listOffset.set(current.offset);
+      // A row of an expanded stack behaves like the front toast
+      const isRow = current.isExpanded && !current.isPiled;
       isContentVisible.set(
-        current.isFront || current.isRevealed || current.isExpanded ? 1 : 0
+        current.isFront || current.isRevealed || isRow ? 1 : 0
       );
 
-      // In an expanded stack every toast behaves like the front one
-      if (current.isFront || current.isExpanded) {
+      if (current.isFront || isRow) {
         if (isHeightFree.get()) return;
 
         // Coming back to the front (or expanding): spring to its own natural
@@ -536,10 +555,13 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
 
       // Stacked: take the front toast's height. Revealed by a drag of the
       // front toast: take its own height, as it is about to become the front
-      // one and its content must not be cut off.
+      // one and its content must not be cut off. Piled behind the last row
+      // of an expanded stack: take the height of that row.
       const target = current.isRevealed
         ? (current.own ?? current.front)
-        : current.front;
+        : current.isPiled
+          ? (current.row ?? current.front)
+          : current.front;
       if (target === undefined) return;
 
       if (isHeightFree.get()) {
@@ -954,14 +976,6 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       : (stackIndex ?? index);
 
     const inputRange = [totalValue - 1, totalValue - 2];
-    const opacityInputRange = [
-      totalValue - maxVisibleToasts,
-      totalValue - maxVisibleToasts - 1,
-    ];
-
-    const opacity = interpolate(currentIndex, opacityInputRange, opacityValue);
-
-    const pointerEvents = opacity <= 0 ? 'none' : 'auto';
 
     // Expanded stack: the toasts are laid out as a list (`rPositionStyle`),
     // not offset and scaled behind the front one. The first run happens on
@@ -972,9 +986,40 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         ? expansion?.get() === true
         : expansion?.value.get() === 1);
 
-    // Stack position: toasts behind the front one move away and shrink
+    // Place in the pile behind the last row of an expanded stack: `0` for a
+    // row of the list, `1` for the toast right behind the last row, and so on
+    const pileDepth = isExpanded
+      ? Math.max(0, totalValue - Math.max(1, maxVisibleToasts) - currentIndex)
+      : 0;
+
+    // Toasts that are drawn: the stack, plus the pile while it is expanded.
+    // The next one fades out, and anything further back is not drawn.
+    const visibleCount =
+      maxVisibleToasts + (isExpanded ? EXPANDED_PILE_SIZE : 0);
+    const opacityInputRange = [
+      totalValue - visibleCount,
+      totalValue - visibleCount - 1,
+    ];
+
+    const opacity =
+      currentIndex < totalValue - visibleCount - 1
+        ? 0
+        : interpolate(currentIndex, opacityInputRange, opacityValue);
+
+    // A piled toast is only a hint that there are more: it takes no touches
+    const pointerEvents = opacity <= 0 || pileDepth > 0 ? 'none' : 'auto';
+
+    // Stack position: toasts behind the front one move away and shrink. In
+    // an expanded stack the rows stay as they are, and the pile does the
+    // same behind the last row.
     const translateY = isExpanded
-      ? 0
+      ? pileDepth === 0
+        ? 0
+        : interpolate(
+            pileDepth,
+            [0, 1],
+            [translateYValue[0], translateYValue[1] * sign]
+          )
       : interpolate(
           currentIndex,
           inputRange,
@@ -984,7 +1029,9 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
           }
         );
     const scale = isExpanded
-      ? 1
+      ? pileDepth === 0
+        ? 1
+        : interpolate(pileDepth, [0, 1], scaleValue)
       : interpolate(currentIndex, inputRange, scaleValue, {
           extrapolateLeft: Extrapolation.CLAMP,
         });

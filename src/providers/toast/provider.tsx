@@ -13,6 +13,7 @@ import { AppState, Pressable, View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 import { DefaultToast } from '../../components/toast/toast';
+import { EXPANDED_PILE_SIZE } from '../../components/toast/toast.constants';
 import { effect, useSignal } from '../../helpers/internal/store';
 import { InsetsContainer } from './insets-container';
 import { ToastConfigContext } from './toast-config.context';
@@ -495,11 +496,12 @@ export function ToastProvider({
   }, [hasToasts, isOverlayMounted]);
 
   /**
-   * Toasts stack per placement. Of each stack only the visible toasts plus
-   * the one fading out behind them are mounted. Toasts further back are
-   * fully transparent; they stay in the store with their auto-dismiss
-   * timers and mount again (without an entering animation) once toasts in
-   * front of them are dismissed.
+   * Toasts stack per placement. Of each stack only the visible toasts, the
+   * ones that show as a pile behind the last row while the stack is
+   * expanded, and one more that fades out behind them are mounted. Toasts
+   * further back are fully transparent; they stay in the store with their
+   * auto-dismiss timers and mount again (without an entering animation)
+   * once toasts in front of them are dismissed.
    */
   const stacks = useSignal(store.stack);
 
@@ -530,7 +532,9 @@ export function ToastProvider({
                 const group = stacks[toastItem.placement ?? 'top'];
                 const position = group.positions[toastItem.id] ?? 0;
                 const firstVisiblePosition = group.total - maxVisibleToasts;
-                if (position < firstVisiblePosition - 1) return null;
+                if (position < firstVisiblePosition - EXPANDED_PILE_SIZE - 1) {
+                  return null;
+                }
                 return (
                   <ToastItemRenderer
                     key={toastItem.key}
@@ -550,7 +554,13 @@ export function ToastProvider({
                     setPlacement={store.setPlacement}
                     maxVisibleToasts={maxVisibleToasts}
                     isBehindStack={position < firstVisiblePosition}
-                    isStacked={!isExpanded && group.frontId !== toastItem.id}
+                    isStacked={
+                      // Without readable content: behind the front toast,
+                      // or in the pile behind the rows of an expanded stack
+                      isExpanded
+                        ? position < firstVisiblePosition
+                        : group.frontId !== toastItem.id
+                    }
                   />
                 );
               })}

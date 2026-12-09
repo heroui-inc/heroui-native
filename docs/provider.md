@@ -164,12 +164,13 @@ const config: HeroUINativeConfig = {
       isSwipeable: true,
       animation: true,
     },
-    // Insets for spacing from screen edges (added to safe area insets)
+    // Distance of the toasts from the screen edges. A value replaces the safe
+    // area inset of its edge (it is not added to it), so only set the edges
+    // you want to change. Edges left out keep the safe area inset plus:
+    // top 0 (iOS) / 12 (Android), bottom 6 (iOS) / 12 (Android), left and right 12
     insets: {
-      top: 0, // Default: iOS = 0, Android = 12
-      bottom: 6, // Default: iOS = 6, Android = 12
-      left: 12, // Default: 12
-      right: 12, // Default: 12
+      left: 16,
+      right: 16,
     },
     // Maximum number of visible toasts before opacity starts fading
     maxVisibleToasts: 3,
@@ -212,9 +213,7 @@ To override the direction for a subtree, wrap it with `LayoutDirectionScope`, to
 ```tsx
 <LayoutDirection rtl={false}>
   <View className="flex-1" style={{ direction: 'ltr' }}>
-    <LayoutDirectionScope isRTL={false}>
-      {children}
-    </LayoutDirectionScope>
+    <LayoutDirectionScope isRTL={false}>{children}</LayoutDirectionScope>
   </View>
 </LayoutDirection>
 ```
@@ -262,10 +261,8 @@ const config: HeroUINativeConfig = {
       placement: 'top',
     },
     insets: {
-      top: 0,
-      bottom: 6,
-      left: 12,
-      right: 12,
+      left: 16,
+      right: 16,
     },
     maxVisibleToasts: 3,
     // maxToasts: 1, // Optional: keep at most one toast; a new toast replaces the previous one
@@ -520,10 +517,8 @@ const config: HeroUINativeConfig = {
       placement: 'top',
     },
     insets: {
-      top: 0,
-      bottom: 6,
-      left: 12,
-      right: 12,
+      left: 16,
+      right: 16,
     },
   },
 };

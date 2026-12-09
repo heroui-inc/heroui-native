@@ -7,10 +7,12 @@ import {
   useThemeColor,
   useToast,
   type ToastComponentProps,
+  type ToastHideReason,
 } from 'heroui-native';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { Platform, TextInput, View } from 'react-native';
 import { withUniwind } from 'uniwind';
+import { AppText } from '../../../components/app-text';
 import type { UsageVariant } from '../../../components/component-presentation/types';
 import { UsageVariantFlatList } from '../../../components/component-presentation/usage-variant-flatlist';
 import { CircleInfoFillIcon } from '../../../components/icons/circle-info-fill';
@@ -19,13 +21,18 @@ import { ShieldExclamationIcon } from '../../../components/icons/shield-exclamat
 import { Logo } from '../../../components/logo';
 import { AchievementToast } from '../../../components/toast/achievement-toast';
 import {
-  LoadingToast,
-  useLoadingState,
-} from '../../../components/toast/loading-toast';
+  BlurToast,
+  GlassToast,
+  GradientToast,
+  ImageToast,
+  TranslucentToast,
+} from '../../../components/toast/custom-background-toasts';
+import { LoadingToast } from '../../../components/toast/loading-toast';
 import {
   ProgressToast,
   useProgressState,
 } from '../../../components/toast/progress-toast';
+import { SyncToast } from '../../../components/toast/sync-toast';
 
 const StyledFeather = withUniwind(Feather);
 
@@ -157,11 +164,8 @@ const DefaultVariantsContent = () => {
 
 // ------------------------------------------------------------------------------
 
-const PlacementVariantsContent = () => {
+const PlacementAndSwipeContent = () => {
   const { t } = useLingui();
-  const [isTopToastVisible, setIsTopToastVisible] = useState(false);
-  const [isBottomToastVisible, setIsBottomToastVisible] = useState(false);
-
   const { toast } = useToast();
 
   const showTopToast = () =>
@@ -169,7 +173,7 @@ const PlacementVariantsContent = () => {
       variant: 'success',
       placement: 'top',
       label: t`Plan upgraded`,
-      description: t`You can continue using HeroUI Chat and more`,
+      description: t`Swipe up to dismiss. This is the default.`,
       icon: (
         <View className="mt-0.5">
           <ShieldCheckIcon
@@ -187,7 +191,7 @@ const PlacementVariantsContent = () => {
       variant: 'warning',
       placement: 'bottom',
       label: t`No credits left`,
-      description: t`Upgrade to a paid plan to continue using HeroUI Chat`,
+      description: t`Swipe down to dismiss, or pull up to expand the stack.`,
       icon: (
         <View className="mt-0.5">
           <ShieldExclamationIcon
@@ -200,43 +204,36 @@ const PlacementVariantsContent = () => {
       onActionPress: ({ hide }) => hide(),
     });
 
+  const showHorizontalSwipeToast = () =>
+    toast.show({
+      swipeDirection: 'horizontal',
+      label: t`Horizontal swipe`,
+      description: t`Swipe left or right to dismiss.`,
+      duration: 8000,
+    });
+
+  const showAnyWaySwipeToast = () =>
+    toast.show({
+      swipeDirection: 'both',
+      label: t`Swipe any way`,
+      description: t`Swipe up, left or right to dismiss.`,
+      duration: 8000,
+    });
+
   return (
     <View className="flex-1 items-center justify-center px-5 gap-5">
-      <Button
-        variant="secondary"
-        onPress={() => {
-          setIsTopToastVisible(true);
-          if (isBottomToastVisible) {
-            toast.hide('all');
-            setIsBottomToastVisible(false);
-            setTimeout(() => {
-              showTopToast();
-            }, 300);
-          }
-          if (!isBottomToastVisible) {
-            showTopToast();
-          }
-        }}
-      >
+      {/* Toasts at the top and at the bottom stack separately */}
+      <Button variant="secondary" onPress={showTopToast}>
         {t`Top toast`}
       </Button>
-      <Button
-        variant="secondary"
-        onPress={() => {
-          setIsBottomToastVisible(true);
-          if (isTopToastVisible) {
-            toast.hide('all');
-            setIsTopToastVisible(false);
-            setTimeout(() => {
-              showBottomToast();
-            }, 300);
-          }
-          if (!isTopToastVisible) {
-            showBottomToast();
-          }
-        }}
-      >
+      <Button variant="secondary" onPress={showBottomToast}>
         {t`Bottom toast`}
+      </Button>
+      <Button variant="secondary" onPress={showHorizontalSwipeToast}>
+        {t`Horizontal swipe`}
+      </Button>
+      <Button variant="secondary" onPress={showAnyWaySwipeToast}>
+        {t`Swipe any way`}
       </Button>
       <Button onPress={() => toast.hide('all')} variant="danger-soft">
         {t`Hide all toasts`}
@@ -295,6 +292,9 @@ const DifferentContentSizesContent = () => {
       >
         {t`Large toast`}
       </Button>
+      <Button variant="secondary" onPress={() => toast.expand()}>
+        {t`Expand stack`}
+      </Button>
       <Button onPress={() => toast.hide('all')} variant="danger-soft">
         {t`Hide all toasts`}
       </Button>
@@ -304,86 +304,155 @@ const DifferentContentSizesContent = () => {
 
 // ------------------------------------------------------------------------------
 
-const KeyboardAvoidingContent = () => {
-  const { t } = useLingui();
-  const [isFocused, setIsFocused] = useState(false);
+/**
+ * How long the simulated requests of the promise examples take
+ */
+const REQUEST_DELAY = 2500;
 
-  const { toast } = useToast();
+/**
+ * Simulates saving: resolves with the number of synced files, or rejects
+ */
+const saveChanges = (isSuccessful: boolean) =>
+  new Promise<{ fileCount: number }>((resolve, reject) => {
+    setTimeout(() => {
+      if (isSuccessful) {
+        resolve({ fileCount: 12 });
+      } else {
+        reject(new Error('Network request failed'));
+      }
+    }, REQUEST_DELAY);
+  });
 
-  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+const renderSyncingToast = (props: ToastComponentProps) => (
+  <SyncToast {...props} isLoading />
+);
 
-  const themeColorForeground = useThemeColor('foreground');
-
-  return (
-    <View className="flex-1 items-center justify-center px-5 gap-5">
-      <Button
-        variant="secondary"
-        onPress={() => {
-          toast.show({
-            id: 'keyboard-avoiding-toast',
-            variant: 'default',
-            placement: 'bottom',
-            duration: 'persistent',
-            label: t`Join a team`,
-            description: t`Junior Garcia sent you an invitation to join HeroUI team!`,
-            icon: (
-              <View className="mt-0.5">
-                <Logo
-                  themeColorForeground={themeColorForeground}
-                  width={15}
-                  height={20.77}
-                />
-              </View>
-            ),
-            actionLabel: t`Close`,
-            onActionPress: ({ hide }) => hide(),
-            onHide: () => {
-              inputRef.current?.blur();
-            },
-          });
-        }}
-      >
-        {t`Show toast`}
-      </Button>
-      <Button
-        onPress={() => {
-          if (isFocused) {
-            inputRef.current?.blur();
-          } else {
-            inputRef.current?.focus();
-          }
-        }}
-        variant="secondary"
-      >
-        {t`Toggle keyboard`}
-      </Button>
-      <Button onPress={() => toast.hide('all')} variant="danger-soft">
-        {t`Hide toast`}
-      </Button>
-      <TextInput
-        ref={inputRef}
-        className="opacity-0 pointer-events-none"
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-      />
-    </View>
-  );
-};
+const renderSyncedToast = (props: ToastComponentProps) => (
+  <SyncToast {...props} isLoading={false} />
+);
 
 // ------------------------------------------------------------------------------
 
-const FromNativeModalContent = () => {
+const COUNTDOWN_TOAST_ID = 'countdown-toast';
+
+/**
+ * How long each step of the manual loading example takes
+ */
+const UPLOAD_STEP_DELAY = 1200;
+
+const PromiseAndUpdatesContent = () => {
   const { t } = useLingui();
-  const router = useRouter();
+  const { toast } = useToast();
+  const [lastHideReason, setLastHideReason] = useState<ToastHideReason | null>(
+    null
+  );
+
+  /**
+   * The toast shows the loading state while the promise is pending, then
+   * the success or error state. Its duration, shown by the countdown bar,
+   * starts counting when the promise settles.
+   */
+  const save = (isSuccessful: boolean) => {
+    const id = toast.promise(saveChanges(isSuccessful), {
+      loading: t`Saving changes...`,
+      success: ({ fileCount }) => ({
+        label: t`Changes saved`,
+        description: t`${fileCount} files are stored in the cloud.`,
+        hasProgress: true,
+        icon: (
+          <View className="mt-0.5">
+            <ShieldCheckIcon
+              size={20}
+              colorClassName="accent-success-soft-foreground"
+            />
+          </View>
+        ),
+      }),
+      error: (error) => ({
+        label: t`Couldn't save`,
+        description: error instanceof Error ? error.message : undefined,
+        actionLabel: t`Close`,
+        onActionPress: ({ hide }) => hide(id),
+        duration: 'persistent',
+      }),
+    });
+  };
+
+  /**
+   * A loading toast driven by hand with `toast.update()`, for work that is
+   * more than one promise. The toast is not dismissed while `isLoading` is
+   * set; its duration starts counting when it is set back to `false`.
+   */
+  const upload = async () => {
+    const totalFiles = 3;
+
+    const id = toast.show({
+      label: t`Uploading files...`,
+      description: t`Preparing`,
+      isLoading: true,
+    });
+
+    for (let file = 1; file <= totalFiles; file++) {
+      await new Promise((resolve) => setTimeout(resolve, UPLOAD_STEP_DELAY));
+      toast.update(id, { description: t`File ${file} of ${totalFiles}` });
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, UPLOAD_STEP_DELAY));
+    toast.update(id, {
+      isLoading: false,
+      variant: 'success',
+      label: t`Upload complete`,
+      description: t`${totalFiles} files uploaded`,
+    });
+  };
 
   return (
     <View className="flex-1 items-center justify-center px-5 gap-5">
+      <Button variant="secondary" onPress={() => save(true)}>
+        {t`Save changes`}
+      </Button>
+      <Button variant="secondary" onPress={() => save(false)}>
+        {t`Save with an error`}
+      </Button>
+      <Button variant="secondary" onPress={upload}>
+        {t`Upload files`}
+      </Button>
+      {/*
+        The countdown bar follows the timer: hold the toast and it stops.
+        Shown again with the same ID, the toast wiggles instead.
+      */}
       <Button
         variant="secondary"
-        onPress={() => router.push('/components/toast-native-modal')}
+        onPress={() =>
+          toast.show({
+            id: COUNTDOWN_TOAST_ID,
+            hasProgress: true,
+            duration: 6000,
+            label: t`Message archived`,
+            description: t`Hold the toast to stop the countdown.`,
+            actionLabel: t`Undo`,
+            onActionPress: ({ hide }) => hide(),
+            onHide: setLastHideReason,
+          })
+        }
       >
-        {t`Open modal`}
+        {t`Countdown toast (press again)`}
       </Button>
+      <Button
+        variant="secondary"
+        onPress={() => toast.wiggle(COUNTDOWN_TOAST_ID)}
+      >
+        {t`Wiggle the countdown toast`}
+      </Button>
+      <Button onPress={() => toast.hide('all')} variant="danger-soft">
+        {t`Hide all toasts`}
+      </Button>
+      {/* `onHide` tells why the toast was hidden */}
+      <AppText className="text-sm text-muted">
+        {lastHideReason === null
+          ? t`The countdown toast reports why it was hidden`
+          : t`Countdown toast hidden by: ${lastHideReason}`}
+      </AppText>
     </View>
   );
 };
@@ -395,7 +464,6 @@ const CustomToastsContent = () => {
   const { toast, isToastVisible } = useToast();
   const LOADING_TOAST_ID = 'loading-toast';
   const PROGRESS_TOAST_ID = 'progress-toast';
-  const { setIsLoading } = useLoadingState();
   const { setProgress, resetProgress } = useProgressState();
 
   /**
@@ -425,7 +493,11 @@ const CustomToastsContent = () => {
   };
 
   const renderLoadingToast = useCallback((props: ToastComponentProps) => {
-    return <LoadingToast {...props} />;
+    return <LoadingToast {...props} isLoading />;
+  }, []);
+
+  const renderLoadedToast = useCallback((props: ToastComponentProps) => {
+    return <LoadingToast {...props} isLoading={false} />;
   }, []);
 
   const renderProgressToast = useCallback((props: ToastComponentProps) => {
@@ -436,33 +508,17 @@ const CustomToastsContent = () => {
     return <AchievementToast {...props} />;
   }, []);
 
-  const handleShowLoadingToast = async () => {
-    /**
-     * Set loading to true and show toast
-     */
-    setIsLoading(true);
-    toast.show({
+  /**
+   * The toast follows the promise: the loading component while the data
+   * loads, then the loaded component, which hides itself shortly after.
+   * No `error` state is given, so the toast is hidden if loading fails.
+   */
+  const handleShowLoadingToast = () => {
+    toast.promise(loadData, {
       id: LOADING_TOAST_ID,
-      duration: 'persistent',
-      component: renderLoadingToast,
+      loading: { component: renderLoadingToast },
+      success: { component: renderLoadedToast, duration: 750 },
     });
-
-    try {
-      /**
-       * Perform the actual async operation
-       */
-      await loadData();
-    } catch (error) {
-      /**
-       * Handle errors if needed
-       */
-      console.error('Failed to load data:', error);
-    } finally {
-      /**
-       * Set loading to false when operation completes
-       */
-      setIsLoading(false);
-    }
   };
 
   const handleShowProgressToast = async () => {
@@ -521,6 +577,20 @@ const CustomToastsContent = () => {
         {t`Start upload`}
       </Button>
 
+      {/* Every state of a promise toast can be a custom component */}
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.promise(saveChanges(true), {
+            loading: { component: renderSyncingToast },
+            success: { component: renderSyncedToast },
+          })
+        }
+        isDisabled={isToastVisible}
+      >
+        {t`Sync library`}
+      </Button>
+
       <Button onPress={() => toast.hide('all')} variant="danger-soft">
         {t`Hide all toasts`}
       </Button>
@@ -530,71 +600,220 @@ const CustomToastsContent = () => {
 
 // ------------------------------------------------------------------------------
 
-const TOAST_VARIANTS_IOS: UsageVariant[] = [
-  {
-    value: 'default-variants',
-    label: msg`Default variants`,
-    content: <DefaultVariantsContent />,
-  },
-  {
-    value: 'placement-variants',
-    label: msg`Placement variants`,
-    content: <PlacementVariantsContent />,
-  },
-  {
-    value: 'different-content-sizes',
-    label: msg`Different content sizes`,
-    content: <DifferentContentSizesContent />,
-  },
-  {
-    value: 'keyboard-avoiding',
-    label: msg`Keyboard avoiding`,
-    content: <KeyboardAvoidingContent />,
-  },
-  {
-    value: 'from-native-modal',
-    label: msg`From native modal`,
-    content: <FromNativeModalContent />,
-  },
-  {
-    value: 'custom-toasts',
-    label: msg`Custom toasts`,
-    content: <CustomToastsContent />,
-  },
-];
+const renderGradientToast = (props: ToastComponentProps) => (
+  <GradientToast {...props} />
+);
 
-const TOAST_VARIANTS_ANDROID: UsageVariant[] = [
+const renderImageToast = (props: ToastComponentProps) => (
+  <ImageToast {...props} />
+);
+
+const renderBlurToast = (props: ToastComponentProps) => (
+  <BlurToast {...props} />
+);
+
+const renderGlassToast = (props: ToastComponentProps) => (
+  <GlassToast {...props} />
+);
+
+const renderTranslucentToast = (props: ToastComponentProps) => (
+  <TranslucentToast {...props} />
+);
+
+const CustomBackgroundsContent = () => {
+  const { t } = useLingui();
+  const { toast } = useToast();
+
+  return (
+    <View className="flex-1 items-center justify-center px-5 gap-5">
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            duration: 8000,
+            component: renderGradientToast,
+          })
+        }
+      >
+        {t`Gradient toast`}
+      </Button>
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            duration: 8000,
+            component: renderImageToast,
+          })
+        }
+      >
+        {t`Image toast`}
+      </Button>
+      {/* Android has no blur or Liquid Glass to put behind the content */}
+      {Platform.OS !== 'android' && (
+        <>
+          <Button
+            variant="secondary"
+            onPress={() =>
+              toast.show({
+                duration: 8000,
+                component: renderBlurToast,
+              })
+            }
+          >
+            {t`Blur toast`}
+          </Button>
+          <Button
+            variant="secondary"
+            onPress={() =>
+              toast.show({
+                duration: 8000,
+                component: renderGlassToast,
+              })
+            }
+          >
+            {t`Glass toast`}
+          </Button>
+        </>
+      )}
+      <Button
+        variant="secondary"
+        onPress={() =>
+          toast.show({
+            duration: 8000,
+            component: renderTranslucentToast,
+          })
+        }
+      >
+        {t`Translucent toast`}
+      </Button>
+      <Button onPress={() => toast.hide('all')} variant="danger-soft">
+        {t`Hide all toasts`}
+      </Button>
+    </View>
+  );
+};
+
+// ------------------------------------------------------------------------------
+
+const KeyboardAndModalContent = () => {
+  const { t } = useLingui();
+  const router = useRouter();
+  const [isFocused, setIsFocused] = useState(false);
+
+  const { toast } = useToast();
+
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+
+  const themeColorForeground = useThemeColor('foreground');
+
+  return (
+    <View className="flex-1 items-center justify-center px-5 gap-5">
+      <Button
+        variant="secondary"
+        onPress={() => {
+          toast.show({
+            id: 'keyboard-avoiding-toast',
+            variant: 'default',
+            placement: 'bottom',
+            duration: 'persistent',
+            label: t`Join a team`,
+            description: t`Junior Garcia sent you an invitation to join HeroUI team!`,
+            icon: (
+              <View className="mt-0.5">
+                <Logo
+                  themeColorForeground={themeColorForeground}
+                  width={15}
+                  height={20.77}
+                />
+              </View>
+            ),
+            actionLabel: t`Close`,
+            onActionPress: ({ hide }) => hide(),
+            onHide: () => {
+              inputRef.current?.blur();
+            },
+          });
+        }}
+      >
+        {t`Show toast`}
+      </Button>
+      <Button
+        onPress={() => {
+          if (isFocused) {
+            inputRef.current?.blur();
+          } else {
+            inputRef.current?.focus();
+          }
+        }}
+        variant="secondary"
+      >
+        {t`Toggle keyboard`}
+      </Button>
+      {/* Toasts show above native modals on iOS */}
+      {Platform.OS === 'ios' && (
+        <Button
+          variant="secondary"
+          onPress={() => router.push('/components/toast-native-modal')}
+        >
+          {t`Open native modal`}
+        </Button>
+      )}
+      <Button onPress={() => toast.hide('all')} variant="danger-soft">
+        {t`Hide toast`}
+      </Button>
+      <TextInput
+        ref={inputRef}
+        className="opacity-0 pointer-events-none"
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
+      />
+    </View>
+  );
+};
+
+// ------------------------------------------------------------------------------
+
+const TOAST_VARIANTS: UsageVariant[] = [
   {
-    value: 'default-variants',
-    label: msg`Default variants`,
+    value: 'variants',
+    label: msg`Variants`,
     content: <DefaultVariantsContent />,
   },
   {
-    value: 'placement-variants',
-    label: msg`Placement variants`,
-    content: <PlacementVariantsContent />,
+    value: 'placement-and-swipe',
+    label: msg`Placement and swipe`,
+    content: <PlacementAndSwipeContent />,
   },
   {
-    value: 'different-content-sizes',
-    label: msg`Different content sizes`,
+    value: 'stack-and-expand',
+    label: msg`Stack and expand`,
     content: <DifferentContentSizesContent />,
   },
   {
-    value: 'keyboard-avoiding',
-    label: msg`Keyboard avoiding`,
-    content: <KeyboardAvoidingContent />,
+    value: 'promise-and-updates',
+    label: msg`Promise and updates`,
+    content: <PromiseAndUpdatesContent />,
   },
   {
     value: 'custom-toasts',
     label: msg`Custom toasts`,
     content: <CustomToastsContent />,
+  },
+  {
+    value: 'custom-backgrounds',
+    label: msg`Custom backgrounds`,
+    content: <CustomBackgroundsContent />,
+  },
+  {
+    value: 'keyboard-and-modal',
+    label:
+      Platform.OS === 'ios'
+        ? msg`Keyboard and native modal`
+        : msg`Keyboard avoiding`,
+    content: <KeyboardAndModalContent />,
   },
 ];
 
 export default function ToastScreen() {
-  return (
-    <UsageVariantFlatList
-      data={Platform.OS === 'ios' ? TOAST_VARIANTS_IOS : TOAST_VARIANTS_ANDROID}
-    />
-  );
+  return <UsageVariantFlatList data={TOAST_VARIANTS} />;
 }

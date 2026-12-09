@@ -23,6 +23,15 @@ export type ToastVariant =
 export type ToastPlacement = 'top' | 'bottom';
 
 /**
+ * Direction a toast in a collapsed stack is swiped in to dismiss it
+ * - `'vertical'`: towards the screen edge it sits at (up for `top`
+ *   placement, down for `bottom`)
+ * - `'horizontal'`: to the left or to the right
+ * - `'both'`: either of the two
+ */
+export type ToastSwipeDirection = 'vertical' | 'horizontal' | 'both';
+
+/**
  * Animation configuration for toast root component
  */
 export type ToastRootAnimation = AnimationRoot<{
@@ -77,6 +86,20 @@ export type ToastRootAnimation = AnimationRoot<{
      */
     timingConfig?: WithTimingConfig;
   }>;
+  wiggle?: AnimationValue<{
+    /**
+     * Scale the toast grows to at the peak of each pulse of the wiggle
+     * animation (`toast.wiggle()`, or `toast.show()` with the ID of a shown
+     * toast). The toast pulses twice.
+     * @default 1.025
+     */
+    value?: number;
+    /**
+     * Timing of each half of a pulse (growing, or shrinking back)
+     * @default { duration: 125 }
+     */
+    timingConfig?: WithTimingConfig;
+  }>;
   entering?: AnimationValue<{
     /**
      * Custom entering animation for top placement
@@ -126,6 +149,13 @@ export interface ToastBaseConfig {
    * @default true
    */
   isSwipeable?: boolean;
+  /**
+   * Direction the toast is swiped in to dismiss it while the stack is
+   * collapsed. In an expanded stack a toast is always dismissed with a
+   * horizontal swipe, whatever this is set to.
+   * @default 'vertical'
+   */
+  swipeDirection?: ToastSwipeDirection;
   /**
    * Animation configuration for toast
    * - `false` or `"disabled"`: Disable only root animations

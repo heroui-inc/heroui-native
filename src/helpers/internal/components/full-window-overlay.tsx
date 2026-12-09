@@ -47,6 +47,21 @@ export function isFullWindow(fullWindow: FullWindowProp | undefined): boolean {
 }
 
 /**
+ * Whether `OverlayLayer` hosts its content in a native overlay view (the iOS
+ * full-window overlay or the layer above TrueSheet sheets), not in place.
+ *
+ * A native overlay view has no size in the first layout pass after it
+ * mounts: it reports its size from the native side, and its content is laid
+ * out again after that. Content that must be laid out at its final size
+ * straight away sizes itself from the window dimensions.
+ */
+export function isNativeOverlayHost(
+  fullWindow: FullWindowProp | undefined
+): boolean {
+  return isFullWindow(fullWindow) || TrueSheetOverlay != null;
+}
+
+/**
  * Renders `children` in the native layer above every presented sheet. When
  * TrueSheet is not installed, `children` render where they already do.
  */

@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { I18nManager, StyleSheet } from 'react-native';
 import { tv } from '../../helpers/external/utils/cn';
 import { combineStyles } from '../../helpers/internal/utils';
 
@@ -15,6 +15,17 @@ import { combineStyles } from '../../helpers/internal/utils';
  * `opacity` and `transform` are animated on a wrapper view around the root, so
  * an `opacity` or `transform` set on the root combines with the animation
  * instead of replacing it. `height` is animated on the root itself.
+ *
+ * The root also has a Reanimated layout transition (`layout` prop), so it
+ * animates to its new size when its content changes, e.g. after
+ * `toast.update()`. Pass your own `layout` to replace it.
+ *
+ * The children are rendered in a content view that fades out while the toast
+ * is stacked behind the front one. The root and its background layer stay
+ * visible, so any background (gradient, image, blur, translucent color) works
+ * in the stack. Padding and flex container classes set on the root (`p-*`,
+ * `flex-row`, `gap-*`, `items-*`, `justify-*`) are applied to the content
+ * view, so the children lay out as if they were direct children of the root.
  *
  * To customize these properties, use the `animation` prop on `Toast.Root`:
  * ```tsx
@@ -53,20 +64,21 @@ const background = tv({
 });
 
 /**
- * Cover style definition — hides the content of toasts stacked behind the
- * front toast, except while the front toast is dragged (opacity is animated
- * on the UI thread).
+ * Indicator style definition: the slot in front of the title that holds the
+ * icon, or the spinner while the toast is loading. The spinner is centered
+ * on the first line of the title.
  */
-const cover = tv({
-  base: 'toast__cover',
-});
-
-/**
- * Cover edge style definition — hides the cut-off bottom edge of toasts
- * stacked behind the front toast, also while the front toast is dragged.
- */
-const coverEdge = tv({
-  base: 'toast__cover-edge',
+const indicator = tv({
+  base: 'toast__indicator',
+  variants: {
+    isLoading: {
+      true: 'toast__indicator--loading',
+      false: '',
+    },
+  },
+  defaultVariants: {
+    isLoading: false,
+  },
 });
 
 const label = tv({
@@ -105,18 +117,52 @@ const action = tv({
   },
 });
 
+/**
+ * Progress style definition: a bar along the bottom edge of the toast whose
+ * indicator shrinks as the time of the toast runs out.
+ *
+ * @note ANIMATED PROPERTIES (cannot be set via className):
+ * - `transform` (scaleX) of the indicator - Animated with the auto-dismiss
+ *   timer of the toast
+ * - `opacity` of the indicator - `0` while the toast has no timer
+ */
+const progress = tv({
+  slots: {
+    track: 'toast__progress',
+    indicator: 'toast__progress-indicator',
+  },
+  variants: {
+    variant: {
+      default: { indicator: 'toast__progress-indicator--variant-default' },
+      accent: { indicator: 'toast__progress-indicator--variant-accent' },
+      success: { indicator: 'toast__progress-indicator--variant-success' },
+      warning: { indicator: 'toast__progress-indicator--variant-warning' },
+      danger: { indicator: 'toast__progress-indicator--variant-danger' },
+    },
+  },
+  defaultVariants: {
+    variant: 'default',
+  },
+});
+
 export const toastClassNames = combineStyles({
   root,
   background,
-  cover,
-  coverEdge,
+  indicator,
   label,
   description,
   action,
+  progress,
 });
+
+export type ToastProgressSlots = keyof ReturnType<typeof progress>;
 
 export const toastStyleSheet = StyleSheet.create({
   root: {
     borderCurve: 'continuous',
+  },
+  // The indicator shrinks towards the start edge
+  progressIndicator: {
+    transformOrigin: I18nManager.isRTL ? 'right' : 'left',
   },
 });

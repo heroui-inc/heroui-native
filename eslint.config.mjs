@@ -139,6 +139,7 @@ export default defineConfig([
             'size',
             'source',
             'status',
+            'swipeDirection',
             'testID',
             'textContentType',
             'tint',

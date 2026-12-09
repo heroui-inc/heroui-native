@@ -1,13 +1,19 @@
 import {
   forwardRef,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
 } from 'react';
-import { View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import {
+  Pressable,
+  View,
+  type GestureResponderEvent,
+  type LayoutChangeEvent,
+} from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
-import Animated from 'react-native-reanimated';
+import Animated, { FadeIn, useSharedValue } from 'react-native-reanimated';
 import { useThemeColor } from '../../helpers/external/hooks';
 import { cn, colorKit } from '../../helpers/external/utils';
 import {
@@ -17,7 +23,10 @@ import {
   ThemeBackground,
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
-import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
+import {
+  AnimationSettingsProvider,
+  useAnimationSettings,
+} from '../../helpers/internal/contexts';
 import type { ViewRef } from '../../helpers/internal/types';
 import { createContext } from '../../helpers/internal/utils';
 import { composeRefs } from '../../primitives/slot/utils';
@@ -26,10 +35,18 @@ import { useToastConfig } from '../../providers/toast/toast-config.context';
 import { useToastItem } from '../../providers/toast/toast-item.context';
 import type { ToastComponentProps } from '../../providers/toast/types';
 import { Button } from '../button';
-import { flattenColorOverBackground } from '../glass-view/glass-view.utils';
-import { useToastRootAnimation } from './toast.animation';
+import { Spinner } from '../spinner';
+import {
+  useToastPartTransition,
+  useToastProgressAnimation,
+  useToastRootAnimation,
+} from './toast.animation';
 import { DISPLAY_NAME } from './toast.constants';
-import { useCoverBackgroundStyle } from './toast.hooks';
+import {
+  useContentLayoutStyle,
+  useTextTransitionKey,
+  useToastAnnouncement,
+} from './toast.hooks';
 import { toastClassNames, toastStyleSheet } from './toast.styles';
 import type {
   DefaultToastProps,
@@ -38,11 +55,16 @@ import type {
   ToastCloseProps,
   ToastContextValue,
   ToastDescriptionProps,
+  ToastIndicatorProps,
+  ToastProgressProps,
   ToastRootProps,
   ToastTitleProps,
 } from './toast.types';
+import { getAnnouncementText } from './toast.utils';
 
 const AnimatedToastRoot = Animated.createAnimatedComponent(ToastPrimitive.Root);
+
+const AnimatedHeroText = Animated.createAnimatedComponent(HeroText);
 
 /**
  * Layout getters of a host element ref (`ReactNativeElement`, React Native
@@ -57,6 +79,18 @@ type MeasurableElement = {
 const [ToastProvider, useToast] = createContext<ToastContextValue>({
   name: 'ToastContext',
 });
+
+/**
+ * How far a touch may move and still count as a tap that expands or
+ * collapses the stack
+ */
+const TAP_SLOP = 10;
+
+/**
+ * Fade of the icon that takes the spinner's place when loading ends. The
+ * spinner fades out over it with its own exiting animation.
+ */
+const INDICATOR_ICON_ENTERING = FadeIn.duration(200);
 
 // --------------------------------------------------
 
@@ -94,17 +128,19 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     children,
     variant: localVariant,
     placement: localPlacement,
-    index,
-    total,
-    heights,
-    maxVisibleToasts,
+    index: indexProp,
+    total: totalProp,
+    heights: heightsProp,
+    maxVisibleToasts: maxVisibleToastsProp,
     background,
+    isLoading = false,
     className,
     style,
     animation: localAnimation,
     isSwipeable: localIsSwipeable,
+    swipeDirection: localSwipeDirection,
     isAnimatedStyleActive = true,
-    hide,
+    hide: hideProp,
     onLayout: onLayoutProp,
     ...restProps
   } = props;
@@ -116,57 +152,73 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
   const placement = localPlacement ?? globalConfig?.placement ?? 'top';
   const animation = localAnimation ?? globalConfig?.animation;
   const isSwipeable = localIsSwipeable ?? globalConfig?.isSwipeable;
+  const swipeDirection = localSwipeDirection ?? globalConfig?.swipeDirection;
 
-  // Access id from props (id is omitted from ToastRootProps type but available at runtime)
-  const toastProps = props as ToastRootProps & Pick<ToastComponentProps, 'id'>;
-  const { id } = toastProps;
+  const {
+    componentProps,
+    isBehindStack,
+    isStacked = false,
+    updateVersion,
+    stack,
+    getStack,
+    frontDrag,
+    timers,
+    wiggle,
+    expansion,
+    dismiss,
+    setPlacement,
+  } = useToastItem();
+
+  /**
+   * The props of the toast component function (`id`, `index`, `total`,
+   * `heights`, `hide`, ...) are usually spread onto `Toast`. For any that
+   * is missing the value the provider called the function with is used, so
+   * a custom toast that does not spread them works the same. Outside a
+   * provider, a `Toast` stands alone as the front toast.
+   */
+  const standaloneTotal = useSharedValue(1);
+  const standaloneHeights = useSharedValue<Record<string, number>>({});
+
+  // `id` is omitted from the ToastRootProps type but passed at runtime
+  const id =
+    (props as Partial<Pick<ToastComponentProps, 'id'>>).id ??
+    componentProps?.id;
+  const index = indexProp ?? componentProps?.index ?? 0;
+  const total = totalProp ?? componentProps?.total ?? standaloneTotal;
+  const heights = heightsProp ?? componentProps?.heights ?? standaloneHeights;
+  const maxVisibleToasts =
+    maxVisibleToastsProp ?? componentProps?.maxVisibleToasts;
+  const hide = hideProp ?? componentProps?.hide;
+
+  /**
+   * Toasts stack per edge of the screen. The provider knows the placement
+   * of a default toast up front; for a custom toast it learns it here,
+   * before the first frame is drawn.
+   */
+  useLayoutEffect(() => {
+    if (id !== undefined) setPlacement?.(id, placement);
+  }, [id, placement, setPlacement]);
 
   const rootClassName = toastClassNames.root({
     className,
   });
 
-  // Background color of the covers that hide the content of stacked toasts
-  const coverBackgroundStyle = useCoverBackgroundStyle({
+  // Layout the content view takes over from the root, so wrapping the
+  // children does not change how they are laid out
+  const { contentStyle, rootResetStyle, isRowLayout } = useContentLayoutStyle({
     rootClassName,
     style,
   });
 
-  const hasDefaultThemeBackground = useHasDefaultThemeBackground();
-
-  const [themeColorOverlay, themeColorBackground] = useThemeColor([
-    'overlay',
-    'background',
-  ]);
-
-  /**
-   * On themes with default background content (e.g. glass) the root's
-   * `--color-overlay` is translucent, so the covers would let the content of
-   * a stacked toast show through. Paint them with the same opaque color the
-   * toast background layer uses: the `overlay` token flattened over
-   * `--background`.
-   */
-  const coverFallbackStyle = useMemo<ViewStyle | undefined>(
-    () =>
-      hasDefaultThemeBackground
-        ? {
-            backgroundColor: flattenColorOverBackground(
-              themeColorOverlay,
-              themeColorBackground
-            ),
-          }
-        : undefined,
-    [hasDefaultThemeBackground, themeColorOverlay, themeColorBackground]
-  );
-
-  const { isBehindStack, stack, getStack, frontDrag, timers } = useToastItem();
-
   const {
     rContainerStyle,
+    rPositionStyle,
     rRootStyle,
-    rCoverStyle,
-    rCoverEdgeStyle,
+    rContentStyle,
     onLayout: onLayoutHeight,
+    onContentLayout,
     recordMountHeight,
+    layoutTransition,
     entering,
     exiting,
     panGesture,
@@ -180,11 +232,18 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     hide,
     id,
     isSwipeable,
+    swipeDirection,
     maxVisibleToasts,
     stack,
     getStack,
     frontDrag,
     timers,
+    wiggle,
+    expansion,
+    dismiss,
+    isBehindStack,
+    isAnimatedStyleActive,
+    isRowLayout,
   });
 
   const rootRef = useRef<ViewRef>(null);
@@ -228,9 +287,44 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     [onLayoutHeight, onLayoutProp]
   );
 
+  /**
+   * A tap on the toast expands the stack, or collapses an expanded one. The
+   * press also ends a drag of the toast (the pan gesture does not cancel
+   * it), so a touch that moved is not a tap: the drag has already decided
+   * what happens.
+   */
+  const pressStartRef = useRef({ x: 0, y: 0 });
+
+  const handlePressIn = useCallback((event: GestureResponderEvent) => {
+    pressStartRef.current = {
+      x: event.nativeEvent.pageX,
+      y: event.nativeEvent.pageY,
+    };
+  }, []);
+
+  const handlePress = useCallback(
+    (event: GestureResponderEvent) => {
+      const { x, y } = pressStartRef.current;
+      if (
+        Math.abs(event.nativeEvent.pageX - x) > TAP_SLOP ||
+        Math.abs(event.nativeEvent.pageY - y) > TAP_SLOP
+      ) {
+        return;
+      }
+      if (!expansion) return;
+      // A toast that is alone at its edge of the screen has nothing to
+      // expand; it still collapses the stack of the other edge
+      if (!expansion.get() && (getStack?.()[placement].total ?? 0) < 2) {
+        return;
+      }
+      expansion.toggle();
+    },
+    [expansion, getStack, placement]
+  );
+
   const rootStyle = isAnimatedStyleActive
-    ? [toastStyleSheet.root, rRootStyle, style]
-    : [toastStyleSheet.root, style];
+    ? [toastStyleSheet.root, rRootStyle, style, rootResetStyle]
+    : [toastStyleSheet.root, style, rootResetStyle];
 
   const animationSettingsContextValue = useMemo(
     () => ({
@@ -239,13 +333,43 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     [isAllAnimationsDisabled]
   );
 
+  /**
+   * How the toast is announced to screen readers. A danger toast is an
+   * alert that interrupts; the others are status messages that wait their
+   * turn. `role` and `aria-live` on the toast override this.
+   */
+  const role = restProps.role ?? (variant === 'danger' ? 'alert' : 'status');
+  const ariaLive =
+    restProps['aria-live'] ?? (variant === 'danger' ? 'assertive' : 'polite');
+
+  const setAnnouncementPart = useToastAnnouncement({
+    isHidden: isStacked,
+    isAssertive: ariaLive === 'assertive',
+    label: restProps['aria-label'] ?? restProps.accessibilityLabel,
+  });
+
+  /**
+   * Set once the toast has mounted, so its parts know whether they are part
+   * of the first render or appeared later
+   */
+  const isMountedRef = useRef(false);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+  }, []);
+
   const contextValue = useMemo(
     () => ({
       variant,
+      isLoading,
       hide,
+      dismiss,
+      setAnnouncementPart,
+      isMountedRef,
+      updateVersion,
       id,
     }),
-    [variant, hide, id]
+    [variant, isLoading, hide, dismiss, setAnnouncementPart, updateVersion, id]
   );
 
   /**
@@ -269,6 +393,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
             'absolute left-0 right-0',
             placement === 'top' ? 'top-0' : 'bottom-0'
           )}
+          style={isAnimatedStyleActive ? rPositionStyle : undefined}
           entering={isBehindStack ? undefined : entering}
           exiting={isBehindStack ? undefined : exiting}
         >
@@ -287,8 +412,21 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
                 measures the drag relative to this view, so it must not be the
                 view that moves with the finger: the translation would shrink
                 as the toast follows it and the toast would trail the finger.
+
+                A tap on it expands the stack, or collapses an expanded one.
+                Buttons inside the toast handle their own press, so they do
+                not toggle the stack. It is not an accessibility element
+                itself: that would hide the parts of the toast from screen
+                readers.
               */}
-              <View collapsable={false}>
+              <Pressable
+                collapsable={false}
+                accessible={false}
+                focusable={false}
+                disabled={!expansion || !isAnimatedStyleActive}
+                onPressIn={handlePressIn}
+                onPress={handlePress}
+              >
                 {/*
                   Stack position (translateY, scale, opacity) is animated on
                   this view rather than on the root. Android clips a scaled
@@ -303,58 +441,40 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
                     className={rootClassName}
                     style={rootStyle}
                     onLayout={handleLayout}
+                    layout={
+                      isAnimatedStyleActive ? layoutTransition : undefined
+                    }
+                    aria-busy={isLoading || undefined}
+                    // Stacked behind the front toast: its content is not
+                    // shown, so screen readers skip it as well
+                    aria-hidden={isStacked || undefined}
                     {...restProps}
+                    role={role}
+                    aria-live={ariaLive}
                   >
                     {backgroundElement}
-                    {children}
+                    {/*
+                      Content of the toast, faded out while the toast is
+                      stacked behind the front one: such a toast takes the
+                      front toast's height, so its content would be cut off.
+                      Only the content fades; the surface (root styles and
+                      the background layer) stays, so the stack works with
+                      any background: gradient, image, blur or translucent
+                      color.
+                    */}
+                    <Animated.View
+                      style={
+                        isAnimatedStyleActive
+                          ? [contentStyle, rContentStyle]
+                          : contentStyle
+                      }
+                      onLayout={onContentLayout}
+                    >
+                      {children}
+                    </Animated.View>
                   </AnimatedToastRoot>
-                  {/*
-                    Covers for toasts stacked behind the front one. Such a
-                    toast takes the front toast's height, so its content is
-                    cut off; the covers hide it. Both are siblings drawn over
-                    the root (not children) that reach 2px past its bottom
-                    edge: the stack scale puts the rounded edge on fractional
-                    pixels, and a cover clipped by the same edge would let the
-                    anti-aliased edge pixels of the text show through.
-
-                    - Full cover: hides all content. Fades out while the front
-                      toast is dragged, so the next toast is readable as the
-                      front one is swiped away.
-                    - Edge cover: hides the cut-off bottom line of content.
-                      Stays while the front toast is dragged.
-
-                    Both are transparent on the front toast.
-                  */}
-                  {isAnimatedStyleActive && (
-                    <Animated.View
-                      pointerEvents="none"
-                      aria-hidden
-                      accessibilityElementsHidden
-                      importantForAccessibility="no-hide-descendants"
-                      className={toastClassNames.cover()}
-                      style={[
-                        coverBackgroundStyle,
-                        coverFallbackStyle,
-                        rCoverStyle,
-                      ]}
-                    />
-                  )}
-                  {isAnimatedStyleActive && (
-                    <Animated.View
-                      pointerEvents="none"
-                      aria-hidden
-                      accessibilityElementsHidden
-                      importantForAccessibility="no-hide-descendants"
-                      className={toastClassNames.coverEdge()}
-                      style={[
-                        coverBackgroundStyle,
-                        coverFallbackStyle,
-                        rCoverEdgeStyle,
-                      ]}
-                    />
-                  )}
                 </Animated.View>
-              </View>
+              </Pressable>
             </GestureDetector>
           </PortalGestureRoot>
         </Animated.View>
@@ -365,10 +485,105 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
 
 // --------------------------------------------------
 
+const ToastIndicator = forwardRef<ViewRef, ToastIndicatorProps>(
+  (props, ref) => {
+    const { children, className, spinnerProps, ...restProps } = props;
+
+    const { variant, isLoading } = useToast();
+
+    const { isAllAnimationsDisabled } = useAnimationSettings();
+
+    const [
+      themeColorMuted,
+      themeColorAccentSoftForeground,
+      themeColorSuccessSoftForeground,
+      themeColorWarningSoftForeground,
+      themeColorDangerSoftForeground,
+    ] = useThemeColor([
+      'muted',
+      'accent-soft-foreground',
+      'success-soft-foreground',
+      'warning-soft-foreground',
+      'danger-soft-foreground',
+    ]);
+
+    /**
+     * Whether the indicator has shown the spinner. The icon only fades in
+     * when it takes the spinner's place, not when the toast mounts with it.
+     */
+    const hasBeenLoadingRef = useRef(isLoading);
+    if (isLoading) {
+      hasBeenLoadingRef.current = true;
+    }
+
+    if (!isLoading && (children === undefined || children === null)) {
+      return null;
+    }
+
+    const spinnerColorMap: Record<ToastContextValue['variant'], string> = {
+      default: themeColorMuted,
+      accent: themeColorAccentSoftForeground,
+      success: themeColorSuccessSoftForeground,
+      warning: themeColorWarningSoftForeground,
+      danger: themeColorDangerSoftForeground,
+    };
+
+    const indicatorClassName = toastClassNames.indicator({
+      isLoading,
+      className,
+    });
+
+    const iconElement =
+      hasBeenLoadingRef.current && !isAllAnimationsDisabled ? (
+        <Animated.View key="icon" entering={INDICATOR_ICON_ENTERING}>
+          {children}
+        </Animated.View>
+      ) : (
+        children
+      );
+
+    return (
+      <View ref={ref} className={indicatorClassName} {...restProps}>
+        {isLoading ? (
+          <Spinner
+            key="spinner"
+            size="sm"
+            color={spinnerColorMap[variant]}
+            {...spinnerProps}
+          />
+        ) : (
+          iconElement
+        )}
+      </View>
+    );
+  }
+);
+
+// --------------------------------------------------
+
 const ToastTitle = forwardRef<ViewRef, ToastTitleProps>((props, ref) => {
   const { children, className, ...restProps } = props;
 
-  const { variant } = useToast();
+  const { variant, setAnnouncementPart, isMountedRef, updateVersion, id } =
+    useToast();
+
+  const { stack } = useToastItem();
+
+  const { entering, exiting } = useToastPartTransition({
+    isMountedRef,
+    id,
+    stack,
+  });
+
+  // The title is read out when the toast is announced to VoiceOver
+  const announcementText = getAnnouncementText(children);
+
+  const transitionKey = useTextTransitionKey(announcementText, updateVersion);
+
+  useEffect(() => {
+    setAnnouncementPart?.('title', announcementText);
+    return () => setAnnouncementPart?.('title', undefined);
+  }, [setAnnouncementPart, announcementText]);
 
   const labelClassName = toastClassNames.label({
     variant,
@@ -376,9 +591,20 @@ const ToastTitle = forwardRef<ViewRef, ToastTitleProps>((props, ref) => {
   });
 
   return (
-    <HeroText ref={ref} className={labelClassName} {...restProps}>
+    // A new key mounts a new element, which fades in over the old one as it
+    // fades out. The key changes when the text changes with an update of
+    // the toast, not on the first render and not for a text that changes on
+    // its own (see `useTextTransitionKey`).
+    <AnimatedHeroText
+      key={transitionKey}
+      ref={ref}
+      className={labelClassName}
+      entering={entering}
+      exiting={exiting}
+      {...restProps}
+    >
       {children}
-    </HeroText>
+    </AnimatedHeroText>
   );
 });
 
@@ -388,17 +614,69 @@ const ToastDescription = forwardRef<ViewRef, ToastDescriptionProps>(
   (props, ref) => {
     const { children, className, ...restProps } = props;
 
+    const { setAnnouncementPart, isMountedRef, updateVersion, id } = useToast();
+
+    const { stack } = useToastItem();
+
+    const { entering, exiting } = useToastPartTransition({
+      isMountedRef,
+      id,
+      stack,
+    });
+
+    // The description is read out when the toast is announced to VoiceOver
+    const announcementText = getAnnouncementText(children);
+
+    const transitionKey = useTextTransitionKey(announcementText, updateVersion);
+
+    useEffect(() => {
+      setAnnouncementPart?.('description', announcementText);
+      return () => setAnnouncementPart?.('description', undefined);
+    }, [setAnnouncementPart, announcementText]);
+
     const descriptionClassName = toastClassNames.description({
       className,
     });
 
     return (
-      <HeroText ref={ref} className={descriptionClassName} {...restProps}>
+      // Keyed like the title: a text changed by an update crossfades in
+      <AnimatedHeroText
+        key={transitionKey}
+        ref={ref}
+        className={descriptionClassName}
+        entering={entering}
+        exiting={exiting}
+        {...restProps}
+      >
         {children}
-      </HeroText>
+      </AnimatedHeroText>
     );
   }
 );
+
+// --------------------------------------------------
+
+/**
+ * Fades a part of the default toast in when an update adds it and out when
+ * an update removes it (see `useToastPartTransition`)
+ */
+function ToastPartTransition({ children }: { children: React.ReactNode }) {
+  const { isMountedRef, id } = useToast();
+
+  const { stack } = useToastItem();
+
+  const { entering, exiting } = useToastPartTransition({
+    isMountedRef,
+    id,
+    stack,
+  });
+
+  return (
+    <Animated.View entering={entering} exiting={exiting}>
+      {children}
+    </Animated.View>
+  );
+}
 
 // --------------------------------------------------
 
@@ -528,7 +806,7 @@ const ToastClose = forwardRef<ViewRef, ToastCloseProps>((props, ref) => {
     onPress,
     ...restProps
   } = props;
-  const { hide, id } = useToast();
+  const { hide, dismiss, id } = useToast();
 
   const themeColorMuted = useThemeColor('muted');
 
@@ -538,7 +816,10 @@ const ToastClose = forwardRef<ViewRef, ToastCloseProps>((props, ref) => {
    * Otherwise, use the provided onPress handler
    */
   const handlePress = (event: any) => {
-    if (hide && id) {
+    if (dismiss && id) {
+      // Rendered by the provider: `onHide` gets the `'close'` reason
+      dismiss(id, 'close');
+    } else if (hide && id) {
       hide(id);
     }
     if (onPress && typeof onPress === 'function') {
@@ -569,6 +850,51 @@ const ToastClose = forwardRef<ViewRef, ToastCloseProps>((props, ref) => {
 
 // --------------------------------------------------
 
+const ToastProgress = forwardRef<ViewRef, ToastProgressProps>((props, ref) => {
+  const { className, classNames, ...restProps } = props;
+
+  const { variant, id } = useToast();
+
+  const { timers } = useToastItem();
+
+  const { rIndicatorStyle } = useToastProgressAnimation({ id, timers });
+
+  // Nothing to count down outside the provider. The bar keeps running when
+  // animations are disabled (also by the system's Reduce Motion setting):
+  // it shows the time that is left, it is not decoration.
+  if (!timers || id === undefined) {
+    return null;
+  }
+
+  const { track, indicator } = toastClassNames.progress({ variant });
+
+  const trackClassName = track({
+    className: [className, classNames?.track],
+  });
+
+  const indicatorClassName = indicator({
+    className: classNames?.indicator,
+  });
+
+  return (
+    // Decorative: the time left is not announced to screen readers
+    <View
+      ref={ref}
+      aria-hidden
+      pointerEvents="none"
+      className={trackClassName}
+      {...restProps}
+    >
+      <Animated.View
+        className={indicatorClassName}
+        style={[toastStyleSheet.progressIndicator, rIndicatorStyle]}
+      />
+    </View>
+  );
+});
+
+// --------------------------------------------------
+
 /**
  * Default styled toast component for simplified toast.show() API
  * Used internally when showing toasts with string or config object (without component)
@@ -581,12 +907,15 @@ export function DefaultToast(props: DefaultToastProps) {
     variant: localVariant,
     placement: localPlacement,
     isSwipeable: localIsSwipeable,
+    swipeDirection: localSwipeDirection,
     animation: localAnimation,
     label,
     description,
     actionLabel,
     onActionPress,
     icon,
+    isLoading,
+    hasProgress,
     hide,
     show,
     ...toastComponentProps
@@ -598,11 +927,20 @@ export function DefaultToast(props: DefaultToastProps) {
   const variant = localVariant ?? globalConfig?.variant ?? 'default';
   const placement = localPlacement ?? globalConfig?.placement ?? 'top';
   const isSwipeable = localIsSwipeable ?? globalConfig?.isSwipeable;
+  const swipeDirection = localSwipeDirection ?? globalConfig?.swipeDirection;
   const animation = localAnimation ?? globalConfig?.animation;
 
+  /**
+   * `hide()` without an ID hides this toast. The store's `hide()` hides the
+   * front toast, which is only the same toast while the stack is collapsed:
+   * in an expanded stack the action of any toast can be pressed.
+   */
   const handleActionPress = () => {
     if (onActionPress) {
-      onActionPress({ show, hide });
+      onActionPress({
+        show,
+        hide: (ids) => hide(ids === undefined ? id : ids),
+      });
     }
   };
 
@@ -612,20 +950,25 @@ export function DefaultToast(props: DefaultToastProps) {
       variant={variant}
       placement={placement}
       isSwipeable={isSwipeable}
+      swipeDirection={swipeDirection}
       animation={animation}
       className="flex-row gap-3"
+      isLoading={isLoading}
       hide={hide}
       show={show}
       {...toastComponentProps}
     >
-      {icon && <View>{icon}</View>}
+      {(isLoading || icon) && <ToastIndicator>{icon}</ToastIndicator>}
       <View className="flex-1">
         {label && <ToastTitle>{label}</ToastTitle>}
         {description && <ToastDescription>{description}</ToastDescription>}
       </View>
       {actionLabel && (
-        <ToastAction onPress={handleActionPress}>{actionLabel}</ToastAction>
+        <ToastPartTransition>
+          <ToastAction onPress={handleActionPress}>{actionLabel}</ToastAction>
+        </ToastPartTransition>
       )}
+      {hasProgress && <ToastProgress />}
     </ToastRoot>
   );
 }
@@ -634,10 +977,12 @@ export function DefaultToast(props: DefaultToastProps) {
 
 ToastRoot.displayName = DISPLAY_NAME.TOAST_ROOT;
 ToastBackground.displayName = DISPLAY_NAME.TOAST_BACKGROUND;
+ToastIndicator.displayName = DISPLAY_NAME.TOAST_INDICATOR;
 ToastTitle.displayName = DISPLAY_NAME.TOAST_TITLE;
 ToastDescription.displayName = DISPLAY_NAME.TOAST_DESCRIPTION;
 ToastAction.displayName = DISPLAY_NAME.TOAST_ACTION;
 ToastClose.displayName = DISPLAY_NAME.TOAST_CLOSE;
+ToastProgress.displayName = DISPLAY_NAME.TOAST_PROGRESS;
 
 /**
  * Compound Toast component with sub-components
@@ -650,6 +995,9 @@ ToastClose.displayName = DISPLAY_NAME.TOAST_CLOSE;
  * such as gradients with the container's positioning and clipping applied.
  * Replaceable via the `background` prop on Toast.
  *
+ * @component Toast.Indicator - Slot in front of the title for an icon. Shows a
+ * spinner in its place while the toast is loading (`isLoading` on Toast).
+ *
  * @component Toast.Title - Title/heading text of the toast notification.
  *
  * @component Toast.Description - Descriptive text content of the toast.
@@ -659,13 +1007,18 @@ ToastClose.displayName = DISPLAY_NAME.TOAST_CLOSE;
  *
  * @component Toast.Close - Close button for dismissing the toast. Renders as an icon-only button.
  *
- * Props flow from Toast to sub-components via context (variant).
+ * @component Toast.Progress - Countdown bar along the bottom edge that runs
+ * down with the auto-dismiss timer of the toast and stops whenever it does.
+ *
+ * Props flow from Toast to sub-components via context (variant, isLoading).
  *
  * @see Full documentation: https://heroui.com/docs/native/components/toast
  */
 const CompoundToast = Object.assign(ToastRoot, {
   /** Theme-aware background container behind the toast surface */
   Background: ToastBackground,
+  /** Toast indicator - icon slot, shows a spinner while the toast is loading */
+  Indicator: ToastIndicator,
   /** Toast title - renders text content */
   Title: ToastTitle,
   /** Toast description - renders descriptive text */
@@ -674,6 +1027,8 @@ const CompoundToast = Object.assign(ToastRoot, {
   Action: ToastAction,
   /** Toast close button - renders icon-only close button */
   Close: ToastClose,
+  /** Toast progress - countdown bar bound to the auto-dismiss timer */
+  Progress: ToastProgress,
 });
 
 export default CompoundToast;

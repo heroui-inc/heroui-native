@@ -1,8 +1,11 @@
 import type { SharedValue } from 'react-native-reanimated';
-import type { ToastBaseConfig } from '../../components/toast/toast.base-types';
+import type {
+  ToastBaseConfig,
+  ToastPlacement,
+} from '../../components/toast/toast.base-types';
 import type { FullWindowOptions } from '../../helpers/internal/components';
 import type {
-  ToastStackState,
+  ToastStacks,
   ToastTimerState,
   ToastWiggleEvent,
 } from './toast-store';
@@ -14,27 +17,36 @@ import type {
 export interface ToastGlobalConfig extends ToastBaseConfig {}
 
 /**
- * Insets for spacing from screen edges
+ * Distance of the toasts from the screen edges
+ *
+ * Each value is measured from the physical edge of the screen and replaces
+ * the safe area inset of that edge, so add the safe area yourself where it
+ * matters (`top: safeAreaInsets.top + 20`). An edge that is left out keeps
+ * its default, which does include the safe area.
  */
 export interface ToastInsets {
   /**
-   * Inset from the top edge in pixels (added to safe area inset)
-   * @default Platform-specific: iOS = 0, Android = 12
+   * Distance from the top edge of the screen in pixels. Replaces the safe
+   * area inset of this edge
+   * @default safe area inset + 0 (iOS) or + 12 (Android)
    */
   top?: number;
   /**
-   * Inset from the bottom edge in pixels (added to safe area inset)
-   * @default Platform-specific: iOS = 6, Android = 12
+   * Distance from the bottom edge of the screen in pixels. Replaces the safe
+   * area inset of this edge
+   * @default safe area inset + 6 (iOS) or + 12 (Android)
    */
   bottom?: number;
   /**
-   * Inset from the left edge in pixels (added to safe area inset)
-   * @default 12
+   * Distance from the left edge of the screen in pixels. Replaces the safe
+   * area inset of this edge
+   * @default safe area inset + 12
    */
   left?: number;
   /**
-   * Inset from the right edge in pixels (added to safe area inset)
-   * @default 12
+   * Distance from the right edge of the screen in pixels. Replaces the safe
+   * area inset of this edge
+   * @default safe area inset + 12
    */
   right?: number;
 }
@@ -64,8 +76,10 @@ export interface ToastProviderProps {
    */
   defaultProps?: ToastGlobalConfig;
   /**
-   * Insets for spacing from screen edges (added to safe area insets)
-   * @default Platform-specific:
+   * Distance of the toasts from the screen edges. A value replaces the safe
+   * area inset of its edge (it is not added to it); an edge that is left out
+   * keeps the default
+   * @default The safe area inset of each edge plus:
    *   - iOS: { top: 0, bottom: 6, left: 12, right: 12 }
    *   - Android: { top: 12, bottom: 12, left: 12, right: 12 }
    */
@@ -99,7 +113,8 @@ export interface ToastProviderProps {
   /**
    * Custom wrapper function to wrap the toast content
    * Receives children and should return a component that wraps them
-   * The wrapper should apply flex: 1 (via className or style) to ensure proper layout
+   * The wrapper should apply flex: 1 (via className or style) to ensure proper layout,
+   * and `pointerEvents="box-none"` so touches outside the toasts reach the app
    * Can be any component wrapper - KeyboardAvoidingView, View, or any custom component
    *
    * @example
@@ -107,6 +122,7 @@ export interface ToastProviderProps {
    * <ToastProvider
    *   contentWrapper={(children) => (
    *     <KeyboardAvoidingView
+   *       pointerEvents="box-none"
    *       behavior="padding"
    *       keyboardVerticalOffset={24}
    *       className="flex-1"
@@ -172,7 +188,7 @@ export interface ToastComponentProps {
   show: (options: string | ToastShowOptions) => string;
   /**
    * Hide one or more toasts
-   * - No argument: hides the last toast in the array
+   * - No argument: hides this toast
    * - "all": hides all toasts
    * - Single ID: hides that toast
    * - Array of IDs: hides those toasts
@@ -259,7 +275,11 @@ export interface ToastShowOptionsWithComponent {
    */
   id?: string;
   /**
-   * A function that receives toast props and returns a React element
+   * A function that receives toast props and returns a React element.
+   *
+   * It is a render function, not a component: it must not call hooks.
+   * Return your own component from it and use hooks there:
+   * `component: (props) => <MyToast {...props} />`.
    */
   component: (props: ToastComponentProps) => React.ReactElement;
   /**
@@ -398,6 +418,25 @@ export interface ToastItem {
    */
   onHide?: (reason: ToastHideReason) => void;
   /**
+   * Unique for every toast that is shown, also when an ID is used again.
+   * Assigned by the store; the React key of the toast.
+   * @internal
+   */
+  key: string;
+  /**
+   * Counts the updates of the toast (`toast.update()`, a promise toast that
+   * settles). Assigned by the store.
+   * @internal
+   */
+  version: number;
+  /**
+   * Edge of the screen the toast sits at; toasts stack per edge. Known up
+   * front for a default toast; `Toast` reports it for a custom component.
+   * `undefined` counts as `'top'`.
+   * @internal
+   */
+  placement?: ToastPlacement;
+  /**
    * Set for toasts built by the library from a string or config object,
    * whose component does not read `index`. Such toasts are not re-rendered
    * when their position in the stack changes (the stack position is
@@ -437,7 +476,7 @@ export interface ToastManager {
    *
    * @example
    * ```tsx
-   * const toast = useToast();
+   * const { toast } = useToast();
    *
    * // Simple string (usage pattern 1)
    * toast.show('This is toast');
@@ -473,7 +512,7 @@ export interface ToastManager {
    *
    * @example
    * ```tsx
-   * const toast = useToast();
+   * const { toast } = useToast();
    *
    * toast.hide();                    // Hide the last toast
    * toast.hide('all');               // Hide all toasts
@@ -650,19 +689,19 @@ export interface ToastItemRendererProps {
    * Stack layout (count, positions, front toast) read on the UI thread
    * @internal
    */
-  stack?: SharedValue<ToastStackState>;
+  stack?: SharedValue<ToastStacks>;
   /**
    * Reads the stack layout on the JS thread without a synchronous call to
    * the UI thread
    * @internal
    */
-  getStack?: () => ToastStackState;
+  getStack?: () => ToastStacks;
   /**
    * `1` while the front toast is dragged; the toast right behind it shows
    * its content during the drag
    * @internal
    */
-  frontDrag?: SharedValue<number>;
+  frontDrag?: SharedValue<string | null>;
   /**
    * Pauses / resumes the auto-dismiss timer of a toast
    * @internal
@@ -683,6 +722,11 @@ export interface ToastItemRendererProps {
    * @internal
    */
   dismiss?: ToastDismiss;
+  /**
+   * Tells the store the placement a toast renders with
+   * @internal
+   */
+  setPlacement?: (id: string, placement: ToastPlacement) => void;
 }
 
 /**

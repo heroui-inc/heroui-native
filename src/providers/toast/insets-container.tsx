@@ -16,10 +16,10 @@ interface InsetsContainerProps {
    */
   fullWindow: FullWindowProp;
   /**
-   * Optional inset values for all edges
-   * If not provided, defaults to platform-specific values:
-   * - iOS: safe area insets + 0px (top), + 6px (bottom), + 12px (left/right)
-   * - Android: safe area insets + 12px (all edges)
+   * Distance from the screen edges, per edge. A value replaces the safe area
+   * inset of its edge; an edge that is left out uses the default:
+   * - iOS: safe area inset + 0px (top), + 6px (bottom), + 12px (left/right)
+   * - Android: safe area inset + 12px (all edges)
    */
   insets?: ToastInsets;
   /**
@@ -44,8 +44,9 @@ interface InsetsContainerProps {
  * Container component that applies inset padding to position toasts
  * away from screen edges and safe areas
  *
- * Combines custom insets with safe area insets:
- * - If custom inset is provided, it overrides safe area + default padding
+ * Resolved per edge:
+ * - If a custom inset is provided, it is used as is (it replaces the safe
+ *   area inset and the default padding of that edge)
  * - If not provided, uses platform-specific defaults:
  *   - iOS: safe area inset + 0px for top, + 6px for bottom, + 12px for left/right
  *   - Android: safe area inset + 12px for all edges

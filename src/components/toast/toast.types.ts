@@ -3,7 +3,7 @@ import type { SharedValue } from 'react-native-reanimated';
 import type { ElementSlots, ViewRef } from '../../helpers/internal/types';
 import type * as ToastPrimitive from '../../primitives/toast';
 import type {
-  ToastStackState,
+  ToastStacks,
   ToastWiggleEvent,
 } from '../../providers/toast/toast-store';
 import type {
@@ -40,7 +40,7 @@ export type ToastBackgroundProps = ViewProps & {
 export interface ToastRootProps
   extends ToastPrimitive.RootProps,
     ToastBaseConfig,
-    Omit<ToastComponentProps, 'id'> {
+    Partial<Omit<ToastComponentProps, 'id'>> {
   /**
    * Additional CSS class for the toast container
    *
@@ -259,34 +259,32 @@ export type ToastRootRef = ViewRef;
 export type UseToastRootAnimationOptions = Pick<
   ToastRootProps,
   | 'animation'
-  | 'index'
-  | 'total'
-  | 'heights'
   | 'placement'
   | 'hide'
   | 'isSwipeable'
   | 'swipeDirection'
   | 'maxVisibleToasts'
 > &
-  Pick<ToastComponentProps, 'id'> & {
+  Pick<ToastComponentProps, 'index' | 'total' | 'heights'> &
+  Partial<Pick<ToastComponentProps, 'id'>> & {
     /**
      * Stack layout from the provider. When set, the live position, count
      * and front toast come from it on the UI thread instead of the `index`
      * and `total` props, so the toast does not re-render when it moves.
      */
-    stack?: SharedValue<ToastStackState>;
+    stack?: SharedValue<ToastStacks>;
     /**
      * Reads the stack layout on the JS thread. Used for the first run of the
      * animated style at mount, where reading `stack` would block on a
      * synchronous call to the UI thread.
      */
-    getStack?: () => ToastStackState;
+    getStack?: () => ToastStacks;
     /**
-     * `1` while the front toast is dragged; set by the front toast's pan
-     * gesture and read by the toast right behind it, which shows its content
-     * during the drag
+     * ID of the front toast that is being dragged, or `null`; set by that
+     * toast's pan gesture and read by the toast right behind it, which
+     * shows its content during the drag
      */
-    frontDrag?: SharedValue<number>;
+    frontDrag?: SharedValue<string | null>;
     /**
      * Pauses / resumes the auto-dismiss timer while the toast is dragged
      */

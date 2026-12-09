@@ -29,6 +29,11 @@ export interface ToastPromiseControls {
   /** Hides a toast */
   hide: (id: string) => void;
   /**
+   * Key of the shown toast with this ID. A later toast that was given the
+   * same ID has a different key.
+   */
+  getKey: (id: string) => string | undefined;
+  /**
    * The latest `toast.promise()` call per toast ID. A promise only settles
    * its toast while it is still the latest one for that ID.
    */
@@ -145,7 +150,8 @@ export function getPromiseSettledContent<T>(
  * - With the ID of a toast that is already shown, that toast is taken over
  *   and switched to the loading state.
  * - Each state replaces the previous one as a whole; nothing is merged.
- * - A toast that was hidden while the promise was pending stays hidden.
+ * - A toast that was hidden while the promise was pending stays hidden,
+ *   also when its ID has been given to another toast since.
  * - When several promises are given the same ID, only the latest one
  *   settles the toast.
  *
@@ -156,7 +162,7 @@ export function runToastPromise<T>(
   promise: Promise<T> | (() => Promise<T>),
   options: ToastPromiseOptions<T>
 ): string {
-  const { show, replace, hide, owners } = controls;
+  const { show, replace, hide, getKey, owners } = controls;
 
   const loadingContent = getPromiseLoadingContent(options);
 
@@ -177,10 +183,14 @@ export function runToastPromise<T>(
 
   const owner = {};
   owners.set(id, owner);
+  // The toast this promise drives. If it is hidden meanwhile and its ID is
+  // given to another toast, that toast is not this promise's to change.
+  const key = getKey(id);
 
   const settle = (outcome: 'success' | 'error', value: unknown) => {
     if (owners.get(id) !== owner) return;
     owners.delete(id);
+    if (getKey(id) !== key) return;
 
     let content: ToastPromiseContent | undefined;
     try {

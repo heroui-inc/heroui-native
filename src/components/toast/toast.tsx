@@ -13,7 +13,7 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated, { FadeIn, useSharedValue } from 'react-native-reanimated';
 import { useThemeColor } from '../../helpers/external/hooks';
 import { cn, colorKit } from '../../helpers/external/utils';
 import {
@@ -128,10 +128,10 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     children,
     variant: localVariant,
     placement: localPlacement,
-    index,
-    total,
-    heights,
-    maxVisibleToasts,
+    index: indexProp,
+    total: totalProp,
+    heights: heightsProp,
+    maxVisibleToasts: maxVisibleToastsProp,
     background,
     isLoading = false,
     className,
@@ -140,7 +140,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     isSwipeable: localIsSwipeable,
     swipeDirection: localSwipeDirection,
     isAnimatedStyleActive = true,
-    hide,
+    hide: hideProp,
     onLayout: onLayoutProp,
     ...restProps
   } = props;
@@ -154,9 +154,50 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
   const isSwipeable = localIsSwipeable ?? globalConfig?.isSwipeable;
   const swipeDirection = localSwipeDirection ?? globalConfig?.swipeDirection;
 
-  // Access id from props (id is omitted from ToastRootProps type but available at runtime)
-  const toastProps = props as ToastRootProps & Pick<ToastComponentProps, 'id'>;
-  const { id } = toastProps;
+  const {
+    componentProps,
+    isBehindStack,
+    isStacked = false,
+    updateVersion,
+    stack,
+    getStack,
+    frontDrag,
+    timers,
+    wiggle,
+    expansion,
+    dismiss,
+    setPlacement,
+  } = useToastItem();
+
+  /**
+   * The props of the toast component function (`id`, `index`, `total`,
+   * `heights`, `hide`, ...) are usually spread onto `Toast`. For any that
+   * is missing the value the provider called the function with is used, so
+   * a custom toast that does not spread them works the same. Outside a
+   * provider, a `Toast` stands alone as the front toast.
+   */
+  const standaloneTotal = useSharedValue(1);
+  const standaloneHeights = useSharedValue<Record<string, number>>({});
+
+  // `id` is omitted from the ToastRootProps type but passed at runtime
+  const id =
+    (props as Partial<Pick<ToastComponentProps, 'id'>>).id ??
+    componentProps?.id;
+  const index = indexProp ?? componentProps?.index ?? 0;
+  const total = totalProp ?? componentProps?.total ?? standaloneTotal;
+  const heights = heightsProp ?? componentProps?.heights ?? standaloneHeights;
+  const maxVisibleToasts =
+    maxVisibleToastsProp ?? componentProps?.maxVisibleToasts;
+  const hide = hideProp ?? componentProps?.hide;
+
+  /**
+   * Toasts stack per edge of the screen. The provider knows the placement
+   * of a default toast up front; for a custom toast it learns it here,
+   * before the first frame is drawn.
+   */
+  useLayoutEffect(() => {
+    if (id !== undefined) setPlacement?.(id, placement);
+  }, [id, placement, setPlacement]);
 
   const rootClassName = toastClassNames.root({
     className,
@@ -168,19 +209,6 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     rootClassName,
     style,
   });
-
-  const {
-    isBehindStack,
-    isStacked = false,
-    updateVersion,
-    stack,
-    getStack,
-    frontDrag,
-    timers,
-    wiggle,
-    expansion,
-    dismiss,
-  } = useToastItem();
 
   const {
     rContainerStyle,
@@ -283,9 +311,15 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
       ) {
         return;
       }
-      expansion?.toggle();
+      if (!expansion) return;
+      // A toast that is alone at its edge of the screen has nothing to
+      // expand; it still collapses the stack of the other edge
+      if (!expansion.get() && (getStack?.()[placement].total ?? 0) < 2) {
+        return;
+      }
+      expansion.toggle();
     },
-    [expansion]
+    [expansion, getStack, placement]
   );
 
   const rootStyle = isAnimatedStyleActive
@@ -823,13 +857,12 @@ const ToastProgress = forwardRef<ViewRef, ToastProgressProps>((props, ref) => {
 
   const { timers } = useToastItem();
 
-  const { isAllAnimationsDisabled } = useAnimationSettings();
-
   const { rIndicatorStyle } = useToastProgressAnimation({ id, timers });
 
-  // Nothing to count down outside the provider, and no countdown when
-  // animations are turned off
-  if (!timers || id === undefined || isAllAnimationsDisabled) {
+  // Nothing to count down outside the provider. The bar keeps running when
+  // animations are disabled (also by the system's Reduce Motion setting):
+  // it shows the time that is left, it is not decoration.
+  if (!timers || id === undefined) {
     return null;
   }
 

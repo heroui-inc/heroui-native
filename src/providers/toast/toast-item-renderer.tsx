@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { ToastItemContext } from './toast-item.context';
 import type { ToastItemRendererProps } from './types';
 
@@ -30,6 +30,7 @@ export const ToastItemRenderer = memo(
     wiggle,
     expansion,
     dismiss,
+    setPlacement,
     maxVisibleToasts,
     isBehindStack = false,
     isStacked = false,
@@ -40,45 +41,9 @@ export const ToastItemRenderer = memo(
       );
     }
 
-    /**
-     * Goes up every time the item changes: the toast was updated (or a
-     * promise toast settled)
-     */
-    const versionRef = useRef({ item: toastItem, version: 0 });
-    if (versionRef.current.item !== toastItem) {
-      versionRef.current = {
-        item: toastItem,
-        version: versionRef.current.version + 1,
-      };
-    }
-    const updateVersion = versionRef.current.version;
-
-    const itemContextValue = useMemo(
-      () => ({
-        isBehindStack,
-        isStacked,
-        updateVersion,
-        stack,
-        getStack,
-        frontDrag,
-        timers,
-        wiggle,
-        expansion,
-        dismiss,
-      }),
-      [
-        isBehindStack,
-        isStacked,
-        updateVersion,
-        stack,
-        getStack,
-        frontDrag,
-        timers,
-        wiggle,
-        expansion,
-        dismiss,
-      ]
-    );
+    // Goes up with every update of the toast (and when a promise toast
+    // settles); counted by the store
+    const updateVersion = toastItem.version;
 
     /**
      * Library-built toasts do not read `index`; they keep the index they
@@ -87,18 +52,59 @@ export const ToastItemRenderer = memo(
     const [mountIndex] = useState(index);
     const contentIndex = toastItem.isIndexIndependent ? mountIndex : index;
 
+    const toastId = toastItem.id;
+
+    const componentProps = useMemo(
+      () => ({
+        id: toastId,
+        index: contentIndex,
+        total,
+        heights,
+        maxVisibleToasts,
+        show,
+        // Inside a toast, `hide()` without an ID means this toast. The
+        // provider's `hide()` hides the front one, which in an expanded
+        // stack is not necessarily the toast whose button was pressed.
+        hide: (ids?: string | string[] | 'all') =>
+          hide(ids === undefined ? toastId : ids),
+      }),
+      [toastId, contentIndex, total, heights, maxVisibleToasts, show, hide]
+    );
+
     const content = useMemo(
-      () =>
-        toastItem.component({
-          id: toastItem.id,
-          index: contentIndex,
-          total,
-          heights,
-          maxVisibleToasts,
-          show,
-          hide,
-        }),
-      [toastItem, contentIndex, total, heights, maxVisibleToasts, show, hide]
+      () => toastItem.component(componentProps),
+      [toastItem, componentProps]
+    );
+
+    const itemContextValue = useMemo(
+      () => ({
+        componentProps,
+        isBehindStack,
+        isStacked,
+        updateVersion,
+        stack,
+        getStack,
+        frontDrag,
+        timers,
+        wiggle,
+        expansion,
+        dismiss,
+        setPlacement,
+      }),
+      [
+        componentProps,
+        isBehindStack,
+        isStacked,
+        updateVersion,
+        stack,
+        getStack,
+        frontDrag,
+        timers,
+        wiggle,
+        expansion,
+        dismiss,
+        setPlacement,
+      ]
     );
 
     return (
@@ -108,8 +114,9 @@ export const ToastItemRenderer = memo(
     );
   },
   (prevProps, nextProps) =>
-    // show, hide, dismiss, total, heights, stack, getStack, frontDrag, timers
-    // and wiggle are stable references for the lifetime of the provider
+    // show, hide, dismiss, setPlacement, total, heights, stack, getStack,
+    // frontDrag, timers and wiggle are stable references for the lifetime of
+    // the provider
     prevProps.toastItem === nextProps.toastItem &&
     prevProps.isBehindStack === nextProps.isBehindStack &&
     prevProps.isStacked === nextProps.isStacked &&

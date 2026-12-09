@@ -27,7 +27,10 @@ async function flush(): Promise<void> {
  */
 function createControls() {
   const shown = new Map<string, ToastPromiseContent>();
+  // Key of every shown toast: new for each one, kept when it is replaced
+  const keys = new Map<string, string>();
   let counter = 0;
+  let keyCounter = 0;
 
   const controls: ToastPromiseControls & {
     shown: Map<string, ToastPromiseContent>;
@@ -38,8 +41,10 @@ function createControls() {
       const content = options as ToastPromiseContent & { id?: string };
       const id = content.id ?? `generated-${counter++}`;
       shown.set(id, content);
+      keys.set(id, `${id}:${keyCounter++}`);
       return id;
     }),
+    getKey: (id) => keys.get(id),
     replace: jest.fn((id, content) => {
       if (!shown.has(id)) return false;
       shown.set(id, content);
@@ -47,6 +52,7 @@ function createControls() {
     }),
     hide: jest.fn((id) => {
       shown.delete(id);
+      keys.delete(id);
     }),
   };
 
@@ -340,9 +346,31 @@ describe('runToastPromise', () => {
     expect(controls.show).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves alone a later toast that was given the ID of its hidden toast', async () => {
+    const controls = createControls();
+    let resolve!: () => void;
+    const pending = new Promise<void>((done) => (resolve = done));
+
+    runToastPromise(controls, pending, {
+      id: 'save',
+      loading: 'Saving',
+      success: 'Saved',
+    });
+    controls.hide('save');
+    controls.show({ id: 'save', label: 'An unrelated toast' });
+    resolve();
+    await flush();
+
+    expect(controls.shown.get('save')).toEqual({
+      id: 'save',
+      label: 'An unrelated toast',
+    });
+  });
+
   it('takes over a shown toast with the same ID', () => {
     const controls = createControls();
-    controls.shown.set('save', { label: 'Old toast' });
+    controls.show({ id: 'save', label: 'Old toast' });
+    (controls.show as jest.Mock).mockClear();
     const onHide = jest.fn();
 
     const id = runToastPromise(controls, new Promise(() => {}), {

@@ -22,7 +22,7 @@ import { runToastPromise, type ToastPromiseControls } from './toast-promise';
 import {
   DEFAULT_TOAST_DURATION,
   ToastStore,
-  type ToastStackState,
+  type ToastStacks,
   type ToastStoreEntry,
   type ToastWiggleEvent,
 } from './toast-store';
@@ -45,7 +45,7 @@ import type {
  * exit animation can finish and a burst of toasts does not recreate the
  * native overlay window for every toast.
  */
-const OVERLAY_UNMOUNT_DELAY = 400;
+const OVERLAY_UNMOUNT_DELAY = 1000;
 
 /**
  * Context for the toast manager. Its value never changes after mount, so
@@ -163,6 +163,7 @@ function toStoreEntry(
     return {
       component: createStringToastComponent(options, globalConfig),
       duration: DEFAULT_TOAST_DURATION,
+      placement: globalConfig?.placement,
       isIndexIndependent: true,
       // A string toast always uses the default variant
       config: { label: options, variant: 'default' },
@@ -176,6 +177,7 @@ function toStoreEntry(
       id: config.id,
       component: createConfigToastComponent(content, globalConfig),
       duration: config.duration ?? DEFAULT_TOAST_DURATION,
+      placement: config.placement ?? globalConfig?.placement,
       onShow: config.onShow,
       onHide: config.onHide,
       isIndexIndependent: true,
@@ -188,6 +190,9 @@ function toStoreEntry(
     id: withComponent.id,
     component: withComponent.component,
     duration: withComponent.duration ?? DEFAULT_TOAST_DURATION,
+    // The placement the `Toast` falls back to; it reports its own when it
+    // is given a different one
+    placement: globalConfig?.placement,
     onShow: withComponent.onShow,
     onHide: withComponent.onHide,
   };
@@ -222,7 +227,12 @@ export function ToastProvider({
    */
   store.setMaxToasts(maxToasts);
 
-  useEffect(() => store.dispose, [store]);
+  // Timers only run while the provider is mounted. `mount` undoes
+  // `dispose`, for effects that React runs again (StrictMode, Activity).
+  useEffect(() => {
+    store.mount();
+    return store.dispose;
+  }, [store]);
 
   useEffect(() => {
     store.setExpandable(isExpandable);
@@ -267,17 +277,18 @@ export function ToastProvider({
   const total = useSharedValue<number>(0);
 
   /**
-   * Stack layout read by the animated styles on the UI thread
+   * Stack layout (one stack per placement) read by the animated styles on
+   * the UI thread
    */
-  const stack = useSharedValue<ToastStackState>(store.stack.get());
+  const stack = useSharedValue<ToastStacks>(store.stack.get());
 
   /**
-   * `1` while the front toast is dragged. The toast right behind it shows
-   * its content during the drag, so it is readable as the front one is
-   * swiped away. Reset whenever the stack changes, e.g. after a swipe
-   * dismissal removed the dragged toast.
+   * ID of the front toast that is being dragged, or `null`. The toast right
+   * behind it shows its content during the drag, so it is readable as the
+   * front one is swiped away. Reset when that toast is no longer in front,
+   * e.g. after a swipe dismissal removed it.
    */
-  const frontDrag = useSharedValue(0);
+  const frontDrag = useSharedValue<string | null>(null);
 
   /**
    * Pushes every list change to the UI thread as one scheduled task, sent
@@ -290,17 +301,28 @@ export function ToastProvider({
     () =>
       effect([store.stack], (nextStack) => {
         // The stack is copied to the UI thread once per change
-        scheduleOnUI((uiStack: ToastStackState) => {
+        scheduleOnUI((uiStack: ToastStacks) => {
           'worklet';
           stack.set(uiStack);
-          frontDrag.set(0);
-          total.set(uiStack.total);
-          const { positions } = uiStack;
+          const draggedId = frontDrag.get();
+          if (
+            draggedId !== null &&
+            uiStack.top.frontId !== draggedId &&
+            uiStack.bottom.frontId !== draggedId
+          ) {
+            frontDrag.set(null);
+          }
+          total.set(uiStack.top.total + uiStack.bottom.total);
+          const topPositions = uiStack.top.positions;
+          const bottomPositions = uiStack.bottom.positions;
           heights.modify((value) => {
             'worklet';
             let next: Record<string, number> | undefined;
             for (const id in value) {
-              if (positions[id] === undefined) {
+              if (
+                topPositions[id] === undefined &&
+                bottomPositions[id] === undefined
+              ) {
                 if (!next) next = { ...value };
                 delete next[id];
               }
@@ -363,7 +385,19 @@ export function ToastProvider({
     [store]
   );
 
-  const hide = store.remove;
+  /**
+   * Only an ID, a list of IDs or `'all'` selects toasts. Anything else
+   * hides the front toast, as no argument does: `onPress={toast.hide}`
+   * passes a press event, and `ids.forEach(toast.hide)` an index, which must
+   * not reach the store as the hide reason.
+   */
+  const hide = useCallback(
+    (ids?: string | string[] | 'all') =>
+      store.remove(
+        typeof ids === 'string' || Array.isArray(ids) ? ids : undefined
+      ),
+    [store]
+  );
 
   const wiggle = store.wiggle;
 
@@ -380,6 +414,7 @@ export function ToastProvider({
             config,
             globalConfigRef.current
           ),
+          placement: config.placement ?? globalConfigRef.current?.placement,
           isIndexIndependent: true,
         };
       }),
@@ -400,6 +435,7 @@ export function ToastProvider({
         {
           show,
           hide,
+          getKey: store.getKey,
           owners: promiseOwnersRef.current,
           // Replaces the toast as a whole: unlike `update`, the previous
           // content is not merged in
@@ -410,6 +446,7 @@ export function ToastProvider({
                 component: entry.component,
                 duration: entry.duration,
                 config: entry.config,
+                placement: entry.placement,
                 isIndexIndependent: entry.isIndexIndependent ?? false,
                 ...callbacks,
               };
@@ -458,13 +495,13 @@ export function ToastProvider({
   }, [hasToasts, isOverlayMounted]);
 
   /**
-   * Only the visible stack plus the one toast fading out behind it are
-   * mounted. Toasts further back are fully transparent; they stay in the
-   * store with their auto-dismiss timers and mount again (without an
-   * entering animation) once toasts in front of them are dismissed.
+   * Toasts stack per placement. Of each stack only the visible toasts plus
+   * the one fading out behind them are mounted. Toasts further back are
+   * fully transparent; they stay in the store with their auto-dismiss
+   * timers and mount again (without an entering animation) once toasts in
+   * front of them are dismissed.
    */
-  const firstVisibleIndex = toasts.length - maxVisibleToasts;
-  const firstMountedIndex = Math.max(0, firstVisibleIndex - 1);
+  const stacks = useSignal(store.stack);
 
   return (
     <ToastConfigContext.Provider value={globalConfig}>
@@ -488,12 +525,15 @@ export function ToastProvider({
               ) : null
             }
           >
-            <View className="flex-1">
-              {toasts.slice(firstMountedIndex).map((toastItem, offset) => {
-                const index = firstMountedIndex + offset;
+            <View className="flex-1 pointer-events-box-none">
+              {toasts.map((toastItem, index) => {
+                const group = stacks[toastItem.placement ?? 'top'];
+                const position = group.positions[toastItem.id] ?? 0;
+                const firstVisiblePosition = group.total - maxVisibleToasts;
+                if (position < firstVisiblePosition - 1) return null;
                 return (
                   <ToastItemRenderer
-                    key={toastItem.id}
+                    key={toastItem.key}
                     toastItem={toastItem}
                     show={show}
                     hide={hide}
@@ -507,9 +547,10 @@ export function ToastProvider({
                     wiggle={wiggleEvent}
                     expansion={expansion}
                     dismiss={store.remove}
+                    setPlacement={store.setPlacement}
                     maxVisibleToasts={maxVisibleToasts}
-                    isBehindStack={index < firstVisibleIndex}
-                    isStacked={!isExpanded && index < toasts.length - 1}
+                    isBehindStack={position < firstVisiblePosition}
+                    isStacked={!isExpanded && group.frontId !== toastItem.id}
                   />
                 );
               })}
@@ -531,7 +572,7 @@ export function ToastProvider({
  * const { toast, isToastVisible } = useToast();
  *
  * // Show a toast
- * toast.show({ component: <Toast>Hello</Toast> });
+ * toast.show({ component: (props) => <Toast {...props}>Hello</Toast> });
  *
  * // Hide a toast
  * toast.hide('my-toast');

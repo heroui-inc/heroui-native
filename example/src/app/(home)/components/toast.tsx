@@ -166,36 +166,7 @@ const DefaultVariantsContent = () => {
 
 const PlacementAndSwipeContent = () => {
   const { t } = useLingui();
-  const [isTopToastVisible, setIsTopToastVisible] = useState(false);
-  const [isBottomToastVisible, setIsBottomToastVisible] = useState(false);
-
   const { toast } = useToast();
-
-  /**
-   * Toasts of both placements share one stack, so the toasts of the other
-   * placement are hidden first
-   */
-  const showAtTop = (show: () => void) => {
-    setIsTopToastVisible(true);
-    if (isBottomToastVisible) {
-      toast.hide('all');
-      setIsBottomToastVisible(false);
-      setTimeout(show, 300);
-    } else {
-      show();
-    }
-  };
-
-  const showAtBottom = (show: () => void) => {
-    setIsBottomToastVisible(true);
-    if (isTopToastVisible) {
-      toast.hide('all');
-      setIsTopToastVisible(false);
-      setTimeout(show, 300);
-    } else {
-      show();
-    }
-  };
 
   const showTopToast = () =>
     toast.show({
@@ -251,22 +222,17 @@ const PlacementAndSwipeContent = () => {
 
   return (
     <View className="flex-1 items-center justify-center px-5 gap-5">
-      <Button variant="secondary" onPress={() => showAtTop(showTopToast)}>
+      {/* Toasts at the top and at the bottom stack separately */}
+      <Button variant="secondary" onPress={showTopToast}>
         {t`Top toast`}
       </Button>
-      <Button variant="secondary" onPress={() => showAtBottom(showBottomToast)}>
+      <Button variant="secondary" onPress={showBottomToast}>
         {t`Bottom toast`}
       </Button>
-      <Button
-        variant="secondary"
-        onPress={() => showAtTop(showHorizontalSwipeToast)}
-      >
+      <Button variant="secondary" onPress={showHorizontalSwipeToast}>
         {t`Horizontal swipe`}
       </Button>
-      <Button
-        variant="secondary"
-        onPress={() => showAtTop(showAnyWaySwipeToast)}
-      >
+      <Button variant="secondary" onPress={showAnyWaySwipeToast}>
         {t`Swipe any way`}
       </Button>
       <Button onPress={() => toast.hide('all')} variant="danger-soft">
@@ -682,28 +648,33 @@ const CustomBackgroundsContent = () => {
       >
         {t`Image toast`}
       </Button>
-      <Button
-        variant="secondary"
-        onPress={() =>
-          toast.show({
-            duration: 8000,
-            component: renderBlurToast,
-          })
-        }
-      >
-        {t`Blur toast`}
-      </Button>
-      <Button
-        variant="secondary"
-        onPress={() =>
-          toast.show({
-            duration: 8000,
-            component: renderGlassToast,
-          })
-        }
-      >
-        {t`Glass toast`}
-      </Button>
+      {/* Android has no blur or Liquid Glass to put behind the content */}
+      {Platform.OS !== 'android' && (
+        <>
+          <Button
+            variant="secondary"
+            onPress={() =>
+              toast.show({
+                duration: 8000,
+                component: renderBlurToast,
+              })
+            }
+          >
+            {t`Blur toast`}
+          </Button>
+          <Button
+            variant="secondary"
+            onPress={() =>
+              toast.show({
+                duration: 8000,
+                component: renderGlassToast,
+              })
+            }
+          >
+            {t`Glass toast`}
+          </Button>
+        </>
+      )}
       <Button
         variant="secondary"
         onPress={() =>

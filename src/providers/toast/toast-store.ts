@@ -1,3 +1,4 @@
+import type { ToastPlacement } from '../../components/toast/toast.base-types';
 import {
   computed,
   signal,
@@ -42,9 +43,12 @@ export interface ToastWiggleEvent {
 }
 
 /**
- * A toast item as accepted by `ToastStore.add`, before an ID is assigned
+ * A toast item as accepted by `ToastStore.add`, before the store assigns
+ * its ID, key and version
  */
-export type ToastStoreEntry = Omit<ToastItem, 'id'> & { id?: string };
+export type ToastStoreEntry = Omit<ToastItem, 'id' | 'key' | 'version'> & {
+  id?: string;
+};
 
 /**
  * Auto-dismiss timer of a toast, as reported to `watchTimer` listeners
@@ -73,27 +77,80 @@ interface ToastTimer {
 }
 
 /**
- * Builds the stack layout of a toast list. Returns `previous` when it
- * already describes the list, so a change that keeps the toasts and their
- * order (an update of one toast) does not reach the UI thread.
+ * The stacks of a provider: toasts at the top of the screen and toasts at
+ * the bottom stack separately, each with its own front toast.
+ */
+export interface ToastStacks {
+  top: ToastStackState;
+  bottom: ToastStackState;
+}
+
+/**
+ * Placement of a toast whose placement is not known yet
+ */
+const DEFAULT_PLACEMENT: ToastPlacement = 'top';
+
+/**
+ * Builds the stack layout of the toasts with one placement. Returns
+ * `previous` when it already describes them, so a change that keeps the
+ * toasts and their order (an update of one toast) does not reach the UI
+ * thread.
  */
 function toStackState(
   toasts: readonly ToastItem[],
+  placement: ToastPlacement,
   previous: ToastStackState | undefined
 ): ToastStackState {
-  let isSame = previous !== undefined && previous.total === toasts.length;
   const positions: Record<string, number> = {};
-  for (let index = 0; index < toasts.length; index++) {
-    const id = toasts[index]!.id;
-    positions[id] = index;
-    if (isSame && previous!.positions[id] !== index) isSame = false;
+  let total = 0;
+  let frontId: string | undefined;
+  let isSame = previous !== undefined;
+  for (const toast of toasts) {
+    if ((toast.placement ?? DEFAULT_PLACEMENT) !== placement) continue;
+    positions[toast.id] = total;
+    if (isSame && previous!.positions[toast.id] !== total) isSame = false;
+    frontId = toast.id;
+    total += 1;
   }
-  if (isSame) return previous!;
-  return {
-    total: toasts.length,
-    positions,
-    frontId: toasts[toasts.length - 1]?.id,
-  };
+  if (isSame && previous!.total === total) return previous!;
+  return { total, positions, frontId };
+}
+
+/**
+ * Builds the stacks of a toast list, keeping every stack (and the whole
+ * object) that did not change
+ */
+function toStacks(
+  toasts: readonly ToastItem[],
+  previous: ToastStacks | undefined
+): ToastStacks {
+  const top = toStackState(toasts, 'top', previous?.top);
+  const bottom = toStackState(toasts, 'bottom', previous?.bottom);
+  if (previous && top === previous.top && bottom === previous.bottom) {
+    return previous;
+  }
+  return { top, bottom };
+}
+
+/**
+ * Runs every callback, also when one of them throws, and throws the first
+ * error afterwards. A callback of one toast must not keep the callbacks of
+ * the others from running.
+ */
+function runCallbacks(callbacks: readonly (() => void)[]): void {
+  let firstError: unknown;
+  let hasError = false;
+  for (const callback of callbacks) {
+    try {
+      callback();
+    } catch (error) {
+      if (!hasError) {
+        hasError = true;
+        firstError = error;
+      }
+    }
+  }
+  if (hasError) throw firstError;
 }
 
 /**
@@ -101,7 +158,9 @@ function toStackState(
  * item except its ID. A key that is present replaces the current value, also
  * when it is `undefined`.
  */
-export type ToastStoreUpdate = Partial<Omit<ToastItem, 'id'>>;
+export type ToastStoreUpdate = Partial<
+  Omit<ToastItem, 'id' | 'key' | 'version'>
+>;
 
 /**
  * Whether a duration schedules an auto-dismiss: a finite, non-negative
@@ -147,16 +206,17 @@ export class ToastStore {
    */
   readonly toasts: ReadonlySignal<readonly ToastItem[]> = this.list;
 
-  private lastStack: ToastStackState | undefined;
+  private lastStacks: ToastStacks | undefined;
 
   /**
-   * Stack layout of the current list, for the animated styles on the UI
-   * thread. Derived lazily; a new object whenever a toast is added, removed
-   * or moved, the same object when a toast is only updated.
+   * Stack layout of the current list, one stack per placement, for the
+   * animated styles on the UI thread. Derived lazily; a new object whenever
+   * a toast is added, removed or moved, the same object when a toast is
+   * only updated.
    */
-  readonly stack: ReadonlySignal<ToastStackState> = computed(
+  readonly stack: ReadonlySignal<ToastStacks> = computed(
     [this.list],
-    (toasts) => (this.lastStack = toStackState(toasts, this.lastStack))
+    (toasts) => (this.lastStacks = toStacks(toasts, this.lastStacks))
   );
 
   /**
@@ -198,6 +258,11 @@ export class ToastStore {
    */
   private suspended = false;
 
+  /**
+   * Whether the owning provider is unmounted. No timer runs then.
+   */
+  private disposed = false;
+
   private readonly timers = new Map<string, ToastTimer>();
 
   /**
@@ -213,6 +278,11 @@ export class ToastStore {
   private readonly paused = new Set<string>();
 
   private idCounter = 0;
+
+  /**
+   * Counts the toasts ever added, for their keys
+   */
+  private keyCounter = 0;
 
   /**
    * Upper bound on queued toasts; `undefined` keeps every toast
@@ -274,7 +344,14 @@ export class ToastStore {
     }
 
     const id = entry.id ?? `toast-${Date.now()}-${this.idCounter++}`;
-    const item: ToastItem = { ...entry, id };
+    // The key is new for every toast, also when an ID is used again: a toast
+    // shown again from the `onHide` of its predecessor must mount fresh
+    const item: ToastItem = {
+      ...entry,
+      id,
+      key: `${id}:${this.keyCounter++}`,
+      version: 0,
+    };
 
     const next = [...this.list.get(), item];
     const overflow =
@@ -284,12 +361,13 @@ export class ToastStore {
     dropped.forEach((toast) => this.forget(toast.id));
 
     this.list.set(overflow > 0 ? next.slice(overflow) : next);
-    this.collapseIfSingle();
-
-    dropped.forEach((toast) => toast.onHide?.('limit'));
-    item.onShow?.();
+    this.collapseIfNothingToExpand();
 
     /**
+     * The timer starts before the callbacks run, so a callback that updates
+     * or hides the new toast finds it in a consistent state, and one that
+     * throws does not leave it without a timer.
+     *
      * `duration: 0` is scheduled like any other duration, so the toast is
      * dismissed on the next macrotask rather than inside the caller's
      * `show()` call.
@@ -298,6 +376,11 @@ export class ToastStore {
     if (duration !== undefined) {
       this.startTimer(id, duration);
     }
+
+    runCallbacks([
+      ...dropped.map((toast) => () => toast.onHide?.('limit')),
+      () => item.onShow?.(),
+    ]);
 
     return id;
   };
@@ -339,9 +422,9 @@ export class ToastStore {
     this.list.set(
       ids === 'all' ? [] : toasts.filter((toast) => !removedIds.has(toast.id))
     );
-    this.collapseIfSingle();
+    this.collapseIfNothingToExpand();
 
-    toRemove.forEach((toast) => toast.onHide?.(reason));
+    runCallbacks(toRemove.map((toast) => () => toast.onHide?.(reason)));
   };
 
   /**
@@ -353,7 +436,8 @@ export class ToastStore {
    * duration, so the updated content stays on screen for the full time; a
    * toast that is paused stays paused and gets the full time when it
    * resumes. A toast that is (still) in the loading state after the update
-   * has no timer. `onShow` is not called again.
+   * has no timer. `onShow` is not called again. The `version` of the item
+   * goes up by one.
    *
    * @returns `false` when no toast with this ID is shown
    */
@@ -370,6 +454,8 @@ export class ToastStore {
       ...current,
       ...(typeof changes === 'function' ? changes(current) : changes),
       id: current.id,
+      key: current.key,
+      version: current.version + 1,
     };
 
     const next = [...toasts];
@@ -385,6 +471,33 @@ export class ToastStore {
 
     return true;
   };
+
+  /**
+   * Tells the store which edge of the screen a toast sits at, so it joins
+   * the stack of that edge. `Toast` reports the placement it renders with:
+   * for a custom component the store cannot know it otherwise. Does not
+   * count as an update: the version and the timer stay as they are.
+   */
+  setPlacement = (id: string, placement: ToastPlacement): void => {
+    const toasts = this.list.get();
+    const index = toasts.findIndex((toast) => toast.id === id);
+    const current = toasts[index];
+    if (!current || (current.placement ?? DEFAULT_PLACEMENT) === placement) {
+      return;
+    }
+
+    const next = [...toasts];
+    next[index] = { ...current, placement };
+    this.list.set(next);
+    this.collapseIfNothingToExpand();
+  };
+
+  /**
+   * Key of the shown toast with this ID; `undefined` when there is none.
+   * It tells a toast from a later one that was given the same ID.
+   */
+  getKey = (id: string): string | undefined =>
+    this.list.get().find((toast) => String(toast.id) === String(id))?.key;
 
   /**
    * Draws attention to a shown toast: asks it to play its wiggle animation
@@ -416,15 +529,15 @@ export class ToastStore {
   // Expansion
 
   /**
-   * Expands or collapses the stack. Expanding needs at least two toasts
-   * and an expandable stack; otherwise the stack stays collapsed.
+   * Expands or collapses the stacks. Expanding needs a stack of at least
+   * two toasts and an expandable stack; otherwise they stay collapsed.
    *
    * While the stack is expanded every auto-dismiss timer is stopped, so the
    * toasts can be read. Collapsing resumes each timer with the time it had
    * left, except for toasts that are paused on their own.
    */
   setExpanded = (isExpanded: boolean): void => {
-    const next = isExpanded && this.isExpandable && this.list.get().length > 1;
+    const next = isExpanded && this.isExpandable && this.hasStackToExpand();
     if (next === this.expanded.get()) return;
 
     const wereTimersHeld = this.areTimersHeld();
@@ -506,24 +619,36 @@ export class ToastStore {
   };
 
   /**
-   * Clears every timer. Call when the owning provider unmounts so no timer
-   * outlives the tree it dispatches into.
+   * Stops every timer. Call when the owning provider unmounts, so no timer
+   * outlives the tree it dispatches into: a toast shown afterwards (from a
+   * callback that outlived the provider) is listed but never times out.
+   *
+   * Reversible with `mount`: React runs effects twice in StrictMode and
+   * again when a hidden `Activity` shows, and the toasts shown in between
+   * must keep their timers.
    */
   dispose = (): void => {
-    this.timers.forEach((timer) => {
-      if (timer.timeout !== undefined) clearTimeout(timer.timeout);
-    });
-    this.timers.clear();
-    this.paused.clear();
-    this.timerListeners.clear();
+    const wereTimersHeld = this.areTimersHeld();
+    this.disposed = true;
+    this.syncHeldTimers(wereTimersHeld);
   };
 
   /**
-   * Whether every timer is held: while the stack is expanded and while the
-   * app is not in the foreground
+   * Call when the owning provider mounts: timers stopped by `dispose`
+   * continue with the time they had left
+   */
+  mount = (): void => {
+    const wereTimersHeld = this.areTimersHeld();
+    this.disposed = false;
+    this.syncHeldTimers(wereTimersHeld);
+  };
+
+  /**
+   * Whether every timer is held: while the stack is expanded, while the
+   * app is not in the foreground and while the provider is unmounted
    */
   private areTimersHeld(): boolean {
-    return this.expanded.get() || this.suspended;
+    return this.expanded.get() || this.suspended || this.disposed;
   }
 
   /**
@@ -610,10 +735,18 @@ export class ToastStore {
   }
 
   /**
-   * A stack of one toast (or none) has nothing to expand
+   * Whether a stack has at least two toasts
    */
-  private collapseIfSingle(): void {
-    if (this.list.get().length <= 1) this.setExpanded(false);
+  private hasStackToExpand(): boolean {
+    const { top, bottom } = this.stack.get();
+    return top.total > 1 || bottom.total > 1;
+  }
+
+  /**
+   * Stacks of one toast (or none) have nothing to expand
+   */
+  private collapseIfNothingToExpand(): void {
+    if (!this.hasStackToExpand()) this.setExpanded(false);
   }
 
   /**
@@ -629,10 +762,12 @@ export class ToastStore {
   }
 
   /**
-   * Drops the timer and the paused state of a toast that leaves the list
+   * Drops the timer and the paused state of a toast that leaves the list.
+   * Timer listeners are not told: a countdown keeps what it shows while the
+   * toast plays its exiting animation.
    */
   private forget(id: string): void {
-    this.clearTimer(id);
+    this.clearTimer(id, false);
     this.paused.delete(id);
   }
 }

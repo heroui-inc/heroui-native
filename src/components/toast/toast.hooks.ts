@@ -219,6 +219,12 @@ export function useToastAnnouncement({
 // --------------------------------------------------
 
 /**
+ * A text only crossfades when its previous change is at least this long
+ * ago, in milliseconds
+ */
+const TEXT_TRANSITION_MIN_INTERVAL = 400;
+
+/**
  * Key for a text part (title, description) that crossfades when its text
  * changes.
  *
@@ -233,11 +239,21 @@ export function useTextTransitionKey(
   text: string | undefined,
   updateVersion: number | undefined
 ): number {
-  const stateRef = useRef({ text, updateVersion, key: 0 });
+  const stateRef = useRef({ text, updateVersion, key: 0, changedAt: 0 });
   const state = stateRef.current;
 
-  if (text !== state.text && updateVersion !== state.updateVersion) {
-    state.key += 1;
+  if (text !== state.text) {
+    const now = Date.now();
+    // Not when the text changed a moment ago: a stream of updates (a
+    // percentage, a counter) would restart the fade again and again and
+    // the text would never be fully visible
+    if (
+      updateVersion !== state.updateVersion &&
+      now - state.changedAt >= TEXT_TRANSITION_MIN_INTERVAL
+    ) {
+      state.key += 1;
+    }
+    state.changedAt = now;
   }
   state.text = text;
   state.updateVersion = updateVersion;

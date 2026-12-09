@@ -21,7 +21,7 @@ import {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { isRNRuntime, scheduleOnRN } from 'react-native-worklets';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useAnimationSettings } from '../../helpers/internal/contexts';
 import { useCombinedAnimationDisabledState } from '../../helpers/internal/hooks';
 import {
@@ -30,7 +30,7 @@ import {
   getIsAnimationDisabledValue,
   getRootAnimationState,
 } from '../../helpers/internal/utils';
-import type { ToastStackState } from '../../providers/toast/toast-store';
+import type { ToastStacks } from '../../providers/toast/toast-store';
 import type { ToastTimerControls } from '../../providers/toast/types';
 import type { UseToastRootAnimationOptions } from './toast.types';
 
@@ -122,11 +122,47 @@ const EXPAND_DRAG_DISTANCE = 24;
 const EXPAND_DRAG_VELOCITY = 500;
 
 /**
+ * Whether the code runs on the React Native (JS) runtime rather than on the
+ * UI runtime. Read from the globals the worklets runtime sets, so it does
+ * not depend on a helper that only newer `react-native-worklets` versions
+ * export.
+ */
+function isOnRNRuntime(): boolean {
+  'worklet';
+  const runtime = globalThis as {
+    __RUNTIME_KIND?: number;
+    _WORKLET?: boolean;
+  };
+  return runtime.__RUNTIME_KIND !== undefined
+    ? runtime.__RUNTIME_KIND === 1
+    : runtime._WORKLET !== true;
+}
+
+/**
+ * A swipe dismisses when the toast was moved this far, or flicked this fast
+ */
+const DISMISS_DISTANCE = 50;
+const DISMISS_VELOCITY = 500;
+/**
+ * A drag released while it moves back this fast is taken back: the user
+ * changed their mind
+ */
+const TAKE_BACK_VELOCITY = 200;
+
+/**
  * Axis a drag is locked to once the finger has moved
  */
 const DRAG_AXIS_NONE = 0;
 const DRAG_AXIS_X = 1;
 const DRAG_AXIS_Y = 2;
+
+/**
+ * Movement a drag needs before its axis is decided. On Android the first
+ * event of a pan reports no movement at all (the translation is counted
+ * from the point where the gesture activates), so deciding on that event
+ * would lock every drag to the vertical axis.
+ */
+const DRAG_AXIS_LOCK_DISTANCE = 4;
 
 /**
  * A toast swiped sideways keeps moving at the speed it was released with
@@ -193,7 +229,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     index,
     total,
     heights,
-    placement,
+    placement = 'top',
     hide,
     id,
     isSwipeable = true,
@@ -371,6 +407,11 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
   const gestureTranslateY = useSharedValue(0);
   const gestureTranslateX = useSharedValue(0);
   /**
+   * Whether the pan recognised the touch as a drag. A touch that never
+   * became one (a tap) must not dismiss or expand anything when it ends.
+   */
+  const isPanActive = useSharedValue(false);
+  /**
    * Axis the current drag is locked to. A drag only goes sideways where a
    * sideways swipe dismisses the toast; otherwise it is vertical.
    */
@@ -422,7 +463,8 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       let frontId: string | undefined;
       let position: { index: number; total: number } | undefined;
       if (stack) {
-        const stackValue = stack.get();
+        // The stack of this toast's edge of the screen
+        const stackValue = stack.get()[placement];
         const stackIndex =
           id !== undefined ? stackValue.positions[id] : undefined;
         // Hidden (or not in the stack yet): keep the content opacity and the
@@ -441,9 +483,12 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
           }
         }
         // Next in line while the front toast is dragged away
+        const draggedId = frontDrag?.get();
         isRevealed =
           !isExpanded &&
-          frontDrag?.get() === 1 &&
+          draggedId !== undefined &&
+          draggedId !== null &&
+          draggedId === stackValue.frontId &&
           stackIndex === stackValue.total - 2;
       } else {
         // Rendered outside the provider: the newest measured toast is in front
@@ -626,10 +671,21 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       setTimeout(() => hideSwiped(toastId), velocityBasedTimeout);
     };
 
+    // Returns a dragged toast to its place: with a spring, or at once when
+    // animations are disabled
+    const settle = (value: SharedValue<number>) => {
+      'worklet';
+      value.set(isAnimationDisabledValue ? 0 : withSpring(0));
+    };
+
+    // The gesture is not an animation: it stays available when animations
+    // are disabled (also by the system's Reduce Motion setting), so a toast
+    // can always be swiped away and held
     return Gesture.Pan()
-      .enabled(!isAnimationDisabledValue && isSwipeable)
+      .enabled(isSwipeable)
       .onBegin(() => {
         isDragging.set(true);
+        isPanActive.set(false);
         gestureTranslateY.set(0);
         gestureTranslateX.set(0);
         dragAxis.set(DRAG_AXIS_NONE);
@@ -637,15 +693,17 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         if (id && timers) scheduleOnRN(timers.pause, id);
       })
       .onStart(() => {
+        isPanActive.set(true);
         // The drag has started (not just a touch): let the toast behind the
         // front toast show its content while it is moved away
         if (
           frontDrag &&
           stack &&
-          stack.get().frontId === id &&
+          id !== undefined &&
+          stack.get()[placement].frontId === id &&
           expansion?.value.get() !== 1
         ) {
-          frontDrag.set(1);
+          frontDrag.set(id);
         }
       })
       .onChange((event) => {
@@ -662,12 +720,17 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         if (dragAxis.get() === DRAG_AXIS_NONE) {
           const canSwipeSideways =
             isStackExpanded || swipeDirection !== 'vertical';
-          dragAxis.set(
-            canSwipeSideways &&
-              Math.abs(event.translationX) > Math.abs(translationY)
-              ? DRAG_AXIS_X
-              : DRAG_AXIS_Y
-          );
+          if (canSwipeSideways) {
+            const distanceX = Math.abs(event.translationX);
+            const distanceY = Math.abs(translationY);
+            // Not moved far enough yet to tell which way the drag goes
+            if (Math.max(distanceX, distanceY) < DRAG_AXIS_LOCK_DISTANCE) {
+              return;
+            }
+            dragAxis.set(distanceX > distanceY ? DRAG_AXIS_X : DRAG_AXIS_Y);
+          } else {
+            dragAxis.set(DRAG_AXIS_Y);
+          }
         }
 
         if (dragAxis.get() === DRAG_AXIS_X) {
@@ -702,25 +765,53 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         );
       })
       .onFinalize((event) => {
+        // The toast behind the front one hides its content again, unless
+        // this toast goes on to be dismissed
+        const endReveal = () => {
+          'worklet';
+          if (frontDrag && id !== undefined && frontDrag.get() === id) {
+            frontDrag.set(null);
+          }
+        };
+        const release = () => {
+          'worklet';
+          isDragging.set(false);
+          endReveal();
+          if (id && timers) scheduleOnRN(timers.resume, id);
+        };
+
+        // A touch that never became a drag (a tap, or a hold): nothing to
+        // decide, whatever small movement or speed it ended with
+        if (!isPanActive.get()) {
+          settle(gestureTranslateY);
+          settle(gestureTranslateX);
+          release();
+          return;
+        }
+        isPanActive.set(false);
+
         const translationY = event.translationY;
         const velocityY = event.velocityY;
-        const dismissThreshold = 50;
-        const velocityThreshold = 500;
-
-        // Dismiss when the distance is over 50px or the velocity is over 500
-        const shouldDismiss =
-          Math.abs(translationY) > dismissThreshold ||
-          Math.abs(velocityY) > velocityThreshold;
-
-        const isDismissDirection =
-          placement === 'top' ? translationY < 0 : translationY > 0;
 
         if (dragAxis.get() === DRAG_AXIS_X) {
           const translationX = event.translationX;
           const velocityX = event.velocityX;
-          const isFlick = Math.abs(velocityX) > velocityThreshold;
+          const isFlick = Math.abs(velocityX) > DISMISS_VELOCITY;
+          // Released while moving back towards the middle
+          const isTakenBack =
+            translationX * velocityX < 0 &&
+            Math.abs(velocityX) > TAKE_BACK_VELOCITY;
 
-          if ((Math.abs(translationX) > dismissThreshold || isFlick) && id) {
+          if (
+            id &&
+            (isFlick ||
+              (Math.abs(translationX) > DISMISS_DISTANCE && !isTakenBack))
+          ) {
+            const toastId = id;
+            if (isAnimationDisabledValue) {
+              scheduleOnRN(hideSwiped, toastId);
+              return;
+            }
             // Carry on to the side it was swiped (or flicked) to, at the
             // release speed, until it is off the screen; hide it only then.
             // It stays there until it unmounts, so `isDragging` is not reset.
@@ -734,7 +825,6 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
                 (Math.abs(target - translationX) / speed) * 1000
               )
             );
-            const toastId = id;
             gestureTranslateX.set(
               withTiming(
                 target,
@@ -746,43 +836,53 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
               )
             );
           } else {
-            gestureTranslateX.set(withSpring(0));
-            isDragging.set(false);
-            frontDrag?.set(0);
-            if (id && timers) scheduleOnRN(timers.resume, id);
+            settle(gestureTranslateX);
+            release();
           }
           return;
         }
 
+        // Towards the screen edge the toast sits at: the dismiss direction
+        const distanceToEdge =
+          placement === 'top' ? -translationY : translationY;
+        const velocityToEdge = placement === 'top' ? -velocityY : velocityY;
+
+        // Moved (or flicked) towards the edge, and not released while
+        // moving back
+        const isSwipedToEdge =
+          distanceToEdge > 0 &&
+          velocityToEdge > -TAKE_BACK_VELOCITY &&
+          (distanceToEdge > DISMISS_DISTANCE ||
+            velocityToEdge > DISMISS_VELOCITY);
+
         if (expansion && expansion.value.get() === 1) {
           // Expanded stack: a push towards the screen edge collapses it
-          if (shouldDismiss && isDismissDirection) {
+          if (isSwipedToEdge) {
             scheduleOnRN(expansion.set, false);
           }
-          gestureTranslateY.set(withSpring(0));
-          isDragging.set(false);
-          if (id && timers) scheduleOnRN(timers.resume, id);
+          settle(gestureTranslateY);
+          release();
           return;
         }
 
         // A pull away from the screen edge expands a stack of two or more
         const shouldExpand =
           expansion !== undefined &&
-          !isDismissDirection &&
-          (Math.abs(translationY) > EXPAND_DRAG_DISTANCE ||
-            Math.abs(velocityY) > EXPAND_DRAG_VELOCITY) &&
+          distanceToEdge < 0 &&
+          velocityToEdge < TAKE_BACK_VELOCITY &&
+          (-distanceToEdge > EXPAND_DRAG_DISTANCE ||
+            -velocityToEdge > EXPAND_DRAG_VELOCITY) &&
           stack !== undefined &&
-          stack.get().total > 1;
+          stack.get()[placement].total > 1;
         if (shouldExpand) {
           scheduleOnRN(expansion.set, true);
         }
 
-        if (
-          shouldDismiss &&
-          isDismissDirection &&
-          swipeDirection !== 'horizontal' &&
-          id
-        ) {
+        if (isSwipedToEdge && swipeDirection !== 'horizontal' && id) {
+          if (isAnimationDisabledValue) {
+            scheduleOnRN(hideSwiped, id);
+            return;
+          }
           // Continue the motion with the release velocity
           gestureTranslateY.set(
             withDecay(
@@ -801,12 +901,9 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
           // Delay the hide call so the decay animation can play
           scheduleOnRN(delayedHide, id, velocityY);
         } else {
-          // Animate back to 0
-          gestureTranslateY.set(withSpring(0));
-          isDragging.set(false);
-          // Not dismissed: hide the content of the toast behind it again
-          frontDrag?.set(0);
-          if (id && timers) scheduleOnRN(timers.resume, id);
+          // Not dismissed: back to its place
+          settle(gestureTranslateY);
+          release();
         }
       });
   }, [
@@ -823,6 +920,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     screenWidth,
     gestureTranslateX,
     dragAxis,
+    isPanActive,
     stack,
     frontDrag,
     timers,
@@ -836,13 +934,14 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     // The first run happens on the JS thread at mount: read the plain store
     // snapshot there, since `stack.get()` on the JS thread blocks on a
     // synchronous call to the UI thread after every stack change.
-    const stackValue = isRNRuntime() && getStack ? getStack() : stack?.get();
+    const stacks = isOnRNRuntime() && getStack ? getStack() : stack?.get();
+    const stackValue = stacks?.[placement];
     const stackIndex = id !== undefined ? stackValue?.positions[id] : undefined;
     // A hidden toast is out of the stack but still on screen until its
     // exiting animation ends: keep its last position (only read on the UI
     // thread, where it is written)
     const frozenPosition =
-      stackValue && stackIndex === undefined && !isRNRuntime()
+      stackValue && stackIndex === undefined && !isOnRNRuntime()
         ? lastPosition.get()
         : null;
     const totalValue = frozenPosition
@@ -869,31 +968,9 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     // the JS thread, where the plain value is read (see `stackValue`).
     const isExpanded =
       totalValue > 1 &&
-      (isRNRuntime()
+      (isOnRNRuntime()
         ? expansion?.get() === true
         : expansion?.value.get() === 1);
-
-    // During a drag the gesture drives translateY and scale
-    if (isDragging.get()) {
-      return {
-        pointerEvents,
-        opacity: isAnimationDisabledValue
-          ? opacity
-          : withTiming(opacity, opacityTimingConfig),
-        transform: [
-          { translateY: enterTranslateY.get() },
-          { translateY: gestureTranslateY.get() },
-          { translateX: gestureTranslateX.get() },
-          {
-            // Slight press-in while the toast is held
-            scale: isAnimationDisabledValue
-              ? DRAG_SCALE
-              : withSpring(DRAG_SCALE),
-          },
-          { scale: wiggleScale.get() },
-        ],
-      };
-    }
 
     // Stack position: toasts behind the front one move away and shrink
     const translateY = isExpanded
@@ -911,6 +988,28 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       : interpolate(currentIndex, inputRange, scaleValue, {
           extrapolateLeft: Extrapolation.CLAMP,
         });
+
+    // During a drag the gesture moves the toast from its place in the stack
+    if (isDragging.get()) {
+      return {
+        pointerEvents,
+        opacity: isAnimationDisabledValue
+          ? opacity
+          : withTiming(opacity, opacityTimingConfig),
+        transform: [
+          { translateY: enterTranslateY.get() },
+          { translateY: translateY + gestureTranslateY.get() },
+          { translateX: gestureTranslateX.get() },
+          {
+            // Slight press-in while the toast is held
+            scale: isAnimationDisabledValue
+              ? scale * DRAG_SCALE
+              : withSpring(scale * DRAG_SCALE),
+          },
+          { scale: wiggleScale.get() },
+        ],
+      };
+    }
 
     if (isAnimationDisabledValue) {
       return {
@@ -1081,7 +1180,7 @@ export function useToastProgressAnimation(options: {
 export function useToastPartTransition(options: {
   isMountedRef: RefObject<boolean> | undefined;
   id: string | undefined;
-  stack: SharedValue<ToastStackState> | undefined;
+  stack: SharedValue<ToastStacks> | undefined;
 }) {
   const { isMountedRef, id, stack } = options;
 
@@ -1091,10 +1190,12 @@ export function useToastPartTransition(options: {
     'worklet';
     // A hidden toast is out of the stack on the UI thread before React
     // unmounts it, so by now the stack tells whether the toast is leaving
+    const stacks = stack?.get();
     const isToastLeaving =
-      stack !== undefined &&
+      stacks !== undefined &&
       id !== undefined &&
-      stack.get().positions[id] === undefined;
+      stacks.top.positions[id] === undefined &&
+      stacks.bottom.positions[id] === undefined;
     return {
       initialValues: { opacity: 1 },
       animations: {

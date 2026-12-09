@@ -7,7 +7,14 @@ import type { ToastItem } from '../types';
 const component = () => null as never;
 
 function item(overrides: Partial<ToastItem> = {}): ToastItem {
-  return { id: 'a', component, duration: 4000, ...overrides };
+  return {
+    id: 'a',
+    key: 'a:0',
+    version: 0,
+    component,
+    duration: 4000,
+    ...overrides,
+  };
 }
 
 describe('getToastContent', () => {

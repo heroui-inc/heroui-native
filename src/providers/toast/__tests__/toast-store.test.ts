@@ -383,12 +383,13 @@ describe('toasts signal', () => {
   });
 });
 
+const EMPTY_STACK = { total: 0, positions: {}, frontId: undefined };
+
 describe('stack', () => {
-  it('describes an empty stack', () => {
+  it('describes an empty stack for both placements', () => {
     expect(new ToastStore().stack.get()).toEqual({
-      total: 0,
-      positions: {},
-      frontId: undefined,
+      top: EMPTY_STACK,
+      bottom: EMPTY_STACK,
     });
   });
 
@@ -396,7 +397,7 @@ describe('stack', () => {
     const store = new ToastStore();
     ['a', 'b', 'c'].forEach((id) => store.add(entry({ id })));
 
-    expect(store.stack.get()).toEqual({
+    expect(store.stack.get().top).toEqual({
       total: 3,
       positions: { a: 0, b: 1, c: 2 },
       frontId: 'c',
@@ -404,7 +405,7 @@ describe('stack', () => {
 
     store.remove('c');
 
-    expect(store.stack.get()).toEqual({
+    expect(store.stack.get().top).toEqual({
       total: 2,
       positions: { a: 0, b: 1 },
       frontId: 'b',
@@ -429,7 +430,7 @@ describe('stack', () => {
     const stacks: ToastStackState[] = [];
 
     const dispose = effect([store.stack], (stack) => {
-      stacks.push(stack);
+      stacks.push(stack.top);
     });
     expect(stacks).toEqual([{ total: 1, positions: { a: 0 }, frontId: 'a' }]);
 
@@ -443,6 +444,283 @@ describe('stack', () => {
     dispose();
     store.remove('all');
     expect(stacks).toHaveLength(2);
+  });
+});
+
+describe('placement', () => {
+  it('stacks toasts of the two placements separately', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'top-1', placement: 'top' }));
+    store.add(entry({ id: 'bottom-1', placement: 'bottom' }));
+    store.add(entry({ id: 'top-2' }));
+    store.add(entry({ id: 'bottom-2', placement: 'bottom' }));
+
+    expect(store.stack.get()).toEqual({
+      top: {
+        total: 2,
+        positions: { 'top-1': 0, 'top-2': 1 },
+        frontId: 'top-2',
+      },
+      bottom: {
+        total: 2,
+        positions: { 'bottom-1': 0, 'bottom-2': 1 },
+        frontId: 'bottom-2',
+      },
+    });
+  });
+
+  it('keeps the stack of the other placement when one changes', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'top-1' }));
+    store.add(entry({ id: 'bottom-1', placement: 'bottom' }));
+    const before = store.stack.get();
+
+    store.add(entry({ id: 'bottom-2', placement: 'bottom' }));
+
+    expect(store.stack.get().top).toBe(before.top);
+    expect(store.stack.get().bottom).not.toBe(before.bottom);
+  });
+
+  it('moves a toast to the stack of the placement it reports', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    store.add(entry({ id: 'b' }));
+
+    store.setPlacement('b', 'bottom');
+
+    expect(store.stack.get().top.frontId).toBe('a');
+    expect(store.stack.get().bottom).toEqual({
+      total: 1,
+      positions: { b: 0 },
+      frontId: 'b',
+    });
+  });
+
+  it('does not count a reported placement as an update', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    jest.advanceTimersByTime(600);
+    const version = store.toasts.get()[0]!.version;
+
+    store.setPlacement('a', 'bottom');
+
+    expect(store.toasts.get()[0]!.version).toBe(version);
+    jest.advanceTimersByTime(400);
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('changes nothing when the placement is the one it has', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    const toasts = store.toasts.get();
+
+    store.setPlacement('a', 'top');
+    store.setPlacement('missing', 'bottom');
+
+    expect(store.toasts.get()).toBe(toasts);
+  });
+
+  it('expands when one placement has two toasts and collapses when none has', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'top-1' }));
+    store.add(entry({ id: 'bottom-1', placement: 'bottom' }));
+
+    store.setExpanded(true);
+    expect(store.isExpanded.get()).toBe(false);
+
+    store.add(entry({ id: 'bottom-2', placement: 'bottom' }));
+    store.setExpanded(true);
+    expect(store.isExpanded.get()).toBe(true);
+
+    store.remove('bottom-2');
+    expect(store.isExpanded.get()).toBe(false);
+  });
+});
+
+describe('key and version', () => {
+  it('gives every toast its own key, also when an ID is used again', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    const firstKey = store.getKey('a');
+    store.remove('a');
+    store.add(entry({ id: 'a' }));
+
+    expect(firstKey).toBeDefined();
+    expect(store.getKey('a')).toBeDefined();
+    expect(store.getKey('a')).not.toBe(firstKey);
+    expect(store.getKey('missing')).toBeUndefined();
+  });
+
+  it('keeps the key and counts the version up on an update', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a' }));
+    const key = store.getKey('a');
+
+    store.update('a', { duration: 1000 });
+    store.update('a', {});
+
+    expect(store.getKey('a')).toBe(key);
+    expect(store.toasts.get()[0]!.version).toBe(2);
+  });
+
+  it('gives a new key to a toast shown again from the onHide of the old one', () => {
+    const store = new ToastStore();
+    const keys: (string | undefined)[] = [];
+    store.add(
+      entry({
+        id: 'a',
+        onHide: () => {
+          store.add(entry({ id: 'a' }));
+          keys.push(store.getKey('a'));
+        },
+      })
+    );
+    keys.unshift(store.getKey('a'));
+
+    store.remove('a', 'swipe');
+
+    expect(ids(store)).toEqual(['a']);
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+});
+
+describe('callbacks that misbehave', () => {
+  it('keeps the timer of a toast whose onShow throws', () => {
+    const store = new ToastStore();
+
+    expect(() =>
+      store.add(
+        entry({
+          id: 'a',
+          duration: 1000,
+          onShow: () => {
+            throw new Error('onShow failed');
+          },
+        })
+      )
+    ).toThrow('onShow failed');
+
+    expect(ids(store)).toEqual(['a']);
+    jest.advanceTimersByTime(1000);
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('runs the other onHide callbacks when one throws', () => {
+    const store = new ToastStore();
+    const onHide = jest.fn();
+    store.add(
+      entry({
+        id: 'a',
+        onHide: () => {
+          throw new Error('onHide failed');
+        },
+      })
+    );
+    store.add(entry({ id: 'b', onHide }));
+
+    expect(() => store.remove('all')).toThrow('onHide failed');
+
+    expect(ids(store)).toEqual([]);
+    expect(onHide).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the new toast when the onHide of a toast dropped by the limit throws', () => {
+    const store = new ToastStore();
+    store.setMaxToasts(1);
+    const onShow = jest.fn();
+    store.add(
+      entry({
+        id: 'a',
+        onHide: () => {
+          throw new Error('onHide failed');
+        },
+      })
+    );
+
+    expect(() => store.add(entry({ id: 'b', duration: 1000, onShow }))).toThrow(
+      'onHide failed'
+    );
+
+    expect(ids(store)).toEqual(['b']);
+    expect(onShow).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(1000);
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('respects an update made from onShow', () => {
+    const store = new ToastStore();
+    store.add(
+      entry({
+        id: 'a',
+        duration: 1000,
+        onShow: () => store.update('a', { duration: 'persistent' }),
+      })
+    );
+
+    jest.advanceTimersByTime(60_000);
+
+    expect(ids(store)).toEqual(['a']);
+  });
+
+  it('leaves no timer behind for a toast hidden from its own onShow', () => {
+    const store = new ToastStore();
+    const onHide = jest.fn();
+    store.add(
+      entry({
+        id: 'a',
+        duration: 1000,
+        onHide,
+        onShow: () => store.remove('a'),
+      })
+    );
+
+    expect(ids(store)).toEqual([]);
+    store.add(entry({ id: 'a', duration: 'persistent' }));
+    jest.advanceTimersByTime(60_000);
+
+    expect(ids(store)).toEqual(['a']);
+    expect(onHide).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('mount and dispose', () => {
+  it('stops every timer on dispose and continues on mount', () => {
+    const store = new ToastStore();
+    store.add(entry({ id: 'a', duration: 1000 }));
+    jest.advanceTimersByTime(400);
+
+    store.dispose();
+    jest.advanceTimersByTime(60_000);
+    expect(ids(store)).toEqual(['a']);
+
+    store.mount();
+    jest.advanceTimersByTime(599);
+    expect(ids(store)).toEqual(['a']);
+    jest.advanceTimersByTime(1);
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('keeps the timer of a toast shown between dispose and mount', () => {
+    const store = new ToastStore();
+    store.dispose();
+    store.add(entry({ id: 'a', duration: 1000 }));
+
+    store.mount();
+    jest.advanceTimersByTime(1000);
+
+    expect(ids(store)).toEqual([]);
+  });
+
+  it('never dismisses a toast shown after the provider is gone', () => {
+    const store = new ToastStore();
+    const onHide = jest.fn();
+    store.dispose();
+
+    store.add(entry({ id: 'a', duration: 1000, onHide }));
+    jest.advanceTimersByTime(60_000);
+
+    expect(onHide).not.toHaveBeenCalled();
+    expect(jest.getTimerCount()).toBe(0);
   });
 });
 

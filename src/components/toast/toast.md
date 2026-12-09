@@ -76,7 +76,22 @@ toast.show({
 });
 ```
 
-**Note**: Toast items are memoized for performance. If you need to pass external state (like loading state) to a custom toast component, it will not update automatically. Use shared state techniques instead, such as React Context, state management libraries, or refs to ensure state updates propagate to the toast component.
+- **`component` is a render function, not a component.** It is called by the toast system, so it must not call hooks itself. Return your own component from it and use hooks there: `component: (props) => <MyToast {...props} />`.
+- **Spreading `props` onto `Toast` is optional.** The props carry what the toast needs from the provider (`id`, `hide`, its place in the stack); a `Toast` that does not get them reads the same values from the provider. Use them when you need them yourself, for example `props.hide()` to hide this toast.
+- **To change a custom toast after it is shown**, call `toast.update(id, { component })` with a render function for the new state (see [Updating a Toast](#updating-a-toast)). A toast is not re-rendered when state outside of it changes, so there is no need for shared state or a store to drive it:
+
+```tsx
+const id = toast.show({
+  duration: 'persistent',
+  component: (props) => <UploadToast {...props} progress={0} />,
+});
+
+onProgress((progress) =>
+  toast.update(id, {
+    component: (props) => <UploadToast {...props} progress={progress} />,
+  })
+);
+```
 
 ### Custom Background
 
@@ -384,24 +399,38 @@ Configure toast behavior globally using `HeroUINativeProvider` config prop. Glob
 
 ### Insets
 
-Insets control the distance of toast sides from screen edges. Insets are added to safe area insets. To set all toasts to have a side distance of 20px from screen edges, configure insets:
+Insets control the distance of the toasts from the screen edges. By default each edge uses its safe area inset plus a small padding, so toasts stay clear of the status bar, the notch and the home indicator.
+
+A value you pass is measured from the physical edge of the screen and **replaces** the safe area inset of that edge; it is not added to it. `top: 20` therefore puts toasts 20px below the top of the screen, under the status bar on most devices. Add the safe area inset yourself for the edges where it matters:
 
 ```tsx
-<HeroUINativeProvider
-  config={{
-    toast: {
-      insets: {
-        top: 20,
-        bottom: 20,
-        left: 20,
-        right: 20,
-      },
-    },
-  }}
->
-  {children}
-</HeroUINativeProvider>
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+function Providers({ children }: { children: React.ReactNode }) {
+  const safeArea = useSafeAreaInsets();
+
+  return (
+    <HeroUINativeProvider
+      config={{
+        toast: {
+          insets: {
+            top: safeArea.top + 20,
+            bottom: safeArea.bottom + 20,
+            left: safeArea.left + 20,
+            right: safeArea.right + 20,
+          },
+        },
+      }}
+    >
+      {children}
+    </HeroUINativeProvider>
+  );
+}
 ```
+
+`useSafeAreaInsets` needs a `SafeAreaProvider` above the component that calls it. Expo Router adds one for you; otherwise wrap your app in it.
+
+Each edge is independent: an edge you leave out keeps its default. To change only the side distance, pass `left` and `right` and the top and bottom keep following the safe area.
 
 ### Content Wrapper with KeyboardAvoidingView
 
@@ -520,6 +549,17 @@ toast.show({ label: 'Message archived', swipeDirection: 'both' });
 
 Set it for every toast with `defaultProps` on the provider, or per toast on `Toast` and in `toast.show()`. With `'horizontal'`, a pull away from the screen edge still expands the stack. `isSwipeable={false}` turns swiping off altogether.
 
+Swiping is not tied to animations: a toast can still be swiped away (and held to pause its timer) when its animations are disabled, including by the system's Reduce Motion setting.
+
+### Placement
+
+A toast sits at the `top` (default) or the `bottom` of the screen. Set `placement` per toast, or for all toasts with `defaultProps` on the provider. Toasts of the two placements can be shown at the same time: each edge has its own stack, with its own front toast.
+
+```tsx
+toast.show({ label: 'Saved', placement: 'top' });
+toast.show({ label: 'You are offline', placement: 'bottom' });
+```
+
 ### Expanding the Stack
 
 A stack of two or more toasts can be expanded into a list, where every toast is shown at its own height with its content:
@@ -589,8 +629,8 @@ Animation configuration for Toast component. Can be:
 | `translateY.timingConfig` | `WithTimingConfig`                       | `{ duration: 300 }`                                                                                                       | Animation timing configuration for translateY transitions                        |
 | `scale.value`             | `[number, number]`                       | `[1, 0.97]`                                                                                                               | Scale interpolation values for depth effect of stacked toasts                    |
 | `scale.timingConfig`      | `WithTimingConfig`                       | `{ duration: 300 }`                                                                                                       | Animation timing configuration for scale transitions                             |
-| `wiggle.value`            | `number`                                 | `1.035`                                                                                                                   | Scale at the peak of each pulse of the wiggle animation                          |
-| `wiggle.timingConfig`     | `WithTimingConfig`                       | `{ duration: 150 }`                                                                                                       | Timing of each half of a pulse; the toast pulses twice                           |
+| `wiggle.value`            | `number`                                 | `1.025`                                                                                                                   | Scale at the peak of each pulse of the wiggle animation                          |
+| `wiggle.timingConfig`     | `WithTimingConfig`                       | `{ duration: 125 }`                                                                                                       | Timing of each half of a pulse; the toast pulses twice                           |
 | `entering.top`            | `EntryOrExitLayoutType`                  | `FadeInUp`<br/>`.springify()`<br/>`.withInitialValues({ opacity: 1, transform: [{ translateY: -100 }] })`<br/>`.mass(3)`  | Custom entering animation for top placement                                      |
 | `entering.bottom`         | `EntryOrExitLayoutType`                  | `FadeInDown`<br/>`.springify()`<br/>`.withInitialValues({ opacity: 1, transform: [{ translateY: 100 }] })`<br/>`.mass(3)` | Custom entering animation for bottom placement                                   |
 | `exiting.top`             | `EntryOrExitLayoutType`                  | Keyframe animation with<br/>`translateY: -100, scale: 0.97, opacity: 0.5`                                                 | Custom exiting animation for top placement                                       |
@@ -650,13 +690,13 @@ For inherited props including `onPress`, `isDisabled`, and all Button props, see
 
 Toast.Close extends all props from [Button](../button/button.md) component.
 
-| prop        | type                                | default | description                                    |
-| ----------- | ----------------------------------- | ------- | ---------------------------------------------- |
-| `children`  | `React.ReactNode`                   | -       | Custom close icon. Defaults to CloseIcon       |
-| `iconProps` | `{ size?: number; color?: string }` | -       | Props for the default close icon               |
-| `size`      | `'sm' \| 'md' \| 'lg'`              | `'sm'`  | Size of the close button                       |
-| `className` | `string`                            | -       | Additional CSS classes                         |
-| `onPress`   | `(event: any) => void`              | -       | Custom press handler. Defaults to hiding toast |
+| prop        | type                                | default | description                                   |
+| ----------- | ----------------------------------- | ------- | --------------------------------------------- |
+| `children`  | `React.ReactNode`                   | -       | Custom close icon. Defaults to CloseIcon      |
+| `iconProps` | `{ size?: number; color?: string }` | -       | Props for the default close icon              |
+| `size`      | `'sm' \| 'md' \| 'lg'`              | `'sm'`  | Size of the close button                      |
+| `className` | `string`                            | -       | Additional CSS classes                        |
+| `onPress`   | `(event: any) => void`              | -       | Called after the toast is hidden by the press |
 
 For inherited props including `isDisabled` and all Button props, see [Button API Reference](../button/button.md#api-reference).
 
@@ -668,7 +708,7 @@ Props for configuring toast behavior globally via `HeroUINativeProvider` config 
 | ------------------ | --------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `defaultProps`     | `ToastGlobalConfig`                                 | -       | Global toast configuration used as defaults for all toasts                                                                                                                  |
 | `fullWindow`       | `boolean \| FullWindowOptions`                      | `true`  | iOS: render toasts in the full-window overlay so they show above native modals. Pass `{ accessibilityContainerViewIsModal }` for VoiceOver (unstable). No effect on Android |
-| `insets`           | `ToastInsets`                                       | -       | Insets for spacing from screen edges (added to safe area insets)                                                                                                            |
+| `insets`           | `ToastInsets`                                       | -       | Distance of the toasts from the screen edges. A value replaces the safe area inset of its edge; an edge left out keeps its default                                          |
 | `maxVisibleToasts` | `number`                                            | `3`     | Maximum number of visible toasts before opacity starts fading                                                                                                               |
 | `maxToasts`        | `number`                                            | -       | Maximum number of toasts kept at once. A new toast past the limit dismisses the oldest ones, so `1` makes each toast replace the previous one                               |
 | `isExpandable`     | `boolean`                                           | `true`  | Whether a tap or a pull away from the screen edge expands the stack into a list                                                                                             |
@@ -689,14 +729,14 @@ Global toast configuration used as defaults for all toasts unless overridden loc
 
 #### ToastInsets
 
-Insets for spacing from screen edges. Values are added to safe area insets.
+Distance of the toasts from the screen edges. Each value is measured from the physical edge of the screen and replaces the safe area inset of that edge. An edge that is left out keeps its default, which includes the safe area inset.
 
-| prop     | type     | default | description                                                                                               |
-| -------- | -------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| `top`    | `number` | -       | Inset from the top edge in pixels (added to safe area inset). Platform-specific: iOS = 0, Android = 12    |
-| `bottom` | `number` | -       | Inset from the bottom edge in pixels (added to safe area inset). Platform-specific: iOS = 6, Android = 12 |
-| `left`   | `number` | -       | Inset from the left edge in pixels (added to safe area inset). Default: 12                                |
-| `right`  | `number` | -       | Inset from the right edge in pixels (added to safe area inset). Default: 12                               |
+| prop     | type     | default                                 | description                                           |
+| -------- | -------- | --------------------------------------- | ----------------------------------------------------- |
+| `top`    | `number` | safe area inset + 0 (iOS), 12 (Android) | Distance from the top edge of the screen in pixels    |
+| `bottom` | `number` | safe area inset + 6 (iOS), 12 (Android) | Distance from the bottom edge of the screen in pixels |
+| `left`   | `number` | safe area inset + 12                    | Distance from the left edge of the screen in pixels   |
+| `right`  | `number` | safe area inset + 12                    | Distance from the right edge of the screen in pixels  |
 
 ### Toast.Progress
 

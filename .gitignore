@@ -87,7 +87,8 @@ android/generated
 nitrogen/
 
 # Claude
-.claude
+.claude/*
+!.claude/skills/
 .cursor
 .workflows
 

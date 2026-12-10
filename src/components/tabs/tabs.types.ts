@@ -1,4 +1,6 @@
+import type { Ref } from 'react';
 import type { ScrollViewProps, ViewProps } from 'react-native';
+import type Animated from 'react-native-reanimated';
 import type {
   AnimatedProps,
   WithSpringConfig,
@@ -8,6 +10,8 @@ import type {
   Animation,
   AnimationRootDisableAll,
   AnimationValue,
+  ScrollViewRef,
+  ViewRef,
 } from '../../helpers/internal/types';
 import type * as TabsPrimitivesTypes from '../../primitives/tabs/tabs.types';
 
@@ -27,7 +31,7 @@ export interface TabsProps extends TabsPrimitivesTypes.RootProps {
    * Visual variant of the tabs
    * @default 'primary'
    */
-  variant?: 'primary' | 'secondary';
+  variant?: TabsVariant;
   /**
    * Animation configuration for tabs
    * - `"disable-all"`: Disable all animations including children (cascades down to all child components)
@@ -69,12 +73,14 @@ export interface TabsListProps extends TabsPrimitivesTypes.ListProps {
 export type TabsListBackgroundProps = ViewProps & {
   /** Additional CSS classes */
   className?: string;
+  ref?: Ref<ViewRef>;
 };
 
 /**
  * Props for the TabsScrollView component
  */
-export interface TabsScrollViewProps extends ScrollViewProps {
+export interface TabsScrollViewProps
+  extends Omit<ScrollViewProps, 'maintainVisibleContentPosition'> {
   /**
    * Additional CSS classes for the scroll view
    */
@@ -92,6 +98,13 @@ export interface TabsScrollViewProps extends ScrollViewProps {
    * @default 'center'
    */
   scrollAlign?: 'start' | 'center' | 'end' | 'none';
+  /**
+   * Space between the triggers, in points. The triggers are virtualized
+   * list items, so a `gap` class on the content container does not apply.
+   * @default 0
+   */
+  gap?: number;
+  ref?: Ref<ScrollViewRef>;
 }
 
 /**
@@ -273,7 +286,9 @@ export type TabsSeparatorAnimation = Animation<{
 /**
  * Props for the TabsSeparator component
  */
-export interface TabsSeparatorProps extends AnimatedProps<ViewProps> {
+export interface TabsSeparatorProps
+  extends Omit<AnimatedProps<ViewProps>, 'ref'> {
+  ref?: Ref<Animated.View>;
   /**
    * Array of tab values between which the separator should be visible
    * The separator will be visible when the current tab value is between these values
@@ -351,14 +366,46 @@ export type ItemMeasurements = {
 };
 
 /**
- * Context value for tab measurements
+ * Value of the deprecated `useTabsMeasurements` hook
+ * @deprecated Tabs parts read their layout from the Tabs store
  */
 export type MeasurementsContextValue = {
   measurements: Record<string, ItemMeasurements>;
   setMeasurements: (key: string, measurements: ItemMeasurements) => void;
   listWidth: number;
   setListWidth: (width: number) => void;
-  variant: 'primary' | 'secondary';
+  variant: TabsVariant;
   isScrollView: boolean;
   setIsScrollView: (isScrollView: boolean) => void;
 };
+
+/**
+ * Visual variant of the tabs
+ */
+export type TabsVariant = 'primary' | 'secondary';
+
+/**
+ * The selected tab: a tab value, or `undefined` when no tab is selected
+ */
+export type TabsValue = TabsPrimitivesTypes.TabsValue;
+
+/**
+ * Options of `subscribe` on the Tabs ref and of `useTabsSubscription`
+ */
+export type TabsSubscribeOptions = TabsPrimitivesTypes.TabsSubscribeOptions;
+
+/**
+ * Ref of the Tabs root: the native view, plus `getValue()` and
+ * `subscribe()`
+ */
+export type TabsRootRef = TabsPrimitivesTypes.RootRef;
+
+/**
+ * Value of `useTabs`: the selected tab and a setter
+ */
+export type TabsContextValue = TabsPrimitivesTypes.RootContext;
+
+/**
+ * Value of `useTabsTrigger`: the state of the enclosing trigger
+ */
+export type TabsTriggerContextValue = TabsPrimitivesTypes.TriggerContextValue;

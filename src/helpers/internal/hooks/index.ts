@@ -4,6 +4,7 @@ export * from './use-controllable-state';
 export * from './use-dev-info';
 export * from './use-is-rtl';
 export * from './use-library-theme';
+export * from './use-merged-refs';
 export * from './use-popup-dialog-content-animation';
 export * from './use-popup-overlay-animation';
 export * from './use-popup-overlay-variant';

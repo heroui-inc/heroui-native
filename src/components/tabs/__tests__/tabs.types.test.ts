@@ -16,7 +16,9 @@ import type {
   TabsContextValue,
   TabsProps,
   TabsRootRef,
+  TabsScrollToTabOptions,
   TabsScrollViewProps,
+  TabsScrollViewRef,
   TabsSubscribeOptions,
   TabsTriggerContextValue,
   TabsTriggerProps,
@@ -148,7 +150,20 @@ describe('Tabs types', () => {
       Ref<ViewRef> | undefined
     >();
     expectTypeOf<TabsScrollViewProps['ref']>().toEqualTypeOf<
-      Ref<ScrollViewRef> | undefined
+      Ref<TabsScrollViewRef> | undefined
+    >();
+  });
+
+  it('types the scroll view ref: the native scroll view plus scrollToTab', () => {
+    expectTypeOf<TabsScrollViewRef>().toMatchTypeOf<ScrollViewRef>();
+    expectTypeOf<TabsScrollViewRef['scrollToTab']>().parameters.toEqualTypeOf<
+      [string, TabsScrollToTabOptions?]
+    >();
+    expectTypeOf<TabsScrollViewRef['scrollToTab']>().returns.toEqualTypeOf<
+      Promise<void>
+    >();
+    expectTypeOf<NonNullable<TabsScrollToTabOptions['align']>>().toEqualTypeOf<
+      'start' | 'center' | 'end' | 'nearest'
     >();
   });
 });

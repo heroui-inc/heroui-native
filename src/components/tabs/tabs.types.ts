@@ -104,8 +104,45 @@ export interface TabsScrollViewProps
    * @default 0
    */
   gap?: number;
-  ref?: Ref<ScrollViewRef>;
+  /**
+   * The native scroll view, plus `scrollToTab()` to scroll to any tab
+   * without selecting it
+   */
+  ref?: Ref<TabsScrollViewRef>;
 }
+
+/**
+ * Options of `TabsScrollViewRef.scrollToTab`
+ */
+export type TabsScrollToTabOptions = {
+  /**
+   * Whether the scroll animates
+   * @default true
+   */
+  animated?: boolean;
+  /**
+   * Where the tab ends up: `start`, `center` or `end` of the viewport, or
+   * `nearest` to scroll only when the tab is cut off, and only as far as
+   * needed to show it
+   * @default the scroll view's `scrollAlign`, or 'center' when it is 'none'
+   */
+  align?: 'start' | 'center' | 'end' | 'nearest';
+};
+
+/**
+ * Ref of `Tabs.ScrollView`: the native scroll view, plus `scrollToTab()`
+ */
+export type TabsScrollViewRef = ScrollViewRef & {
+  /**
+   * Scrolls to the tab with `value` without selecting it. Resolves when
+   * the scroll ends, or right away when the tab is already in place or
+   * unknown.
+   */
+  scrollToTab: (
+    value: string,
+    options?: TabsScrollToTabOptions
+  ) => Promise<void>;
+};
 
 /**
  * Render function props for TabsTrigger children

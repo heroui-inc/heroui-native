@@ -14,9 +14,11 @@ import type { LegendListRefLike } from '../../../optional/legend-list';
 import {
   connectLegendListGeometry,
   createTabsLayoutStore,
+  scrollListToTab,
+  scrollToKeyAligned,
   subscribeSelectedMeasurement,
 } from '../tabs.context';
-import { getScrollItems } from '../tabs.utils';
+import { getScrollItems, getScrollViewPosition } from '../tabs.utils';
 
 // --------------------------------------------------
 // Fakes
@@ -49,6 +51,7 @@ function fakeLegendList() {
   const sizes = new Map<string, number>();
   const listeners = new Map<string, Set<(value: number) => void>>();
   const positionListeners = new Map<string, Set<(value: number) => void>>();
+  const viewport = { scroll: 0, length: 300 };
 
   const add = (
     map: Map<string, Set<(value: number) => void>>,
@@ -63,6 +66,8 @@ function fakeLegendList() {
 
   const list: LegendListRefLike = {
     getState: () => ({
+      scroll: viewport.scroll,
+      scrollLength: viewport.length,
       positionByKey: (key) => positions.get(key),
       sizes,
       listenToPosition: (key, cb) => add(positionListeners, key, cb),
@@ -74,6 +79,7 @@ function fakeLegendList() {
   return {
     list,
     sizes,
+    viewport,
     emit: (type: string, value: number) =>
       listeners.get(type)?.forEach((cb) => cb(value)),
     move: (key: string, position: number) => {
@@ -405,5 +411,143 @@ describe('useMergedRefs', () => {
     await unmount();
     expect(objectRef.current).toBeNull();
     expect(callbackRef).toHaveBeenLastCalledWith(null);
+  });
+});
+
+// --------------------------------------------------
+// scrollToTab
+// --------------------------------------------------
+
+describe('getScrollViewPosition', () => {
+  const viewport = { scroll: 100, length: 300 }; // shows 100..400
+
+  it.each([
+    ['start', 0],
+    ['center', 0.5],
+    ['end', 1],
+  ] as const)('maps %s to a fixed view position', (align, expected) => {
+    expect(
+      getScrollViewPosition(align, { position: 150, size: 50 }, viewport)
+    ).toBe(expected);
+  });
+
+  it.each([
+    ['fully visible', { position: 150, size: 50 }, undefined],
+    ['touching both edges', { position: 100, size: 300 }, undefined],
+    ['cut off at the start', { position: 80, size: 50 }, 0],
+    ['before the viewport', { position: 0, size: 50 }, 0],
+    ['cut off at the end', { position: 380, size: 50 }, 1],
+    ['after the viewport', { position: 900, size: 50 }, 1],
+    ['wider than the viewport', { position: 50, size: 400 }, 0],
+  ] as const)('nearest: %s', (_case, tab, expected) => {
+    expect(getScrollViewPosition('nearest', tab, viewport)).toBe(expected);
+  });
+
+  it('nearest: centers a tab that has not been measured', () => {
+    expect(getScrollViewPosition('nearest', undefined, viewport)).toBe(0.5);
+  });
+});
+
+describe('scrollListToTab', () => {
+  function setup() {
+    const fake = fakeLegendList();
+    fake.move('a', 0);
+    fake.move('b', 120);
+    fake.move('c', 500);
+    fake.sizes.set('a', 100).set('b', 100).set('c', 100);
+    return fake;
+  }
+
+  it('scrolls to the tab with the requested alignment', async () => {
+    const { list } = setup();
+
+    await scrollListToTab(list, 'c', 'start', true);
+
+    expect(list.scrollToKey).toHaveBeenCalledWith({
+      key: 'c',
+      animated: true,
+      viewPosition: 0,
+    });
+  });
+
+  it('nearest: does not scroll to a tab that is already visible', async () => {
+    const { list } = setup();
+
+    await scrollListToTab(list, 'b', 'nearest', true);
+
+    expect(list.scrollToKey).not.toHaveBeenCalled();
+  });
+
+  it('nearest: scrolls just far enough to show a cut-off tab', async () => {
+    const { list, viewport } = setup();
+    viewport.scroll = 50; // shows 50..350: 'a' is cut off at the start
+
+    await scrollListToTab(list, 'a', 'nearest', false);
+    await scrollListToTab(list, 'c', 'nearest', false);
+
+    expect(list.scrollToKey).toHaveBeenNthCalledWith(1, {
+      key: 'a',
+      animated: false,
+      viewPosition: 0,
+    });
+    expect(list.scrollToKey).toHaveBeenNthCalledWith(2, {
+      key: 'c',
+      animated: false,
+      viewPosition: 1,
+    });
+  });
+
+  it('ignores an unknown tab and a list that is not mounted', async () => {
+    const { list } = setup();
+
+    await scrollListToTab(list, 'missing', 'center', true);
+    await scrollListToTab(null, 'a', 'center', true);
+
+    expect(list.scrollToKey).not.toHaveBeenCalled();
+  });
+});
+
+describe('scrollToKeyAligned', () => {
+  it('scrolls once when the layout is already measured', async () => {
+    const fake = fakeLegendList();
+    fake.move('c', 500);
+    fake.sizes.set('c', 100);
+
+    await scrollToKeyAligned(fake.list, 'c', 0, true);
+
+    expect(fake.list.scrollToKey).toHaveBeenCalledTimes(1);
+  });
+
+  it('aims again, without animation, when the tab moved during the scroll', async () => {
+    // The first scroll aims from estimated sizes; measuring the tabs on
+    // the way moves the target, so it lands off by the estimation error.
+    const fake = fakeLegendList();
+    fake.move('c', 2000);
+    jest.mocked(fake.list.scrollToKey).mockImplementationOnce(async () => {
+      fake.move('c', 1400);
+      fake.sizes.set('c', 76);
+    });
+
+    await scrollToKeyAligned(fake.list, 'c', 0.5, true);
+
+    expect(fake.list.scrollToKey).toHaveBeenCalledTimes(2);
+    expect(fake.list.scrollToKey).toHaveBeenLastCalledWith({
+      key: 'c',
+      animated: false,
+      viewPosition: 0.5,
+    });
+  });
+
+  it('stops correcting after a few attempts if the layout never settles', async () => {
+    const fake = fakeLegendList();
+    let position = 0;
+    jest.mocked(fake.list.scrollToKey).mockImplementation(async () => {
+      position += 10;
+      fake.move('c', position);
+    });
+
+    await scrollToKeyAligned(fake.list, 'c', 0, true);
+
+    expect(fake.list.scrollToKey).toHaveBeenCalledTimes(4);
   });
 });

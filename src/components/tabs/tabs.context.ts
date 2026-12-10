@@ -17,6 +17,7 @@ import type {
   TabsTriggerContextValue,
   TabsVariant,
 } from './tabs.types';
+import { getScrollViewPosition, type TabsScrollAlign } from './tabs.utils';
 
 // --------------------------------------------------
 
@@ -312,9 +313,77 @@ function useTabsTrigger(): TabsTriggerContextValue {
   );
 }
 
+/** Resolves after the next frame, when new item measurements have landed. */
+const nextFrame = () =>
+  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+/** Corrections after the first scroll; each one is a non-animated jump. */
+const MAX_SCROLL_CORRECTIONS = 3;
+
+/**
+ * Scrolls the list so the tab `key` sits at `viewPosition`, and keeps it
+ * there once the tabs on the way are measured.
+ *
+ * LegendList aims at a tab it has not measured from estimated sizes, so a
+ * far tab lands off by the estimation error. When the tab moved or
+ * resized during the scroll, the scroll is repeated without animation
+ * against the measured layout.
+ */
+async function scrollToKeyAligned(
+  list: LegendListRefLike,
+  key: string,
+  viewPosition: number,
+  animated: boolean
+): Promise<void> {
+  const snapshot = () => {
+    const state = list.getState();
+    return `${state.positionByKey(key)}:${state.sizes.get(key)}`;
+  };
+
+  let aimedAt = snapshot();
+  await list.scrollToKey({ key, animated, viewPosition });
+
+  for (let i = 0; i < MAX_SCROLL_CORRECTIONS; i++) {
+    await nextFrame();
+    const now = snapshot();
+    if (now === aimedAt) return;
+    aimedAt = now;
+    await list.scrollToKey({ key, animated: false, viewPosition });
+  }
+}
+
+/**
+ * Scrolls a `Tabs.ScrollView`'s list to the tab with `value`, without
+ * selecting it (`TabsScrollViewRef.scrollToTab`). Resolves once the scroll
+ * ends, or right away when no scroll is needed or the tab is unknown.
+ */
+function scrollListToTab(
+  list: LegendListRefLike | null,
+  value: string,
+  align: TabsScrollAlign,
+  animated: boolean
+): Promise<void> {
+  if (!list) return Promise.resolve();
+  const state = list.getState();
+  const position = state.positionByKey(value);
+  if (position === undefined) return Promise.resolve();
+
+  const size = state.sizes.get(value);
+  const viewPosition = getScrollViewPosition(
+    align,
+    size === undefined ? undefined : { position, size },
+    { scroll: state.scroll, length: state.scrollLength }
+  );
+  if (viewPosition === undefined) return Promise.resolve();
+
+  return scrollToKeyAligned(list, value, viewPosition, animated);
+}
+
 export {
   connectLegendListGeometry,
   createTabsLayoutStore,
+  scrollListToTab,
+  scrollToKeyAligned,
   subscribeSelectedMeasurement,
   useTabsMeasurements,
   useTabsStyleConfig,

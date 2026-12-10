@@ -15,6 +15,7 @@ API reference: [Tabs](../../../src/components/tabs/tabs.md).
 - Triggers of a fixed `Tabs.List` are measured against the list synchronously before the first paint (`measureLayout` in a layout effect), then only on native layout changes (rotation, font loading). Wrapped triggers are measured correctly.
 - The indicator never re-renders to move: it follows the store outside React and animates one shared value.
 - `Tabs.ScrollView` takes a `gap` prop; a `gap-*` class on its content container no longer spaces the triggers.
+- The `Tabs.ScrollView` ref adds `scrollToTab(value, { align?, animated? })`, which scrolls to a tab without selecting it. `align` takes `'nearest'` to scroll only when the tab is cut off. A far tab lands exactly where asked, also before it has been measured. New types: `TabsScrollViewRef` and `TabsScrollToTabOptions`.
 - `Tabs.Separator` re-renders only when its own visibility flips.
 - `value` and `onValueChange` are optional. Without `value`, the Tabs are uncontrolled and start at `defaultValue`.
 - Pressing the selected tab no longer calls `onValueChange`.

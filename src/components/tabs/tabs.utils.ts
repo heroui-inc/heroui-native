@@ -104,3 +104,42 @@ export function getScrollItems(
   });
   return { indicator, items };
 }
+
+/** Where `scrollToTab` puts a tab in the viewport. */
+export type TabsScrollAlign = 'start' | 'center' | 'end' | 'nearest';
+
+/** `start` / `center` / `end` as a LegendList `viewPosition`. */
+const VIEW_POSITION = { start: 0, center: 0.5, end: 1 } as const;
+
+/**
+ * The LegendList `viewPosition` that brings a tab into view with `align`,
+ * or `undefined` when no scroll is needed.
+ *
+ * `nearest` scrolls only when the tab is cut off, and only as far as
+ * needed: a tab past the leading edge aligns to the start, one past the
+ * trailing edge to the end. An unmeasured tab is centered.
+ *
+ * Offsets are logical (along the list), so this holds in RTL too:
+ * LegendList lays out and scrolls an `rtl` list in the same logical space.
+ */
+export function getScrollViewPosition(
+  align: TabsScrollAlign,
+  tab: { position: number; size: number } | undefined,
+  viewport: { scroll: number; length: number }
+): number | undefined {
+  if (align !== 'nearest') return VIEW_POSITION[align];
+  if (!tab || viewport.length <= 0) return VIEW_POSITION.center;
+
+  const start = tab.position;
+  const end = tab.position + tab.size;
+  const viewStart = viewport.scroll;
+  const viewEnd = viewport.scroll + viewport.length;
+
+  // Wider than the viewport: show its start.
+  if (tab.size >= viewport.length) {
+    return start === viewStart ? undefined : VIEW_POSITION.start;
+  }
+  if (start < viewStart) return VIEW_POSITION.start;
+  if (end > viewEnd) return VIEW_POSITION.end;
+  return undefined;
+}

@@ -162,6 +162,28 @@ The triggers are virtualized and recycled: only the ones near the viewport are m
 </Tabs>
 ```
 
+#### Scrolling to a tab
+
+The selected tab scrolls into view on its own: on a press, when a controlled `value` changes, on mount and after a rotation. `scrollAlign` decides where it lands (`'center'` by default; `'none'` turns it off).
+
+To scroll to a tab without selecting it, call `scrollToTab` on the scroll view's ref. The ref is still the native scroll view, so its own methods (`scrollTo`, ...) keep working.
+
+```tsx
+import { Tabs, type TabsScrollViewRef } from 'heroui-native';
+
+const scrollRef = useRef<TabsScrollViewRef>(null);
+
+// Bring a tab into view, e.g. from a "jump to" button
+scrollRef.current?.scrollToTab('settings');
+
+// Scroll only if the tab is cut off, and only as far as needed
+await scrollRef.current?.scrollToTab('settings', { align: 'nearest' });
+
+<Tabs.ScrollView ref={scrollRef}>...</Tabs.ScrollView>;
+```
+
+`align` is `'start'`, `'center'`, `'end'` or `'nearest'`, and defaults to the scroll view's `scrollAlign`. It follows the layout direction: in RTL, `'start'` is the right edge. The returned promise resolves when the scroll ends. A tab far from the viewport is aimed at from estimated sizes first, then corrected once it is measured, so it lands exactly where asked.
+
 ### Disabled Tabs
 
 Disable specific tabs to prevent interaction.
@@ -427,6 +449,7 @@ Absolute-fill container rendered behind the primary variant's list surface. With
 | `children`                  | `React.ReactNode`                        | -          | Children elements to be rendered inside the scroll view                                             |
 | `scrollAlign`               | `'start' \| 'center' \| 'end' \| 'none'` | `'center'` | Where the selected trigger is scrolled to; kept on rotation                                         |
 | `gap`                       | `number`                                 | `0`        | Space between the triggers, in points                                                               |
+| `ref`                       | `Ref<TabsScrollViewRef>`                 | -          | The native scroll view, plus `scrollToTab(value, { align?, animated? })`                            |
 | `className`                 | `string`                                 | -          | Additional CSS classes for the scroll view                                                          |
 | `contentContainerClassName` | `string`                                 | -          | Additional CSS classes for the content container                                                    |
 | `...ScrollViewProps`        | `ScrollViewProps`                        | -          | Standard ScrollView props, except `maintainVisibleContentPosition` (a tab strip needs no anchoring) |

@@ -52,6 +52,8 @@ import { DISPLAY_NAME } from './tabs.constants';
 import {
   connectLegendListGeometry,
   createTabsLayoutStore,
+  scrollListToTab,
+  scrollToKeyAligned,
   subscribeSelectedMeasurement,
   useTabsMeasurements,
   useTabsStyleConfig,
@@ -68,7 +70,9 @@ import type {
   TabsListProps,
   TabsProps,
   TabsRootRef,
+  TabsScrollToTabOptions,
   TabsScrollViewProps,
+  TabsScrollViewRef,
   TabsSeparatorProps,
   TabsSubscribeOptions,
   TabsTriggerProps,
@@ -78,6 +82,7 @@ import {
   getIsIndicatorAnchorMirrored,
   getScrollItems,
   type ScrollItem,
+  type TabsScrollAlign,
 } from './tabs.utils';
 
 const AnimatedIndicator = Animated.createAnimatedComponent(
@@ -355,8 +360,9 @@ const TabsScrollView = ({ ref, ...props }: TabsScrollViewProps) => {
     scrollAlign === 'none' ? undefined : SCROLL_VIEW_POSITION[scrollAlign];
   const scrollToSelected = (animated: boolean) => {
     const selected = store.value.get();
-    if (viewPosition === undefined || selected === undefined) return;
-    listRef.current?.scrollToKey({ key: selected, animated, viewPosition });
+    const list = listRef.current;
+    if (!list || viewPosition === undefined || selected === undefined) return;
+    scrollToKeyAligned(list, selected, viewPosition, animated);
   };
   useSignalEffect(store.value, identity, () => scrollToSelected(true));
 
@@ -381,16 +387,27 @@ const TabsScrollView = ({ ref, ...props }: TabsScrollViewProps) => {
       : undefined;
   })[0];
 
-  useImperativeHandle(
-    ref,
-    () =>
-      (
-        listRef.current as unknown as {
-          getNativeScrollRef: () => ScrollViewRef;
-        } | null
-      )?.getNativeScrollRef() as ScrollViewRef,
-    []
-  );
+  // The ref is the native scroll view plus `scrollToTab`, which scrolls
+  // without selecting. Its default alignment follows `scrollAlign`.
+  const defaultAlignRef = useRef<TabsScrollAlign>('center');
+  defaultAlignRef.current = scrollAlign === 'none' ? 'center' : scrollAlign;
+  useImperativeHandle(ref, () => {
+    const node = (
+      listRef.current as unknown as {
+        getNativeScrollRef: () => ScrollViewRef;
+      } | null
+    )?.getNativeScrollRef();
+    const methods = {
+      scrollToTab: (value: string, options: TabsScrollToTabOptions = {}) =>
+        scrollListToTab(
+          listRef.current,
+          value,
+          options.align ?? defaultAlignRef.current,
+          options.animated ?? true
+        ),
+    };
+    return (node ? Object.assign(node, methods) : methods) as TabsScrollViewRef;
+  }, []);
 
   return (
     <ScrollSlotContext.Provider value={slot}>

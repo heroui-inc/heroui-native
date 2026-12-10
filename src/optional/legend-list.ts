@@ -9,6 +9,10 @@ import type { ScrollViewProps } from 'react-native';
 
 /** Live list state (`ref.getState()`), read outside React. */
 export type LegendListStateLike = {
+  /** Current scroll offset along the scroll axis. */
+  scroll: number;
+  /** Length of the viewport along the scroll axis. */
+  scrollLength: number;
   /** Content offset of an item along the scroll axis, by key. */
   positionByKey: (key: string) => number | undefined;
   /** Measured size of each item along the scroll axis, by key. */

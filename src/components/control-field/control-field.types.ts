@@ -1,5 +1,4 @@
 import type { PressableProps, ViewProps } from 'react-native';
-import type { SharedValue } from 'react-native-reanimated';
 import type { AnimationRootDisableAll } from '../../helpers/internal/types';
 
 /**
@@ -63,5 +62,6 @@ export interface ControlFieldContextValue
     ControlFieldProps,
     'isSelected' | 'onSelectedChange' | 'isDisabled' | 'isInvalid'
   > {
-  isPressed: SharedValue<boolean>;
+  /** Whether the field is being pressed. Indicators show it as their own pressed state */
+  isPressed: boolean;
 }

@@ -121,6 +121,8 @@ await TrueSheet.dismissAll();
 
 Every method returns a promise that resolves once the animation finishes, and throws if no mounted sheet has that `name`. Names must be unique across mounted sheets.
 
+The sheet's own presentation follows the animation settings when it goes through the ref: `present()`, `dismiss()` and `dismissStack()` default `animated` to `false` while animations are off (the global setting, Reduce Motion or `animation="disable-all"`). Pass `animated` to choose per call. Calls by `name` go straight to TrueSheet, so pass `animated` there yourself.
+
 ### Blur Overlay
 
 `dimBlur` blurs the screen behind the sheet instead of dimming it, with the same style names as iOS (`'dark'`, `'light'`, `'system-ultra-thin-material-dark'`, …). `dimOpacity` sets the blur strength. Android 12+ blurs; older Android versions fall back to a tint.
@@ -289,28 +291,28 @@ export default function BottomSheetExample() {
 
 Forwards every [TrueSheet prop](https://sheet.lodev09.com/reference/configuration) except `onPositionChange` (use `useBottomSheetAnimation` instead). The most common ones:
 
-| prop              | type                                 | default    | description                                                                                |
-| ----------------- | ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------ |
-| `children`        | `React.ReactNode`                    | -          | Sheet content, usually a `BottomSheet.Content`                                             |
-| `name`            | `string`                             | auto id    | Unique name for controlling the sheet with `useTrueSheet()` / `TrueSheet.present(name)`    |
-| `detents`         | `('auto' \| 'peek' \| number)[]`     | `['auto']` | Sizes the sheet can rest at, smallest first, up to 3                                       |
-| `dimmed`          | `boolean`                            | `true`     | Whether the screen behind the sheet is dimmed                                              |
-| `dimOpacity`      | `number`                             | `0.5`      | Dim (or blur) strength                                                                     |
-| `dimBlur`         | `BackgroundBlur`                     | -          | Blurs the screen behind the sheet instead of dimming it                                    |
-| `dismissible`     | `boolean`                            | `true`     | Whether the sheet can be dismissed by dragging, tapping the dimmed area, or Android back   |
-| `draggable`       | `boolean`                            | `true`     | Whether the sheet can be dragged                                                           |
-| `grabber`         | `boolean`                            | `true`     | Whether to show the grabber                                                                |
-| `backgroundColor` | `ColorValue`                         | `overlay`  | Sheet color. Defaults to the `overlay` theme color (native material under the glass theme) |
-| `backgroundBlur`  | `BackgroundBlur`                     | -          | Blurred sheet material (iOS)                                                               |
-| `header`          | `React.ReactNode`                    | -          | Content pinned to the top of the sheet. A sticky `BottomSheet.Header` takes its place      |
-| `footer`          | `React.ReactNode`                    | -          | Content pinned to the bottom of the sheet. A sticky `BottomSheet.Footer` takes its place   |
-| `scrollableRef`   | `RefObject<ScrollViewInstance \| …>` | -          | Ref of the scroll view inside the sheet                                                    |
-| `insetAdjustment` | `'automatic' \| 'never'`             | -          | `'never'` stops the sheet from adding the bottom safe area                                 |
-| `animation`       | `AnimationRootDisableAll`            | -          | `"disable-all"` disables animations in the sheet content, including children               |
-| `onWillPresent`   | `(event) => void`                    | -          | Called before the sheet is presented                                                       |
-| `onDidPresent`    | `(event) => void`                    | -          | Called after the sheet is presented                                                        |
-| `onDidDismiss`    | `(event) => void`                    | -          | Called after the sheet is dismissed, however it was dismissed                              |
-| `onDetentChange`  | `(event) => void`                    | -          | Called when the sheet settles at another detent                                            |
+| prop              | type                                 | default    | description                                                                                                    |
+| ----------------- | ------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------- |
+| `children`        | `React.ReactNode`                    | -          | Sheet content, usually a `BottomSheet.Content`                                                                 |
+| `name`            | `string`                             | auto id    | Unique name for controlling the sheet with `useTrueSheet()` / `TrueSheet.present(name)`                        |
+| `detents`         | `('auto' \| 'peek' \| number)[]`     | `['auto']` | Sizes the sheet can rest at, smallest first, up to 3                                                           |
+| `dimmed`          | `boolean`                            | `true`     | Whether the screen behind the sheet is dimmed                                                                  |
+| `dimOpacity`      | `number`                             | `0.5`      | Dim (or blur) strength                                                                                         |
+| `dimBlur`         | `BackgroundBlur`                     | -          | Blurs the screen behind the sheet instead of dimming it                                                        |
+| `dismissible`     | `boolean`                            | `true`     | Whether the sheet can be dismissed by dragging, tapping the dimmed area, or Android back                       |
+| `draggable`       | `boolean`                            | `true`     | Whether the sheet can be dragged                                                                               |
+| `grabber`         | `boolean`                            | `true`     | Whether to show the grabber                                                                                    |
+| `backgroundColor` | `ColorValue`                         | `overlay`  | Sheet color. Defaults to the `overlay` theme color (native material under the glass theme)                     |
+| `backgroundBlur`  | `BackgroundBlur`                     | -          | Blurred sheet material (iOS)                                                                                   |
+| `header`          | `React.ReactNode`                    | -          | Content pinned to the top of the sheet. A sticky `BottomSheet.Header` takes its place                          |
+| `footer`          | `React.ReactNode`                    | -          | Content pinned to the bottom of the sheet. A sticky `BottomSheet.Footer` takes its place                       |
+| `scrollableRef`   | `RefObject<ScrollViewInstance \| …>` | -          | Ref of the scroll view inside the sheet                                                                        |
+| `insetAdjustment` | `'automatic' \| 'never'`             | -          | `'never'` stops the sheet from adding the bottom safe area                                                     |
+| `animation`       | `AnimationRootDisableAll`            | -          | `"disable-all"` disables animations in the sheet content, including children, and the sheet's own presentation |
+| `onWillPresent`   | `(event) => void`                    | -          | Called before the sheet is presented                                                                           |
+| `onDidPresent`    | `(event) => void`                    | -          | Called after the sheet is presented                                                                            |
+| `onDidDismiss`    | `(event) => void`                    | -          | Called after the sheet is dismissed, however it was dismissed                                                  |
+| `onDetentChange`  | `(event) => void`                    | -          | Called when the sheet settles at another detent                                                                |
 
 #### Ref methods (`BottomSheetRef`)
 

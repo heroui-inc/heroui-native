@@ -1,12 +1,12 @@
-import React, { cloneElement, forwardRef, useCallback, useMemo } from 'react';
+import React, { cloneElement, forwardRef, useMemo } from 'react';
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
 import { hasProp } from '../../helpers/internal/utils';
 
-import { useSharedValue } from 'react-native-reanimated';
 import {
   AnimationSettingsProvider,
   FormFieldProvider,
 } from '../../helpers/internal/contexts';
+import { usePressState } from '../../helpers/internal/motion';
 import type { PressableRef, ViewRef } from '../../helpers/internal/types';
 import { Checkbox } from '../checkbox';
 import { Radio } from '../radio';
@@ -67,7 +67,12 @@ const ControlField = forwardRef<PressableRef, ControlFieldProps>(
       [isAllAnimationsDisabled]
     );
 
-    const isPressed = useSharedValue<boolean>(false);
+    // React state, so the indicator can style and animate it through
+    // `data-pressed` (Switch) or read it on render (Checkbox)
+    const { isPressed, handlePressIn, handlePressOut } = usePressState({
+      onPressIn,
+      onPressOut,
+    });
 
     const handlePress = (e: GestureResponderEvent) => {
       if (!isDisabled && onSelectedChange && isSelected !== undefined) {
@@ -78,26 +83,6 @@ const ControlField = forwardRef<PressableRef, ControlFieldProps>(
         }
       }
     };
-
-    const handlePressIn = useCallback(
-      (e: GestureResponderEvent) => {
-        isPressed.set(true);
-        if (onPressIn && typeof onPressIn === 'function') {
-          onPressIn(e);
-        }
-      },
-      [isPressed, onPressIn]
-    );
-
-    const handlePressOut = useCallback(
-      (e: GestureResponderEvent) => {
-        isPressed.set(false);
-        if (onPressOut && typeof onPressOut === 'function') {
-          onPressOut(e);
-        }
-      },
-      [isPressed, onPressOut]
-    );
 
     const contextValue: ControlFieldContextValue = useMemo(
       () => ({

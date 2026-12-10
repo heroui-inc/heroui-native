@@ -11,7 +11,7 @@ In v2, `className` decides what each state of a component looks like, and the `a
 
 - **Every animated state is a data attribute.** A part that animates exposes the state it animates on, such as `data-selected`, `data-pressed` or `data-open`. The look of each state is a class, so you style it like anything else: `data-[selected=true]:bg-success`.
 - **No property is reserved for animation any more.** The "occupied by animations and cannot be set via className" notes and `isAnimatedStyleActive` go away from every part that animates through CSS.
-- **One `animation` shape across the library:** `{ duration, easing, delay }` for a curve, `{ duration, bounce, delay }` for a spring, `false` to turn motion off, and `'disable-all'` on a compound root to turn it off for every part inside. A part that animates several things can time each one separately through a channel key, such as `{ duration: 175, transform: { duration: 222, bounce: -0.06 } }`.
+- **One `animation` shape across the library:** `{ duration, easing, delay }` for a curve, `{ duration, bounce, delay }` for a spring, `false` to turn motion off, and `'disable-all'` on a compound root to turn it off for every part inside. Every visual change animates without configuration; keys are style properties that retime one (`{ transform: { duration: 222, bounce: -0.06 } }`), turn one off (`{ opacity: false }`) or opt a layout property in (`{ width: true }`).
 - **State changes and loops run natively.** Reanimated CSS transitions and keyframes replace `useAnimatedStyle` for everything that reacts to React state (selected, pressed, open, loaded) and for loops (Spinner, Skeleton, the OTP caret).
 - **Springs become CSS.** A spring is `duration` plus `bounce`. It is compiled once into a CSS `linear()` curve, so it costs the same per frame as an ordinary curve.
 
@@ -104,11 +104,17 @@ The one thing CSS loses is velocity when a transition is interrupted mid-flight:
 
 ### Loops
 
-Spinner, Skeleton and the OTP caret use Reanimated CSS keyframes (`animationName`). They run natively once started. Only transform and opacity animate: the caret blinks with `scaleY` instead of `height`.
+Spinner, Skeleton and the OTP caret use [Reanimated CSS animations](https://docs.swmansion.com/react-native-reanimated/docs/css-animations/overview/): keyframes in `animationName` on the part's `style`, with `animationIterationCount: 'infinite'` (and `animationDirection: 'alternate'` for the pulse). They run natively once started, and a change of duration or easing goes through `style` without restarting anything. Only transform and opacity animate: the caret blinks with `scaleY` instead of `height`.
+
+The keyframes are defined inside each component. Users only set `animation={{ duration, easing }}`.
+
+These are not Reanimated's `Keyframe` layout animations, which run once on mount or unmount and cannot loop.
 
 ### Presence
 
-Mount and unmount animations stay on Reanimated layout animations: exiting can only be done that way, and a layout animation is one native animation with no per-render cost. What changes is the shape: `entering` and `exiting` sit directly in the same `animation` object everywhere.
+Mount and unmount animations stay on [Reanimated layout animations](https://docs.swmansion.com/react-native-reanimated/docs/layout-animations/keyframe-animations/): predefined builders (`FadeIn`, `ZoomIn`…) or a custom `new Keyframe({…})` in `entering` / `exiting`. Exiting can only be done that way, because a CSS animation lives in the `style` of an element that is already gone. A layout animation is one native animation with no per-render cost. What changes is the shape: `entering` and `exiting` sit directly in the same `animation` object everywhere.
+
+One exception: the entrance of popover-presented content (Popover, Select, Menu) is a CSS transition on `data-ready`, because the content can only appear once it has been measured and positioned. Its exit stays a layout animation.
 
 ### Disabling and Reduce Motion
 
@@ -133,26 +139,46 @@ type MotionSpring = {
 
 type Motion = MotionCurve | MotionSpring;
 
-// A part. `Channel` is the set of things the part animates, typed per part:
-// usually style properties ('backgroundColor' | 'opacity' | 'transform'),
-// or named layers on composite components (Button: 'scale' | 'highlight' | 'ripple').
-animation?: false | (Motion & { [C in Channel]?: Motion | false });
+// A part. Every visual property animates: the part's channels on tuned
+// timings, the rest on the base timing. Layout properties animate only when named.
+type MotionProperties =
+  & { [P in VisualProperty]?: Motion | false }    // retime, or false: instant
+  & { [P in LayoutProperty]?: Motion | boolean }; // true: opt in on the base timing
+animation?: false | (Motion & MotionProperties);
 
 // A compound root adds 'disable-all'
-animation?: false | 'disable-all' | (Motion & { [C in Channel]?: Motion | false });
+animation?: false | 'disable-all' | (Motion & MotionProperties);
 
-// A part that mounts and unmounts adds `entering` / `exiting`
-// (and `layout` where the part has a layout transition)
+// A part that mounts and unmounts takes `entering` / `exiting`
+// (and `layout` where the part has a layout transition), no property keys
 animation?: false | (Motion & {
   entering?: EntryOrExitLayoutType;
   exiting?: EntryOrExitLayoutType;
+  layout?: LayoutAnimation;
 });
 ```
 
-- The top-level timing applies to every channel of the part.
-- A channel key overrides one channel. `false` on a channel makes that change instant while the others still move.
-- A part gets channels only when it animates more than one thing with different defaults, or when one of them is commonly turned off on its own. A part with a single channel takes just `Motion`.
-- `transform` is one channel. Scale, rotation and translation on the same view share one timing; where they need different timings, the component splits them across two views.
+Each part takes only the keys that do something on it (`motion.types.ts`):
+
+| Kind of motion                 | Parts                                           | Type                           | Accepts                                      |
+| ------------------------------ | ----------------------------------------------- | ------------------------------ | -------------------------------------------- |
+| State change (CSS transitions) | Switch, Checkbox, Tabs.Indicator…               | `MotionAnimation`              | `Motion` + property keys                     |
+| Presence (layout animations)   | Description, Accordion.Content, Dialog.Content… | `MotionPresenceAnimation`      | `Motion` + `entering` / `exiting` / `layout` |
+| Both                           | Popover / Select / Menu content                 | `MotionStatePresenceAnimation` | both sets                                    |
+| Loop (CSS keyframes)           | Spinner.Indicator, Skeleton                     | `MotionLoopAnimation`          | `Motion`: one cycle                          |
+| Worklets                       | Toast, Slider drag, Ripple                      | per part                       | `Motion` + the part's own keys               |
+| Compound root                  | any of the above                                | `WithDisableAll<…>`            | adds `'disable-all'`                         |
+
+A presence part refuses `opacity`: its fade is a layout animation, not a CSS transition, so the key would change nothing. The top-level timing retimes everything the part animates by default, including the default `entering` / `exiting`; a preset you pass keeps its own timing.
+
+- **Every visual change animates.** Visual properties only repaint: colors, opacity, `transform`, `filter`, corner radii, outline, shadow and `boxShadow` (`VISUAL_PROPERTIES`). A part transitions all of them, so a state class the app adds (`data-[selected=true]:border-success`) animates with no prop. The part's channels, the properties its own states change, keep tuned timings; the rest use the base timing `{ duration: 200, easing: 'ease-out' }`. Reanimated only works on a listed property when its value changes, so the list costs nothing at rest; without an `animation` prop the transition style is built once per part type.
+- **Layout properties are opt-in.** `width`, `height`, insets, margins, padding, gaps and border widths (`LAYOUT_PROPERTIES`) re-lay out every frame, so they change instantly unless named: `{ width: true }`. Discrete properties (`display`, `position`, `zIndex`) never transition. Not `transitionProperty: 'all'`, which would also animate measured layout values.
+- The top-level timing applies to every animated property of the part.
+- A property key overrides one property. `false` makes that change instant while the others still move.
+- A state's property needs a value in the base state too (`border-transparent`): a value that appears from nothing has nothing to animate from.
+- **One place for timing.** Values come from className or `style`, timing only from `animation`. Timing classes (`duration-*`, `ease-*`, `delay-*`, `transition-*`) do nothing on a Motion component and warn in development. `transition*` keys in `style` still work as a raw override, but they replace the whole list, defaults included, so the docs never send people there.
+- `transform` is one property. Scale, skew, rotation and translation on the same view share one timing; Uniwind merges them from separate classes (`scale-96` from the library, `skew-x-6` from the app) into one list. Where they need different timings, the component splits them across two views.
+- Composite components that animate several views (Button: highlight, ripple) give each layer its own `animation` on its own part, rather than layer names next to property keys on the root.
 
 The full mapping from every v1 setting, with what was dropped and why, is in the [audit](./migration-plan.md#v1--v2-audit).
 
@@ -183,13 +209,14 @@ Before and after, on Switch:
 
 ## Rules for component code
 
-1. **Look in className, motion in `animation`.** Values (colors, scale amounts, angles, offsets) are classes or CSS state rules. Timing is never a class.
+1. **Look in className, motion in `animation`.** Values (colors, scale amounts, angles, offsets) are classes or CSS state rules. Timing is never a class, and never a `transition*` key in `style`.
 2. **Only the data attributes an animation needs.** A part gets `data-*` only for the states it animates on. A library-wide state vocabulary (hover, focus, invalid on every part) is a separate task.
-3. **One owner per property.** If the component computes a property in `style` (the Switch thumb's `translateX`, the Tabs indicator's position), className cannot set it. Document those properties on the part.
+3. **Library values never go through `style`.** What a part computes (its transition, the Switch thumb's travel, the Tabs indicator's position) goes to the bridge as `motionLayer`. The bridge stacks `base` → className (resolved for the current state) → transition → resolved values → the app's `style`. Owned transforms go before the className transform, so classes still scale or rotate the part; values the part resolves are computed from the current state's style (`motionLayer.resolve`), and an ancestor can share values with its parts (`motionLayer.share`). The app's `style` overrides everything.
+   - **A property the app animates with a worklet is the app's.** When `style` holds a `useAnimatedStyle` result, the bridge leaves the properties it animates out of the part's transition and keyframes. A worklet rotating a spinning part replaces the spin with no `animation={false}`; a worklet on `transform` replaces the press scale transition. Plain values in `style` are values, not motion: they keep the part's timing.
 4. **Keep the transform shape constant across states.** The base state declares the same transform functions as the animated states (`scale-100` in the base), or Reanimated jumps instead of interpolating.
 5. **Use Tailwind's `scale-*` utilities, never a raw scale string.** Uniwind divides string scale values by 100 (`'0.96'` becomes `0.0096`).
 6. **Animate transform and opacity.** Animate a layout property (`width`, `height`, margins) only when nothing else gives the same result.
-7. **No Uniwind state variants on Motion components.** `disabled:`, `active:` and `focus:` match native component state, which the bridge does not pass. Use `data-[disabled=true]:` and the other data attributes.
+7. **No Uniwind state variants on Motion components.** `disabled:`, `active:` and `focus:` match native component state, which `withUniwind` never passes (Uniwind reads it from an internal argument). They warn in development and name the data attribute to use (`data-[pressed=true]:`, `data-[disabled=true]:`).
 8. **No mount animation from late values.** When a target arrives after mount (a measured size), suspend the transition until it is settled (`isSuspended` in `useMotionTransition`).
 9. **Gesture-driven parts own only what the gesture drives.** Everything else on them still comes from className.
 

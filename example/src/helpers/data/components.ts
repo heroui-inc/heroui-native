@@ -138,10 +138,6 @@ export const COMPONENTS: ComponentItem[] = [
     path: 'switch',
   },
   {
-    title: 'Switch v2 (className-first)',
-    path: 'switch-v2',
-  },
-  {
     title: 'Tabs',
     path: 'tabs',
   },

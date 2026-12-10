@@ -65,8 +65,7 @@ export function useCheckboxRootAnimation(options: {
     }
 
     const pressed =
-      isCheckboxPressed.get() ||
-      (controlFieldContext?.isPressed.get() ?? false);
+      isCheckboxPressed.get() || (controlFieldContext?.isPressed ?? false);
 
     return {
       transform: [

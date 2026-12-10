@@ -1,4 +1,8 @@
-import { Easing } from 'react-native-reanimated';
+import {
+  EASE_IN_OUT_QUAD,
+  type MotionDefaults,
+} from '../../helpers/internal/motion';
+import type { SwitchRootChannel, SwitchThumbChannel } from './switch.types';
 
 export const DISPLAY_NAME = {
   SWITCH_ROOT: 'HeroUINative.Switch.Root',
@@ -8,20 +12,20 @@ export const DISPLAY_NAME = {
   SWITCH_BACKGROUND: 'HeroUINative.Switch.Background',
 } as const;
 
-export const ANIMATION_DURATION = 175;
-export const ANIMATION_EASING = Easing.bezier(0.25, 0.1, 0.25, 1);
-
-export const DEFAULT_TIMING_CONFIG = {
-  duration: ANIMATION_DURATION,
-  easing: ANIMATION_EASING,
+/**
+ * Root: track color and press scale.
+ * `ease` is v1's `Easing.bezier(0.25, 0.1, 0.25, 1)`.
+ */
+export const ROOT_MOTION: MotionDefaults<SwitchRootChannel> = {
+  backgroundColor: { duration: 175, easing: 'ease' },
+  transform: { duration: 150, easing: EASE_IN_OUT_QUAD },
 };
 
-export const DEFAULT_SPRING_CONFIG = {
-  damping: 120,
-  stiffness: 1600,
-  mass: 2,
+/**
+ * Thumb: travel and color. The travel spring is v1's
+ * `{ damping: 120, stiffness: 1600, mass: 2 }` as duration + bounce.
+ */
+export const THUMB_MOTION: MotionDefaults<SwitchThumbChannel> = {
+  backgroundColor: { duration: 175, easing: 'ease' },
+  transform: { duration: 222, bounce: -0.06 },
 };
-
-export const DEFAULT_THUMB_WIDTH = 28;
-
-export const DEFAULT_THUMB_LEFT = 2;

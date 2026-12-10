@@ -2,10 +2,10 @@ import { forwardRef } from 'react';
 import type { PressableRef, TextRef } from '../../helpers/internal/types';
 import { Button } from '../button';
 import type { ButtonLabelProps } from '../button/button.types';
-import { resolveAnimationObject } from '../button/button.utils';
 import { DISPLAY_NAME } from './link-button.constants';
 import linkButtonClassNames from './link-button.styles';
 import type { LinkButtonProps } from './link-button.types';
+import { resolveLinkButtonAnimation } from './link-button.utils';
 
 // --------------------------------------------------
 
@@ -15,10 +15,7 @@ const LinkButtonRoot = forwardRef<PressableRef, LinkButtonProps>(
 
     const rootClassName = linkButtonClassNames.root({ className });
 
-    const resolvedAnimation = {
-      ...resolveAnimationObject(animation),
-      highlight: false,
-    };
+    const resolvedAnimation = resolveLinkButtonAnimation(animation);
 
     return (
       <Button

@@ -199,25 +199,11 @@ const CustomStylesContent = () => {
         <Switch
           isSelected={contentIcon}
           onSelectedChange={setContentIcon}
-          className="w-[56px] h-[32px]"
-          animation={{
-            backgroundColor: {
-              value: ['#172554', '#eab308'],
-            },
-          }}
+          className="w-[56px] h-[32px] bg-[#172554] data-[selected=true]:bg-[#eab308]"
         >
           <Switch.Thumb
-            className="size-[22px]"
-            animation={{
-              left: {
-                value: 4,
-                springConfig: {
-                  damping: 30,
-                  stiffness: 300,
-                  mass: 1,
-                },
-              },
-            }}
+            className="size-[22px] start-1"
+            animation={{ transform: { duration: 360, bounce: 0.15 } }}
           />
           <Switch.StartContent className="inset-s-2">
             {contentIcon && (
@@ -246,28 +232,11 @@ const CustomStylesContent = () => {
         <Switch
           isSelected={contentText}
           onSelectedChange={setContentText}
-          className="w-[60px] h-[32px]"
-          animation={{
-            backgroundColor: {
-              value: ['#71717a', '#16a34a'],
-            },
-          }}
+          className="w-[60px] h-[32px] bg-[#71717a] data-[selected=true]:bg-[#16a34a]"
         >
           <Switch.Thumb
-            className="size-[22px]"
-            animation={{
-              left: {
-                value: 4,
-                springConfig: {
-                  damping: 36,
-                  stiffness: 400,
-                  mass: 1,
-                },
-              },
-              backgroundColor: {
-                value: ['#fff', '#fff'],
-              },
-            }}
+            className="size-[22px] start-1 bg-white data-[selected=true]:bg-white"
+            animation={{ transform: { duration: 314, bounce: 0.1 } }}
           />
           <Switch.StartContent className="inset-s-3">
             {contentText && (

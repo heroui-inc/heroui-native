@@ -1,15 +1,10 @@
 import type { ViewProps } from 'react-native';
 import type {
-  AnimatedProps,
-  SharedValue,
-  WithSpringConfig,
-  WithTimingConfig,
-} from 'react-native-reanimated';
-import type {
-  Animation,
-  AnimationRoot,
-  AnimationValue,
-} from '../../helpers/internal/types';
+  MotionAnimation,
+  MotionPressableStyle,
+  MotionRootAnimation,
+  MotionStyle,
+} from '../../helpers/internal/motion';
 import * as SwitchPrimitivesTypes from '../../primitives/switch/switch.types';
 
 /**
@@ -17,87 +12,68 @@ import * as SwitchPrimitivesTypes from '../../primitives/switch/switch.types';
  */
 export interface SwitchRenderProps {
   /** Whether the switch is selected */
-  isSelected?: boolean;
+  isSelected: boolean;
   /** Whether the switch is disabled */
   isDisabled: boolean;
+  /** Whether the switch, or the ControlField around it, is pressed */
+  isPressed: boolean;
 }
 
 /**
- * Animation configuration for switch root component
+ * What the root animates by default: the track color and the press scale.
  */
-export type SwitchRootAnimation = AnimationRoot<{
-  scale?: AnimationValue<{
-    /**
-     * Scale values [unpressed, pressed]
-     * @default [1, 0.95]
-     */
-    value?: [number, number];
-    /**
-     * Animation timing configuration
-     * @default { duration: 150 }
-     */
-    timingConfig?: WithTimingConfig;
-  }>;
-  backgroundColor?: AnimationValue<{
-    /**
-     * Background color values [unselected, selected]
-     * @default Uses theme colors (default, accent)
-     */
-    value?: [string, string];
-    /**
-     * Animation timing configuration
-     * @default { duration: 175, easing: Easing.bezier(0.25, 0.1, 0.25, 1) }
-     */
-    timingConfig?: WithTimingConfig;
-  }>;
-}>;
+export type SwitchRootChannel = 'backgroundColor' | 'transform';
+
+/**
+ * Motion of the switch root.
+ * - `undefined`: default motion
+ * - `false`: root changes apply instantly; the thumb still moves
+ * - `'disable-all'`: no motion for the root and every part inside
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings. Every
+ *   visual property (colors, opacity, transform, corners, shadow) animates;
+ *   layout properties (`width`, margins…) only when named.
+ *
+ * @default { backgroundColor: { duration: 175, easing: 'ease' }, transform: { duration: 150 } }
+ *
+ * @example
+ * <Switch animation={{ duration: 200, transform: false }} />
+ * <Switch animation={{ borderColor: { duration: 400 } }} />
+ */
+export type SwitchRootAnimation = MotionRootAnimation;
 
 /**
  * Props for the main Switch component
  */
 export interface SwitchProps
-  extends Omit<SwitchPrimitivesTypes.RootProps, 'children'> {
+  extends Omit<SwitchPrimitivesTypes.RootProps, 'children' | 'style'> {
   /** Content to render inside the switch, or a render function */
   children?: React.ReactNode | ((props: SwitchRenderProps) => React.ReactNode);
 
   /** Whether the switch is disabled @default false */
   isDisabled?: boolean;
 
-  /** Custom class name for the switch
+  /**
+   * Classes for the track. Every state is a data attribute, so each state's
+   * look is a class:
+   * - `data-selected`: `data-[selected=true]:bg-success`
+   * - `data-pressed`: `data-[pressed=true]:scale-90`
+   * - `data-disabled`: `data-[disabled=true]:opacity-40`
    *
-   * @note The following style properties are occupied by animations and cannot be set via className:
-   * - `backgroundColor` - Animated for selection transitions (unselected: default, selected: accent)
-   * - `transform` (specifically `scale`) - Animated for press feedback transitions (unpressed: 1, pressed: 0.96)
-   *
-   * To customize these properties, use the `animation` prop:
-   * ```tsx
-   * <Switch
-   *   animation={{
-   *     backgroundColor: { value: ['#e5e5e5', '#007AFF'], timingConfig: { duration: 175 } },
-   *     scale: { value: [1, 0.96], timingConfig: { duration: 150 } }
-   *   }}
-   * />
-   * ```
-   *
-   * To completely disable animated styles and use your own via className or style prop, set `isAnimatedStyleActive={false}`.
+   * Changes between states animate with the `animation` timing.
    */
   className?: string;
 
-  /**
-   * Animation configuration for switch
-   * - `false` or `"disabled"`: Disable only root animations
-   * - `"disable-all"`: Disable all animations including children
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
-   */
+  /** How the root moves between states. See {@link SwitchRootAnimation}. */
   animation?: SwitchRootAnimation;
+
   /**
-   * Whether animated styles (react-native-reanimated) are active
-   * When `false`, the animated style is removed and you can implement custom logic
-   * This prop should only be used when you want to write custom styling logic instead of the default animated styles
-   * @default true
+   * Style of the track. Accepts your own Reanimated CSS animations and
+   * transitions and `useAnimatedStyle` results, or a function of the pressed
+   * state. Keys you set here win over the library's motion for the same
+   * property (e.g. `transitionDuration`, `transform`).
    */
-  isAnimatedStyleActive?: boolean;
+  style?: MotionPressableStyle;
 
   /**
    * Background layer rendered behind the switch content.
@@ -123,86 +99,57 @@ export type SwitchBackgroundProps = ViewProps & {
 };
 
 /**
- * Animation configuration for switch thumb component
+ * What the thumb animates by default: its travel (`transform`) and its color.
  */
-export type SwitchThumbAnimation = Animation<{
-  /**
-   * Animates the thumb position between the leading and trailing edges.
-   * Applied to the Yoga-logical `start` property, so the travel direction
-   * automatically flips in right-to-left layouts.
-   * When you provide a single value (e.g., `value: 2`), it applies the same offset
-   * to both sides: `2px` from the leading edge when unselected, and `2px` from the
-   * trailing edge when selected.
-   */
-  left?: AnimationValue<{
-    /**
-     * Offset value from the edges (leading when unselected, trailing when selected)
-     * @default 2
-     * @example value: 4 // 4px offset from both edges
-     */
-    value?: number;
-    /**
-     * Spring animation configuration for thumb position
-     * @default { damping: 120, stiffness: 1600, mass: 2 }
-     */
-    springConfig?: WithSpringConfig;
-  }>;
-  backgroundColor?: AnimationValue<{
-    /**
-     * Background color values [unselected, selected]
-     * @default ['white', theme accent-foreground color]
-     */
-    value?: [string, string];
-    /**
-     * Animation timing configuration
-     * @default { duration: 175, easing: Easing.bezier(0.25, 0.1, 0.25, 1) }
-     */
-    timingConfig?: WithTimingConfig;
-  }>;
-}>;
+export type SwitchThumbChannel = 'backgroundColor' | 'transform';
+
+/**
+ * Motion of the thumb.
+ * - `undefined`: default motion
+ * - `false`: the thumb jumps between positions and colors
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings. Every
+ *   visual property (colors, opacity, transform, corners, shadow) animates;
+ *   layout properties (`width`, margins…) only when named.
+ *
+ * @default { backgroundColor: { duration: 175, easing: 'ease' }, transform: { duration: 222, bounce: -0.06 } }
+ *
+ * @example
+ * <Switch.Thumb animation={{ transform: { duration: 300, bounce: 0.3 } }} />
+ * <Switch.Thumb animation={{ width: true }} /> // a layout property, opted in
+ */
+export type SwitchThumbAnimation = MotionAnimation;
 
 /**
  * Props for the SwitchThumb component
  */
 export interface SwitchThumbProps
-  extends Omit<AnimatedProps<SwitchPrimitivesTypes.ThumbProps>, 'children'> {
+  extends Omit<SwitchPrimitivesTypes.ThumbProps, 'children' | 'style'> {
   /** Content to render inside the thumb, or a render function */
   children?: React.ReactNode | ((props: SwitchRenderProps) => React.ReactNode);
 
-  /** Custom class name for the thumb element
+  /**
+   * Classes for the thumb. It has the same data attributes as the root
+   * (`data-selected`, `data-pressed`, `data-disabled`).
    *
-   * @note The following style properties are occupied by animations and cannot be set via className:
-   * - `left` - Animated for thumb position transitions (unselected: left edge offset, selected: right edge offset)
-   * - `backgroundColor` - Animated for selection transitions (unselected: white, selected: accent-foreground)
+   * The distance from the edges is `start-*` (e.g. `start-1`): the thumb sits
+   * that far from the leading edge when unselected and from the trailing edge
+   * when selected. Its travel is computed from the track and thumb sizes, so
+   * resizing either needs no extra classes.
    *
-   * To customize these properties, use the `animation` prop:
-   * ```tsx
-   * <Switch.Thumb
-   *   animation={{
-   *     left: { value: 2, springConfig: { damping: 120, stiffness: 1600, mass: 2 } },
-   *     backgroundColor: { value: ['white', '#ffffff'], timingConfig: { duration: 175 } }
-   *   }}
-   * />
-   * ```
-   *
-   * To completely disable animated styles and use your own via className or style prop, set `isAnimatedStyleActive={false}`.
+   * The thumb owns its `transform` (the travel), so `transform` classes on
+   * the thumb have no effect.
    */
   className?: string;
 
-  /**
-   * Animation configuration for thumb
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
-   */
+  /** How the thumb moves between states. See {@link SwitchThumbAnimation}. */
   animation?: SwitchThumbAnimation;
+
   /**
-   * Whether animated styles (react-native-reanimated) are active
-   * When `false`, the animated style is removed and you can implement custom logic
-   * This prop should only be used when you want to write custom styling logic instead of the default animated styles
-   * @default true
+   * Style of the thumb. Accepts your own Reanimated CSS animations and
+   * `useAnimatedStyle` results. The thumb owns `transform` (its travel).
    */
-  isAnimatedStyleActive?: boolean;
+  style?: MotionStyle;
 }
 
 /**
@@ -219,15 +166,11 @@ export interface SwitchContentProps {
 /**
  * Context value for switch components
  */
-export interface SwitchContextValue
-  extends Pick<SwitchProps, 'isSelected' | 'isDisabled'> {}
-
-/**
- * Context value for switch animation state
- */
-export interface SwitchAnimationContextValue {
-  /** Shared value tracking if the switch is pressed */
-  isSwitchPressed: SharedValue<boolean>;
-  /** Width of the content container */
-  contentContainerWidth: SharedValue<number>;
+export interface SwitchContextValue {
+  /** Whether the switch is selected */
+  isSelected: boolean;
+  /** Whether the switch is disabled */
+  isDisabled: boolean;
+  /** Whether the switch, or the ControlField around it, is pressed */
+  isPressed: boolean;
 }

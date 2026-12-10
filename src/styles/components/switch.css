@@ -1,3 +1,10 @@
+/*
+ * Every visual state is a `data-*` selector. The component only sets the data
+ * attributes and the transition timing; Reanimated CSS animates whatever
+ * changes between states. Users override any state with utilities, e.g.
+ * `data-[selected=true]:bg-success`: utilities sit in a later layer, so they
+ * always win over these rules.
+ */
 @layer components {
   .switch__root {
     width: 48px;
@@ -5,6 +12,22 @@
     border-radius: 9999px;
     justify-content: center;
     overflow: hidden;
+    background-color: var(--color-default);
+    /* Same transform shape in every state, so Reanimated interpolates it */
+    @apply scale-100;
+  }
+
+  .switch__root[data-selected='true'] {
+    background-color: var(--color-accent);
+  }
+
+  .switch__root[data-pressed='true'] {
+    @apply scale-96;
+  }
+
+  .switch__root[data-disabled='true'] {
+    opacity: var(--opacity-disabled);
+    pointer-events: none;
   }
 
   /* Root background — absolute-fill layer behind the switch content (clipped by the root) */
@@ -19,13 +42,13 @@
   }
 
   /*
-   * No static inline offset here: the thumb's `start`/`end` are owned by
-   * `useSwitchThumbAnimation`. A static `inset-inline-start` would compile to
-   * `insetInlineStart` on Uniwind < 1.10, which React Native gives precedence
-   * over the animated `start`, pinning the thumb to the leading edge.
+   * The thumb sits at the leading edge. Its travel to the trailing edge is a
+   * `translateX` the component derives from the root and thumb sizes, so a
+   * resized switch (`w-16`, `w-8` on the thumb) needs no extra classes.
    */
   .switch__thumb {
     position: absolute;
+    inset-inline-start: 2px;
     align-items: center;
     justify-content: center;
     width: 28px;
@@ -33,6 +56,11 @@
     border-radius: 9999px;
     box-shadow: var(--shadow-field);
     overflow: hidden;
+    background-color: white;
+  }
+
+  .switch__thumb[data-selected='true'] {
+    background-color: var(--color-accent-foreground);
   }
 
   .switch__start-content {

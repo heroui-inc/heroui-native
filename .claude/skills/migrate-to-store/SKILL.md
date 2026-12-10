@@ -24,7 +24,8 @@ Result to beat (60 items, low-end Android, Release): uncontrolled toggle
 toggle 210.7 → 30.0 ms with the `items` API.
 
 Work order: fit check → agree the public API → primitive → styled →
-types → tests → docs → device check → measure. Commit with no
+types → tests (incl. accessibility and RTL) → docs → device check (incl.
+RTL, accessibility tree, rotation) → measure. Commit with no
 Co-Authored-By trailer.
 
 ---
@@ -497,7 +498,79 @@ describe('X types', () => {
 
 Cover: ref type and methods, `items`/`renderItem`/`keyExtractor`
 inference from `T`, value type per selection mode, each part's `ref` prop,
-`@ts-expect-error` for misuse.
+`@ts-expect-error` for misuse. Guard public hook results and value types
+with `expectTypeOf<X>().not.toBeAny()`: an `any` type-checks every
+consumer while checking nothing.
+
+### 8.4 Accessibility tests
+
+`<name>.accessibility.test.tsx` next to the primitive tests. Query the
+way assistive technology reads the screen, not by implementation:
+
+- **Interactive parts** (trigger, tab, radio): `getByRole(role, { name,
+selected | expanded | checked | disabled })`. The name comes from the
+  part's text content.
+- **Containers** (list, tablist, heading, region, tabpanel) carry a `role`
+  but must **not** be `accessible` (that merges their children into one
+  focus stop), so `getByRole` cannot find them. Assert their `role` prop
+  instead; collect them with `queryAllByTestId(/^panel-/)`, which skips
+  hidden elements by default.
+- **States**: React Native folds `aria-selected` / `aria-expanded` /
+  `aria-disabled` into `accessibilityState`; assert that, not the
+  `aria-*` prop.
+- **Hidden content**: collapsed, unselected or `<Activity>`-hidden parts
+  are out of the tree (`isHiddenFromAccessibility(node)`, or absent from
+  default queries); decorative parts (`role="presentation"`,
+  `aria-hidden`) too.
+- **Links and ids**: each content part is `aria-labelledby` its trigger's
+  `nativeID`; ids stay unique across items and across two instances of
+  the component.
+- **State changes**: the accessible state moves with a press, a disabled
+  part is announced and ignores activation, a controlled value set from
+  outside updates it.
+- Run the hide/show cases under `renderModes` (StrictMode).
+
+Reference: `src/primitives/accordion/__tests__/accordion.accessibility.test.tsx`,
+`src/primitives/tabs/__tests__/tabs.accessibility.test.tsx`.
+
+### 8.5 RTL tests
+
+Decide by where direction matters. The test renderer does **no layout**,
+and a `direction: 'rtl'` wrapper or a mocked `I18nManager` reaches no code
+that does not read them, so replaying behaviour tests "under RTL" proves
+nothing. Instead:
+
+- **Component with direction-dependent code** (an indicator offset, a
+  mirrored transform, scroll offsets): move the math into a React-free
+  helper (`<name>.utils.ts`) and table-test it for LTR, **soft RTL**
+  (`HeroUINativeProvider` `config.isRTL` / a `direction` style: layout
+  flips, `left`/`right` do not swap) and **app-wide RTL**
+  (`I18nManager.forceRTL` + `doLeftAndRightSwapInRTL`: `left`/`right`
+  swap). Example: `src/components/tabs/__tests__/tabs.rtl.test.ts`.
+- **Component without direction code**: guard what makes RTL work, logical
+  styles only. Read the component's CSS, styles and component sources and
+  fail on physical `left`/`right` (CSS properties, RN style keys, `ml-`/`pr-`
+  classes), with a self-check that the patterns catch each syntax. Example:
+  `src/components/accordion/__tests__/accordion.rtl.test.ts`.
+- **Third-party layout** (e.g. a virtualized list) may follow only
+  `I18nManager`: pass the library's RTL flag from `useIsRTL()` and test the
+  coordinate conversion with a small fake of the library's state.
+- Always check RTL on a device (section 10): it is where layout happens.
+
+### 8.6 Test quality
+
+- One behaviour per test, sentence-style names, no snapshots. Assert
+  render or commit counts only when the count is the feature, next to a
+  visible outcome.
+- Keep one copy of each case: a behaviour tested in the main file is not
+  repeated in the Activity, accessibility or RTL files.
+- **Mutation check**: break the code each new test protects (drop a
+  guard, an unsubscribe, a clamp) and see the test fail before keeping it;
+  restore the code.
+- Native views and third-party state are tiny controllable fakes (a node
+  whose `measureLayout` reports a frame, a list state with `emit` /
+  `move`), not deep mocks.
+- Link a regression test to its issue when there is one.
 
 ---
 
@@ -510,7 +583,26 @@ changes (removed props, changed defaults), reduced motion.
 
 ## 10. Verify on device and measure
 
-- iOS and Android in the example app, Debug first, then Release.
+- iOS and Android in the example app, Debug first, then Release. Android
+  Release builds compile all four ABIs: pass
+  `-PreactNativeArchitectures=arm64-v8a` to Gradle (debug `expo run:android`
+  already builds only the device ABI).
+- Walk the example screens that use the component like a user: every
+  part, the controls inside its content, state across switches, both
+  variants, showcases that use it.
+- **RTL pass**: soft RTL (the example's Settings → Arabic/Hebrew sets the
+  provider's `isRTL`) and, where the component has direction code,
+  app-wide RTL (`I18nManager.forceRTL`, needs an app restart). Check
+  mirrored layout and that anything positioned (indicators, scroll
+  targets) lands on the right element.
+- **Accessibility pass**: read the device accessibility tree (`describe`):
+  roles, names, `selected` / `expanded` states move with presses, hidden
+  content is absent.
+- **Rotation** when the component measures layout: the example is locked
+  to portrait; unlock it only in a test copy (iOS: the installed app's
+  `Info.plist` `UISupportedInterfaceOrientations` + ad-hoc re-sign; Android:
+  drop `screenOrientation` from the gitignored manifest, rebuild, rotate
+  with `adb shell settings put system user_rotation 1`) and restore it.
 - Measure per [references/measuring.md](references/measuring.md): same
   interaction old vs new, Release, React Compiler off and on, low-end
   Android first. Keep the stress screen out of commits.

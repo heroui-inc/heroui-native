@@ -39,11 +39,30 @@ items inside a `memo` wrapper, so only the store can wake them.
   the writer
 - an already-aborted signal never calls back
 
+## Accessibility: `<name>.accessibility.test.tsx`
+
+| Block           | Cases                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| roles and names | one interactive part per item named by its content (`getByRole`); container roles by `role` prop; decorative part hidden       |
+| states          | selected/expanded moves with a press; multiple mode; disabled item and root announced and inert; controlled value from outside |
+| links and ids   | content `aria-labelledby` its trigger `nativeID`; ids unique across items and two instances                                    |
+| hidden content  | (`renderModes`) collapsed / unselected / Activity-hidden content out of the tree, back when shown                              |
+
+## RTL: `<name>.rtl.test.ts`
+
+- With direction code: the pure helper table-tested for LTR, soft RTL and
+  app-wide RTL (mirrored anchor, re-based offsets, waiting for a size).
+- Without direction code: the logical-styles guard over the component's
+  CSS, styles and sources, plus its pattern self-check.
+- Never replay behaviour tests under a `direction` wrapper or a mocked
+  `I18nManager`: no layout happens in the test renderer.
+
 ## Types: `__tests__/<name>.types.test.ts`
 
 `expect-type` assertions on the public props (`ref` type, generic `items` /
-`renderItem` inference, value type per selection mode). Type-only imports;
-`yarn typecheck` checks them.
+`renderItem` inference, value type per selection mode), `.not.toBeAny()`
+on hook results and value types. Type-only imports; `yarn typecheck`
+checks them.
 
 ## Styled list logic
 

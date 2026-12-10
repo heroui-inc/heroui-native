@@ -19,6 +19,7 @@ import {
   type AccordionIndicatorAnimationSettings,
 } from './accordion.animation';
 import { DEFAULT_ICON_SIZE, DISPLAY_NAME } from './accordion.constants';
+import { useAccordionItem, useAccordionStyleConfig } from './accordion.hooks';
 import { useAccordionList, useIsLastItem } from './accordion.list';
 import { accordionClassNames, accordionStyleSheet } from './accordion.styles';
 import type {
@@ -49,15 +50,6 @@ const AnimatedIndicator = Animated.createAnimatedComponent(
 // ------------------------------------------------------------------------------
 
 const useAccordion = AccordionPrimitive.useRootContext;
-const useAccordionItem = AccordionPrimitive.useItemContext;
-
-/**
- * The styled settings (variant, layout transition) of the item's Accordion,
- * read from the item context: no extra subscription or context per part.
- */
-function useStyleConfig(): AccordionStyleConfig {
-  return useAccordionItem().config.extra as AccordionStyleConfig;
-}
 
 // ------------------------------------------------------------------------------
 
@@ -257,7 +249,7 @@ const Item = ({ ref, ...props }: AccordionItemProps) => {
 const Trigger = ({ ref, ...props }: AccordionTriggerProps) => {
   const { children, className, ...restProps } = props;
 
-  const { variant } = useStyleConfig();
+  const { variant } = useAccordionStyleConfig();
 
   const triggerClassName = accordionClassNames.trigger({
     variant,
@@ -339,7 +331,7 @@ const Indicator = ({ ref, ...props }: AccordionIndicatorProps) => {
     ...restProps
   } = props;
 
-  const { isExpanded } = useAccordionItem();
+  const { isExpanded } = AccordionPrimitive.useItemContext();
 
   const themeColorForeground = useThemeColor('foreground');
 
@@ -380,9 +372,9 @@ const Indicator = ({ ref, ...props }: AccordionIndicatorProps) => {
 const Content = ({ ref, ...props }: AccordionContentProps) => {
   const { children, className, animation, ...restProps } = props;
 
-  const { variant } = useStyleConfig();
+  const { variant } = useAccordionStyleConfig();
 
-  const { isExpanded } = useAccordionItem();
+  const { isExpanded } = AccordionPrimitive.useItemContext();
 
   const contentClassName = accordionClassNames.content({ variant, className });
 

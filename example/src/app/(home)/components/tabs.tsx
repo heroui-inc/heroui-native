@@ -118,7 +118,7 @@ const TabsContent = ({ variant }: TabsContentProps) => {
       <Tabs.List
         className={cn('border-b-0', variant === 'secondary' && 'mx-4')}
       >
-        <Tabs.ScrollView contentContainerClassName="gap-1">
+        <Tabs.ScrollView gap={4}>
           <Tabs.Indicator />
           <TabTrigger value="general" label={t`General`} />
           <TabTrigger value="appearance" label={t`Appearance`} />

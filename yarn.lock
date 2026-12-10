@@ -10505,6 +10505,7 @@ __metadata:
     "@eslint/eslintrc": ^3.3.0
     "@eslint/js": ^9.22.0
     "@evilmartians/lefthook": ^1.5.0
+    "@legendapp/list": ^3.7.0
     "@lodev09/react-native-true-sheet": ^4.1.0
     "@react-native-community/cli": latest
     "@react-native/babel-preset": 0.88.0
@@ -10546,6 +10547,7 @@ __metadata:
     typescript: ^5.8.3
     uniwind: 1.13.0
   peerDependencies:
+    "@legendapp/list": ">=3.7.0"
     "@lodev09/react-native-true-sheet": ^4.1.0
     expo-blur: ">=14.0.0"
     react: ">=19.0.0"
@@ -10560,6 +10562,8 @@ __metadata:
     tailwind-merge: ^3.4.0
     tailwind-variants: ^3.2.2
   peerDependenciesMeta:
+    "@legendapp/list":
+      optional: true
     "@lodev09/react-native-true-sheet":
       optional: true
     expo-blur:

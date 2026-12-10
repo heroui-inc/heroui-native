@@ -1,3 +1,4 @@
+import { useCallback, useRef } from 'react';
 import { I18nManager } from 'react-native';
 import {
   useAnimatedStyle,
@@ -16,13 +17,17 @@ import {
   getAnimationValueProperty,
   getIsAnimationDisabledValue,
 } from '../../helpers/internal/utils';
-import * as TabsPrimitives from '../../primitives/tabs';
 import { DEFAULT_INDICATOR_SPRING_CONFIG } from './tabs.constants';
-import { useTabsMeasurements } from './tabs.context';
 import type {
+  ItemMeasurements,
   TabsIndicatorAnimation,
   TabsSeparatorAnimation,
 } from './tabs.types';
+import {
+  getIndicatorTranslateX,
+  getIsIndicatorAnchorMirrored,
+  isIndicatorWaitingForListWidth,
+} from './tabs.utils';
 
 // --------------------------------------------------
 
@@ -44,29 +49,58 @@ export function useTabsRootAnimation(options: {
 
 // --------------------------------------------------
 
+/** Where the indicator should be, written from JS in one piece. */
+type IndicatorTarget = {
+  /** False until the selected trigger is measured (and placeable) */
+  isVisible: boolean;
+  /** False for the first placement: it appears in place, without motion */
+  isAnimated: boolean;
+  translateX: number;
+  width: number;
+  height: number;
+};
+
+const HIDDEN_TARGET: IndicatorTarget = {
+  isVisible: false,
+  isAnimated: false,
+  translateX: 0,
+  width: 0,
+  height: 0,
+};
+
+type PropertyAnimation =
+  | { type: 'spring'; config: WithSpringConfig }
+  | { type: 'timing'; config: WithTimingConfig };
+
+/** The configured animation of one indicator property (spring by default). */
+function getPropertyAnimation(
+  value:
+    | { type: 'spring'; config?: WithSpringConfig }
+    | { type: 'timing'; config?: WithTimingConfig }
+    | undefined
+): PropertyAnimation {
+  if (value?.type === 'timing') {
+    return { type: 'timing', config: value.config ?? { duration: 200 } };
+  }
+  return {
+    type: 'spring',
+    config: value?.config ?? DEFAULT_INDICATOR_SPRING_CONFIG,
+  };
+}
+
 /**
- * Animation hook for Tabs Indicator component
- * Handles width, height, translateX position, and opacity animations
+ * Animation hook for Tabs Indicator component.
+ *
+ * The indicator never re-renders to move: `place` writes its target into
+ * one shared value (position, size and visibility land in the same frame)
+ * and the animated style springs or times towards it on the UI thread.
+ * Callers invoke `place` from a store subscription, so selecting a tab or
+ * re-measuring a trigger (rotation, font scale) costs no React render.
  */
 export function useTabsIndicatorAnimation(options: {
   animation: TabsIndicatorAnimation | undefined;
 }) {
   const { animation } = options;
-
-  // Get active measurements from tabs context
-  const { value } = TabsPrimitives.useRootContext();
-  const { listWidth, measurements } = useTabsMeasurements();
-  const activeMeasurements = measurements[value];
-
-  // The indicator is absolutely positioned with a physical `left: 0`, which
-  // React Native re-anchors to the right edge only under app-wide RTL
-  // (`I18nManager.forceRTL`). A soft direction — `HeroUINativeProvider`
-  // `config.isRTL` or a `direction` style — leaves the anchor on the left while
-  // still laying the triggers out right-to-left, and `onLayout` reports `x`
-  // from the left edge in both cases. So the re-basing below must key off the
-  // anchor swap, not off the direction the tabs are rendered in.
-  const isAnchorMirrored =
-    I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL;
 
   // Read from global animation context (always available in compound parts)
   const { isAllAnimationsDisabled } = useAnimationSettings();
@@ -79,46 +113,70 @@ export function useTabsIndicatorAnimation(options: {
     isAllAnimationsDisabled,
   });
 
-  const hasMeasured = useSharedValue(false);
+  // Primitives only in the worklet closure (no config objects from props).
+  const width = getPropertyAnimation(animationConfig?.width);
+  const height = getPropertyAnimation(animationConfig?.height);
+  const translateX = getPropertyAnimation(animationConfig?.translateX);
+  const widthType = width.type;
+  const widthConfig = width.config;
+  const heightType = height.type;
+  const heightConfig = height.config;
+  const translateXType = translateX.type;
+  const translateXConfig = translateX.config;
 
-  // Helper function to get animation config for a property
-  const getPropertyConfig = (
-    propertyAnimation:
-      | { type: 'spring'; config?: WithSpringConfig }
-      | { type: 'timing'; config?: WithTimingConfig }
-      | undefined
-  ) => {
-    if (!propertyAnimation) {
-      return {
-        type: 'spring' as const,
-        springConfig: DEFAULT_INDICATOR_SPRING_CONFIG,
-        timingConfig: { duration: 200 },
+  const target = useSharedValue<IndicatorTarget>(HIDDEN_TARGET);
+
+  // JS-side mirror of "placed once": never read `target.value` on the JS
+  // thread (that would synchronize with the UI thread).
+  const isPlacedRef = useRef(false);
+
+  // Only app-wide RTL moves the indicator's `left: 0` anchor to the right
+  // edge; a soft direction does not (see `getIsIndicatorAnchorMirrored`).
+  const isAnchorMirrored = getIsIndicatorAnchorMirrored(
+    I18nManager.isRTL,
+    I18nManager.doLeftAndRightSwapInRTL
+  );
+
+  /**
+   * Moves the indicator to `measurements` (the selected trigger), or hides
+   * it when the selected tab is not measured.
+   */
+  const place = useCallback(
+    (measurements: ItemMeasurements | undefined, listWidth: number) => {
+      if (!measurements) {
+        isPlacedRef.current = false;
+        target.value = HIDDEN_TARGET;
+        return;
+      }
+      // Under app-wide RTL the offset depends on the list width: wait for
+      // it instead of flashing the indicator at the wrong edge.
+      if (
+        !isPlacedRef.current &&
+        isIndicatorWaitingForListWidth(isAnchorMirrored, listWidth)
+      ) {
+        return;
+      }
+      target.value = {
+        isVisible: true,
+        isAnimated: isPlacedRef.current && !isAnimationDisabledValue,
+        translateX: getIndicatorTranslateX({
+          isAnchorMirrored,
+          listWidth,
+          tabWidth: measurements.width,
+          tabX: measurements.x,
+        }),
+        width: measurements.width,
+        height: measurements.height,
       };
-    }
-
-    if (propertyAnimation.type === 'spring') {
-      return {
-        type: 'spring' as const,
-        springConfig:
-          propertyAnimation.config ?? DEFAULT_INDICATOR_SPRING_CONFIG,
-        timingConfig: { duration: 200 },
-      };
-    }
-
-    return {
-      type: 'timing' as const,
-      springConfig: DEFAULT_INDICATOR_SPRING_CONFIG,
-      timingConfig: propertyAnimation.config ?? { duration: 200 },
-    };
-  };
-
-  // Get animation configs for each property
-  const widthConfig = getPropertyConfig(animationConfig?.width);
-  const heightConfig = getPropertyConfig(animationConfig?.height);
-  const translateXConfig = getPropertyConfig(animationConfig?.translateX);
+      isPlacedRef.current = true;
+    },
+    [target, isAnchorMirrored, isAnimationDisabledValue]
+  );
 
   const rContainerStyle = useAnimatedStyle(() => {
-    if (!activeMeasurements) {
+    const next = target.value;
+
+    if (!next.isVisible) {
       return {
         width: 0,
         height: 0,
@@ -127,102 +185,46 @@ export function useTabsIndicatorAnimation(options: {
       };
     }
 
-    const translateX = getIndicatorTranslateX({
-      isAnchorMirrored,
-      listWidth,
-      tabWidth: activeMeasurements.width,
-      tabX: activeMeasurements.x,
-    });
-
-    if (!hasMeasured.value) {
-      if (isAnchorMirrored && listWidth === 0) {
-        return {
-          width: 0,
-          height: 0,
-          transform: [{ translateX: 0 }],
-          opacity: 0,
-        };
-      }
-
-      hasMeasured.value = true;
+    if (!next.isAnimated) {
       return {
-        width: activeMeasurements.width,
-        height: activeMeasurements.height,
-        transform: [{ translateX }],
+        width: next.width,
+        height: next.height,
+        transform: [{ translateX: next.translateX }],
         opacity: 1,
       };
     }
-
-    // Handle disabled state
-    if (isAnimationDisabledValue) {
-      return {
-        width: activeMeasurements.width,
-        height: activeMeasurements.height,
-        transform: [{ translateX }],
-        opacity: 1,
-      };
-    }
-
-    // Animated state
-    const widthAnimation =
-      widthConfig.type === 'timing'
-        ? withTiming(activeMeasurements.width, widthConfig.timingConfig)
-        : withSpring(activeMeasurements.width, widthConfig.springConfig);
-
-    const heightAnimation =
-      heightConfig.type === 'timing'
-        ? withTiming(activeMeasurements.height, heightConfig.timingConfig)
-        : withSpring(activeMeasurements.height, heightConfig.springConfig);
-
-    const translateXAnimation =
-      translateXConfig.type === 'timing'
-        ? withTiming(translateX, translateXConfig.timingConfig)
-        : withSpring(translateX, translateXConfig.springConfig);
 
     return {
-      width: widthAnimation,
-      height: heightAnimation,
-      transform: [{ translateX: translateXAnimation }],
+      width:
+        widthType === 'timing'
+          ? withTiming(next.width, widthConfig as WithTimingConfig)
+          : withSpring(next.width, widthConfig as WithSpringConfig),
+      height:
+        heightType === 'timing'
+          ? withTiming(next.height, heightConfig as WithTimingConfig)
+          : withSpring(next.height, heightConfig as WithSpringConfig),
+      transform: [
+        {
+          translateX:
+            translateXType === 'timing'
+              ? withTiming(
+                  next.translateX,
+                  translateXConfig as WithTimingConfig
+                )
+              : withSpring(
+                  next.translateX,
+                  translateXConfig as WithSpringConfig
+                ),
+        },
+      ],
       opacity: 1,
     };
   });
 
   return {
     rContainerStyle,
+    place,
   };
-}
-
-/**
- * Converts a trigger's measured left-origin `x` into the indicator's
- * `translateX`.
- *
- * @param {object} options - Measurement inputs
- * @param {boolean} options.isAnchorMirrored - Whether the indicator's `left: 0`
- *   has been re-anchored to the right edge by app-wide RTL
- * @param {number} options.listWidth - Measured width of the tab strip
- * @param {number} options.tabWidth - Measured width of the active trigger
- * @param {number} options.tabX - Measured left-origin offset of the active
- *   trigger within the tab strip
- * @returns {number} Offset to apply to the indicator
- */
-function getIndicatorTranslateX({
-  isAnchorMirrored,
-  listWidth,
-  tabWidth,
-  tabX,
-}: {
-  isAnchorMirrored: boolean;
-  listWidth: number;
-  tabWidth: number;
-  tabX: number;
-}) {
-  'worklet';
-  if (!(isAnchorMirrored && listWidth > 0)) {
-    return tabX;
-  }
-
-  // Re-base the left-origin offset against the right-anchored starting point.
-  return tabX - (listWidth - tabWidth);
 }
 
 // --------------------------------------------------
@@ -233,13 +235,11 @@ function getIndicatorTranslateX({
  */
 export function useTabsSeparatorAnimation(options: {
   animation: TabsSeparatorAnimation | undefined;
-  betweenValues: string[];
+  /** Whether the selected tab is one of the separator's `betweenValues` */
+  isBetweenSelected: boolean;
   isAlwaysVisible: boolean;
 }) {
-  const { animation, betweenValues, isAlwaysVisible } = options;
-
-  // Get current tab value from tabs context
-  const { value } = TabsPrimitives.useRootContext();
+  const { animation, isBetweenSelected, isAlwaysVisible } = options;
 
   // Read from global animation context (always available in compound parts)
   const { isAllAnimationsDisabled } = useAnimationSettings();
@@ -272,8 +272,8 @@ export function useTabsSeparatorAnimation(options: {
       };
     }
 
-    // Check if current value is between the specified values
-    const isVisible = !betweenValues.includes(value);
+    // Hidden while one of the tabs it separates is selected
+    const isVisible = !isBetweenSelected;
     const targetOpacity = isVisible ? opacityValue[1] : opacityValue[0];
 
     if (isAnimationDisabledValue) {

@@ -567,7 +567,7 @@ const TabsTrigger = ({ ref, ...props }: TabsTriggerProps) => {
 
 const TabsLabel = ({ ref, ...props }: TabsLabelProps) => {
   const { children, className, ...restProps } = props;
-  const { isSelected } = useTabsTrigger();
+  const { isSelected } = TabsPrimitives.useTriggerContext();
 
   const labelClassName = tabsClassNames.label({ isSelected, className });
 

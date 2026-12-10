@@ -406,6 +406,18 @@ export type TabsRootRef = TabsPrimitivesTypes.RootRef;
 export type TabsContextValue = TabsPrimitivesTypes.RootContext;
 
 /**
- * Value of `useTabsTrigger`: the state of the enclosing trigger
+ * Value of `useTabsTrigger`: the state of the enclosing trigger, as plain
+ * values. The Tabs store stays internal.
  */
-export type TabsTriggerContextValue = TabsPrimitivesTypes.TriggerContextValue;
+export type TabsTriggerContextValue = {
+  /** The tab's value */
+  value: string;
+  /** Id of the trigger, also used by its panel's `aria-labelledby` */
+  nativeID: string;
+  /** Whether this tab is selected */
+  isSelected: boolean;
+  /** Whether this trigger is disabled */
+  isDisabled: boolean;
+  /** Visual variant of the enclosing Tabs */
+  variant: TabsVariant;
+};

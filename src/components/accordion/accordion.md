@@ -479,17 +479,20 @@ Hook to access the accordion item context. Must be used within an `Accordion.Ite
 ```tsx
 import { useAccordionItem } from 'heroui-native';
 
-const { value, isExpanded, isDisabled, nativeID } = useAccordionItem();
+const { value, isExpanded, isDisabled, nativeID, variant } = useAccordionItem();
 ```
 
 #### Returns
 
-| property     | type                   | description                                          |
-| ------------ | ---------------------- | ---------------------------------------------------- |
-| `value`      | `string`               | Unique value identifier for this accordion item      |
-| `isExpanded` | `boolean`              | Whether the accordion item is currently expanded     |
-| `isDisabled` | `boolean \| undefined` | Whether this specific item is disabled               |
-| `nativeID`   | `string`               | Native ID used for accessibility and ARIA attributes |
+`AccordionItemContextValue`
+
+| property     | type                     | description                                          |
+| ------------ | ------------------------ | ---------------------------------------------------- |
+| `value`      | `string`                 | Unique value identifier for this accordion item      |
+| `isExpanded` | `boolean`                | Whether the accordion item is currently expanded     |
+| `isDisabled` | `boolean \| undefined`   | Whether this specific item is disabled               |
+| `nativeID`   | `string`                 | Native ID used for accessibility and ARIA attributes |
+| `variant`    | `'default' \| 'surface'` | Visual variant of the enclosing Accordion            |
 
 ### useAccordionSubscription
 

@@ -643,12 +643,14 @@ const CustomLabel = () => {
 };
 ```
 
-**Returns:** `UseTabsTriggerReturn`
+**Returns:** `TabsTriggerContextValue`
 
-| property     | type      | description                                |
-| ------------ | --------- | ------------------------------------------ |
-| `value`      | `string`  | The value of this trigger                  |
-| `nativeID`   | `string`  | Unique identifier for this trigger         |
-| `isSelected` | `boolean` | Whether this trigger is currently selected |
+| property     | type                       | description                                |
+| ------------ | -------------------------- | ------------------------------------------ |
+| `value`      | `string`                   | The value of this trigger                  |
+| `nativeID`   | `string`                   | Unique identifier for this trigger         |
+| `isSelected` | `boolean`                  | Whether this trigger is currently selected |
+| `isDisabled` | `boolean`                  | Whether this trigger is disabled           |
+| `variant`    | `'primary' \| 'secondary'` | Visual variant of the enclosing Tabs       |
 
 **Note:** This hook must be used within a `Tabs.Trigger` component. It will throw an error if called outside of the trigger context.

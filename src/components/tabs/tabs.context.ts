@@ -14,6 +14,7 @@ import type { TabsValue } from '../../primitives/tabs/tabs.types';
 import type {
   ItemMeasurements,
   MeasurementsContextValue,
+  TabsTriggerContextValue,
   TabsVariant,
 } from './tabs.types';
 
@@ -296,11 +297,27 @@ function useTabsMeasurements(): MeasurementsContextValue {
   );
 }
 
+/**
+ * State of the enclosing trigger (`useTabsTrigger`). Returns plain values
+ * only: the store settings the parts read (`config`) stay internal.
+ */
+function useTabsTrigger(): TabsTriggerContextValue {
+  const { value, nativeID, isSelected, isDisabled, config } =
+    TabsPrimitives.useTriggerContext();
+  const { variant } = selectExtra(config);
+
+  return useMemo(
+    () => ({ value, nativeID, isSelected, isDisabled, variant }),
+    [value, nativeID, isSelected, isDisabled, variant]
+  );
+}
+
 export {
   connectLegendListGeometry,
   createTabsLayoutStore,
   subscribeSelectedMeasurement,
   useTabsMeasurements,
   useTabsStyleConfig,
+  useTabsTrigger,
 };
 export type { TabsLayoutStore, TabsStyleConfig };

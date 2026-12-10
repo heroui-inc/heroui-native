@@ -101,6 +101,23 @@ describe('Tabs types', () => {
     >();
   });
 
+  it('exposes plain values from the hooks, never the store', () => {
+    // Signals and store settings are internal: a new key here (`config`,
+    // a signal, a setter) must be a deliberate public API change.
+    type UseTabs = ReturnType<TabsModule['useTabs']>;
+    type UseTabsTrigger = ReturnType<TabsModule['useTabsTrigger']>;
+
+    expectTypeOf<keyof UseTabs>().toEqualTypeOf<
+      'value' | 'onValueChange' | 'nativeID'
+    >();
+    expectTypeOf<keyof UseTabsTrigger>().toEqualTypeOf<
+      'value' | 'nativeID' | 'isSelected' | 'isDisabled' | 'variant'
+    >();
+    expectTypeOf<keyof TabsRootRef>().toEqualTypeOf<
+      keyof ViewRef | 'getValue' | 'subscribe'
+    >();
+  });
+
   it('returns concrete types from the hooks, never any', () => {
     // An `any` here would type-check every consumer while checking nothing.
     type UseTabs = ReturnType<TabsModule['useTabs']>;

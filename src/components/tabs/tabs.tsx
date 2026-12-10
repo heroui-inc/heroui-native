@@ -55,6 +55,7 @@ import {
   subscribeSelectedMeasurement,
   useTabsMeasurements,
   useTabsStyleConfig,
+  useTabsTrigger,
   type TabsLayoutStore,
   type TabsStyleConfig,
 } from './tabs.context';
@@ -84,7 +85,6 @@ const AnimatedIndicator = Animated.createAnimatedComponent(
 );
 
 const useTabs = TabsPrimitives.useRootContext;
-const useTabsTrigger = TabsPrimitives.useTriggerContext;
 
 // --------------------------------------------------
 

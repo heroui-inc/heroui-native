@@ -24,7 +24,7 @@ API reference: [Tabs](../../../src/components/tabs/tabs.md).
 - `forwardRef` is gone from every part. `ref` is a regular prop.
 - `Tabs.Trigger` calls an `onLayout` passed to it. In v1 the prop replaced the internal one and broke the indicator.
 - New exported types: `TabsRootRef`, `TabsValue`, `TabsSubscribeOptions`, `TabsVariant`, `TabsContextValue` and `TabsTriggerContextValue`.
-- `useTabsTrigger()` also returns `isDisabled` and `config`.
+- `useTabsTrigger()` also returns `isDisabled` and `variant`. Like every public hook, it returns plain values: the store behind the Tabs is internal and is not exposed.
 - `useTabsMeasurements()` is deprecated. It still works, but re-renders on every trigger measurement.
 
 ## Why

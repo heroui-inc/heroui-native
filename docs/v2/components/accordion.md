@@ -19,8 +19,8 @@ PR: https://github.com/heroui-inc/heroui-native/pull/565
 - `forceMount` is removed from `Accordion.Content`. Collapsed content is always unmounted.
 - `Accordion.Content` always has `role="region"`. In v1 it had `role="summary"` in multiple mode.
 - `forwardRef` is gone from every part. `ref` is a regular prop.
-- New exported types: `AccordionRootRef`, `AccordionValue`, `AccordionSubscribeOptions` and `AccordionRenderItemInfo`. `AccordionContextValue` is deprecated and no longer used.
-- `useAccordionItem()` also returns `config`, which holds the root settings.
+- New exported types: `AccordionRootRef`, `AccordionValue`, `AccordionSubscribeOptions`, `AccordionRenderItemInfo` and `AccordionItemContextValue`. `AccordionContextValue` is deprecated and no longer used.
+- `useAccordionItem()` also returns `variant`. Like every public hook, it returns plain values: the store behind the Accordion is internal and is not exposed.
 
 ## Why
 
@@ -155,4 +155,4 @@ These stay the same:
 
    `renderItem` can be an inline function, so it doesn't need `useCallback`. Keep the item objects stable: a new object re-renders its row. If `renderItem` reads state other than the item, pass that state as `extraData`. See [Rendering Items From Data](../../../src/components/accordion/accordion.md#rendering-items-from-data).
 
-6. Replace `AccordionContextValue` in your types. For the variant and other settings inside an item, use `useAccordionItem().config`.
+6. Replace `AccordionContextValue` in your types. For the variant inside an item, use `useAccordionItem().variant`; for the root settings (`selectionMode`, `isDisabled`, `isCollapsible`), use `useAccordion()`.

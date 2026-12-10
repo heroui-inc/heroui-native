@@ -12,6 +12,7 @@ export type {
   AccordionContentProps,
   AccordionContextValue,
   AccordionIndicatorProps,
+  AccordionItemContextValue,
   AccordionItemProps,
   AccordionRenderItemInfo,
   AccordionRootProps,

@@ -343,6 +343,23 @@ export interface AccordionContentProps extends PrimitiveContentProps {
 }
 
 /**
+ * Value of `useAccordionItem`: the state of the enclosing item, as plain
+ * values. The Accordion store stays internal.
+ */
+export type AccordionItemContextValue = {
+  /** The item's value */
+  value: string;
+  /** Id linking the trigger and the content for accessibility */
+  nativeID: string;
+  /** Whether the item is expanded */
+  isExpanded: boolean;
+  /** Whether this item is disabled (its own `isDisabled` prop) */
+  isDisabled: boolean | undefined;
+  /** Visual variant of the enclosing Accordion */
+  variant: AccordionVariant;
+};
+
+/**
  * Context values shared between Accordion components (extends primitive context)
  *
  * @deprecated No longer used: the Accordion keeps its settings in an

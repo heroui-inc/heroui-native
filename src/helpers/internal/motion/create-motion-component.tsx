@@ -1,5 +1,6 @@
 import {
   createContext,
+  memo,
   useContext,
   useEffect,
   useMemo,
@@ -64,6 +65,16 @@ function useShallowStable(value: MotionShared | undefined) {
  * 5. values the part resolves for the current state (`motionLayer.resolve`),
  *    its transforms before the className transform
  * 6. `style`: the app's, which overrides everything
+ *
+ * A part re-renders only when a value it shows changes. Every part runs
+ * Uniwind and a Reanimated component, which is too much work to repeat for
+ * parts that didn't change, e.g. the 28 radios of a group whose selection
+ * moved between two others. So the returned part:
+ * - is memoized on its props; `style` is compared one level deep
+ * - renders its children through a slot (a context the part provides), so
+ *   new child elements re-render the children, not the part
+ * - turns function props into stable functions that call the latest one, so
+ *   an inline callback doesn't re-render it
  */
 export function createMotionComponent<TProps extends object>(
   Component: ComponentType<TProps>
@@ -163,7 +174,35 @@ export function createMotionComponent<TProps extends object>(
     );
   };
 
-  return withUniwind(MotionComponent) as unknown as ComponentType<
+  const MotionPartInner = memo(
+    withUniwind(MotionComponent as ComponentType<any>),
+    arePartPropsEqual
+  );
+
+  /**
+   * The part as the app renders it. It re-renders only what changed:
+   * - children go through {@link MotionSlotContext}, so new child elements
+   *   re-render the children, not the part
+   * - callbacks become stable functions that call the latest one
+   * - the memo compares the rest (className, data attributes, `style`,
+   *   `motionLayer`…), so an unchanged part skips Uniwind and Reanimated
+   */
+  const MotionPart = (props: any) => {
+    const { children, ...rest } = props as { children?: ReactNode };
+    const stableProps = useStableCallbacks(rest);
+
+    if (children === undefined || typeof children === 'function') {
+      return <MotionPartInner {...stableProps}>{children}</MotionPartInner>;
+    }
+
+    return (
+      <MotionSlotContext.Provider value={children}>
+        <MotionPartInner {...stableProps}>{MOTION_SLOT}</MotionPartInner>
+      </MotionSlotContext.Provider>
+    );
+  };
+
+  return MotionPart as unknown as ComponentType<
     Omit<TProps, 'style'> & {
       className?: string;
       style?: MotionStyle;
@@ -172,4 +211,83 @@ export function createMotionComponent<TProps extends object>(
       ref?: Ref<any>;
     }
   >;
+}
+
+// --------------------------------------------------
+// Re-render only what changed
+
+/** The children of the nearest Motion part, read by its slot */
+const MotionSlotContext = createContext<ReactNode>(null);
+
+function MotionSlot() {
+  return <>{useContext(MotionSlotContext)}</>;
+}
+
+/** One element for every part: React skips it unless the children change */
+const MOTION_SLOT = <MotionSlot />;
+
+/**
+ * Replaces function props with stable functions that call the latest one,
+ * so a callback created on every render doesn't re-render the part.
+ */
+function useStableCallbacks(props: Record<string, unknown>) {
+  const latest = useRef<Record<string, unknown>>({});
+  const stable = useRef<Record<string, (...args: unknown[]) => unknown>>({});
+  const result: Record<string, unknown> = {};
+  for (const key in props) {
+    const value = props[key];
+    if (typeof value === 'function' && key !== 'ref') {
+      latest.current[key] = value;
+      result[key] = stable.current[key] ??= (...args: unknown[]) =>
+        (latest.current[key] as (...a: unknown[]) => unknown)?.(...args);
+    } else {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
+function isShallowEqualObject(a: unknown, b: unknown) {
+  if (
+    typeof a !== 'object' ||
+    typeof b !== 'object' ||
+    a === null ||
+    b === null ||
+    Array.isArray(a) !== Array.isArray(b)
+  ) {
+    return false;
+  }
+  const aRecord = a as Record<string, unknown>;
+  const bRecord = b as Record<string, unknown>;
+  const keys = Object.keys(aRecord);
+  if (keys.length !== Object.keys(bRecord).length) {
+    return false;
+  }
+  return keys.every((key) => aRecord[key] === bRecord[key]);
+}
+
+/** `style` is compared one level deep: an inline `{ opacity: 0.5 }` is equal */
+function isSameStyle(a: unknown, b: unknown) {
+  if (a === b) return true;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return (
+      a.length === b.length &&
+      a.every((item, i) => item === b[i] || isShallowEqualObject(item, b[i]))
+    );
+  }
+  return isShallowEqualObject(a, b);
+}
+
+function arePartPropsEqual(
+  prev: Record<string, unknown>,
+  next: Record<string, unknown>
+) {
+  const keys = Object.keys(next);
+  if (keys.length !== Object.keys(prev).length) return false;
+  for (const key of keys) {
+    if (prev[key] === next[key]) continue;
+    if (key === 'style' && isSameStyle(prev[key], next[key])) continue;
+    return false;
+  }
+  return true;
 }

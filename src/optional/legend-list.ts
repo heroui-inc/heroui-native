@@ -55,6 +55,10 @@ export type LegendListPropsLike<T> = {
     itemKey: string;
   }) => void;
   onLoad?: () => void;
+  /** Re-renders every mounted item when it changes. */
+  extraData?: unknown;
+  /** Rendered when `data` is empty. */
+  ListEmptyComponent?: ReactElement | null;
   /** Spacing between items (`gap` along the scroll axis). */
   columnWrapperStyle?: { gap?: number; columnGap?: number; rowGap?: number };
   renderScrollComponent?: (props: ScrollViewProps) => ReactElement;

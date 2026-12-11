@@ -11,6 +11,16 @@ jest.mock('react-native-reanimated', () => ({
   }),
 }));
 
+import type {
+  AccordionContentAnimation,
+  AccordionIndicatorAnimation,
+  AccordionRootAnimation,
+} from '../components/accordion/accordion.types';
+import type {
+  AvatarFallbackAnimation,
+  AvatarImageAnimation,
+} from '../components/avatar/avatar.types';
+import type { RadioIndicatorThumbAnimation } from '../components/radio/radio.types';
 import { VISUAL_PROPERTIES } from '../helpers/internal/motion/motion.properties';
 import type {
   MotionAnimation,
@@ -156,6 +166,25 @@ describe('resolveChannelTimings', () => {
     expect(find(timings, 'transform')).toBeDefined();
   });
 
+  it('keeps a channel that defaults to false instant until given a timing', () => {
+    const thumb: MotionDefaults<'transform' | 'opacity'> = {
+      transform: { duration: 250, easing: 'ease-out' },
+      opacity: false,
+    };
+    expect(find(resolveChannelTimings(thumb, undefined), 'opacity')).toBe(
+      undefined
+    );
+    // The top-level timing does not turn it on
+    expect(
+      find(resolveChannelTimings(thumb, { duration: 400 }), 'opacity')
+    ).toBeUndefined();
+    const fade = find(
+      resolveChannelTimings(thumb, { duration: 400, opacity: { delay: 50 } }),
+      'opacity'
+    );
+    expect([fade?.duration, fade?.delay]).toEqual([400, 50]);
+  });
+
   it('adds a named layout property, after the visual ones', () => {
     const timings = resolveChannelTimings(defaults, {
       width: true,
@@ -206,5 +235,33 @@ describe('animation types', () => {
     const root: MotionRootAnimation = 'disable-all';
 
     expect([state, visualTrue, discrete, presence, loop, root]).toHaveLength(6);
+  });
+
+  it('types the migrated parts by their kind', () => {
+    const indicator: AccordionIndicatorAnimation = {
+      duration: 360,
+      bounce: 0.4,
+    };
+    const content: AccordionContentAnimation = { duration: 300 };
+    // @ts-expect-error content fades with a layout animation, not a CSS transition
+    const contentOpacity: AccordionContentAnimation = { opacity: false };
+    // @ts-expect-error the accordion moves its items, it has no CSS states
+    const rootColor: AccordionRootAnimation = { backgroundColor: false };
+    const thumb: RadioIndicatorThumbAnimation = {
+      transform: { duration: 400 },
+    };
+    const image: AvatarImageAnimation = { opacity: { duration: 400 } };
+    // @ts-expect-error the fallback only appears: no `exiting`
+    const fallbackExit: AvatarFallbackAnimation = { exiting: undefined };
+
+    expect([
+      indicator,
+      content,
+      contentOpacity,
+      rootColor,
+      thumb,
+      image,
+      fallbackExit,
+    ]).toHaveLength(7);
   });
 });

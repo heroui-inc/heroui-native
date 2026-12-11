@@ -69,6 +69,19 @@ export function bounceToDampingRatio(bounce: number): number {
   return bounce >= 0 ? 1 - bounce : 1 / (1 + bounce);
 }
 
+/**
+ * A spring `Motion` as Reanimated physics: `duration` is our natural
+ * period (`2π / ω`, with mass 1), `bounce` the damping ratio. Reanimated's
+ * own `duration` option means a settle time instead, so it is not used.
+ */
+export function toSpringPhysics(motion: { duration?: number; bounce: number }) {
+  const period = (motion.duration ?? 300) / 1000;
+  const omega = (2 * Math.PI) / period;
+  const stiffness = omega * omega;
+  const damping = 2 * bounceToDampingRatio(motion.bounce) * omega;
+  return { stiffness, damping, mass: 1 };
+}
+
 /** A `Motion` resolved for `withSpring` / `withTiming`; plain data, safe to capture in a worklet */
 export type WorkletMotion =
   | { type: 'spring'; delay: number; config: WithSpringConfig }
@@ -81,8 +94,7 @@ export function toWorkletMotion(motion: Motion): WorkletMotion {
     return {
       type: 'spring',
       delay,
-      // Reanimated's spring `duration` is perceptual, like ours
-      config: { duration, dampingRatio: bounceToDampingRatio(motion.bounce) },
+      config: toSpringPhysics({ duration, bounce: motion.bounce }),
     };
   }
   return {
@@ -111,25 +123,36 @@ export function animateTo(
 }
 
 /** The builder methods of Reanimated's entering / exiting presets */
-interface LayoutAnimationBuilder<T> {
+export interface LayoutAnimationBuilder<T> {
   duration(durationMs: number): T;
   delay(delayMs: number): T;
   easing(easing: WorkletEasing): T;
   springify(duration?: number): T;
-  dampingRatio(value: number): T;
+  stiffness(value: number): T;
+  damping(value: number): T;
+  mass(value: number): T;
 }
 
-/** Times a layout animation preset (`ZoomIn`, `FadeOut`…) with a `Motion` */
+/**
+ * Times a layout animation preset (`ZoomIn`, `FadeOut`, `LinearTransition`…)
+ * with a `Motion`. Builders change in place: pass a fresh instance
+ * (`FadeIn.createInstance()`), never a shared one.
+ */
 export function withLayoutMotion<T extends LayoutAnimationBuilder<T>>(
   builder: T,
   motion: Motion
 ): T {
   const duration = motion.duration ?? 300;
-  const timed =
-    typeof motion.bounce === 'number'
-      ? builder
-          .springify(duration)
-          .dampingRatio(bounceToDampingRatio(motion.bounce))
-      : builder.duration(duration).easing(toWorkletEasing(motion.easing));
+  let timed: T;
+  if (typeof motion.bounce === 'number') {
+    const physics = toSpringPhysics({ duration, bounce: motion.bounce });
+    timed = builder
+      .springify()
+      .stiffness(physics.stiffness)
+      .damping(physics.damping)
+      .mass(physics.mass);
+  } else {
+    timed = builder.duration(duration).easing(toWorkletEasing(motion.easing));
+  }
   return motion.delay ? timed.delay(motion.delay) : timed;
 }

@@ -1,19 +1,32 @@
-import { forwardRef, useMemo } from 'react';
-import Animated from 'react-native-reanimated';
-
+import { createContext, forwardRef, useContext, useMemo } from 'react';
+import { View } from 'react-native';
 import {
   ThemeBackground,
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
-import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
+import {
+  AnimationSettingsProvider,
+  useAnimationSettings,
+} from '../../helpers/internal/contexts';
+import {
+  createMotionComponent,
+  resolvePressableStyle,
+  useMotionRootDisabled,
+  useMotionTransition,
+  usePressState,
+  type MotionLayer,
+} from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
 import * as RadioPrimitives from '../../primitives/radio';
+import { useControlField } from '../control-field/control-field.context';
 import { useRadioGroupItem } from '../radio-group/radio-group.context';
 import {
-  useRadioIndicatorThumbAnimation,
-  useRadioRootAnimation,
-} from './radio.animation';
-import { DEFAULT_HIT_SLOP, DISPLAY_NAME } from './radio.constants';
+  DEFAULT_HIT_SLOP,
+  DISPLAY_NAME,
+  INDICATOR_MOTION,
+  INDICATOR_THUMB_MOTION,
+  ROOT_MOTION,
+} from './radio.constants';
 import { radioClassNames, radioStyleSheet } from './radio.styles';
 import type {
   RadioIndicatorBackgroundProps,
@@ -25,9 +38,48 @@ import type {
 
 const useRadio = RadioPrimitives.useRadioContext;
 
-const AnimatedRadioIndicator = Animated.createAnimatedComponent(
-  RadioPrimitives.Indicator
-);
+/**
+ * Every part resolves `className` before Reanimated sees the style, so a
+ * change of class between states (through the data attributes) runs as a
+ * CSS transition. The library's own values go through `motionLayer`, never
+ * through the app's `style`.
+ */
+const MotionRadioRoot = createMotionComponent(RadioPrimitives.Root);
+const MotionRadioIndicator = createMotionComponent(RadioPrimitives.Indicator);
+const MotionRadioIndicatorThumb = createMotionComponent(View);
+
+/** The pressed state, shared with the parts for `data-pressed` */
+const RadioPressedContext = createContext(false);
+
+/** The data attributes every part carries */
+function useRadioDataAttributes() {
+  const { isSelected, isDisabled, isInvalid } = useRadio();
+  const isPressed = useContext(RadioPressedContext);
+  return {
+    'data-selected': isSelected ?? false,
+    'data-pressed': isPressed,
+    'data-disabled': isDisabled ?? false,
+    'data-invalid': isInvalid ?? false,
+  };
+}
+
+/** The transition of a part inside the radio, from its own `animation` */
+function usePartMotionLayer(
+  animation: RadioIndicatorProps['animation'],
+  defaults: typeof INDICATOR_MOTION | typeof INDICATOR_THUMB_MOTION,
+  base?: MotionLayer['base']
+): MotionLayer {
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
+  const transition = useMotionTransition({
+    animation,
+    defaults,
+    isAllAnimationsDisabled,
+  });
+
+  return useMemo(() => ({ base, transition }), [base, transition]);
+}
 
 // --------------------------------------------------
 
@@ -48,7 +100,11 @@ const RadioRoot = forwardRef<RadioPrimitives.RootRef, RadioProps>(
       isDisabled: isDisabledProp,
       isInvalid: isInvalidProp,
       variant: variantProp,
+      hitSlop = DEFAULT_HIT_SLOP,
       className,
+      style,
+      onPressIn,
+      onPressOut,
       animation,
       ...restProps
     } = props;
@@ -66,14 +122,42 @@ const RadioRoot = forwardRef<RadioPrimitives.RootRef, RadioProps>(
     const finalVariant =
       variantProp ?? radioGroupItemContext?.variant ?? 'primary';
 
-    const rootClassName = radioClassNames.root({
-      className,
+    const isAllAnimationsDisabled = useMotionRootDisabled(animation);
+
+    const controlField = useControlField();
+
+    const {
+      isPressed: isRadioPressed,
+      handlePressIn,
+      handlePressOut,
+    } = usePressState({ onPressIn, onPressOut });
+
+    // Pressing anywhere on an enclosing ControlField presses the radio too
+    const isPressed = isRadioPressed || (controlField?.isPressed ?? false);
+
+    const rootClassName = radioClassNames.root({ className });
+
+    const transition = useMotionTransition({
+      animation,
+      defaults: ROOT_MOTION,
+      isAllAnimationsDisabled,
     });
+
+    const motionLayer = useMemo<MotionLayer>(
+      () => ({ transition }),
+      [transition]
+    );
+
+    const animationSettingsContextValue = useMemo(
+      () => ({ isAllAnimationsDisabled }),
+      [isAllAnimationsDisabled]
+    );
 
     const renderProps: RadioRenderProps = {
       isSelected: isSelected ?? false,
       isDisabled: isDisabled ?? false,
       isInvalid: isInvalid ?? false,
+      isPressed,
     };
 
     const content =
@@ -97,33 +181,32 @@ const RadioRoot = forwardRef<RadioPrimitives.RootRef, RadioProps>(
         } as const)
       : undefined;
 
-    const { isAllAnimationsDisabled } = useRadioRootAnimation({
-      animation,
-    });
-
-    const animationSettingsContextValue = useMemo(
-      () => ({
-        isAllAnimationsDisabled,
-      }),
-      [isAllAnimationsDisabled]
-    );
-
     return (
       <AnimationSettingsProvider value={animationSettingsContextValue}>
-        <RadioPrimitives.Root
-          ref={ref}
-          variant={finalVariant}
-          className={rootClassName}
-          isSelected={isSelected}
-          onSelectedChange={onSelectedChange}
-          isDisabled={isDisabled}
-          isInvalid={isInvalid}
-          hitSlop={props.hitSlop ?? DEFAULT_HIT_SLOP}
-          {...nestedInGroupA11yProps}
-          {...restProps}
-        >
-          {content}
-        </RadioPrimitives.Root>
+        <RadioPressedContext.Provider value={isPressed}>
+          <MotionRadioRoot
+            ref={ref}
+            variant={finalVariant}
+            className={rootClassName}
+            style={resolvePressableStyle(style, isPressed)}
+            motionLayer={motionLayer}
+            data-selected={isSelected ?? false}
+            data-pressed={isPressed}
+            data-disabled={isDisabled ?? false}
+            data-invalid={isInvalid ?? false}
+            isSelected={isSelected}
+            onSelectedChange={onSelectedChange}
+            isDisabled={isDisabled}
+            isInvalid={isInvalid}
+            hitSlop={hitSlop}
+            onPressIn={handlePressIn}
+            onPressOut={handlePressOut}
+            {...nestedInGroupA11yProps}
+            {...restProps}
+          >
+            {content}
+          </MotionRadioRoot>
+        </RadioPressedContext.Provider>
       </AnimationSettingsProvider>
     );
   }
@@ -159,19 +242,25 @@ const RadioIndicatorBackground = forwardRef<
 
 // --------------------------------------------------
 
-const RadioIndicator = forwardRef<Animated.View, RadioIndicatorProps>(
+const RadioIndicator = forwardRef<ViewRef, RadioIndicatorProps>(
   (props, ref) => {
-    const { children, className, style, background, ...restProps } = props;
+    const { children, className, style, animation, background, ...restProps } =
+      props;
 
     const { isSelected, isInvalid, variant } = useRadio();
     const hasDefaultThemeBackground = useHasDefaultThemeBackground();
+    const dataAttributes = useRadioDataAttributes();
 
     const indicatorClassName = radioClassNames.indicator({
       variant,
-      isSelected,
-      isInvalid,
       className,
     });
+
+    const motionLayer = usePartMotionLayer(
+      animation,
+      INDICATOR_MOTION,
+      radioStyleSheet.borderCurve
+    );
 
     /**
      * Background layer rendered behind the indicator content.
@@ -192,15 +281,17 @@ const RadioIndicator = forwardRef<Animated.View, RadioIndicatorProps>(
       ) : null;
 
     return (
-      <AnimatedRadioIndicator
+      <MotionRadioIndicator
         ref={ref}
         className={indicatorClassName}
-        style={[radioStyleSheet.borderCurve, style]}
+        style={style}
+        motionLayer={motionLayer}
+        {...dataAttributes}
         {...restProps}
       >
         {backgroundElement}
         {children ?? <RadioIndicatorThumb />}
-      </AnimatedRadioIndicator>
+      </MotionRadioIndicator>
     );
   }
 );
@@ -209,33 +300,21 @@ const RadioIndicator = forwardRef<Animated.View, RadioIndicatorProps>(
 
 const RadioIndicatorThumb = forwardRef<ViewRef, RadioIndicatorThumbProps>(
   (props, ref) => {
-    const {
-      className,
-      style,
-      animation,
-      isAnimatedStyleActive = true,
-      ...restProps
-    } = props;
+    const { className, style, animation, ...restProps } = props;
 
-    const { isSelected } = useRadio();
+    const dataAttributes = useRadioDataAttributes();
 
-    const thumbClassName = radioClassNames.indicatorThumb({
-      isSelected,
-      className,
-    });
+    const thumbClassName = radioClassNames.indicatorThumb({ className });
 
-    const { rContainerStyle } = useRadioIndicatorThumbAnimation({
-      animation,
-      isSelected,
-    });
-
-    const thumbStyle = isAnimatedStyleActive ? [rContainerStyle, style] : style;
+    const motionLayer = usePartMotionLayer(animation, INDICATOR_THUMB_MOTION);
 
     return (
-      <Animated.View
+      <MotionRadioIndicatorThumb
         ref={ref}
         className={thumbClassName}
-        style={thumbStyle}
+        style={style}
+        motionLayer={motionLayer}
+        {...dataAttributes}
         {...restProps}
       />
     );
@@ -259,13 +338,17 @@ RadioIndicatorBackground.displayName = DISPLAY_NAME.RADIO_INDICATOR_BACKGROUND;
  *   item in the group via the group's `onValueChange`.
  *
  * Renders a default indicator if no children are provided. Supports render function
- * children to access state (`isSelected`, `isInvalid`, `isDisabled`).
+ * children to access state (`isSelected`, `isInvalid`, `isDisabled`, `isPressed`).
+ * Every state (`data-selected`, `data-pressed`, `data-disabled`,
+ * `data-invalid`) is a data attribute on every part, so each state's look is
+ * a class; changes between states run as Reanimated CSS transitions timed by
+ * each part's `animation` prop.
  *
  * @component Radio.Indicator - Optional container for the radio circle. Renders default thumb
- * if no children provided. Manages the visual selection state.
+ * if no children provided. Its selected and invalid colors fade between states.
  *
- * @component Radio.IndicatorThumb - Optional inner circle that appears when selected. Animates
- * scale based on selection. Can be replaced with custom content.
+ * @component Radio.IndicatorThumb - Optional inner circle that fades in and
+ * shrinks into place when selected. Can be replaced with custom content.
  *
  * @component Radio.IndicatorBackground - Absolute-fill background container behind the
  * indicator content. With no children, the active library theme decides the

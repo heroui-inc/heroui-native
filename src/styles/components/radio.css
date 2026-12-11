@@ -1,3 +1,11 @@
+/*
+ * Every visual state is a `data-*` selector (`data-selected`, `data-pressed`,
+ * `data-disabled`, `data-invalid`). The component only sets the data
+ * attributes and the transition timing; Reanimated CSS animates whatever
+ * changes between states. Users override any state with utilities, e.g.
+ * `data-[selected=true]:bg-success` on the indicator: utilities sit in a
+ * later layer, so they always win over these rules.
+ */
 @layer components {
   .radio__root {
     flex-direction: row;
@@ -17,7 +25,7 @@
     overflow: hidden;
   }
 
-  /* Indicator - variant */
+  /* Indicator - variant: a look, not a state */
 
   .radio__indicator--variant-primary {
     background-color: var(--color-field);
@@ -39,36 +47,39 @@
     overflow: hidden;
   }
 
-  /* Indicator - booleans */
+  /* Indicator - states, after the variants so they win */
 
-  .radio__indicator--is-selected {
+  .radio__indicator[data-selected='true'] {
     background-color: var(--color-accent);
   }
 
-  .radio__indicator--is-invalid {
+  .radio__indicator[data-invalid='true'] {
     background-color: transparent;
     border-color: var(--color-danger);
   }
 
-  /* Indicator - compounds */
-
-  .radio__indicator--is-invalid--is-selected {
+  .radio__indicator[data-invalid='true'][data-selected='true'] {
     background-color: var(--color-danger);
   }
 
+  /*
+   * Thumb: hidden and larger while unselected; it appears and shrinks into
+   * place when selected (the opacity changes at once unless the thumb's
+   * `animation` times it). Both states declare `scale`, so the transform keeps
+   * its shape.
+   */
   .radio__indicator-thumb {
     width: calc(var(--spacing) * 2.5);
     height: calc(var(--spacing) * 2.5);
     border-radius: 9999px;
     background-color: var(--color-accent-foreground);
     box-shadow: var(--shadow-field);
-  }
-
-  .radio__indicator-thumb--is-selected {
-    opacity: 1;
-  }
-
-  .radio__indicator-thumb--is-selected-false {
     opacity: 0;
+    @apply scale-150;
+  }
+
+  .radio__indicator-thumb[data-selected='true'] {
+    opacity: 1;
+    @apply scale-100;
   }
 }

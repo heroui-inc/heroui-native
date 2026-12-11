@@ -102,7 +102,7 @@ Apply a surface container style to the accordion.
 
 ### Custom Indicator
 
-Replace the default chevron indicator with custom content.
+Replace the default chevron indicator with custom content. Custom content does not rotate; add a class for it if you want it to, e.g. `data-[expanded=true]:rotate-45` on `Accordion.Indicator`.
 
 ```tsx
 <Accordion selectionMode="single">
@@ -213,6 +213,85 @@ Apply custom styles using className, classNames, or styles props.
 </Accordion>
 ```
 
+### Styling States
+
+`Accordion.Indicator` carries its item's state as data attributes, so each state's look is a class:
+
+| attribute       | set when             |
+| --------------- | -------------------- |
+| `data-expanded` | The item is expanded |
+| `data-disabled` | The item is disabled |
+
+The default chevron is `rotate-0` while collapsed and `-rotate-180` while expanded. Override either state; the change animates:
+
+```tsx
+<Accordion.Indicator className="data-[expanded=true]:rotate-90" />
+```
+
+### Customizing Motion
+
+Each part takes its own `animation`:
+
+- **Accordion**: the layout transition that moves the items below an item that opens or closes. A spring `{ duration: 315, bounce: 0.125 }` by default.
+- **Accordion.Indicator**: the chevron's rotation, a CSS transition `{ duration: 300, easing: 'ease-out' }` by default. Every other visual change you style on it (a color on `data-expanded`) animates too.
+- **Accordion.Content**: how the content appears and disappears, a 200 ms fade by default.
+
+Every part takes the same timing shape:
+
+- `{ duration, easing, delay }`: a curve. `easing` is a CSS timing function: a keyword such as `'ease-out'`, or `cubicBezier(…)`, `linear(…)`, `steps(…)` from `react-native-reanimated`.
+- `{ duration, bounce, delay }`: a spring. `duration` is how fast it feels; `bounce` is `0` for no overshoot, above `0` for bouncy, below `0` for sluggish (between -1 and 1).
+
+```tsx
+<Accordion animation={{ duration: 400, bounce: 0.2 }}>
+  <Accordion.Item value="1">
+    <Accordion.Trigger>
+      ...
+      <Accordion.Indicator animation={{ duration: 360, bounce: 0.4 }} />
+    </Accordion.Trigger>
+    <Accordion.Content animation={{ duration: 300 }}>...</Accordion.Content>
+  </Accordion.Item>
+</Accordion>
+```
+
+To use your own presets, pass them by name: `layout` on the accordion, `entering` / `exiting` on the content. A preset keeps its own timing.
+
+```tsx
+import { FadeInDown, LinearTransition, ZoomOut } from 'react-native-reanimated';
+
+<Accordion animation={{ layout: LinearTransition.springify() }}>
+  <Accordion.Item value="1">
+    <Accordion.Trigger>...</Accordion.Trigger>
+    <Accordion.Content
+      animation={{ entering: FadeInDown.duration(250), exiting: ZoomOut }}
+    >
+      ...
+    </Accordion.Content>
+  </Accordion.Item>
+</Accordion>;
+```
+
+### Disable Animations
+
+```tsx
+{
+  /* Disable all animations: items, indicators and content */
+}
+<Accordion animation="disable-all">...</Accordion>;
+
+{
+  /* Items move at once; indicators and content still animate */
+}
+<Accordion animation={false}>...</Accordion>;
+
+{
+  /* Disable one part */
+}
+<Accordion.Indicator animation={false} />;
+<Accordion.Content animation={false}>...</Accordion.Content>;
+```
+
+With Reduce Motion on, every part changes at once, as with `animation="disable-all"`.
+
 ### With PressableFeedback
 
 Use `Accordion.Trigger` with `asChild` prop and wrap content with `PressableFeedback` to add custom press feedback animations.
@@ -318,7 +397,7 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 | `value`                 | `string \| string[] \| undefined`                            | -                                          | Controlled expanded item(s)                                            |
 | `isDisabled`            | `boolean`                                                    | -                                          | Whether all accordion items are disabled                               |
 | `isCollapsible`         | `boolean`                                                    | `true`                                     | Whether expanded items can be collapsed                                |
-| `animation`             | `AccordionRootAnimation`                                     | -                                          | Animation configuration for accordion                                  |
+| `animation`             | `AccordionRootAnimation`                                     | -                                          | How the accordion moves its items                                      |
 | `className`             | `string`                                                     | -                                          | Additional CSS classes for the container                               |
 | `classNames`            | `ElementSlots<RootSlots>`                                    | -                                          | Additional CSS classes for the slots                                   |
 | `styles`                | `Partial<Record<RootSlots, ViewStyle>>`                      | -                                          | Styles for different parts of the accordion root                       |
@@ -352,17 +431,14 @@ In controlled mode, `subscribe` reports the accepted `value` prop, not the reque
 
 #### AccordionRootAnimation
 
-Animation configuration for accordion root component. Can be:
+- `undefined`: default motion
+- `false`: items move at once; the indicators and content still animate
+- `"disable-all"`: no motion for the accordion and every part inside
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the default layout transition, or `layout` for your own
 
-- `false` or `"disabled"`: Disable only root animations
-- `"disable-all"`: Disable all animations including children
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop           | type                                     | default                                                                                         | description                                       |
-| -------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `state`        | `'disabled' \| 'disable-all' \| boolean` | -                                                                                               | Disable animations while customizing properties   |
-| `layout.value` | `LayoutTransition`                       | `LinearTransition`<br/>`.springify()`<br/>`.damping(140)`<br/>`.stiffness(1600)`<br/>`.mass(4)` | Custom layout animation for accordion transitions |
+| prop     | type               | default                                   | description                                         |
+| -------- | ------------------ | ----------------------------------------- | --------------------------------------------------- |
+| `layout` | `LayoutTransition` | spring `{ duration: 315, bounce: 0.125 }` | Your own layout transition; it keeps its own timing |
 
 ### Accordion.Item
 
@@ -392,14 +468,14 @@ Animation configuration for accordion root component. Can be:
 
 ### Accordion.Indicator
 
-| prop                    | type                          | default | description                                                            |
-| ----------------------- | ----------------------------- | ------- | ---------------------------------------------------------------------- |
-| `children`              | `React.ReactNode`             | -       | Custom indicator content, if not provided defaults to animated chevron |
-| `className`             | `string`                      | -       | Additional CSS classes                                                 |
-| `iconProps`             | `AccordionIndicatorIconProps` | -       | Icon configuration                                                     |
-| `animation`             | `AccordionIndicatorAnimation` | -       | Animation configuration for indicator                                  |
-| `isAnimatedStyleActive` | `boolean`                     | `true`  | Whether animated styles (react-native-reanimated) are active           |
-| `...Animated.ViewProps` | `Animated.ViewProps`          | -       | All Reanimated Animated.View props are supported                       |
+| prop           | type                          | default | description                                                                              |
+| -------------- | ----------------------------- | ------- | ---------------------------------------------------------------------------------------- |
+| `children`     | `React.ReactNode`             | -       | Custom indicator content; defaults to a chevron that turns over when expanded            |
+| `className`    | `string`                      | -       | Classes for the indicator; states are data attributes (`data-expanded`, `data-disabled`) |
+| `style`        | `MotionStyle`                 | -       | Raw override: wins over className and the indicator's own motion                         |
+| `iconProps`    | `AccordionIndicatorIconProps` | -       | Icon configuration                                                                       |
+| `animation`    | `AccordionIndicatorAnimation` | -       | How the indicator moves between states                                                   |
+| `...ViewProps` | `ViewProps`                   | -       | All standard View props are supported                                                    |
 
 #### AccordionIndicatorIconProps
 
@@ -410,21 +486,15 @@ Animation configuration for accordion root component. Can be:
 
 #### AccordionIndicatorAnimation
 
-By default the chevron rotates with a CSS transition (300ms, ease-out), the cheapest option: no shared value or worklet per indicator. Pass `rotation.springConfig` to animate with a spring instead.
+- `undefined`: default motion
+- `false`: the indicator changes at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }`, plus per-property timings. Every other visual property animates on `{ duration: 200, easing: 'ease-out' }`; layout properties only when named (`width: true`).
 
-When the user enables Reduce Motion, the chevron and the content change without animation (through `HeroUINativeProvider`, as for `animation="disable-all"`).
+Tuned timings:
 
-Animation configuration for accordion indicator component. Can be:
-
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop                    | type                    | default     | description                                                                                                                                |
-| ----------------------- | ----------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `state`                 | `'disabled' \| boolean` | -           | Disable animations while customizing properties                                                                                            |
-| `rotation.value`        | `[number, number]`      | `[0, -180]` | Rotation values [collapsed, expanded] in degrees                                                                                           |
-| `rotation.springConfig` | `WithSpringConfig`      | -           | Animate with this spring instead of the default CSS transition (300ms, ease-out); merged with `{ damping: 140, stiffness: 1000, mass: 4 }` |
+| property    | animates               | default                                 |
+| ----------- | ---------------------- | --------------------------------------- |
+| `transform` | The chevron's rotation | `{ duration: 300, easing: 'ease-out' }` |
 
 ### Accordion.Content
 
@@ -432,22 +502,19 @@ Animation configuration for accordion indicator component. Can be:
 | -------------- | --------------------------- | ------- | --------------------------------------------------- |
 | `children`     | `React.ReactNode`           | -       | Children elements to be rendered inside the content |
 | `className`    | `string`                    | -       | Additional CSS classes                              |
-| `animation`    | `AccordionContentAnimation` | -       | Animation configuration for content                 |
+| `animation`    | `AccordionContentAnimation` | -       | How the content appears and disappears              |
 | `...ViewProps` | `ViewProps`                 | -       | All standard React Native View props are supported  |
 
 #### AccordionContentAnimation
 
-Animation configuration for accordion content component. Can be:
+- `undefined`: default motion
+- `false`: the content appears and disappears at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the default fades, or your own presets
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop             | type                    | default                                                              | description                                     |
-| ---------------- | ----------------------- | -------------------------------------------------------------------- | ----------------------------------------------- |
-| `state`          | `'disabled' \| boolean` | -                                                                    | Disable animations while customizing properties |
-| `entering.value` | `EntryOrExitLayoutType` | `FadeIn`<br/>`.duration(200)`<br/>`.easing(Easing.out(Easing.ease))` | Custom entering animation for content           |
-| `exiting.value`  | `EntryOrExitLayoutType` | `FadeOut`<br/>`.duration(200)`<br/>`.easing(Easing.in(Easing.ease))` | Custom exiting animation for content            |
+| prop       | type                    | default                                           | description                                |
+| ---------- | ----------------------- | ------------------------------------------------- | ------------------------------------------ |
+| `entering` | `EntryOrExitLayoutType` | `FadeIn`, `{ duration: 200, easing: 'ease-out' }` | Your own entrance; it keeps its own timing |
+| `exiting`  | `EntryOrExitLayoutType` | `FadeOut`, `{ duration: 200, easing: 'ease-in' }` | Your own exit; it keeps its own timing     |
 
 ## Hooks
 

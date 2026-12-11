@@ -51,29 +51,21 @@ const trigger = tv({
 });
 
 /**
- * Indicator style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following property is animated and cannot be overridden using Tailwind classes:
- * - `transform` (specifically `rotate`) - Animated for expand/collapse rotation transitions
- *
- * By default the rotation is a CSS transition (300ms, ease-out); passing
- * `rotation.springConfig` switches it to a spring.
- *
- * To customize this property, use the `animation` prop on `Accordion.Indicator`:
- * ```tsx
- * <Accordion.Indicator
- *   animation={{
- *     rotation: { value: [0, -180], springConfig: { damping: 140, stiffness: 1000, mass: 4 } }
- *   }}
- * />
- * ```
- *
- * To completely disable animated styles and apply your own via className or style prop,
- * set `isAnimatedStyleActive={false}` on `Accordion.Indicator`.
+ * Indicator. With the default chevron it turns over when the item expands
+ * (`accordion.css`, on `data-expanded`); override it with a class, e.g.
+ * `data-[expanded=true]:rotate-90`. Custom children do not rotate.
  */
 const indicator = tv({
   base: 'accordion__indicator',
+  variants: {
+    hasChevron: {
+      true: 'accordion__indicator--chevron',
+      false: '',
+    },
+  },
+  defaultVariants: {
+    hasChevron: false,
+  },
 });
 
 const content = tv({

@@ -1,25 +1,34 @@
 import { forwardRef, useMemo } from 'react';
-import type { ImageSourcePropType } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { Image, type ImageSourcePropType } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useThemeColor } from '../../helpers/external/hooks';
 import {
   HeroText,
   ThemeBackground,
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
-import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
+import {
+  AnimationSettingsProvider,
+  useAnimationSettings,
+} from '../../helpers/internal/contexts';
+import {
+  createMotionComponent,
+  useMotionPresence,
+  useMotionRootDisabled,
+  useMotionTransition,
+  type MotionLayer,
+  type MotionPresenceDefaults,
+  type MotionStyle,
+} from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
 import { childrenToString } from '../../helpers/internal/utils';
 import * as AvatarPrimitives from '../../primitives/avatar';
 import type { ImageProps } from '../../primitives/avatar/avatar.types';
 import {
-  useAvatarFallbackAnimation,
-  useAvatarImageAnimation,
-  useAvatarRootAnimation,
-} from './avatar.animation';
-import {
   AVATAR_DEFAULT_ICON_SIZE,
   AVATAR_DISPLAY_NAME,
+  FALLBACK_ENTERING_MOTION,
+  IMAGE_MOTION,
 } from './avatar.constants';
 import { AvatarProvider, useInnerAvatarContext } from './avatar.context';
 import { avatarClassNames, avatarStyleSheet } from './avatar.styles';
@@ -28,6 +37,7 @@ import type {
   AvatarColor,
   AvatarFallbackProps,
   AvatarFallbackRef,
+  AvatarImageAnimation,
   AvatarImageProps,
   AvatarImageRef,
   AvatarRootProps,
@@ -40,6 +50,12 @@ import { PersonIcon } from './person-icon';
 const AnimatedFallback = Animated.createAnimatedComponent(
   AvatarPrimitives.Fallback
 );
+
+/**
+ * The image resolves `className` before Reanimated sees the style, so the
+ * change of class once it loads (`data-loaded`) runs as a CSS transition.
+ */
+const MotionImage = createMotionComponent(Image);
 
 /**
  * Hook to access Avatar primitive root context
@@ -96,9 +112,7 @@ const AvatarRoot = forwardRef<AvatarRootRef, AvatarRootProps>((props, ref) => {
     className,
   });
 
-  const { isAllAnimationsDisabled } = useAvatarRootAnimation({
-    animation,
-  });
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
   const contextValue = useMemo(
     () => ({
@@ -158,33 +172,36 @@ const AvatarImage = forwardRef<AvatarImageRef, AvatarImageProps>(
       source,
       asChild,
       children,
-      ...restProps
+      ...otherProps
     } = props;
 
-    const animation = asChild
-      ? undefined
-      : 'animation' in props
-        ? props.animation
-        : undefined;
+    // `animation` exists only without `asChild`
+    const { animation, ...restProps } = otherProps as typeof otherProps & {
+      animation?: AvatarImageAnimation;
+    };
 
-    const isAnimatedStyleActive = asChild
-      ? true
-      : 'isAnimatedStyleActive' in props
-        ? (props.isAnimatedStyleActive ?? true)
-        : true;
+    const { status } = useAvatar();
 
-    const { rImageStyle } = useAvatarImageAnimation({
+    const isAllAnimationsDisabled =
+      useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
+    const transition = useMotionTransition({
       animation,
+      defaults: IMAGE_MOTION,
+      isAllAnimationsDisabled,
     });
+
+    const motionLayer = useMemo<MotionLayer>(
+      () => ({ transition }),
+      [transition]
+    );
 
     const imageClassName = avatarClassNames.image({
       className,
     });
 
-    const imageStyle = isAnimatedStyleActive
-      ? [rImageStyle, styleProp]
-      : styleProp;
-
+    // An image you pass with `asChild` renders as is, as in v1: no
+    // `data-loaded` and no fade
     if (asChild) {
       return (
         <AvatarPrimitives.Image
@@ -206,10 +223,12 @@ const AvatarImage = forwardRef<AvatarImageRef, AvatarImageProps>(
         source={source as ImageSourcePropType}
         asChild
       >
-        <Animated.Image
-          style={imageStyle}
+        <MotionImage
           className={imageClassName}
-          {...restProps}
+          style={styleProp as MotionStyle}
+          motionLayer={motionLayer}
+          data-loaded={status === 'loaded'}
+          {...(restProps as Record<string, unknown>)}
         />
       </AvatarPrimitives.Image>
     );
@@ -289,9 +308,24 @@ const AvatarFallback = forwardRef<AvatarFallbackRef, AvatarFallbackProps>(
       className: [classNames?.text, textProps?.className],
     });
 
-    const { entering } = useAvatarFallbackAnimation({
+    const isAllAnimationsDisabled =
+      useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
+    // `delayMs` delays the default fade; a `delay` in `animation` wins
+    const presenceDefaults = useMemo<MotionPresenceDefaults>(
+      () => ({
+        entering: {
+          create: () => FadeIn.createInstance(),
+          motion: { ...FALLBACK_ENTERING_MOTION, delay: delayMs ?? 0 },
+        },
+      }),
+      [delayMs]
+    );
+
+    const { entering } = useMotionPresence({
       animation,
-      delayMs,
+      defaults: presenceDefaults,
+      isAllAnimationsDisabled,
     });
 
     return (
@@ -342,7 +376,8 @@ AvatarBackground.displayName = AVATAR_DISPLAY_NAME.BACKGROUND;
  * Provides color and size context to child components.
  *
  * @component Avatar.Image - Optional image component that displays the avatar image.
- * Handles loading states and errors automatically.
+ * Handles loading states and errors automatically. Fades in once loaded:
+ * `data-loaded` is a data attribute, so the loaded look is a class.
  *
  * @component Avatar.Fallback - Optional fallback component shown when image fails to load.
  * Supports text initials or custom content with optional delay.

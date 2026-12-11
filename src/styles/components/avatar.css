@@ -75,6 +75,18 @@
     width: 100%;
   }
 
+  /*
+   * Hidden until it loads, then it fades in. Keyed on both values: an
+   * `asChild` image carries no `data-loaded` and stays as it is.
+   */
+  .avatar__image[data-loaded='false'] {
+    opacity: 0;
+  }
+
+  .avatar__image[data-loaded='true'] {
+    opacity: 1;
+  }
+
   .avatar__fallback-container {
     height: 100%;
     width: 100%;

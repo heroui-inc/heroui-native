@@ -341,88 +341,61 @@ const CustomIndicatorBackgroundContent = () => {
         </View>
         <RadioGroup value={priority} onValueChange={setPriority}>
           <RadioGroup.Item value="high">
-            {({ isSelected }) => (
-              <>
-                <View className="flex-1">
-                  <Label>
-                    <Label.Text maxFontSizeMultiplier={1.4}>
-                      {t`High Priority`}
-                    </Label.Text>
-                  </Label>
-                  <Description maxFontSizeMultiplier={1.4}>
-                    {t`Urgent - requires immediate attention`}
-                  </Description>
-                </View>
-                <Radio>
-                  <Radio.Indicator
-                    className={cn(
-                      'size-8',
-                      isSelected && 'bg-red-500 border-red-400'
-                    )}
-                  >
-                    <Radio.IndicatorThumb className="size-3.5 bg-red-100" />
-                  </Radio.Indicator>
-                </Radio>
-              </>
-            )}
+            <View className="flex-1">
+              <Label>
+                <Label.Text maxFontSizeMultiplier={1.4}>
+                  {t`High Priority`}
+                </Label.Text>
+              </Label>
+              <Description maxFontSizeMultiplier={1.4}>
+                {t`Urgent - requires immediate attention`}
+              </Description>
+            </View>
+            <Radio>
+              <Radio.Indicator className="size-8 data-[selected=true]:bg-red-500 data-[selected=true]:border-red-400">
+                <Radio.IndicatorThumb className="size-3.5 bg-red-100" />
+              </Radio.Indicator>
+            </Radio>
           </RadioGroup.Item>
 
           <Separator />
 
           <RadioGroup.Item value="medium">
-            {({ isSelected }) => (
-              <>
-                <View className="flex-1">
-                  <Label>
-                    <Label.Text maxFontSizeMultiplier={1.4}>
-                      {t`Medium Priority`}
-                    </Label.Text>
-                  </Label>
-                  <Description maxFontSizeMultiplier={1.4}>
-                    {t`Important - complete within this week`}
-                  </Description>
-                </View>
-                <Radio>
-                  <Radio.Indicator
-                    className={cn(
-                      'size-8',
-                      isSelected && 'bg-amber-500 border-amber-400'
-                    )}
-                  >
-                    <Radio.IndicatorThumb className="size-3.5 bg-amber-100" />
-                  </Radio.Indicator>
-                </Radio>
-              </>
-            )}
+            <View className="flex-1">
+              <Label>
+                <Label.Text maxFontSizeMultiplier={1.4}>
+                  {t`Medium Priority`}
+                </Label.Text>
+              </Label>
+              <Description maxFontSizeMultiplier={1.4}>
+                {t`Important - complete within this week`}
+              </Description>
+            </View>
+            <Radio>
+              <Radio.Indicator className="size-8 data-[selected=true]:bg-amber-500 data-[selected=true]:border-amber-400">
+                <Radio.IndicatorThumb className="size-3.5 bg-amber-100" />
+              </Radio.Indicator>
+            </Radio>
           </RadioGroup.Item>
 
           <Separator />
 
           <RadioGroup.Item value="low">
-            {({ isSelected }) => (
-              <>
-                <View className="flex-1">
-                  <Label>
-                    <Label.Text maxFontSizeMultiplier={1.4}>
-                      {t`Low Priority`}
-                    </Label.Text>
-                  </Label>
-                  <Description maxFontSizeMultiplier={1.4}>
-                    {t`Standard - complete when possible`}
-                  </Description>
-                </View>
-                <Radio>
-                  <Radio.Indicator
-                    className={cn(
-                      'size-8',
-                      isSelected && 'bg-emerald-500 border-emerald-400'
-                    )}
-                  >
-                    <Radio.IndicatorThumb className="size-3.5 bg-emerald-100" />
-                  </Radio.Indicator>
-                </Radio>
-              </>
-            )}
+            <View className="flex-1">
+              <Label>
+                <Label.Text maxFontSizeMultiplier={1.4}>
+                  {t`Low Priority`}
+                </Label.Text>
+              </Label>
+              <Description maxFontSizeMultiplier={1.4}>
+                {t`Standard - complete when possible`}
+              </Description>
+            </View>
+            <Radio>
+              <Radio.Indicator className="size-8 data-[selected=true]:bg-emerald-500 data-[selected=true]:border-emerald-400">
+                <Radio.IndicatorThumb className="size-3.5 bg-emerald-100" />
+              </Radio.Indicator>
+            </Radio>
           </RadioGroup.Item>
         </RadioGroup>
       </Surface>

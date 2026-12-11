@@ -11,5 +11,6 @@ export {
 export * from './motion.worklets';
 export { springToCurve } from './spring';
 export type { SpringCurve, SpringShape } from './spring';
+export * from './use-motion-presence';
 export * from './use-motion-transition';
 export * from './use-press-state';

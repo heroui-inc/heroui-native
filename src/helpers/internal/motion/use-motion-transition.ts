@@ -99,9 +99,7 @@ export function useMotionTransition<TChannel extends MotionProperty>(options: {
  * the global provider, Reduce Motion, a `'disable-all'` ancestor, or the
  * root's own `animation="disable-all"`.
  */
-export function useMotionRootDisabled(
-  animation: MotionRootAnimation | undefined
-): boolean {
+export function useMotionRootDisabled(animation: unknown): boolean {
   return useCombinedAnimationDisabledState(
     animation === 'disable-all' ? 'disable-all' : undefined
   );

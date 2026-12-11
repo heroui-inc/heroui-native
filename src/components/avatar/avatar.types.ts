@@ -5,15 +5,14 @@ import type {
   ViewProps,
   ViewStyle,
 } from 'react-native';
+import type { AnimatedProps } from 'react-native-reanimated';
 import type {
-  AnimatedProps,
-  EntryOrExitLayoutType,
-  WithTimingConfig,
-} from 'react-native-reanimated';
+  Motion,
+  MotionAnimation,
+  MotionPresence,
+} from '../../helpers/internal/motion';
 import type {
-  Animation,
   AnimationRootDisableAll,
-  AnimationValue,
   ElementSlots,
 } from '../../helpers/internal/types';
 import type {
@@ -106,22 +105,24 @@ export type AvatarBackgroundProps = ViewProps & {
 };
 
 /**
- * Animation configuration for avatar image component
+ * What the image animates with tuned timing: its fade in once loaded.
+ * Every other visual property animates on the base timing.
  */
-export type AvatarImageAnimation = Animation<{
-  opacity?: AnimationValue<{
-    /**
-     * Opacity values [initial, loaded] for image animation
-     * @default [0, 1]
-     */
-    value?: [number, number];
-    /**
-     * Animation timing configuration
-     * @default { duration: 200, easing: Easing.in(Easing.ease) }
-     */
-    timingConfig?: WithTimingConfig;
-  }>;
-}>;
+export type AvatarImageChannel = 'opacity';
+
+/**
+ * Motion of the image.
+ * - `undefined`: default motion: it fades in once loaded
+ * - `false`: it appears at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings
+ *
+ * @default { opacity: { duration: 200, easing: 'ease-in' } }
+ *
+ * @example
+ * <Avatar.Image animation={{ duration: 400 }} />
+ */
+export type AvatarImageAnimation = MotionAnimation;
 
 /**
  * Props for the Avatar image component
@@ -130,21 +131,11 @@ export type AvatarImageAnimation = Animation<{
 export type AvatarImageProps =
   | (AnimatedProps<ImageProps> & {
       /**
-       * Additional CSS classes
+       * Classes for the image. Its state is a data attribute: `data-loaded`
+       * turns true once the image has loaded, and the change animates.
        *
-       * @note The following style properties are occupied by animations and cannot be set via className:
-       * - `opacity` - Animated for image loading transitions (from 0 to 1 when image loads)
-       *
-       * To customize this property, use the `animation` prop:
-       * ```tsx
-       * <Avatar.Image
-       *   animation={{
-       *     opacity: { value: [0, 1], timingConfig: { duration: 200, easing: Easing.in(Easing.ease) } }
-       *   }}
-       * />
-       * ```
-       *
-       * To completely disable animated styles and use your own via className or style prop, set `isAnimatedStyleActive={false}`.
+       * @example
+       * <Avatar.Image className="scale-90 data-[loaded=true]:scale-100" />
        */
       className?: string;
       /**
@@ -155,24 +146,13 @@ export type AvatarImageProps =
        * Children are only forwarded when `asChild` is `true`
        */
       children?: never;
-      /**
-       * Animation configuration for image
-       * - `false` or `"disabled"`: Disable all animations
-       * - `true` or `undefined`: Use default animations
-       * - `object`: Custom animation configuration
-       */
+      /** How the image appears once loaded. See {@link AvatarImageAnimation}. */
       animation?: AvatarImageAnimation;
-      /**
-       * Whether animated styles (react-native-reanimated) are active
-       * When `false`, the animated style is removed and you can implement custom logic
-       * This prop should only be used when you want to write custom styling logic instead of the default animated styles
-       * @default true
-       */
-      isAnimatedStyleActive?: boolean;
     })
   | (PrimitiveImageProps & {
       /**
-       * Additional CSS classes
+       * Additional CSS classes. With `asChild` the image you pass renders
+       * as is: no `data-loaded` and no fade.
        */
       className?: string;
       /**
@@ -182,16 +162,20 @@ export type AvatarImageProps =
     });
 
 /**
- * Animation configuration for avatar fallback component
+ * Motion of the fallback as it appears.
+ * - `undefined`: default motion: a 200 ms fade in, after `delayMs`
+ * - `false`: it appears at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for the default fade, or your own `entering` preset
+ *   (`ZoomIn`…), which keeps its own timing
+ *
+ * @example
+ * <Avatar.Fallback animation={{ duration: 400 }} />
+ * <Avatar.Fallback animation={{ entering: ZoomIn.duration(300) }} />
  */
-export type AvatarFallbackAnimation = Animation<{
-  entering?: AnimationValue<{
-    /**
-     * Custom entering animation for fallback
-     */
-    value?: EntryOrExitLayoutType;
-  }>;
-}>;
+export type AvatarFallbackAnimation =
+  | false
+  | (Motion & Pick<MotionPresence, 'entering'>);
 
 /**
  * Props for the Avatar fallback component
@@ -200,7 +184,8 @@ export type AvatarFallbackAnimation = Animation<{
 export interface AvatarFallbackProps
   extends Omit<AnimatedProps<PrimitiveFallbackProps>, 'entering'> {
   /**
-   * Delay in milliseconds before the fallback is shown
+   * Delay in milliseconds before the default fade in starts. A `delay` in
+   * `animation` wins over it.
    * @default 0
    */
   delayMs?: number;
@@ -239,12 +224,7 @@ export interface AvatarFallbackProps
    */
   iconProps?: PersonIconProps;
 
-  /**
-   * Animation configuration for fallback
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
-   */
+  /** How the fallback appears. See {@link AvatarFallbackAnimation}. */
   animation?: AvatarFallbackAnimation;
 }
 

@@ -19,8 +19,8 @@ import { Avatar } from 'heroui-native';
 
 - **Avatar**: Main container that manages avatar display state. Provides size and color context to child components. Supports animation configuration to control all child animations.
 - **Avatar.Background**: Optional theme-aware background container rendered behind the avatar content. Mounted automatically for the `default` variant, and for the `soft` variant with `color="default"`, when the active theme registers default background content (e.g. `glass`). Replace or remove it via the `background` prop.
-- **Avatar.Image**: Optional image component that displays the avatar image. Handles loading states and errors automatically with opacity-based fade-in animation.
-- **Avatar.Fallback**: Optional fallback component shown when image fails to load or is unavailable. Displays a default person icon when no children are provided. Supports configurable entering animations with delay support.
+- **Avatar.Image**: Optional image component that displays the avatar image. Handles loading states and errors automatically, and fades in once loaded (`data-loaded`).
+- **Avatar.Fallback**: Optional fallback component shown when image fails to load or is unavailable. Displays a default person icon when no children are provided. Fades in as it appears, after an optional `delayMs`.
 
 ## Usage
 
@@ -151,71 +151,61 @@ import { Image } from 'expo-image';
 </Avatar>;
 ```
 
-### Animation Control
+### Styling the Loaded State
 
-Control animations at different levels of the Avatar component.
-
-#### Disable All Animations
-
-Disable all animations including children from the root component:
+`Avatar.Image` carries `data-loaded`, which turns true once the image has loaded. The image is `opacity-0` until then and `opacity-100` after, and the change animates. Style either state with a class:
 
 ```tsx
-<Avatar animation="disable-all">
-  <Avatar.Image source={{ uri: imageUrl }} />
-  <Avatar.Fallback>JD</Avatar.Fallback>
-</Avatar>
-```
-
-#### Custom Image Animation
-
-Customize the image opacity animation:
-
-```tsx
-<Avatar>
+<Avatar alt="John Doe">
   <Avatar.Image
     source={{ uri: imageUrl }}
-    animation={{
-      opacity: {
-        value: [0.3, 1],
-        timingConfig: { duration: 300 },
-      },
-    }}
+    className="scale-90 data-[loaded=true]:scale-100"
   />
   <Avatar.Fallback>JD</Avatar.Fallback>
 </Avatar>
 ```
 
-#### Custom Fallback Animation
+### Customizing Motion
 
-Customize the fallback entering animation:
+- **Avatar.Image** fades in once loaded, on `{ duration: 200, easing: 'ease-in' }`. Every other visual change you style on `data-loaded` (a scale, a blur) animates too.
+- **Avatar.Fallback** fades in as it appears, 200 ms after `delayMs`.
+
+Both take a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }`. The fallback also takes your own `entering` preset, which keeps its own timing.
 
 ```tsx
-import { FadeInDown } from 'react-native-reanimated';
+import { ZoomIn } from 'react-native-reanimated';
 
-<Avatar>
-  <Avatar.Image source={{ uri: imageUrl }} />
-  <Avatar.Fallback
-    animation={{
-      entering: {
-        value: FadeInDown.duration(400),
-      },
-    }}
-  >
+<Avatar alt="John Doe">
+  <Avatar.Image
+    source={{ uri: imageUrl }}
+    animation={{ duration: 400, easing: 'ease-out' }}
+  />
+  <Avatar.Fallback animation={{ entering: ZoomIn.duration(300) }}>
     JD
   </Avatar.Fallback>
 </Avatar>;
 ```
 
-#### Disable Individual Animations
-
-Disable animations for specific components:
+### Disable Animations
 
 ```tsx
-<Avatar>
+{
+  /* Disable all animations, including the image and the fallback */
+}
+<Avatar alt="John Doe" animation="disable-all">
+  ...
+</Avatar>;
+
+{
+  /* Disable one part */
+}
+<Avatar alt="John Doe">
   <Avatar.Image source={{ uri: imageUrl }} animation={false} />
-  <Avatar.Fallback animation="disabled">JD</Avatar.Fallback>
-</Avatar>
+  <Avatar.Fallback animation={false}>JD</Avatar.Fallback>
+</Avatar>;
 ```
+
+An image passed with `asChild` renders as is: it carries no `data-loaded` and does not fade.
 
 ## Example
 
@@ -254,17 +244,17 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### Avatar
 
-| prop           | type                                                          | default     | description                                                                               |
-| -------------- | ------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
-| `children`     | `React.ReactNode`                                             | -           | Avatar content (Image and/or Fallback components)                                         |
-| `size`         | `'sm' \| 'md' \| 'lg'`                                        | `'md'`      | Size of the avatar                                                                        |
-| `variant`      | `'default' \| 'soft'`                                         | `'default'` | Visual variant of the avatar                                                              |
-| `color`        | `'default' \| 'accent' \| 'success' \| 'warning' \| 'danger'` | `'accent'`  | Color variant of the avatar                                                               |
-| `className`    | `string`                                                      | -           | Additional CSS classes to apply                                                           |
-| `animation`    | `"disable-all"` \| `undefined`                                | `undefined` | Animation configuration. Use `"disable-all"` to disable all animations including children |
-| `alt`          | `string`                                                      | `'Avatar'`  | Alternative text description for accessibility                                            |
-| `background` | `React.ReactNode` | - | Background layer behind the avatar content. `undefined` renders the theme-aware default for the `default` variant and the `soft` variant with `color="default"`; custom node replaces it; `null` removes it |
-| `...ViewProps` | `ViewProps`                                                   | -           | All standard React Native View props are supported                                        |
+| prop           | type                                                          | default     | description                                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`     | `React.ReactNode`                                             | -           | Avatar content (Image and/or Fallback components)                                                                                                                                                           |
+| `size`         | `'sm' \| 'md' \| 'lg'`                                        | `'md'`      | Size of the avatar                                                                                                                                                                                          |
+| `variant`      | `'default' \| 'soft'`                                         | `'default'` | Visual variant of the avatar                                                                                                                                                                                |
+| `color`        | `'default' \| 'accent' \| 'success' \| 'warning' \| 'danger'` | `'accent'`  | Color variant of the avatar                                                                                                                                                                                 |
+| `className`    | `string`                                                      | -           | Additional CSS classes to apply                                                                                                                                                                             |
+| `animation`    | `"disable-all"` \| `undefined`                                | `undefined` | Animation configuration. Use `"disable-all"` to disable all animations including children                                                                                                                   |
+| `alt`          | `string`                                                      | `'Avatar'`  | Alternative text description for accessibility                                                                                                                                                              |
+| `background`   | `React.ReactNode`                                             | -           | Background layer behind the avatar content. `undefined` renders the theme-aware default for the `default` variant and the `soft` variant with `color="default"`; custom node replaces it; `null` removes it |
+| `...ViewProps` | `ViewProps`                                                   | -           | All standard React Native View props are supported                                                                                                                                                          |
 
 ### Avatar.Background
 
@@ -280,50 +270,45 @@ Absolute-fill container rendered behind the avatar content. With no children, th
 
 Props extend different base types depending on the `asChild` prop value:
 
-- When `asChild={false}` (default): extends `AnimatedProps<ImageProps>` from React Native Reanimated
+- When `asChild={false}` (default): extends `ImageProps` from React Native
 - When `asChild={true}`: extends primitive image props for custom image components
 
 **Note:** When using `asChild={true}` with custom image components, the `className` prop may not be applied in some cases depending on the custom component's implementation. Ensure your custom component properly handles style props.
 
-| prop                    | type                                           | default | description                                                  |
-| ----------------------- | ---------------------------------------------- | ------- | ------------------------------------------------------------ |
-| `source`                | `ImageSourcePropType`                          | -       | Image source (required when `asChild={false}`)               |
-| `asChild`               | `boolean`                                      | `false` | Whether to use a custom image component as child             |
-| `className`             | `string`                                       | -       | Additional CSS classes to apply                              |
-| `animation`             | `AvatarImageAnimation`                         | -       | Animation configuration                                      |
-| `isAnimatedStyleActive` | `boolean`                                      | `true`  | Whether animated styles (react-native-reanimated) are active |
-| `...AnimatedProps`      | `AnimatedProps<ImageProps>` or primitive props | -       | Additional props based on `asChild` value                    |
+| prop        | type                            | default | description                                                     |
+| ----------- | ------------------------------- | ------- | --------------------------------------------------------------- |
+| `source`    | `ImageSourcePropType`           | -       | Image source (required when `asChild={false}`)                  |
+| `asChild`   | `boolean`                       | `false` | Whether to use a custom image component as child                |
+| `className` | `string`                        | -       | Classes for the image; `data-loaded` is true once it has loaded |
+| `animation` | `AvatarImageAnimation`          | -       | How the image appears once loaded (not with `asChild`)          |
+| `...props`  | `ImageProps` or primitive props | -       | Additional props based on `asChild` value                       |
 
 #### AvatarImageAnimation
 
-Animation configuration for avatar image component. Can be:
+- `undefined`: default motion
+- `false`: the image appears at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }`, plus per-property timings. Every other visual property animates on `{ duration: 200, easing: 'ease-out' }`.
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
+Tuned timings:
 
-| prop                   | type                    | default                                             | description                                          |
-| ---------------------- | ----------------------- | --------------------------------------------------- | ---------------------------------------------------- |
-| `state`                | `'disabled' \| boolean` | -                                                   | Disable animations while customizing properties      |
-| `opacity.value`        | `[number, number]`      | `[0, 1]`                                            | Opacity values [initial, loaded] for image animation |
-| `opacity.timingConfig` | `WithTimingConfig`      | `{ duration: 200, easing: Easing.in(Easing.ease) }` | Animation timing configuration                       |
-
-**Note:** Animation is automatically disabled when `asChild={true}`
+| property  | animates            | default                                |
+| --------- | ------------------- | -------------------------------------- |
+| `opacity` | Fade in once loaded | `{ duration: 200, easing: 'ease-in' }` |
 
 ### Avatar.Fallback
 
-| prop                    | type                                                          | default               | description                                                                       |
-| ----------------------- | ------------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------- |
-| `children`              | `React.ReactNode`                                             | -                     | Fallback content (text, icon, or custom element)                                  |
-| `delayMs`               | `number`                                                      | `0`                   | Delay in milliseconds before showing the fallback (applied to entering animation) |
-| `color`                 | `'default' \| 'accent' \| 'success' \| 'warning' \| 'danger'` | inherited from parent | Color variant of the fallback                                                     |
-| `className`             | `string`                                                      | -                     | Additional CSS classes for the container                                          |
-| `classNames`            | `ElementSlots<AvatarFallbackSlots>`                           | -                     | Additional CSS classes for different parts                                        |
-| `styles`                | `{ container?: ViewStyle; text?: TextStyle }`                 | -                     | Styles for different parts of the avatar fallback                                 |
-| `textProps`             | `TextProps`                                                   | -                     | Props to pass to Text component when children is a string                         |
-| `iconProps`             | `PersonIconProps`                                             | -                     | Props to customize the default person icon                                        |
-| `animation`             | `AvatarFallbackAnimation`                                     | -                     | Animation configuration                                                           |
-| `...Animated.ViewProps` | `Animated.ViewProps`                                          | -                     | All Reanimated Animated.View props are supported                                  |
+| prop                    | type                                                          | default               | description                                                                             |
+| ----------------------- | ------------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------- |
+| `children`              | `React.ReactNode`                                             | -                     | Fallback content (text, icon, or custom element)                                        |
+| `delayMs`               | `number`                                                      | `0`                   | Delay in milliseconds before the default fade in starts (a `delay` in `animation` wins) |
+| `color`                 | `'default' \| 'accent' \| 'success' \| 'warning' \| 'danger'` | inherited from parent | Color variant of the fallback                                                           |
+| `className`             | `string`                                                      | -                     | Additional CSS classes for the container                                                |
+| `classNames`            | `ElementSlots<AvatarFallbackSlots>`                           | -                     | Additional CSS classes for different parts                                              |
+| `styles`                | `{ container?: ViewStyle; text?: TextStyle }`                 | -                     | Styles for different parts of the avatar fallback                                       |
+| `textProps`             | `TextProps`                                                   | -                     | Props to pass to Text component when children is a string                               |
+| `iconProps`             | `PersonIconProps`                                             | -                     | Props to customize the default person icon                                              |
+| `animation`             | `AvatarFallbackAnimation`                                     | -                     | How the fallback appears                                                                |
+| `...Animated.ViewProps` | `Animated.ViewProps`                                          | -                     | All Reanimated Animated.View props are supported                                        |
 
 **classNames prop:** `ElementSlots<AvatarFallbackSlots>` provides type-safe CSS classes for different parts of the fallback component. Available slots: `container`, `text`.
 
@@ -336,16 +321,13 @@ Animation configuration for avatar image component. Can be:
 
 #### AvatarFallbackAnimation
 
-Animation configuration for avatar fallback component. Can be:
+- `undefined`: default motion
+- `false`: the fallback appears at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the default fade, or your own preset
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop             | type                    | default                                                                             | description                                     |
-| ---------------- | ----------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `state`          | `'disabled' \| boolean` | -                                                                                   | Disable animations while customizing properties |
-| `entering.value` | `EntryOrExitLayoutType` | `FadeIn`<br/>`.duration(200)`<br/>`.easing(Easing.in(Easing.ease))`<br/>`.delay(0)` | Custom entering animation for fallback          |
+| prop       | type                    | default                                                          | description                                |
+| ---------- | ----------------------- | ---------------------------------------------------------------- | ------------------------------------------ |
+| `entering` | `EntryOrExitLayoutType` | `FadeIn`, `{ duration: 200, easing: 'ease-in', delay: delayMs }` | Your own entrance; it keeps its own timing |
 
 #### PersonIconProps
 

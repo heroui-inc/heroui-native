@@ -142,10 +142,13 @@ export type MotionRootAnimation<TKeys extends object = object> = WithDisableAll<
  * Library defaults of a part: the tuned motion of its channels, the
  * properties its own states change. Every other visual property animates
  * with the library's base motion.
+ *
+ * `false` keeps a channel instant by default (the Radio thumb's opacity);
+ * a timing in `animation` for that property turns it on.
  */
 export type MotionDefaults<TChannel extends MotionProperty> = Record<
   TChannel,
-  Required<Pick<MotionCurve, 'duration'>> & Motion
+  (Required<Pick<MotionCurve, 'duration'>> & Motion) | false
 >;
 
 /**

@@ -1,9 +1,11 @@
+import { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import {
-  Easing,
-  FadeIn,
-  FadeOut,
-  LinearTransition,
-} from 'react-native-reanimated';
+  withLayoutMotion,
+  type Motion,
+  type MotionDefaults,
+  type MotionPresenceDefaults,
+} from '../../helpers/internal/motion';
+import type { AccordionIndicatorChannel } from './accordion.types';
 
 /**
  * Display names for Accordion components
@@ -19,43 +21,49 @@ export const DISPLAY_NAME = {
 } as const;
 
 /**
- * Default layout transition for accordion animations
- */
-export const ACCORDION_LAYOUT_TRANSITION = LinearTransition.springify()
-  .damping(140)
-  .stiffness(1600)
-  .mass(4);
-
-/**
  * Default icon size for the indicator
  */
 export const DEFAULT_ICON_SIZE = 16;
 
 /**
- * Default rotation transition of the indicator (CSS transition)
+ * Root and items: the layout transition that moves the items below an item
+ * that opens or closes. v1's spring (stiffness 1600, damping 140, mass 4)
+ * as a period and a bounce, rounded to 5 ms (314.16 → 315).
  */
-export const INDICATOR_TRANSITION_DURATION = 300;
-export const INDICATOR_TRANSITION_EASING = 'ease-out';
+const LAYOUT_MOTION: Motion = { duration: 315, bounce: 0.125 };
 
-/**
- * Indicator spring, used when `rotation.springConfig` is passed (merged)
- */
-export const INDICATOR_SPRING_CONFIG = {
-  damping: 140,
-  stiffness: 1000,
-  mass: 4,
+export const ROOT_PRESENCE: MotionPresenceDefaults = {
+  layout: {
+    create: () => LinearTransition.createInstance(),
+    motion: LAYOUT_MOTION,
+  },
 };
 
 /**
- * Default entering animation for accordion content
+ * The default layout transition, for views next to the accordion that
+ * should move with its items
  */
-export const DEFAULT_CONTENT_ENTERING = FadeIn.duration(200).easing(
-  Easing.out(Easing.ease)
+export const ACCORDION_LAYOUT_TRANSITION = withLayoutMotion(
+  LinearTransition.createInstance(),
+  LAYOUT_MOTION
 );
 
+/** Indicator: the chevron's rotation */
+export const INDICATOR_MOTION: MotionDefaults<AccordionIndicatorChannel> = {
+  transform: { duration: 300, easing: 'ease-out' },
+};
+
 /**
- * Default exiting animation for accordion content
+ * Content: fades in and out. v1's `Easing.out(Easing.ease)` and
+ * `Easing.in(Easing.ease)` are CSS `ease-out` and `ease-in`.
  */
-export const DEFAULT_CONTENT_EXITING = FadeOut.duration(200).easing(
-  Easing.in(Easing.ease)
-);
+export const CONTENT_PRESENCE: MotionPresenceDefaults = {
+  entering: {
+    create: () => FadeIn.createInstance(),
+    motion: { duration: 200, easing: 'ease-out' },
+  },
+  exiting: {
+    create: () => FadeOut.createInstance(),
+    motion: { duration: 200, easing: 'ease-in' },
+  },
+};

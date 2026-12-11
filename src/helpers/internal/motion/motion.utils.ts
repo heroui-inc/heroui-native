@@ -129,7 +129,14 @@ export function resolveChannelTimings<TChannel extends MotionProperty>(
   };
 
   for (const channel of Object.keys(defaults) as TChannel[]) {
-    push(channel, defaults[channel], values?.[channel]);
+    const base = defaults[channel];
+    const value = values?.[channel];
+    if (base !== false) {
+      push(channel, base, value);
+    } else if (typeof value === 'object') {
+      // Instant by default: only a timing of its own turns it on
+      push(channel, BASE_MOTION, value);
+    }
   }
 
   for (const property of VISUAL_PROPERTIES) {

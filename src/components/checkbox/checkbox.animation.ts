@@ -1,201 +1,55 @@
+import { useMemo } from 'react';
 import {
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
-import { useAnimationSettings } from '../../helpers/internal/contexts';
-import { useCombinedAnimationDisabledState } from '../../helpers/internal/hooks';
-import {
-  createContext,
-  getAnimationState,
-  getAnimationValueMergedConfig,
-  getAnimationValueProperty,
-  getIsAnimationDisabledValue,
-  getRootAnimationState,
-} from '../../helpers/internal/utils';
-import { useControlField } from '../control-field/control-field.context';
-import type {
-  CheckboxAnimationContextValue,
-  CheckboxIndicatorAnimation,
-  CheckboxRootAnimation,
-} from './checkbox.types';
+  mergeMotion,
+  pickMotion,
+  toWorkletMotion,
+  type WorkletMotion,
+} from '../../helpers/internal/motion';
+import { CHECK_DRAW_MOTION, CHECK_ERASE_MOTION } from './checkbox.constants';
+import type { CheckboxIndicatorAnimation } from './checkbox.types';
 
-const [CheckboxAnimationProvider, useCheckboxAnimation] =
-  createContext<CheckboxAnimationContextValue>({
-    name: 'CheckboxAnimationContext',
-  });
-
-export { CheckboxAnimationProvider, useCheckboxAnimation };
-
-// --------------------------------------------------
-
-export function useCheckboxRootAnimation(options: {
-  animation: CheckboxRootAnimation | undefined;
-}) {
-  const { animation } = options;
-
-  const isCheckboxPressed = useSharedValue(false);
-  const controlFieldContext = useControlField();
-
-  const { animationConfig, isAnimationDisabled } =
-    getRootAnimationState(animation);
-
-  const isAllAnimationsDisabled = useCombinedAnimationDisabledState(animation);
-
-  const isAnimationDisabledValue = getIsAnimationDisabledValue({
-    isAnimationDisabled,
-    isAllAnimationsDisabled,
-  });
-
-  const scaleValue = getAnimationValueProperty({
-    animationValue: animationConfig?.scale,
-    property: 'value',
-    defaultValue: [1, 0.96] as [number, number],
-  });
-
-  const scaleTimingConfig = getAnimationValueMergedConfig({
-    animationValue: animationConfig?.scale,
-    property: 'timingConfig',
-    defaultValue: { duration: 150 },
-  });
-
-  const rContainerStyle = useAnimatedStyle(() => {
-    if (isAnimationDisabledValue) {
-      return {};
-    }
-
-    const pressed =
-      isCheckboxPressed.get() || (controlFieldContext?.isPressed ?? false);
-
-    return {
-      transform: [
-        {
-          scale: withTiming(
-            pressed ? scaleValue[1] : scaleValue[0],
-            scaleTimingConfig
-          ),
-        },
-      ],
-    };
-  });
-
-  return {
-    rContainerStyle,
-    isCheckboxPressed,
-    isAllAnimationsDisabled,
-  };
-}
-
-// --------------------------------------------------
-
-export function useCheckboxIndicatorAnimation(options: {
+/**
+ * How the default check icon draws in and erases: default ← the
+ * indicator's top-level timing ← `check`. The draw keeps its delay so it
+ * starts after the indicator appears; the erase starts at once. `null`
+ * draws the check instantly (`false`, or motion off).
+ *
+ * The stroke is an SVG prop, which CSS transitions cannot drive, so the
+ * icon animates it with a worklet.
+ */
+export function useCheckMotion(options: {
   animation: CheckboxIndicatorAnimation | undefined;
-  isSelected: boolean | undefined;
-}) {
-  const { animation, isSelected } = options;
+  isAllAnimationsDisabled: boolean;
+}): { draw: WorkletMotion; erase: WorkletMotion } | null {
+  const { animation, isAllAnimationsDisabled } = options;
 
-  // Read from global animation context (always available in compound parts)
-  const { isAllAnimationsDisabled } = useAnimationSettings();
+  const isOff =
+    isAllAnimationsDisabled ||
+    animation === false ||
+    (typeof animation === 'object' && animation.check === false);
 
-  const { animationConfig, isAnimationDisabled } = getAnimationState(animation);
+  const topLevel =
+    typeof animation === 'object' ? pickMotion(animation) : undefined;
+  const check =
+    typeof animation === 'object' && typeof animation.check === 'object'
+      ? animation.check
+      : undefined;
 
-  const isAnimationDisabledValue = getIsAnimationDisabledValue({
-    isAnimationDisabled,
-    isAllAnimationsDisabled,
-  });
+  // A stable key, so the worklet config is rebuilt only when it changes
+  const key = isOff ? 'off' : JSON.stringify([topLevel ?? null, check ?? null]);
 
-  // Opacity animation
-  const opacityValue = getAnimationValueProperty({
-    animationValue: animationConfig?.opacity,
-    property: 'value',
-    defaultValue: [0, 1] as [number, number],
-  });
-  const opacityTimingConfig = getAnimationValueMergedConfig({
-    animationValue: animationConfig?.opacity,
-    property: 'timingConfig',
-    defaultValue: { duration: 100 },
-  });
-
-  // BorderRadius animation
-  const borderRadiusValue = getAnimationValueProperty({
-    animationValue: animationConfig?.borderRadius,
-    property: 'value',
-    defaultValue: [8, 0] as [number, number],
-  });
-  const borderRadiusTimingConfig = getAnimationValueMergedConfig({
-    animationValue: animationConfig?.borderRadius,
-    property: 'timingConfig',
-    defaultValue: { duration: 50 },
-  });
-
-  // TranslateX animation
-  const translateXValue = getAnimationValueProperty({
-    animationValue: animationConfig?.translateX,
-    property: 'value',
-    defaultValue: [-4, 0] as [number, number],
-  });
-  const translateXTimingConfig = getAnimationValueMergedConfig({
-    animationValue: animationConfig?.translateX,
-    property: 'timingConfig',
-    defaultValue: { duration: 100 },
-  });
-
-  // Scale animation
-  const scaleValue = getAnimationValueProperty({
-    animationValue: animationConfig?.scale,
-    property: 'value',
-    defaultValue: [0.8, 1] as [number, number],
-  });
-  const scaleTimingConfig = getAnimationValueMergedConfig({
-    animationValue: animationConfig?.scale,
-    property: 'timingConfig',
-    defaultValue: { duration: 100 },
-  });
-
-  const rContainerStyle = useAnimatedStyle(() => {
-    if (isAnimationDisabledValue) {
-      return {
-        opacity: isSelected ? opacityValue[1] : opacityValue[0],
-        borderRadius: isSelected ? borderRadiusValue[1] : borderRadiusValue[0],
-        transform: [
-          {
-            translateX: isSelected ? translateXValue[1] : translateXValue[0],
-          },
-          {
-            scale: isSelected ? scaleValue[1] : scaleValue[0],
-          },
-        ],
-      };
+  return useMemo(() => {
+    if (isOff) {
+      return null;
     }
-
+    const draw = mergeMotion(mergeMotion(CHECK_DRAW_MOTION, topLevel), check);
+    const erase = mergeMotion(mergeMotion(CHECK_ERASE_MOTION, topLevel), check);
     return {
-      opacity: withTiming(
-        isSelected ? opacityValue[1] : opacityValue[0],
-        opacityTimingConfig
-      ),
-      borderRadius: withTiming(
-        isSelected ? borderRadiusValue[1] : borderRadiusValue[0],
-        borderRadiusTimingConfig
-      ),
-      transform: [
-        {
-          translateX: withTiming(
-            isSelected ? translateXValue[1] : translateXValue[0],
-            translateXTimingConfig
-          ),
-        },
-        {
-          scale: withTiming(
-            isSelected ? scaleValue[1] : scaleValue[0],
-            scaleTimingConfig
-          ),
-        },
-      ],
+      draw: toWorkletMotion(draw),
+      // The erase never waits
+      erase: toWorkletMotion({ ...erase, delay: 0 }),
     };
-  });
-
-  return {
-    rContainerStyle,
-    isAnimationDisabled: isAnimationDisabled || isAllAnimationsDisabled,
-  };
+    // `key` captures `topLevel`, `check` and `isOff`
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
 }

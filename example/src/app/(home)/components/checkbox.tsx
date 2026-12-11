@@ -231,18 +231,14 @@ const CustomStylesContent = () => {
         onSelectedChange={setCustomIndicator}
         className="size-6 rounded-full bg-yellow-400 overflow-visible"
       >
+        {/* The slide and lift are classes on the states; the check draws slower */}
         <Checkbox.Indicator
-          className="bg-transparent"
-          animation={{
-            translateX: { value: [-3, 3] },
-          }}
-          style={{ transform: [{ translateY: -2 }] }}
+          className="bg-transparent -translate-x-[3px] -translate-y-0.5 data-[selected=true]:translate-x-[3px]"
+          animation={{ check: { duration: 350 } }}
           iconProps={{
             size: 32,
             strokeWidth: 1.5,
             color: 'blue',
-            enterDuration: 350,
-            exitDuration: 200,
           }}
         />
       </Checkbox>
@@ -253,7 +249,7 @@ const CustomStylesContent = () => {
         className="size-8 rounded-sm bg-indigo-800 overflow-visible"
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
-        animation="disabled"
+        animation={false}
       >
         {({ isSelected }) => (
           <AnimatedCustomIndicator

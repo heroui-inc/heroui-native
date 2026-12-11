@@ -3,23 +3,10 @@ import { tv } from '../../helpers/external/utils/cn';
 import { combineStyles } from '../../helpers/internal/utils';
 
 /**
- * Root style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following property is animated and cannot be overridden using Tailwind classes:
- * - `transform` (specifically `scale`) - Animated for press feedback transitions (unpressed: 1, pressed: 0.96)
- *
- * To customize this property, use the `animation` prop on `Checkbox`:
- * ```tsx
- * <Checkbox
- *   animation={{
- *     scale: { value: [1, 0.96], timingConfig: { duration: 150 } }
- *   }}
- * />
- * ```
- *
- * To completely disable animated styles and apply your own via className or style prop,
- * set `isAnimatedStyleActive={false}` on `Checkbox`.
+ * Root. Its states live in `checkbox.css` as data-attribute rules
+ * (`data-selected`, `data-pressed`, `data-disabled`, `data-invalid`);
+ * override any of them with utilities, e.g. `data-[pressed=true]:scale-90`.
+ * The variant stays a class: it is a look, not a state.
  */
 const root = tv({
   base: 'checkbox__root',
@@ -32,12 +19,8 @@ const root = tv({
       true: '',
       false: '',
     },
-    isDisabled: {
-      true: 'disabled:element-disabled',
-      false: '',
-    },
     isInvalid: {
-      true: 'checkbox__root--is-invalid',
+      true: '',
       false: '',
     },
   },
@@ -51,7 +34,6 @@ const root = tv({
   defaultVariants: {
     variant: 'primary',
     isSelected: false,
-    isDisabled: false,
     isInvalid: false,
   },
 });
@@ -66,40 +48,12 @@ const background = tv({
 });
 
 /**
- * Indicator style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following properties are animated and cannot be overridden using Tailwind classes:
- * - `opacity` - Animated for selection transitions (unselected: 0, selected: 1)
- * - `borderRadius` - Animated for selection transitions (unselected: 8, selected: 0)
- * - `transform` (specifically `translateX` and `scale`) - Animated for selection transitions (translateX: unselected: -4, selected: 0; scale: unselected: 0.8, selected: 1)
- *
- * To customize these properties, use the `animation` prop on `Checkbox.Indicator`:
- * ```tsx
- * <Checkbox.Indicator
- *   animation={{
- *     opacity: { value: [0, 1], timingConfig: { duration: 100 } },
- *     borderRadius: { value: [8, 0], timingConfig: { duration: 50 } },
- *     translateX: { value: [-4, 0], timingConfig: { duration: 100 } },
- *     scale: { value: [0.8, 1], timingConfig: { duration: 100 } }
- *   }}
- * />
- * ```
- *
- * To completely disable animated styles and apply your own via className or style prop,
- * set `isAnimatedStyleActive={false}` on `Checkbox.Indicator`.
+ * Indicator. Hidden while unselected, it fades, squares its corners, slides
+ * and scales in when selected (`checkbox.css`). Every one of those values is
+ * a class on a state, e.g. `data-[selected=true]:rounded-full`.
  */
 const indicator = tv({
   base: 'checkbox__indicator',
-  variants: {
-    isInvalid: {
-      true: 'checkbox__indicator--is-invalid',
-      false: 'checkbox__indicator--is-invalid-false',
-    },
-  },
-  defaultVariants: {
-    isInvalid: false,
-  },
 });
 
 export const checkboxClassNames = combineStyles({
@@ -109,7 +63,7 @@ export const checkboxClassNames = combineStyles({
 });
 
 export const checkboxStyleSheet = StyleSheet.create({
-  root: {
+  borderCurve: {
     borderCurve: 'continuous',
   },
 });

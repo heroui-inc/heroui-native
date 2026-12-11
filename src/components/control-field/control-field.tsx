@@ -67,8 +67,8 @@ const ControlField = forwardRef<PressableRef, ControlFieldProps>(
       [isAllAnimationsDisabled]
     );
 
-    // React state, so the indicator can style and animate it through
-    // `data-pressed` (Switch) or read it on render (Checkbox)
+    // React state, so the indicator (Switch, Checkbox) styles and animates it
+    // through `data-pressed`
     const { isPressed, handlePressIn, handlePressOut } = usePressState({
       onPressIn,
       onPressOut,

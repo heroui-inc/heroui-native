@@ -1,6 +1,5 @@
-import { forwardRef, useCallback, useMemo } from 'react';
-import { View, type GestureResponderEvent } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { createContext, forwardRef, useContext, useMemo } from 'react';
+import { View } from 'react-native';
 import { useThemeColor } from '../../helpers/external/hooks';
 import {
   AnimatedCheckIcon,
@@ -8,16 +7,29 @@ import {
   ThemeBackground,
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
-import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
+import {
+  AnimationSettingsProvider,
+  useAnimationSettings,
+} from '../../helpers/internal/contexts';
+import {
+  createMotionComponent,
+  resolvePressableStyle,
+  useMotionRootDisabled,
+  useMotionTransition,
+  usePressState,
+  type MotionLayer,
+} from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
 import * as CheckboxPrimitives from '../../primitives/checkbox';
 import * as CheckboxPrimitivesTypes from '../../primitives/checkbox/checkbox.types';
+import { useControlField } from '../control-field/control-field.context';
+import { useCheckMotion } from './checkbox.animation';
 import {
-  CheckboxAnimationProvider,
-  useCheckboxIndicatorAnimation,
-  useCheckboxRootAnimation,
-} from './checkbox.animation';
-import { DEFAULT_HIT_SLOP, DISPLAY_NAME } from './checkbox.constants';
+  DEFAULT_HIT_SLOP,
+  DISPLAY_NAME,
+  INDICATOR_MOTION,
+  ROOT_MOTION,
+} from './checkbox.constants';
 import { checkboxClassNames, checkboxStyleSheet } from './checkbox.styles';
 import type {
   CheckboxBackgroundProps,
@@ -26,15 +38,21 @@ import type {
   CheckboxRenderProps,
 } from './checkbox.types';
 
-const AnimatedRootView = Animated.createAnimatedComponent(
-  CheckboxPrimitives.Root
-);
-
-const AnimatedIndicatorView = Animated.createAnimatedComponent(
+/**
+ * Root and indicator resolve `className` before Reanimated sees the style,
+ * so a change of class between states (through the data attributes) runs as
+ * a CSS transition. The library's own values go through `motionLayer`,
+ * never through the app's `style`.
+ */
+const MotionCheckboxRoot = createMotionComponent(CheckboxPrimitives.Root);
+const MotionCheckboxIndicator = createMotionComponent(
   CheckboxPrimitives.Indicator
 );
 
 const useCheckbox = CheckboxPrimitives.useCheckboxContext;
+
+/** The pressed state, shared with the indicator for `data-pressed` */
+const CheckboxPressedContext = createContext(false);
 
 // --------------------------------------------------
 
@@ -78,7 +96,6 @@ const CheckboxRoot = forwardRef<CheckboxPrimitivesTypes.RootRef, CheckboxProps>(
       onPressIn,
       onPressOut,
       animation,
-      isAnimatedStyleActive = true,
       background,
       ...restProps
     } = props;
@@ -86,57 +103,47 @@ const CheckboxRoot = forwardRef<CheckboxPrimitivesTypes.RootRef, CheckboxProps>(
     const hasDefaultThemeBackground = useHasDefaultThemeBackground();
     const finalVariant = variant ?? 'primary';
 
+    const isAllAnimationsDisabled = useMotionRootDisabled(animation);
+
+    const controlField = useControlField();
+
+    const {
+      isPressed: isCheckboxPressed,
+      handlePressIn,
+      handlePressOut,
+    } = usePressState({ onPressIn, onPressOut });
+
+    // Pressing anywhere on an enclosing ControlField presses the checkbox too
+    const isPressed = isCheckboxPressed || (controlField?.isPressed ?? false);
+
     const rootClassName = checkboxClassNames.root({
       variant: finalVariant,
-      isSelected,
-      isDisabled,
+      isSelected: isSelected ?? false,
       isInvalid,
       className,
     });
 
-    const { rContainerStyle, isCheckboxPressed, isAllAnimationsDisabled } =
-      useCheckboxRootAnimation({
-        animation,
-      });
+    const transition = useMotionTransition({
+      animation,
+      defaults: ROOT_MOTION,
+      isAllAnimationsDisabled,
+    });
 
-    const rootStyle = isAnimatedStyleActive
-      ? [rContainerStyle, checkboxStyleSheet.root, style]
-      : [checkboxStyleSheet.root, style];
-
-    const animationContextValue = useMemo(
-      () => ({
-        isCheckboxPressed,
-      }),
-      [isCheckboxPressed]
+    const motionLayer = useMemo<MotionLayer>(
+      () => ({ base: checkboxStyleSheet.borderCurve, transition }),
+      [transition]
     );
 
     const animationSettingsContextValue = useMemo(
-      () => ({
-        isAllAnimationsDisabled,
-      }),
+      () => ({ isAllAnimationsDisabled }),
       [isAllAnimationsDisabled]
-    );
-
-    const handlePressIn = useCallback(
-      (event: GestureResponderEvent) => {
-        isCheckboxPressed.set(true);
-        onPressIn?.(event);
-      },
-      [isCheckboxPressed, onPressIn]
-    );
-
-    const handlePressOut = useCallback(
-      (event: GestureResponderEvent) => {
-        isCheckboxPressed.set(false);
-        onPressOut?.(event);
-      },
-      [isCheckboxPressed, onPressOut]
     );
 
     const renderProps: CheckboxRenderProps = {
       isSelected,
       isInvalid,
       isDisabled,
+      isPressed,
     };
 
     const content =
@@ -164,10 +171,16 @@ const CheckboxRoot = forwardRef<CheckboxPrimitivesTypes.RootRef, CheckboxProps>(
 
     return (
       <AnimationSettingsProvider value={animationSettingsContextValue}>
-        <CheckboxAnimationProvider value={animationContextValue}>
-          <AnimatedRootView
+        <CheckboxPressedContext.Provider value={isPressed}>
+          <MotionCheckboxRoot
             ref={ref}
             className={rootClassName}
+            style={resolvePressableStyle(style, isPressed)}
+            motionLayer={motionLayer}
+            data-selected={isSelected ?? false}
+            data-pressed={isPressed}
+            data-disabled={isDisabled}
+            data-invalid={isInvalid}
             isSelected={isSelected}
             onSelectedChange={onSelectedChange}
             isDisabled={isDisabled}
@@ -175,13 +188,12 @@ const CheckboxRoot = forwardRef<CheckboxPrimitivesTypes.RootRef, CheckboxProps>(
             hitSlop={hitSlop}
             onPressIn={handlePressIn}
             onPressOut={handlePressOut}
-            style={rootStyle}
             {...restProps}
           >
             {backgroundElement}
             {content}
-          </AnimatedRootView>
-        </CheckboxAnimationProvider>
+          </MotionCheckboxRoot>
+        </CheckboxPressedContext.Provider>
       </AnimationSettingsProvider>
     );
   }
@@ -193,75 +205,73 @@ const CheckboxIndicator = forwardRef<
   CheckboxPrimitivesTypes.IndicatorRef,
   CheckboxIndicatorProps
 >((props, ref) => {
-  const {
-    children,
-    iconProps,
-    className,
-    style,
-    animation,
-    isAnimatedStyleActive = true,
-    ...restProps
-  } = props;
+  const { children, iconProps, className, style, animation, ...restProps } =
+    props;
 
   const { isSelected, isDisabled, isInvalid } = useCheckbox();
+  const isPressed = useContext(CheckboxPressedContext);
+
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
   const themeColorAccentForeground = useThemeColor('accent-foreground');
 
-  const iconSize = iconProps?.size;
-  const iconStrokeWidth = iconProps?.strokeWidth;
-  const iconColor = iconProps?.color ?? themeColorAccentForeground;
-  const iconEnterDuration = iconProps?.enterDuration;
-  const iconExitDuration = iconProps?.exitDuration;
+  const indicatorClassName = checkboxClassNames.indicator({ className });
 
-  const indicatorClassName = checkboxClassNames.indicator({
-    isInvalid,
-    className,
+  const transition = useMotionTransition({
+    animation,
+    defaults: INDICATOR_MOTION,
+    isAllAnimationsDisabled,
   });
 
-  const { rContainerStyle, isAnimationDisabled } =
-    useCheckboxIndicatorAnimation({
-      animation,
-      isSelected,
-    });
+  const motionLayer = useMemo<MotionLayer>(
+    () => ({ transition }),
+    [transition]
+  );
 
-  const indicatorStyle = isAnimatedStyleActive
-    ? [rContainerStyle, style]
-    : style;
+  const checkMotion = useCheckMotion({ animation, isAllAnimationsDisabled });
 
   const renderProps: CheckboxRenderProps = {
     isSelected,
     isInvalid: isInvalid ?? false,
     isDisabled: isDisabled ?? false,
+    isPressed,
   };
+
+  const iconColor = iconProps?.color ?? themeColorAccentForeground;
 
   const content =
     typeof children === 'function'
       ? children(renderProps)
       : (children ??
-        (isAnimationDisabled ? (
-          <View className="translate-y-px">
-            <CheckIcon size={iconSize} color={iconColor} />
-          </View>
-        ) : (
+        (checkMotion ? (
           <AnimatedCheckIcon
-            size={iconSize}
-            strokeWidth={iconStrokeWidth}
+            size={iconProps?.size}
+            strokeWidth={iconProps?.strokeWidth}
             color={iconColor}
             isSelected={isSelected}
-            enterDuration={iconEnterDuration}
-            exitDuration={iconExitDuration}
+            motion={checkMotion}
           />
+        ) : (
+          <View className="translate-y-px">
+            <CheckIcon size={iconProps?.size} color={iconColor} />
+          </View>
         )));
 
   return (
-    <AnimatedIndicatorView
+    <MotionCheckboxIndicator
       ref={ref}
       className={indicatorClassName}
-      style={indicatorStyle}
+      style={style}
+      motionLayer={motionLayer}
+      data-selected={isSelected ?? false}
+      data-pressed={isPressed}
+      data-disabled={isDisabled ?? false}
+      data-invalid={isInvalid ?? false}
       {...restProps}
     >
       {content}
-    </AnimatedIndicatorView>
+    </MotionCheckboxIndicator>
   );
 });
 
@@ -274,25 +284,30 @@ CheckboxBackground.displayName = DISPLAY_NAME.CHECKBOX_BACKGROUND;
 /**
  * Compound Checkbox component with sub-components
  *
- * @component Checkbox - Main container that handles selection state and user interaction.
- * Renders default indicator with checkmark if no children provided.
- * Animates background and border color based on selection state.
+ * @component Checkbox - Main container that handles selection state and user
+ * interaction. Renders the default indicator with a checkmark if no children
+ * are provided. Every state (`data-selected`, `data-pressed`,
+ * `data-disabled`, `data-invalid`) is a data attribute, so each state's look
+ * is a class; changes between states run as Reanimated CSS transitions timed
+ * by the `animation` prop. Supports render function children.
  *
- * @component Checkbox.Indicator - Optional checkmark container that scales in when selected.
- * Renders default check icon if no children provided. Handles enter/exit animations
- * and can be replaced with custom indicators.
+ * @component Checkbox.Indicator - Optional checkmark container that fades,
+ * slides and scales in when selected. Renders the default check icon, whose
+ * stroke draws in, if no children are provided. Same data attributes as the
+ * root.
  *
  * @component Checkbox.Background - Absolute-fill background container behind the
  * checkbox content. With no children, the active library theme decides the
  * default content (e.g. a glass blur layer)
  *
- * Props flow from Checkbox to sub-components via context (isSelected).
+ * Props flow from Checkbox to sub-components via context (isSelected, isPressed).
  * The checkbox supports controlled and uncontrolled modes through isSelected/onSelectedChange.
+ * Integrates with ControlField: pressing the field presses the checkbox.
  *
  * @see Full documentation: https://heroui.com/docs/native/components/checkbox
  */
 const CompoundCheckbox = Object.assign(CheckboxRoot, {
-  /** @optional Custom indicator with scale animations */
+  /** @optional Custom indicator with fade, slide and scale animations */
   Indicator: CheckboxIndicator,
   /** Checkbox background - absolute-fill container behind the checkbox content */
   Background: CheckboxBackground,

@@ -1,23 +1,12 @@
 import type { ViewProps } from 'react-native';
 import type {
-  AnimatedProps,
-  SharedValue,
-  WithTimingConfig,
-} from 'react-native-reanimated';
-import type {
-  Animation,
-  AnimationRoot,
-  AnimationValue,
-} from '../../helpers/internal/types';
+  Motion,
+  MotionAnimation,
+  MotionPressableStyle,
+  MotionRootAnimation,
+  MotionStyle,
+} from '../../helpers/internal/motion';
 import * as CheckboxPrimitivesTypes from '../../primitives/checkbox/checkbox.types';
-
-/**
- * Context value for checkbox animation state
- */
-export interface CheckboxAnimationContextValue {
-  /** Shared value tracking if the checkbox is pressed */
-  isCheckboxPressed: SharedValue<boolean>;
-}
 
 /**
  * Checkbox Indicator Icon Props
@@ -29,10 +18,6 @@ export interface CheckboxIndicatorIconProps {
   strokeWidth?: number;
   /** Indicator color */
   color?: string;
-  /** Enter duration */
-  enterDuration?: number;
-  /** Exit duration */
-  exitDuration?: number;
 }
 
 /**
@@ -45,30 +30,38 @@ export interface CheckboxRenderProps {
   isInvalid: boolean;
   /** Whether the checkbox is disabled */
   isDisabled: boolean;
+  /** Whether the checkbox, or the ControlField around it, is pressed */
+  isPressed: boolean;
 }
 
 /**
- * Animation configuration for checkbox root component
+ * What the root animates with tuned timing: the press scale. Every other
+ * visual property (colors, opacity, corners, shadow) animates on the base
+ * timing.
  */
-export type CheckboxRootAnimation = AnimationRoot<{
-  scale?: AnimationValue<{
-    /**
-     * Scale values [unpressed, pressed]
-     * @default [1, 0.95]
-     */
-    value?: [number, number];
-    /**
-     * Animation timing configuration
-     */
-    timingConfig?: WithTimingConfig;
-  }>;
-}>;
+export type CheckboxRootChannel = 'transform';
+
+/**
+ * Motion of the checkbox root.
+ * - `undefined`: default motion
+ * - `false`: root changes apply instantly; the indicator still animates
+ * - `'disable-all'`: no motion for the root and every part inside
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings. Every
+ *   visual property animates; layout properties only when named.
+ *
+ * @default { transform: { duration: 150 } }
+ *
+ * @example
+ * <Checkbox animation={{ transform: { duration: 300, bounce: 0.4 } }} />
+ */
+export type CheckboxRootAnimation = MotionRootAnimation;
 
 /**
  * Props for the main Checkbox component
  */
 export interface CheckboxProps
-  extends Omit<CheckboxPrimitivesTypes.RootProps, 'children'> {
+  extends Omit<CheckboxPrimitivesTypes.RootProps, 'children' | 'style'> {
   /** Child elements to render inside the checkbox, or a render function */
   children?:
     | React.ReactNode
@@ -79,33 +72,25 @@ export interface CheckboxProps
    */
   variant?: 'primary' | 'secondary';
 
-  /** Custom class name for the checkbox
+  /**
+   * Classes for the checkbox. Each state is a data attribute:
+   * `data-selected`, `data-pressed` (the checkbox or the ControlField around
+   * it is pressed), `data-disabled`, `data-invalid`.
    *
-   * @note The following style properties are occupied by animations and cannot be set via className:
-   * - `transform` (specifically `scale`) - Animated for press feedback transitions (unpressed: 1, pressed: 0.96)
-   *
-   * To customize this property, use the `animation` prop:
-   * ```tsx
-   * <Checkbox
-   *   animation={{
-   *     scale: { value: [1, 0.96], timingConfig: { duration: 150 } }
-   *   }}
-   * />
-   * ```
-   *
-   * To completely disable animated styles and use your own via className or style prop, set `isAnimatedStyleActive={false}`.
+   * @example
+   * <Checkbox className="rounded-full data-[pressed=true]:scale-90" />
    */
   className?: string;
 
-  /** Animation configuration for checkbox scale animation */
-  animation?: CheckboxRootAnimation;
   /**
-   * Whether animated styles (react-native-reanimated) are active
-   * When `false`, the animated style is removed and you can implement custom logic
-   * This prop should only be used when you want to write custom styling logic instead of the default animated styles
-   * @default true
+   * Raw override: wins over className and the checkbox's own motion. Accepts
+   * CSS animations and transitions, `useAnimatedStyle` results, or a function
+   * of the pressed state.
    */
-  isAnimatedStyleActive?: boolean;
+  style?: MotionPressableStyle;
+
+  /** How the checkbox moves between states. See {@link CheckboxRootAnimation}. */
+  animation?: CheckboxRootAnimation;
 
   /**
    * Background layer rendered behind the checkbox content.
@@ -131,109 +116,56 @@ export type CheckboxBackgroundProps = ViewProps & {
 };
 
 /**
- * Animation configuration for checkbox indicator component
+ * What the indicator animates with tuned timing when it is selected: its
+ * fade, its corners, and its slide and scale (`transform`).
  */
-export type CheckboxIndicatorAnimation = Animation<{
-  opacity?: AnimationValue<{
-    /**
-     * Opacity values [unselected, selected]
-     * @default [0, 1]
-     */
-    value?: [number, number];
-    /**
-     * Animation timing configuration
-     * @default { duration: 100 }
-     */
-    timingConfig?: WithTimingConfig;
-  }>;
-  borderRadius?: AnimationValue<{
-    /**
-     * Border radius values [unselected, selected]
-     * @default [99, 0]
-     */
-    value?: [number, number];
-    /**
-     * Animation timing configuration
-     * @default { duration: 50 }
-     */
-    timingConfig?: WithTimingConfig;
-  }>;
-  translateX?: AnimationValue<{
-    /**
-     * TranslateX values [unselected, selected]
-     * @default [-4, 0]
-     */
-    value?: [number, number];
-    /**
-     * Animation timing configuration
-     * @default { duration: 100 }
-     */
-    timingConfig?: WithTimingConfig;
-  }>;
-  scale?: AnimationValue<{
-    /**
-     * Scale values [unselected, selected]
-     * @default [0.8, 1]
-     */
-    value?: [number, number];
-    /**
-     * Animation timing configuration
-     * @default { duration: 100 }
-     */
-    timingConfig?: WithTimingConfig;
-  }>;
+export type CheckboxIndicatorChannel = 'opacity' | 'borderRadius' | 'transform';
+
+/**
+ * Motion of the indicator.
+ * - `undefined`: default motion
+ * - `false`: the indicator and its check change at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings, plus
+ *   `check` for the default icon's stroke. The check draws in after a
+ *   100 ms delay and erases at once; your `check` timing applies to both,
+ *   its delay to the draw only.
+ *
+ * @default { opacity: { duration: 100 }, borderRadius: { duration: 50 }, transform: { duration: 100 }, check: { duration: 150, easing: 'ease-out', delay: 100 } }
+ *
+ * @example
+ * <Checkbox.Indicator animation={{ transform: { duration: 300, bounce: 0.4 }, check: { duration: 350 } }} />
+ */
+export type CheckboxIndicatorAnimation = MotionAnimation<{
+  /** The default check icon's stroke drawing in and out; `false` draws it at once */
+  check?: Motion | false;
 }>;
 
 /**
  * Props for the CheckboxIndicator component
  */
 export interface CheckboxIndicatorProps
-  extends AnimatedProps<
-    Omit<CheckboxPrimitivesTypes.IndicatorProps, 'children'>
-  > {
+  extends Omit<CheckboxPrimitivesTypes.IndicatorProps, 'children' | 'style'> {
   /** Child elements to render inside the indicator, or a render function */
   children?:
     | React.ReactNode
     | ((props: CheckboxRenderProps) => React.ReactNode);
 
-  /** Custom class name for the indicator
+  /**
+   * Classes for the indicator. Same data attributes as the checkbox:
+   * `data-selected`, `data-pressed`, `data-disabled`, `data-invalid`.
    *
-   * @note The following style properties are occupied by animations and cannot be set via className:
-   * - `opacity` - Animated for selection transitions (unselected: 0, selected: 1)
-   * - `borderRadius` - Animated for selection transitions (unselected: 8, selected: 0)
-   * - `transform` (specifically `translateX` and `scale`) - Animated for selection transitions (translateX: unselected: -4, selected: 0; scale: unselected: 0.8, selected: 1)
-   *
-   * To customize these properties, use the `animation` prop:
-   * ```tsx
-   * <Checkbox.Indicator
-   *   animation={{
-   *     opacity: { value: [0, 1], timingConfig: { duration: 100 } },
-   *     borderRadius: { value: [8, 0], timingConfig: { duration: 50 } },
-   *     translateX: { value: [-4, 0], timingConfig: { duration: 100 } },
-   *     scale: { value: [0.8, 1], timingConfig: { duration: 100 } }
-   *   }}
-   * />
-   * ```
-   *
-   * To completely disable animated styles and use your own via className or style prop, set `isAnimatedStyleActive={false}`.
+   * @example
+   * <Checkbox.Indicator className="rounded-full data-[selected=true]:bg-success" />
    */
   className?: string;
+
+  /** Raw override: wins over className and the indicator's own motion */
+  style?: MotionStyle;
 
   /** Custom icon props for the indicator */
   iconProps?: CheckboxIndicatorIconProps;
 
-  /**
-   * Animation configuration
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
-   */
+  /** How the indicator moves between states. See {@link CheckboxIndicatorAnimation}. */
   animation?: CheckboxIndicatorAnimation;
-  /**
-   * Whether animated styles (react-native-reanimated) are active
-   * When `false`, the animated style is removed and you can implement custom logic
-   * This prop should only be used when you want to write custom styling logic instead of the default animated styles
-   * @default true
-   */
-  isAnimatedStyleActive?: boolean;
 }

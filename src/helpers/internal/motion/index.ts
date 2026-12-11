@@ -5,6 +5,7 @@ export {
   BASE_MOTION,
   EASE_IN_OUT_QUAD,
   mergeMotion,
+  pickMotion,
   toChannelTiming,
 } from './motion.utils';
 export * from './motion.worklets';

@@ -150,8 +150,8 @@ export function resolveChannelTimings<TChannel extends MotionProperty>(
   return timings;
 }
 
-/** The top-level motion fields of an `animation` object, without channels */
-function pickMotion(animation: Motion): Motion | undefined {
+/** The top-level motion fields of an `animation` object, without its keys */
+export function pickMotion(animation: Motion): Motion | undefined {
   const { duration, easing, bounce, delay } = animation;
   if (
     duration === undefined &&

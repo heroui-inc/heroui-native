@@ -82,9 +82,12 @@ export type MotionProperties = {
  * takes only the keys that do something on it.
  *
  * State changes (CSS transitions): `false`, or timing for every animated
- * property plus per-property keys.
+ * property plus per-property keys. `TKeys` adds the part's own keys for
+ * motion that is not a style property (the Checkbox check's stroke).
  */
-export type MotionAnimation = false | (Motion & MotionProperties);
+export type MotionAnimation<TKeys extends object = object> =
+  | false
+  | (Motion & MotionProperties & TKeys);
 
 /**
  * The layout animations of a part that mounts and unmounts. A preset you
@@ -131,7 +134,9 @@ export type MotionWorkletAnimation<TKeys extends object = object> =
 export type WithDisableAll<TAnimation> = TAnimation | 'disable-all';
 
 /** `animation` prop of a compound root whose own motion is state changes */
-export type MotionRootAnimation = WithDisableAll<MotionAnimation>;
+export type MotionRootAnimation<TKeys extends object = object> = WithDisableAll<
+  MotionAnimation<TKeys>
+>;
 
 /**
  * Library defaults of a part: the tuned motion of its channels, the

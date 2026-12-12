@@ -240,6 +240,21 @@ Add visual separators between tabs that show when the active tab is not between 
 </Tabs>
 ```
 
+### Indicator and Separator Motion
+
+The indicator moves and resizes to the selected tab with a 180 ms spring; its first placement is instant. A separator fades as the selection moves next to it; it carries `data-visible`, so its hidden look is a class. `animation` times either:
+
+```tsx
+<Tabs.Indicator animation={{ duration: 300, bounce: 0.2 }} />
+<Tabs.Indicator animation={{ width: false, height: false }} />
+
+<Tabs.Separator
+  betweenValues={['general', 'notifications']}
+  className="data-[visible=false]:opacity-30"
+  animation={{ duration: 300 }}
+/>
+```
+
 ## Example
 
 ```tsx
@@ -373,12 +388,12 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### Tabs.List
 
-| prop           | type              | default | description                                        |
-| -------------- | ----------------- | ------- | -------------------------------------------------- |
-| `children`     | `React.ReactNode` | -       | Children elements to be rendered inside the list   |
-| `className`    | `string`          | -       | Additional CSS classes                             |
-| `background` | `React.ReactNode` | - | Background layer behind the list surface. `undefined` renders the theme-aware default for the `primary` variant; custom node replaces it; `null` removes it |
-| `...ViewProps` | `ViewProps`       | -       | All standard React Native View props are supported |
+| prop           | type              | default | description                                                                                                                                                 |
+| -------------- | ----------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`     | `React.ReactNode` | -       | Children elements to be rendered inside the list                                                                                                            |
+| `className`    | `string`          | -       | Additional CSS classes                                                                                                                                      |
+| `background`   | `React.ReactNode` | -       | Background layer behind the list surface. `undefined` renders the theme-aware default for the `primary` variant; custom node replaces it; `null` removes it |
+| `...ViewProps` | `ViewProps`       | -       | All standard React Native View props are supported                                                                                                          |
 
 ### Tabs.ListBackground
 
@@ -430,63 +445,49 @@ When using a render function for `children`, the following props are provided:
 
 ### Tabs.Indicator
 
-| prop                    | type                     | default | description                                                  |
-| ----------------------- | ------------------------ | ------- | ------------------------------------------------------------ |
-| `children`              | `React.ReactNode`        | -       | Custom indicator content                                     |
-| `className`             | `string`                 | -       | Additional CSS classes                                       |
-| `animation`             | `TabsIndicatorAnimation` | -       | Animation configuration                                      |
-| `isAnimatedStyleActive` | `boolean`                | `true`  | Whether animated styles (react-native-reanimated) are active |
-| `...Animated.ViewProps` | `Animated.ViewProps`     | -       | All Reanimated Animated.View props are supported             |
+| prop           | type                     | default | description                                                                             |
+| -------------- | ------------------------ | ------- | --------------------------------------------------------------------------------------- |
+| `children`     | `React.ReactNode`        | -       | Custom indicator content                                                                |
+| `className`    | `string`                 | -       | Classes for the indicator. Its size and offset come from the selected tab's measurement |
+| `style`        | `ViewStyle`              | -       | Raw override: wins over className and the indicator's own motion                        |
+| `animation`    | `TabsIndicatorAnimation` | -       | How the indicator moves to the selected tab                                             |
+| `...ViewProps` | `ViewProps`              | -       | All standard React Native View props are supported                                      |
 
 #### TabsIndicatorAnimation
 
-Animation configuration for Tabs.Indicator component. Can be:
+- `undefined`: default motion
+- `false`: the indicator jumps to the selected tab
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for every animated property, plus per-property timings
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
+| property    | animates                       | default                            |
+| ----------- | ------------------------------ | ---------------------------------- |
+| `width`     | The resize to the tab's width  | `{ duration: 180, bounce: -0.42 }` |
+| `height`    | The resize to the tab's height | `{ duration: 180, bounce: -0.42 }` |
+| `transform` | The move to the tab            | `{ duration: 180, bounce: -0.42 }` |
 
-| prop                | type                                   | default                                                                      | description                                     |
-| ------------------- | -------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------- |
-| `state`             | `'disabled' \| boolean`                | -                                                                            | Disable animations while customizing properties |
-| `width.type`        | `'spring' \| 'timing'`                 | `'spring'`                                                                   | Type of animation to use                        |
-| `width.config`      | `WithSpringConfig \| WithTimingConfig` | `{ stiffness: 1200, damping: 120 }` (spring) or `{ duration: 200 }` (timing) | Reanimated animation configuration              |
-| `height.type`       | `'spring' \| 'timing'`                 | `'spring'`                                                                   | Type of animation to use                        |
-| `height.config`     | `WithSpringConfig \| WithTimingConfig` | `{ stiffness: 1200, damping: 120 }` (spring) or `{ duration: 200 }` (timing) | Reanimated animation configuration              |
-| `translateX.type`   | `'spring' \| 'timing'`                 | `'spring'`                                                                   | Type of animation to use                        |
-| `translateX.config` | `WithSpringConfig \| WithTimingConfig` | `{ stiffness: 1200, damping: 120 }` (spring) or `{ duration: 200 }` (timing) | Reanimated animation configuration              |
+The first placement, and any while the selected tab is not measured yet, is instant.
 
 ### Tabs.Separator
 
-| prop                    | type                     | default | description                                                                                                                            |
-| ----------------------- | ------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `betweenValues`         | `string[]`               | -       | Array of tab values between which the separator should be visible. The separator shows when the current tab value is NOT in this array |
-| `isAlwaysVisible`       | `boolean`                | `false` | If true, opacity is always 1 regardless of the current tab value                                                                       |
-| `className`             | `string`                 | -       | Additional CSS classes                                                                                                                 |
-| `animation`             | `TabsSeparatorAnimation` | -       | Animation configuration                                                                                                                |
-| `isAnimatedStyleActive` | `boolean`                | `true`  | Whether animated styles (react-native-reanimated) are active                                                                           |
-| `children`              | `React.ReactNode`        | -       | Custom separator content                                                                                                               |
-| `...Animated.ViewProps` | `Animated.ViewProps`     | -       | All Reanimated Animated.View props are supported                                                                                       |
-
-**Note:** The following style properties are occupied by animations and cannot be set via className:
-
-- `opacity` - Animated for separator visibility transitions (0 when current tab is in `betweenValues`, 1 when not)
-
-To customize these properties, use the `animation` prop. To completely disable animated styles and use your own via className or style prop, set `isAnimatedStyleActive={false}`.
+| prop              | type                     | default | description                                                                                                                            |
+| ----------------- | ------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `betweenValues`   | `string[]`               | -       | Array of tab values between which the separator should be visible. The separator shows when the current tab value is NOT in this array |
+| `isAlwaysVisible` | `boolean`                | `false` | If true, the separator is always visible regardless of the current tab value                                                           |
+| `className`       | `string`                 | -       | Classes for the separator. It carries `data-visible`; the hidden look is `opacity: 0`                                                  |
+| `style`           | `ViewStyle`              | -       | Raw override: wins over className and the separator's own motion                                                                       |
+| `animation`       | `TabsSeparatorAnimation` | -       | How the separator fades                                                                                                                |
+| `children`        | `React.ReactNode`        | -       | Custom separator content                                                                                                               |
+| `...ViewProps`    | `ViewProps`              | -       | All standard React Native View props are supported                                                                                     |
 
 #### TabsSeparatorAnimation
 
-Animation configuration for Tabs.Separator component. Can be:
+- `undefined`: default motion
+- `false`: the separator shows and hides at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for every animated property, plus per-property timings
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop                   | type                    | default             | description                                     |
-| ---------------------- | ----------------------- | ------------------- | ----------------------------------------------- |
-| `state`                | `'disabled' \| boolean` | -                   | Disable animations while customizing properties |
-| `opacity.value`        | `[number, number]`      | `[0, 1]`            | Opacity values [hidden, visible]                |
-| `opacity.timingConfig` | `WithTimingConfig`      | `{ duration: 200 }` | Animation timing configuration                  |
+| property  | animates | default             |
+| --------- | -------- | ------------------- |
+| `opacity` | The fade | `{ duration: 200 }` |
 
 ### Tabs.Content
 

@@ -1,15 +1,11 @@
 import type { ReactNode } from 'react';
 import type { ViewProps } from 'react-native';
 import type {
-  EntryOrExitLayoutType,
-  SharedValue,
-  WithSpringConfig,
-} from 'react-native-reanimated';
-import type {
-  Animation,
-  AnimationRoot,
-  AnimationValue,
-} from '../../helpers/internal/types';
+  MotionAnimation,
+  MotionPressableStyle,
+  MotionRootAnimation,
+  MotionStyle,
+} from '../../helpers/internal/motion';
 import type * as SubMenuPrimitivesTypes from '../../primitives/sub-menu/sub-menu.types';
 
 /**
@@ -25,58 +21,53 @@ export type SubMenuBackgroundProps = ViewProps & {
 };
 
 /**
- * Animation configuration for SubMenu root content container.
- * Controls expand/collapse margins, padding, spring, and the exit transition
- * of the background layer.
+ * What the root animates with tuned timing as it expands over the menu: its
+ * height and the margins and padding it gains while open. Every other
+ * visual property (its outline and shadow) animates on the base timing.
  */
-export type SubMenuRootAnimation = AnimationRoot<{
-  background?: AnimationValue<{
-    /**
-     * Exit animation for the default background layer, played while the
-     * sub-menu collapses. The layer enters without a transition so the items
-     * behind it are never revealed while the root expands.
-     * @default FadeOut with duration 200ms
-     */
-    exiting?: EntryOrExitLayoutType;
-  }>;
-  rootContent?: AnimationValue<{
-    /**
-     * Margin horizontal when submenu is open (target value)
-     * @default -16
-     */
-    marginHorizontal?: number;
-    /**
-     * Margin vertical when submenu is open (target value)
-     * @default -16
-     */
-    marginVertical?: number;
-    /**
-     * Padding horizontal when submenu is open (target value)
-     * @default 6
-     */
-    paddingHorizontal?: number;
-    /**
-     * Padding top when submenu is open (target value)
-     * @default 12
-     */
-    paddingTop?: number;
-    /**
-     * Spring configuration for expand/collapse animation
-     * @default { damping: 100, stiffness: 950, mass: 3 }
-     */
-    springConfig?: WithSpringConfig;
-  }>;
-}>;
+export type SubMenuRootChannel =
+  | 'height'
+  | 'marginTop'
+  | 'marginBottom'
+  | 'marginLeft'
+  | 'marginRight'
+  | 'paddingLeft'
+  | 'paddingRight'
+  | 'paddingTop';
 
 /**
- * Props for the SubMenu Root component.
- * Wraps the primitive root with animation settings context.
+ * Motion of the sub-menu root: its expansion over the menu when it opens
+ * and its collapse back to the trigger row.
+ * - `undefined`: default motion: a 355 ms spring with a hint of bounce
+ * - `false`: it opens and closes at once
+ * - `'disable-all'`: no motion for the sub-menu and its parts
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for the expansion and every other animated property, plus
+ *   per-property timings
+ *
+ * The open look (the margins over the menu edges, the padding around the
+ * content) is a `data-[open=true]` class on the root, see `className`.
+ *
+ * @default { height, margins, padding: { duration: 355, bounce: 0.06 } }
+ *
+ * @example
+ * <SubMenu animation={{ duration: 300, bounce: 0.2 }} />
  */
-export interface SubMenuRootProps extends SubMenuPrimitivesTypes.RootProps {
+export type SubMenuRootAnimation = MotionRootAnimation;
+
+export interface SubMenuRootProps
+  extends Omit<SubMenuPrimitivesTypes.RootProps, 'style'> {
   /** The sub-menu content (trigger, content, and other menu items) */
   children?: ReactNode;
-  /** Additional CSS class for the root container */
+  /**
+   * Classes for the expanding container. It carries `data-open`; its open
+   * look (margins over the menu edges, padding around the content) is a
+   * `data-open` rule, so `data-[open=true]:*` margin and padding classes
+   * restyle it and animate.
+   */
   className?: string;
+  /** Raw override: wins over className and the container's own motion */
+  style?: MotionStyle;
   /**
    * Background layer rendered behind the open sub-menu surface. It carries
    * the sub-menu surface itself, so the collapsed trigger row keeps the menu
@@ -90,13 +81,7 @@ export interface SubMenuRootProps extends SubMenuPrimitivesTypes.RootProps {
    * - `null`: removes the background layer
    */
   background?: ReactNode;
-  /**
-   * Animation configuration for the SubMenu.
-   * - `false` or `"disabled"`: Disable only root animations
-   * - `"disable-all"`: Disable all animations including children
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
-   */
+  /** How the sub-menu expands and collapses, see {@link SubMenuRootAnimation} */
   animation?: SubMenuRootAnimation;
 }
 
@@ -129,65 +114,48 @@ export interface SubMenuTriggerIndicatorIconProps {
 }
 
 /**
- * Animation configuration for the SubMenu trigger indicator.
- * Controls rotation when the submenu opens/closes.
- *
- * - `true` or `undefined`: Use default animations
- * - `false` or `"disabled"`: Disable all animations
- * - `object`: Custom animation configuration
+ * What the trigger indicator animates with tuned timing: the default
+ * chevron's turn (`transform`).
  */
-export type SubMenuTriggerIndicatorAnimation = Animation<{
-  rotation?: AnimationValue<{
-    /**
-     * Rotation values [collapsed, expanded] in degrees
-     * @default [0, 90]
-     */
-    value?: [number, number];
-    /**
-     * Spring animation configuration for rotation
-     * @default { damping: 140, stiffness: 1000, mass: 4 }
-     */
-    springConfig?: WithSpringConfig;
-  }>;
-}>;
+export type SubMenuTriggerIndicatorChannel = 'transform';
+
+/**
+ * Motion of the trigger indicator: the default chevron's turn when the
+ * sub-menu opens and closes (`data-open`), and every other change you style
+ * on it.
+ * - `undefined`: default motion: a spring of 395 ms with a little damping
+ * - `false`: the indicator changes at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings
+ *
+ * @default { transform: { duration: 395, bounce: -0.1 } }
+ */
+export type SubMenuTriggerIndicatorAnimation = MotionAnimation;
 
 /**
  * Props for the SubMenu.TriggerIndicator component.
  * Renders an animated indicator (default: chevron-right icon)
  * that rotates when the submenu opens/closes.
  */
-export interface SubMenuTriggerIndicatorProps extends ViewProps {
+export interface SubMenuTriggerIndicatorProps extends Omit<ViewProps, 'style'> {
   /**
-   * Custom indicator content. When provided, replaces the default chevron icon.
+   * Custom indicator content. When provided, replaces the default chevron
+   * icon; it doesn't turn unless a class of its own does.
    */
   children?: ReactNode;
   /**
-   * Additional CSS classes
-   *
-   * @note The following style properties are occupied by animations and cannot be set via className:
-   * - `transform` (specifically `rotate`) - Animated for open/close rotation transitions
-   *
-   * To completely disable animated styles and use your own via className or style prop,
-   * set `isAnimatedStyleActive={false}`.
+   * Classes for the indicator. It carries `data-open`; the default chevron
+   * turns with `data-[open=true]:rotate-90`, so a rotate class replaces it.
    */
   className?: string;
+  /** Raw override: wins over className and the indicator's own motion */
+  style?: MotionStyle;
   /**
    * Icon configuration for the default chevron
    */
   iconProps?: SubMenuTriggerIndicatorIconProps;
-  /**
-   * Animation configuration for indicator
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
-   */
+  /** How the indicator moves, see {@link SubMenuTriggerIndicatorAnimation} */
   animation?: SubMenuTriggerIndicatorAnimation;
-  /**
-   * Whether animated styles (react-native-reanimated) are active.
-   * When `false`, the animated style is removed and you can implement custom logic.
-   * @default true
-   */
-  isAnimatedStyleActive?: boolean;
 }
 
 /**
@@ -195,24 +163,49 @@ export interface SubMenuTriggerIndicatorProps extends ViewProps {
  * Renders inline content when the submenu is open.
  */
 export interface SubMenuContentProps
-  extends Omit<SubMenuPrimitivesTypes.ContentProps, 'forceMount'> {
-  /** Additional CSS class for the content container */
+  extends Omit<SubMenuPrimitivesTypes.ContentProps, 'forceMount' | 'style'> {
+  /**
+   * Classes for the content. It carries `data-open`; it fades in and out on
+   * it, so a `data-[open=*]:*` class restyles either look.
+   */
   className?: string;
+  /** Raw override: wins over className and the content's own motion */
+  style?: MotionPressableStyle;
+  /** How the content fades, see {@link SubMenuContentAnimation} */
+  animation?: SubMenuContentAnimation;
   /** The submenu items */
   children?: ReactNode;
 }
 
 /**
- * Context value for sub-menu animation.
- * Holds shared values for trigger/content measured heights.
+ * What the content animates with tuned timing: its fade (`opacity`).
  */
-export interface SubMenuAnimationContextValue {
-  /** Measured height of the trigger element (pixels) */
-  triggerHeight: SharedValue<number>;
-  /** Measured height of the content element (pixels) */
-  contentHeight: SharedValue<number>;
-  /** Padding top of the content element (pixels) */
-  contentPaddingTop: SharedValue<number>;
+export type SubMenuContentChannel = 'opacity';
+
+/**
+ * Motion of the content: its fade as the sub-menu opens and closes.
+ * - `undefined`: default motion: 150 ms
+ * - `false`: it shows and hides at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings
+ *
+ * @default { opacity: { duration: 150 } }
+ */
+export type SubMenuContentAnimation = MotionAnimation;
+
+/**
+ * Context value for the sub-menu's measurements: the heights the root
+ * expands to.
+ */
+export interface SubMenuMeasurementsContextValue {
+  /** Measured height of the trigger element (pixels), `0` until laid out */
+  triggerHeight: number;
+  /** Measured height of the content element (pixels), `0` until laid out */
+  contentHeight: number;
+  /** Stores the trigger's measured height */
+  setTriggerHeight: (height: number) => void;
+  /** Stores the content's measured height */
+  setContentHeight: (height: number) => void;
 }
 
 export type {

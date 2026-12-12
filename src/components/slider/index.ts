@@ -18,6 +18,8 @@ export type {
   SliderFillProps,
   SliderOutputProps,
   SliderProps,
+  SliderThumbAnimation,
+  SliderThumbChannel,
   SliderThumbProps,
   SliderTrackBackgroundProps,
   SliderTrackProps,

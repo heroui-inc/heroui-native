@@ -1,24 +1,29 @@
 import { forwardRef, useMemo, useRef } from 'react';
 import { View, type GestureResponderEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useSharedValue } from 'react-native-reanimated';
+import { useSharedValue } from 'react-native-reanimated';
 import {
   HeroText,
   ThemeBackground,
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
-import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
+import {
+  AnimationSettingsProvider,
+  useAnimationSettings,
+} from '../../helpers/internal/contexts';
 import { useIsRTL } from '../../helpers/internal/hooks';
+import {
+  createMotionComponent,
+  useMotionRootDisabled,
+  useMotionTransition,
+  type MotionLayer,
+} from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
 import * as SliderPrimitives from '../../primitives/slider';
 import { useSlider } from '../../primitives/slider';
 import type { SliderRenderProps } from '../../primitives/slider/slider.types';
 import { clamp, snapToStep } from '../../primitives/slider/slider.utils';
-import {
-  useSliderRootAnimation,
-  useSliderThumbAnimation,
-} from './slider.animation';
-import { DISPLAY_NAME } from './slider.constants';
+import { DISPLAY_NAME, THUMB_KNOB_MOTION } from './slider.constants';
 import sliderClassNames, { styleSheet } from './slider.styles';
 import type {
   SliderFillProps,
@@ -29,7 +34,11 @@ import type {
   SliderTrackProps,
 } from './slider.types';
 
-const AnimatedKnob = Animated.createAnimatedComponent(View);
+/**
+ * The knob resolves `className` before Reanimated sees the style, so its
+ * `data-dragging` look (squeezed while dragged) runs as a CSS transition.
+ */
+const MotionKnob = createMotionComponent(View);
 
 // --------------------------------------------------
 
@@ -44,7 +53,7 @@ const SliderRoot = forwardRef<ViewRef, SliderProps>((props, ref) => {
     ...primitiveProps
   } = props;
 
-  const { isAllAnimationsDisabled } = useSliderRootAnimation({ animation });
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
   const animationSettingsContextValue = useMemo(
     () => ({
@@ -345,10 +354,19 @@ const SliderThumb = forwardRef<ViewRef, SliderThumbProps>((props, ref) => {
   const isDragging = isThumbDragging(index);
   const isRTL = useIsRTL();
 
-  const { rKnobStyle } = useSliderThumbAnimation({
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
+  const transition = useMotionTransition({
     animation,
-    isDragging,
+    defaults: THUMB_KNOB_MOTION,
+    isAllAnimationsDisabled,
   });
+
+  const knobMotionLayer = useMemo<MotionLayer>(
+    () => ({ base: styleSheet.borderCurve, transition }),
+    [transition]
+  );
 
   const { thumbContainer: containerSlot, thumbKnob: knobSlot } =
     sliderClassNames.thumb({ orientation });
@@ -453,12 +471,17 @@ const SliderThumb = forwardRef<ViewRef, SliderThumbProps>((props, ref) => {
         ]}
         onTouchEnd={handleTouchEnd}
         hitSlop={hitSlop}
+        data-dragging={isDragging}
+        data-disabled={disabled}
         {...restProps}
       >
         {children ?? (
-          <AnimatedKnob
+          <MotionKnob
             className={thumbKnobClassName}
-            style={[styleSheet.borderCurve, rKnobStyle, stylesProp?.thumbKnob]}
+            style={stylesProp?.thumbKnob}
+            motionLayer={knobMotionLayer}
+            data-dragging={isDragging}
+            data-disabled={disabled}
           />
         )}
       </SliderPrimitives.Thumb>

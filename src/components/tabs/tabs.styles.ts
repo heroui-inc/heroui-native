@@ -78,30 +78,10 @@ const label = tv({
 });
 
 /**
- * Indicator style definition
+ * Tabs indicator. Its size and offset come from the selected tab's
+ * measurement (owned by the component, so they win over size classes) and
+ * transition to each new tab; color, radius and the rest are classes.
  *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following properties are animated and cannot be overridden using Tailwind classes:
- * - `width` - Animated for indicator width transitions when switching tabs
- * - `height` - Animated for indicator height transitions when switching tabs
- * - `translateX` - Animated for indicator position transitions when switching tabs (uses translateX for GPU-accelerated performance)
- * - `opacity` - Animated for indicator visibility transitions (0 when no active tab, 1 when active tab is selected)
- *
- * To customize these properties, use the `animation` prop on `Tabs.Indicator`:
- * ```tsx
- * <Tabs.Indicator
- *   animation={{
- *     width: { type: 'spring', config: { stiffness: 1200, damping: 120 } },
- *     height: { type: 'spring', config: { stiffness: 1200, damping: 120 } },
- *     translateX: { type: 'timing', config: { duration: 200 } }
- *   }}
- * />
- * ```
- *
- * To completely disable animated styles and apply your own via className or style prop,
- * set `isAnimatedStyleActive={false}` on `Tabs.Indicator`.
- */
-/**
  * @note `shadow-sm shadow-surface/25` stays as Tailwind utilities because the
  * shadow-size + shadow-color-opacity combination has no direct CSS-class
  * equivalent in the uniwind CSS parser.
@@ -132,24 +112,9 @@ const indicator = tv({
 });
 
 /**
- * Separator style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following properties are animated and cannot be overridden using Tailwind classes:
- * - `opacity` - Animated for separator visibility transitions (0 when not between values, 1 when between values)
- *
- * To customize these properties, use the `animation` prop on `Tabs.Separator`:
- * ```tsx
- * <Tabs.Separator
- *   betweenValues={["tab1", "tab2"]}
- *   animation={{
- *     opacity: { value: [0, 1], timingConfig: { duration: 200 } }
- *   }}
- * />
- * ```
- *
- * To completely disable animated styles and apply your own via className or style prop,
- * set `isAnimatedStyleActive={false}` on `Tabs.Separator`.
+ * Tabs separator. It carries `data-visible`; `tabs.css` hides it
+ * (`opacity: 0`) while the selection is on either side of it, and a
+ * `data-[visible=false]:*` class restyles that look.
  */
 const separator = tv({
   base: 'tabs__separator',

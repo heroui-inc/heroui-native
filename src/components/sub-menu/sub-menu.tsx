@@ -3,22 +3,19 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FC,
   type PropsWithChildren,
   type ReactNode,
 } from 'react';
 import {
+  PixelRatio,
   StyleSheet,
+  View,
   type LayoutChangeEvent,
-  type PressableStateCallbackType,
-  type StyleProp,
-  type ViewStyle,
 } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useThemeColor } from '../../helpers/external/hooks';
 import {
   ChevronRightIcon,
@@ -28,25 +25,35 @@ import {
   AnimationSettingsProvider,
   useAnimationSettings,
 } from '../../helpers/internal/contexts';
+import { useIsRTL } from '../../helpers/internal/hooks';
+import {
+  createMotionComponent,
+  resolvePressableStyle,
+  useMotionPresence,
+  useMotionRootDisabled,
+  useMotionTransition,
+  type MotionLayer,
+  type MotionStyle,
+} from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
+import { createContext } from '../../helpers/internal/utils';
 import { useRootContext as useMenu } from '../../primitives/menu';
 import * as SubMenuPrimitives from '../../primitives/sub-menu';
 import type * as SubMenuPrimitivesTypes from '../../primitives/sub-menu/sub-menu.types';
 import {
-  SubMenuAnimationProvider,
-  useRootContentContainerAnimation,
-  useSubMenuAnimation,
-  useSubMenuRootAnimation,
-  useSubMenuTriggerIndicatorAnimation,
-} from './sub-menu.animation';
-import {
+  BACKGROUND_PRESENCE,
+  CONTENT_MOTION,
   DEFAULT_INDICATOR_ICON_SIZE,
+  DEFAULT_ROOT_CONTENT_PADDING_TOP,
   DISPLAY_NAME,
+  ROOT_MOTION,
+  TRIGGER_INDICATOR_MOTION,
 } from './sub-menu.constants';
 import { subMenuClassNames, subMenuStyleSheet } from './sub-menu.styles';
 import type {
   SubMenuBackgroundProps,
   SubMenuContentProps,
+  SubMenuMeasurementsContextValue,
   SubMenuRootAnimation,
   SubMenuRootProps,
   SubMenuTriggerIndicatorProps,
@@ -55,11 +62,40 @@ import type {
 
 // --------------------------------------------------
 
-const AnimatedContent = Animated.createAnimatedComponent(
-  SubMenuPrimitives.Content
-);
+/**
+ * These parts resolve `className` before Reanimated sees the style, so a
+ * change of class between states (`data-open`) runs as a CSS transition.
+ * The root also owns its height, computed from the measured trigger and
+ * content, and shares where the content sits.
+ */
+const MotionRootContent = createMotionComponent(View);
+
+const MotionTriggerIndicator = createMotionComponent(View);
+
+const MotionContent = createMotionComponent(SubMenuPrimitives.Content);
 
 const useSubMenu = SubMenuPrimitives.useSubMenuContext;
+
+/** The measured heights the root expands to, set by the trigger and content */
+const [SubMenuMeasurementsProvider, useSubMenuMeasurements] =
+  createContext<SubMenuMeasurementsContextValue>({
+    name: 'SubMenuMeasurementsContext',
+  });
+
+/**
+ * A measured height on the device's pixel grid. While the root expands, its
+ * children are laid out every frame and their heights flip between two
+ * sub-pixel values; each flip would re-render the sub-menu and restart the
+ * root's transition. On the grid they are equal, so state doesn't change.
+ */
+function toPixelGrid(height: number) {
+  return PixelRatio.roundToNearestPixel(height);
+}
+
+/** A number from a resolved style, `0` for anything else */
+function toNumber(value: unknown) {
+  return typeof value === 'number' ? value : 0;
+}
 
 // --------------------------------------------------
 
@@ -91,26 +127,30 @@ const SubMenuRoot = forwardRef<
     }
 
     const animationSettingsContext = useAnimationSettings();
-    const {
-      isAllAnimationsDisabled,
-      triggerHeight,
-      contentHeight,
-      contentPaddingTop,
-    } = useSubMenuRootAnimation({ animation });
+    const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
-    const animationContextValue = useMemo(
-      () => ({ triggerHeight, contentHeight, contentPaddingTop }),
-      [triggerHeight, contentHeight, contentPaddingTop]
+    const [triggerHeight, setTriggerHeight] = useState(0);
+    const [contentHeight, setContentHeight] = useState(0);
+
+    // Memoized: a new value would re-render every part that reads it
+    const animationSettingsContextValue = useMemo(
+      () => ({ ...animationSettingsContext, isAllAnimationsDisabled }),
+      [animationSettingsContext, isAllAnimationsDisabled]
+    );
+
+    const measurementsContextValue = useMemo(
+      () => ({
+        triggerHeight,
+        contentHeight,
+        setTriggerHeight,
+        setContentHeight,
+      }),
+      [triggerHeight, contentHeight]
     );
 
     return (
-      <AnimationSettingsProvider
-        value={{
-          ...animationSettingsContext,
-          isAllAnimationsDisabled,
-        }}
-      >
-        <SubMenuAnimationProvider value={animationContextValue}>
+      <AnimationSettingsProvider value={animationSettingsContextValue}>
+        <SubMenuMeasurementsProvider value={measurementsContextValue}>
           <SubMenuPrimitives.Root
             ref={ref}
             isOpen={isOpenProp}
@@ -126,7 +166,7 @@ const SubMenuRoot = forwardRef<
               {children}
             </RootContentContainer>
           </SubMenuPrimitives.Root>
-        </SubMenuAnimationProvider>
+        </SubMenuMeasurementsProvider>
       </AnimationSettingsProvider>
     );
   }
@@ -164,16 +204,66 @@ const RootContentContainer: FC<
     animation?: SubMenuRootAnimation;
     background?: ReactNode;
     className?: string;
-    style?: StyleProp<ViewStyle>;
+    style?: MotionStyle;
   }>
 > = ({ children, animation, background, className, style }) => {
   const [isMounted, setIsMounted] = useState(false);
   const { isOpen, onOpenChange, nativeID } = useSubMenu();
   const { openSubMenuId, openSubMenu, closeSubMenu } = useMenu();
-  const { rOuterContainerStyle, rInnerContentStyle, backgroundExiting } =
-    useRootContentContainerAnimation({ animation });
+  const { triggerHeight, contentHeight } = useSubMenuMeasurements();
+
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
   const rootClassName = subMenuClassNames.root({ isOpen, className });
+
+  const transition = useMotionTransition({
+    animation,
+    defaults: ROOT_MOTION,
+    isAllAnimationsDisabled,
+  });
+
+  const { exiting: backgroundExiting } = useMotionPresence({
+    animation:
+      animation === false || animation === 'disable-all' ? false : undefined,
+    defaults: BACKGROUND_PRESENCE,
+    isAllAnimationsDisabled,
+  });
+
+  /**
+   * The padding above the content while open, from the root's
+   * `data-[open=true]` look. The content keeps that offset while it fades
+   * out on close, as the root collapses.
+   */
+  const openPaddingTop = useRef(DEFAULT_ROOT_CONTENT_PADDING_TOP);
+
+  /**
+   * The root expands from the trigger row to the trigger, the content and
+   * the padding between them (from className). Until both are measured it
+   * sizes to its children and doesn't animate, so the first height is set
+   * at once.
+   */
+  const motionLayer = useMemo<MotionLayer>(
+    () => ({
+      transition,
+      resolve: (current) => {
+        if (triggerHeight === 0 || contentHeight === 0) {
+          return { isReady: false };
+        }
+        const height = isOpen
+          ? triggerHeight + contentHeight + toNumber(current.paddingTop)
+          : triggerHeight;
+        return { style: { height } };
+      },
+      share: (current) => {
+        if (isOpen) {
+          openPaddingTop.current = toNumber(current.paddingTop);
+        }
+        return { contentTop: triggerHeight + openPaddingTop.current };
+      },
+    }),
+    [transition, isOpen, triggerHeight, contentHeight]
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -223,23 +313,27 @@ const RootContentContainer: FC<
         )
       : background;
 
+  // The outer view keeps the trigger row's height in the menu's layout; the
+  // root expands over it
   return (
-    <Animated.View
+    <View
       className={isOpen ? 'z-50' : 'z-40'}
-      style={rOuterContainerStyle}
+      style={triggerHeight > 0 ? { height: triggerHeight } : undefined}
     >
       {isMounted ? (
-        <Animated.View
+        <MotionRootContent
           className={rootClassName}
-          style={[rInnerContentStyle, style]}
+          style={style}
+          motionLayer={motionLayer}
+          data-open={isOpen}
         >
           {backgroundElement}
           {children}
-        </Animated.View>
+        </MotionRootContent>
       ) : (
         children
       )}
-    </Animated.View>
+    </View>
   );
 };
 
@@ -260,7 +354,7 @@ const SubMenuTrigger = forwardRef<
     },
     ref
   ) => {
-    const { triggerHeight } = useSubMenuAnimation();
+    const { setTriggerHeight } = useSubMenuMeasurements();
     const { openSubMenuId } = useMenu();
     const subMenuContext = useSubMenu();
 
@@ -275,10 +369,10 @@ const SubMenuTrigger = forwardRef<
 
     const handleLayout = useCallback(
       (event: LayoutChangeEvent) => {
-        triggerHeight.value = event.nativeEvent.layout.height;
+        setTriggerHeight(toPixelGrid(event.nativeEvent.layout.height));
         onLayoutProp?.(event);
       },
-      [triggerHeight, onLayoutProp]
+      [setTriggerHeight, onLayoutProp]
     );
 
     return (
@@ -305,112 +399,122 @@ const SubMenuTrigger = forwardRef<
 const SubMenuTriggerIndicator = forwardRef<
   ViewRef,
   SubMenuTriggerIndicatorProps
->(
-  (
-    {
-      children,
-      className,
-      iconProps,
-      animation,
-      isAnimatedStyleActive = true,
-      style,
-      ...restProps
-    },
-    ref
-  ) => {
-    const { isOpen } = useSubMenu();
+>(({ children, className, iconProps, animation, style, ...restProps }, ref) => {
+  const { isOpen } = useSubMenu();
 
-    const themeColorMuted = useThemeColor('muted');
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
-    const indicatorClassName = subMenuClassNames.triggerIndicator({
-      className,
-    });
+  const themeColorMuted = useThemeColor('muted');
 
-    const { rContainerStyle } = useSubMenuTriggerIndicatorAnimation({
-      animation,
-      isOpen,
-    });
+  // Only the default chevron turns: custom children (an icon that swaps
+  // between states) are left alone, as in v1
+  const hasChevron = !children;
 
-    const indicatorStyle = isAnimatedStyleActive
-      ? [rContainerStyle, style]
-      : style;
+  const indicatorClassName = subMenuClassNames.triggerIndicator({
+    hasChevron,
+    className,
+  });
 
-    if (children) {
-      return (
-        <Animated.View
-          ref={ref}
-          className={indicatorClassName}
-          style={style}
-          {...restProps}
-        >
-          {children}
-        </Animated.View>
-      );
-    }
+  const transition = useMotionTransition({
+    animation,
+    defaults: TRIGGER_INDICATOR_MOTION,
+    isAllAnimationsDisabled,
+  });
 
-    return (
-      <Animated.View
-        ref={ref}
-        className={indicatorClassName}
-        style={indicatorStyle}
-        {...restProps}
-      >
+  // The chevron points toward the reading direction: mirrored in RTL. The
+  // mirror stays in every state's transform, before the turn from className.
+  const isRTL = useIsRTL();
+  const motionLayer = useMemo<MotionLayer>(
+    () =>
+      hasChevron
+        ? {
+            transition,
+            resolve: () => ({ transform: [{ scaleX: isRTL ? -1 : 1 }] }),
+          }
+        : { transition },
+    [transition, hasChevron, isRTL]
+  );
+
+  return (
+    <MotionTriggerIndicator
+      ref={ref}
+      className={indicatorClassName}
+      style={style}
+      motionLayer={motionLayer}
+      data-open={isOpen}
+      {...restProps}
+    >
+      {children ?? (
         <ChevronRightIcon
           size={iconProps?.size ?? DEFAULT_INDICATOR_ICON_SIZE}
           color={iconProps?.color ?? themeColorMuted}
         />
-      </Animated.View>
-    );
-  }
-);
+      )}
+    </MotionTriggerIndicator>
+  );
+});
 
 // --------------------------------------------------
 
 const SubMenuContent = forwardRef<
   SubMenuPrimitivesTypes.ContentRef,
   SubMenuContentProps
->(({ children, className, style, onLayout: onLayoutProp, ...props }, ref) => {
-  const { isOpen } = useSubMenu();
+>(
+  (
+    { children, className, style, animation, onLayout: onLayoutProp, ...props },
+    ref
+  ) => {
+    const { isOpen } = useSubMenu();
+    const { setContentHeight } = useSubMenuMeasurements();
 
-  const contentClassName = subMenuClassNames.content({ className });
+    const isAllAnimationsDisabled =
+      useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
-  const { triggerHeight, contentHeight, contentPaddingTop } =
-    useSubMenuAnimation();
+    const contentClassName = subMenuClassNames.content({ className });
 
-  const rContainerStyle = useAnimatedStyle(() => ({
-    top: triggerHeight.get() + contentPaddingTop.get(),
-    opacity: withTiming(isOpen ? 1 : 0, { duration: 150 }),
-  }));
+    const transition = useMotionTransition({
+      animation,
+      defaults: CONTENT_MOTION,
+      isAllAnimationsDisabled,
+    });
 
-  const handleLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      contentHeight.value = event.nativeEvent.layout.height;
-      onLayoutProp?.(event);
-    },
-    [contentHeight, onLayoutProp]
-  );
+    // Sits below the trigger and the root's padding, shared by the root
+    const motionLayer = useMemo<MotionLayer>(
+      () => ({
+        transition,
+        resolve: (_current, shared) => ({
+          style: { top: toNumber(shared.contentTop) },
+        }),
+      }),
+      [transition]
+    );
 
-  return (
-    <AnimatedContent
-      ref={ref}
-      className={contentClassName}
-      style={
-        typeof style === 'function'
-          ? (state: PressableStateCallbackType) => [
-              rContainerStyle,
-              style(state),
-            ]
-          : [rContainerStyle, style]
-      }
-      pointerEvents={isOpen ? 'auto' : 'none'}
-      onLayout={handleLayout}
-      forceMount
-      {...props}
-    >
-      {children}
-    </AnimatedContent>
-  );
-});
+    const handleLayout = useCallback(
+      (event: LayoutChangeEvent) => {
+        setContentHeight(toPixelGrid(event.nativeEvent.layout.height));
+        onLayoutProp?.(event);
+      },
+      [setContentHeight, onLayoutProp]
+    );
+
+    return (
+      <MotionContent
+        ref={ref}
+        className={contentClassName}
+        style={resolvePressableStyle(style, false)}
+        motionLayer={motionLayer}
+        data-open={isOpen}
+        pointerEvents={isOpen ? 'auto' : 'none'}
+        onLayout={handleLayout}
+        forceMount
+        {...props}
+      >
+        {children}
+      </MotionContent>
+    );
+  }
+);
 
 // --------------------------------------------------
 
@@ -451,5 +555,5 @@ const SubMenu = Object.assign(SubMenuRoot, {
   Content: SubMenuContent,
 });
 
-export { useSubMenu, useSubMenuAnimation };
+export { useSubMenu };
 export default SubMenu;

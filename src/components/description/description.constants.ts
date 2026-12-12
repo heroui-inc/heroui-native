@@ -1,4 +1,5 @@
-import { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
+import { FadeIn, FadeOut } from 'react-native-reanimated';
+import type { MotionPresenceDefaults } from '../../helpers/internal/motion';
 
 /**
  * Display names for Description components
@@ -8,23 +9,19 @@ export const DISPLAY_NAME = {
 } as const;
 
 /**
- * Animation duration for description transitions
+ * Root: with `hideOnInvalid`, fades out as the field turns invalid and back
+ * in as it turns valid. v1's `Easing.out(Easing.ease)` is CSS `ease-out`.
  */
-export const ANIMATION_DURATION = 150;
+export const ROOT_PRESENCE: MotionPresenceDefaults = {
+  entering: {
+    create: () => FadeIn.createInstance(),
+    motion: { duration: 150, easing: 'ease-out' },
+  },
+  exiting: {
+    create: () => FadeOut.createInstance(),
+    motion: { duration: 150, easing: 'ease-out' },
+  },
+};
 
-/**
- * Animation easing function for description transitions
- */
-export const ANIMATION_EASING = Easing.out(Easing.ease);
-
-/**
- * Animation configuration for entering transitions
- */
-export const ENTERING_ANIMATION_CONFIG =
-  FadeIn.duration(ANIMATION_DURATION).easing(ANIMATION_EASING);
-
-/**
- * Animation configuration for exiting transitions
- */
-export const EXITING_ANIMATION_CONFIG =
-  FadeOut.duration(ANIMATION_DURATION).easing(ANIMATION_EASING);
+/** Without `hideOnInvalid` the description never mounts or unmounts on its own */
+export const NO_PRESENCE: MotionPresenceDefaults = {};

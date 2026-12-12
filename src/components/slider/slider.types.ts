@@ -1,11 +1,10 @@
 import type { ViewProps, ViewStyle } from 'react-native';
-import type { WithSpringConfig } from 'react-native-reanimated';
 import type { HeroTextProps } from '../../helpers/internal/components/hero-text';
 import type {
-  Animation,
-  AnimationRootDisableAll,
-  AnimationValue,
-} from '../../helpers/internal/types';
+  MotionAnimation,
+  MotionStyle,
+} from '../../helpers/internal/motion';
+import type { AnimationRootDisableAll } from '../../helpers/internal/types';
 import type { ElementSlots } from '../../helpers/internal/types/theme';
 import type {
   FillProps as PrimitiveFillProps,
@@ -92,23 +91,25 @@ interface SliderFillProps extends PrimitiveFillProps {
 }
 
 /**
- * Animation configuration for the Slider.Thumb knob scale effect.
- * Animates between idle and dragging states using spring physics.
+ * What the thumb knob animates with tuned timing: its squeeze while dragged
+ * (`transform`). Every other visual property animates on the base timing.
  */
-type SliderThumbAnimation = Animation<{
-  scale?: AnimationValue<{
-    /**
-     * Scale values [idle, dragging]
-     * @default [1, 0.9]
-     */
-    value?: [number, number];
-    /**
-     * Spring animation configuration
-     * @default { damping: 15, stiffness: 200, mass: 0.5 }
-     */
-    springConfig?: WithSpringConfig;
-  }>;
-}>;
+type SliderThumbChannel = 'transform';
+
+/**
+ * Motion of the thumb knob: its squeeze while dragged (`data-dragging`,
+ * `scale-90` by default) and every other change you style on it.
+ * - `undefined`: default motion: a 315 ms spring with a little bounce
+ * - `false`: the knob changes at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings
+ *
+ * @default { transform: { duration: 315, bounce: 0.25 } }
+ *
+ * @example
+ * <Slider.Thumb animation={{ duration: 200, bounce: 0.5 }} />
+ */
+type SliderThumbAnimation = MotionAnimation;
 
 /**
  * Props for the Slider.Thumb sub-component.
@@ -121,22 +122,30 @@ interface SliderThumbProps extends PrimitiveThumbProps {
    */
   isDisabled?: boolean;
 
-  /**
-   * Animation configuration for the thumb knob
-   * - `false` or `"disabled"`: Disable thumb animation
-   * - `object`: Custom scale animation configuration
-   * - `undefined`: Use default animations
-   */
+  /** How the knob moves between states, see {@link SliderThumbAnimation} */
   animation?: SliderThumbAnimation;
 
-  /** Additional CSS classes for the thumb container */
+  /**
+   * Classes for the thumb container. It carries `data-dragging` and
+   * `data-disabled`, so a custom thumb (`children`) can style its dragging
+   * look; the change applies at once, as the container is not animated.
+   */
   className?: string;
 
-  /** Additional CSS classes for thumb slots (thumbContainer, thumbKnob) */
+  /**
+   * Classes for the slots
+   * - `thumbContainer`: the container, as `className`
+   * - `thumbKnob`: the default knob. It carries `data-dragging` and
+   *   `data-disabled`; `data-[dragging=true]:scale-90` is its default
+   *   squeeze, so a transform class replaces it and animates
+   */
   classNames?: ElementSlots<ThumbSlots>;
 
-  /** Inline styles for thumb slots (thumbContainer, thumbKnob) */
-  styles?: Partial<Record<ThumbSlots, ViewStyle>>;
+  /** Inline styles for the slots: raw overrides, the knob's wins over its own motion */
+  styles?: {
+    thumbContainer?: ViewStyle;
+    thumbKnob?: MotionStyle;
+  };
 }
 
 export type {
@@ -144,6 +153,7 @@ export type {
   SliderOutputProps,
   SliderProps,
   SliderThumbAnimation,
+  SliderThumbChannel,
   SliderThumbProps,
   SliderTrackBackgroundProps,
   SliderTrackProps,

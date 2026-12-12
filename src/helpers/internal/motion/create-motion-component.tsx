@@ -112,11 +112,15 @@ export function createMotionComponent<TProps extends object>(
       ? motionLayer?.resolve?.(current, shared)
       : undefined;
 
+    // Transitions stay off while a value the part needs is unknown, and for
+    // one commit after it becomes known, so each placement is instant: the
+    // first one and any after the part stopped being ready (a tab selected
+    // before it was measured)
     const isReady = resolved?.isReady !== false;
     const [isSettled, setIsSettled] = useState(isReady);
     useEffect(() => {
-      if (isReady && !isSettled) {
-        setIsSettled(true);
+      if (isReady !== isSettled) {
+        setIsSettled(isReady);
       }
     }, [isReady, isSettled]);
 
@@ -134,7 +138,8 @@ export function createMotionComponent<TProps extends object>(
     // A property the app animates with a worklet is the app's: the part's
     // transition and keyframes leave it alone
     const workletProperties = getWorkletProperties(appStyle).join(',');
-    const transition = isSettled ? motionLayer?.transition : NO_TRANSITION;
+    const transition =
+      isReady && isSettled ? motionLayer?.transition : NO_TRANSITION;
     const animated = motionLayer?.animated;
     const [partTransition, partAnimated] = useMemo(() => {
       const owned = workletProperties ? workletProperties.split(',') : [];

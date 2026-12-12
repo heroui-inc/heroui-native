@@ -25,6 +25,8 @@ import type {
   ButtonHighlightAnimation,
   ButtonRootAnimation,
 } from '../components/button/button.types';
+import type { DescriptionAnimation } from '../components/description/description.types';
+import type { FieldErrorRootAnimation } from '../components/field-error/field-error.types';
 import type {
   InputOTPSlotCaretAnimation,
   InputOTPSlotValueAnimation,
@@ -40,10 +42,16 @@ import type {
   SelectTriggerIndicatorAnimation,
 } from '../components/select/select.types';
 import type { SkeletonRootAnimation } from '../components/skeleton/skeleton.types';
+import type { SliderThumbAnimation } from '../components/slider/slider.types';
 import type {
   SpinnerIndicatorAnimation,
   SpinnerRootAnimation,
 } from '../components/spinner/spinner.types';
+import type { SubMenuRootAnimation } from '../components/sub-menu/sub-menu.types';
+import type {
+  TabsIndicatorAnimation,
+  TabsSeparatorAnimation,
+} from '../components/tabs/tabs.types';
 import { VISUAL_PROPERTIES } from '../helpers/internal/motion/motion.properties';
 import type {
   MotionAnimation,
@@ -432,6 +440,48 @@ describe('popup types', () => {
       item,
       itemScale,
       selectItem,
+    ]).toHaveLength(9);
+  });
+});
+
+describe('measured and presence types', () => {
+  it('types Tabs, SubMenu, Slider, FieldError and Description', () => {
+    const indicator: TabsIndicatorAnimation = {
+      duration: 300,
+      width: false,
+      transform: { duration: 200, bounce: 0.2 },
+    };
+    const indicatorV1: TabsIndicatorAnimation = {
+      // @ts-expect-error v1's per-property `{ type, config }` is one Motion now
+      translateX: { type: 'spring', config: { stiffness: 1200 } },
+    };
+    const separator: TabsSeparatorAnimation = { opacity: { duration: 100 } };
+    const thumb: SliderThumbAnimation = { duration: 200, bounce: 0.5 };
+    const thumbV1: SliderThumbAnimation = {
+      // @ts-expect-error v1's scale values are a class (`data-[dragging=true]:*`)
+      scale: { value: [1, 0.7] },
+    };
+    const subMenu: SubMenuRootAnimation = { height: { duration: 400 } };
+    const subMenuV1: SubMenuRootAnimation = {
+      // @ts-expect-error v1's open margins are `data-[open=true]` classes
+      rootContent: { marginHorizontal: -8 },
+    };
+    const fieldError: FieldErrorRootAnimation = {
+      entering: { duration: 300, bounce: 0.3 },
+      exiting: { duration: 80 },
+    };
+    const description: DescriptionAnimation = 'disable-all';
+
+    expect([
+      indicator,
+      indicatorV1,
+      separator,
+      thumb,
+      thumbV1,
+      subMenu,
+      subMenuV1,
+      fieldError,
+      description,
     ]).toHaveLength(9);
   });
 });

@@ -79,6 +79,14 @@ Control whether the description should be hidden when the form field is invalid 
 
 When `hideOnInvalid` is `true`, the description will be hidden when the field is invalid. When `false` (default), the description remains visible even when invalid.
 
+It fades out and back in over 150 ms. `animation` times both fades, gives one direction its own timing, or replaces it with a preset:
+
+```tsx
+<Description hideOnInvalid animation={{ exiting: { duration: 100 } }}>
+  We'll never share your email with anyone else.
+</Description>
+```
+
 ## Example
 
 ```tsx
@@ -125,5 +133,18 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 | `isInvalid`     | `boolean`                           | -       | Whether the description is in an invalid state (overrides context)                         |
 | `isDisabled`    | `boolean`                           | -       | Whether the description is disabled (overrides context)                                    |
 | `hideOnInvalid` | `boolean`                           | `false` | Whether to hide the description when invalid                                               |
-| `animation`     | `DescriptionAnimation \| undefined` | -       | Animation configuration for description transitions                                        |
+| `animation`     | `DescriptionAnimation \| undefined` | -       | How the description hides and shows with `hideOnInvalid`                                   |
 | `...TextProps`  | `TextProps`                         | -       | All standard React Native Text props are supported                                         |
+
+#### DescriptionAnimation
+
+- `undefined`: default motion
+- `false` or `"disable-all"`: the description hides and shows at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for both fades, plus the keys below
+
+| property   | type                              | default                                            | description                                                                          |
+| ---------- | --------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `entering` | `EntryOrExitLayoutType \| Motion` | `FadeIn`, `{ duration: 150, easing: 'ease-out' }`  | A timing for the default entrance only, or your own preset (it keeps its own timing) |
+| `exiting`  | `EntryOrExitLayoutType \| Motion` | `FadeOut`, `{ duration: 150, easing: 'ease-out' }` | A timing for the default exit only, or your own preset (it keeps its own timing)     |
+
+The default fades apply with `hideOnInvalid`; without it the description doesn't come and go on its own, and only your own presets play when it mounts and unmounts.

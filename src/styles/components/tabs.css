@@ -112,4 +112,14 @@
     );
     align-self: center;
   }
+
+  /* Separator - hidden while the selection is on either side of it */
+
+  .tabs__separator[data-visible='false'] {
+    opacity: 0;
+  }
+
+  .tabs__separator[data-visible='true'] {
+    opacity: 1;
+  }
 }

@@ -2,9 +2,16 @@ import { forwardRef } from 'react';
 import Animated from 'react-native-reanimated';
 import { HeroText } from '../../helpers/internal/components';
 import { useFormField } from '../../helpers/internal/contexts';
+import {
+  useMotionPresence,
+  useMotionRootDisabled,
+} from '../../helpers/internal/motion';
 import type { TextRef } from '../../helpers/internal/types';
-import { useDescriptionAnimation } from './description.animation';
-import { DISPLAY_NAME } from './description.constants';
+import {
+  DISPLAY_NAME,
+  NO_PRESENCE,
+  ROOT_PRESENCE,
+} from './description.constants';
 import { descriptionClassNames } from './description.styles';
 import type { DescriptionProps } from './description.types';
 
@@ -45,9 +52,13 @@ const Description = forwardRef<TextRef, DescriptionProps>((props, ref) => {
     className,
   });
 
-  const { entering, exiting } = useDescriptionAnimation({
-    animation,
-    hideOnInvalid,
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
+
+  // Only `hideOnInvalid` makes the description come and go on its own
+  const { entering, exiting } = useMotionPresence({
+    animation: animation === 'disable-all' ? false : animation,
+    defaults: hideOnInvalid ? ROOT_PRESENCE : NO_PRESENCE,
+    isAllAnimationsDisabled,
   });
 
   if (isInvalid && hideOnInvalid) return null;

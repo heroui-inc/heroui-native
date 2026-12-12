@@ -201,9 +201,10 @@ export interface MotionResolved {
    */
   transform?: Exclude<ViewStyle['transform'], string>;
   /**
-   * `false` while a value the part needs is not known yet (a size that has
-   * to be measured). Transitions stay off until one commit after it becomes
-   * `true`, so the first placement does not animate.
+   * `false` while a value the part needs is not known (a size that has to be
+   * measured). Transitions stay off while it is `false` and for one commit
+   * after it becomes `true`, so a placement never animates: the first one,
+   * and any after the part stopped being ready.
    */
   isReady?: boolean;
 }

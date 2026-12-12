@@ -48,6 +48,12 @@ const trigger = tv({
  */
 const triggerIndicator = tv({
   base: 'sub-menu__trigger-indicator',
+  variants: {
+    /** The default chevron turns on `data-open`; custom children don't */
+    hasChevron: {
+      true: 'sub-menu__trigger-indicator--chevron',
+    },
+  },
 });
 
 /** SubMenu content positioned absolutely below the trigger. */

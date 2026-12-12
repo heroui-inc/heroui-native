@@ -67,16 +67,36 @@ Pass custom React components as children instead of strings.
 
 ### Custom Animations
 
-Override default entering and exiting animations using the `animation` prop.
+The error fades in over 150 ms and out over 100 ms. `animation` times both fades, gives one direction its own timing, or replaces it with a preset:
 
 ```tsx
 import { SlideInDown, SlideOutUp } from 'react-native-reanimated';
 
+{
+  /* Slower fades */
+}
+<FieldError isInvalid={true} animation={{ duration: 250 }}>
+  Field validation failed
+</FieldError>;
+
+{
+  /* A spring in, the default fade out */
+}
+<FieldError
+  isInvalid={true}
+  animation={{ entering: { duration: 300, bounce: 0.3 } }}
+>
+  Field validation failed
+</FieldError>;
+
+{
+  /* Presets */
+}
 <FieldError
   isInvalid={true}
   animation={{
-    entering: { value: SlideInDown.duration(200) },
-    exiting: { value: SlideOutUp.duration(150) },
+    entering: SlideInDown.duration(200),
+    exiting: SlideOutUp.duration(150),
   }}
 >
   Field validation failed
@@ -190,15 +210,12 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 #### FieldErrorRootAnimation
 
-Animation configuration for field error root component. Can be:
+- `undefined`: default motion
+- `false`: the error appears and disappears at once
+- `"disable-all"`: no motion for the error and anything inside it
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for both fades, plus the keys below
 
-- `false` or `"disabled"`: Disable only root animations
-- `"disable-all"`: Disable all animations including children
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop             | type                                     | default                                                               | description                                     |
-| ---------------- | ---------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------- |
-| `state`          | `'disabled' \| 'disable-all' \| boolean` | -                                                                     | Disable animations while customizing properties |
-| `entering.value` | `EntryOrExitLayoutType`                  | `FadeIn`<br/>`.duration(150)`<br/>`.easing(Easing.out(Easing.ease))`  | Custom entering animation for field error       |
-| `exiting.value`  | `EntryOrExitLayoutType`                  | `FadeOut`<br/>`.duration(100)`<br/>`.easing(Easing.out(Easing.ease))` | Custom exiting animation for field error        |
+| property   | type                              | default                                            | description                                                                          |
+| ---------- | --------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `entering` | `EntryOrExitLayoutType \| Motion` | `FadeIn`, `{ duration: 150, easing: 'ease-out' }`  | A timing for the default entrance only, or your own preset (it keeps its own timing) |
+| `exiting`  | `EntryOrExitLayoutType \| Motion` | `FadeOut`, `{ duration: 100, easing: 'ease-out' }` | A timing for the default exit only, or your own preset (it keeps its own timing)     |

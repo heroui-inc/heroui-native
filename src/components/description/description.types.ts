@@ -1,32 +1,28 @@
 import type { TextProps } from 'react-native';
+import type { AnimatedProps } from 'react-native-reanimated';
 import type {
-  AnimatedProps,
-  EntryOrExitLayoutType,
-} from 'react-native-reanimated';
-import type {
-  AnimationRoot,
-  AnimationValue,
-  TextRef,
-} from '../../helpers/internal/types';
+  Motion,
+  MotionPresence,
+  WithDisableAll,
+} from '../../helpers/internal/motion';
+import type { TextRef } from '../../helpers/internal/types';
 
 /**
- * Animation configuration for Description component
- * Used by the Description component for animation support
+ * Motion of the description: with `hideOnInvalid`, how it fades out as the
+ * field turns invalid and back in as it turns valid.
+ * - `undefined`: default motion: 150 ms each way (`ease-out`)
+ * - `false` or `'disable-all'`: it hides and shows at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for both fades, and `entering` / `exiting`: a timing for one
+ *   direction, or a preset that replaces it
+ *
+ * Without `hideOnInvalid` the description stays mounted, so it has no
+ * default fade; your own `entering` / `exiting` presets still play when it
+ * mounts and unmounts.
  */
-export type DescriptionAnimation = AnimationRoot<{
-  entering?: AnimationValue<{
-    /**
-     * Custom entering animation for description
-     */
-    value?: EntryOrExitLayoutType;
-  }>;
-  exiting?: AnimationValue<{
-    /**
-     * Custom exiting animation for description
-     */
-    value?: EntryOrExitLayoutType;
-  }>;
-}>;
+export type DescriptionAnimation = WithDisableAll<
+  false | (Motion & Pick<MotionPresence, 'entering' | 'exiting'>)
+>;
 
 /**
  * Props for the Description component
@@ -61,13 +57,7 @@ export interface DescriptionProps
    * When provided, form fields can reference this description using aria-describedby={nativeID}.
    */
   nativeID?: string;
-  /**
-   * Animation configuration for description
-   * - `true` or `undefined`: Use default animations
-   * - `false` or `"disabled"`: Disable only description animations (children can still animate)
-   * - `"disable-all"`: Disable all animations including children (cascades down)
-   * - `object`: Custom animation configuration
-   */
+  /** How the description hides and shows, see {@link DescriptionAnimation} */
   animation?: DescriptionAnimation;
 }
 

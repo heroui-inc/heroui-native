@@ -692,36 +692,39 @@ Props passed to the render function when `children` is a function.
 
 ### SubMenu
 
-| prop            | type                      | default | description                                              |
-| --------------- | ------------------------- | ------- | -------------------------------------------------------- |
-| `children`      | `React.ReactNode`         | -       | The sub-menu content (trigger, content, and other items) |
-| `isOpen`        | `boolean`                 | -       | Controlled open state of the sub-menu                    |
-| `isDefaultOpen` | `boolean`                 | -       | Open state when initially rendered (uncontrolled)        |
-| `isDisabled`    | `boolean`                 | `false` | Whether the sub-menu is disabled                         |
-| `className`     | `string`                  | -       | Additional CSS class for the root container              |
-| `background`    | `React.ReactNode`         | -       | Background layer behind the open sub-menu surface        |
-| `animation`     | `SubMenuRootAnimation`    | -       | Animation configuration for the sub-menu                 |
-| `onOpenChange`  | `(open: boolean) => void` | -       | Callback fired when the sub-menu open state changes      |
-| `...ViewProps`  | `ViewProps`               | -       | All standard React Native View props are supported       |
+| prop            | type                      | default | description                                                                                                     |
+| --------------- | ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| `children`      | `React.ReactNode`         | -       | The sub-menu content (trigger, content, and other items)                                                        |
+| `isOpen`        | `boolean`                 | -       | Controlled open state of the sub-menu                                                                           |
+| `isDefaultOpen` | `boolean`                 | -       | Open state when initially rendered (uncontrolled)                                                               |
+| `isDisabled`    | `boolean`                 | `false` | Whether the sub-menu is disabled                                                                                |
+| `className`     | `string`                  | -       | Classes for the expanding container. It carries `data-open`; its open margins and padding are `data-open` rules |
+| `style`         | `ViewStyle`               | -       | Raw override: wins over className and the container's own motion                                                |
+| `background`    | `React.ReactNode`         | -       | Background layer behind the open sub-menu surface                                                               |
+| `animation`     | `SubMenuRootAnimation`    | -       | How the sub-menu expands and collapses                                                                          |
+| `onOpenChange`  | `(open: boolean) => void` | -       | Callback fired when the sub-menu open state changes                                                             |
+| `...ViewProps`  | `ViewProps`               | -       | All standard React Native View props are supported                                                              |
 
 ##### SubMenuRootAnimation
 
-Animation configuration for the SubMenu root component. Can be:
+The sub-menu expands over the menu when it opens: it grows from the trigger row to the trigger and its content, reaches past the menu's edges and pads around the content. That open look is a `data-open` rule on the container, so margin and padding classes restyle it and animate:
 
-- `"disable-all"`: Disable all animations including children
-- `false` or `"disabled"`: Disable only root animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
+```tsx
+<SubMenu className="data-[open=true]:px-3 data-[open=true]:pt-4">...</SubMenu>
+```
 
-| prop                            | type                    | default                                     | description                                     |
-| ------------------------------- | ----------------------- | ------------------------------------------- | ----------------------------------------------- |
-| `state`                         | `'disabled' \| boolean` | -                                           | Disable animations while customizing properties |
-| `rootContent.marginHorizontal`  | `number`                | `-16`                                       | Margin horizontal when sub-menu is open         |
-| `rootContent.marginVertical`    | `number`                | `-16`                                       | Margin vertical when sub-menu is open           |
-| `rootContent.paddingHorizontal` | `number`                | `6`                                         | Padding horizontal when sub-menu is open        |
-| `rootContent.paddingTop`        | `number`                | `12`                                        | Padding top when sub-menu is open               |
-| `rootContent.springConfig`      | `WithSpringConfig`      | `{ damping: 100, stiffness: 950, mass: 3 }` | Spring configuration for expand/collapse        |
-| `background.exiting`            | `EntryOrExitLayoutType` | `FadeOut.duration(200)`                     | Exit animation for the background layer         |
+- `undefined`: default motion
+- `false`: the sub-menu opens and closes at once
+- `"disable-all"`: no motion for the sub-menu and its parts
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for every animated property, plus per-property timings
+
+| property                                                    | animates                                        | default                           |
+| ----------------------------------------------------------- | ----------------------------------------------- | --------------------------------- |
+| `height`                                                    | The growth to the content                       | `{ duration: 355, bounce: 0.06 }` |
+| `marginTop` / `marginBottom` / `marginLeft` / `marginRight` | The reach past the menu's edges (`-16` open)    | `{ duration: 355, bounce: 0.06 }` |
+| `paddingLeft` / `paddingRight` / `paddingTop`               | The padding around the content (`6`, `12` open) | `{ duration: 355, bounce: 0.06 }` |
+
+The default background fades out over 200 ms as the sub-menu collapses.
 
 #### SubMenu.Background
 
@@ -767,16 +770,16 @@ Passing `background={null}` removes the layer entirely, leaving the open sub-men
 
 #### SubMenu.TriggerIndicator
 
-Animated indicator icon that rotates when the submenu opens/closes. Defaults to a chevron-right icon.
+Indicator icon that turns when the submenu opens. Defaults to a chevron-right icon, mirrored in RTL.
 
-| prop                    | type                               | default | description                                                  |
-| ----------------------- | ---------------------------------- | ------- | ------------------------------------------------------------ |
-| `children`              | `React.ReactNode`                  | -       | Custom indicator content (replaces default chevron)          |
-| `className`             | `string`                           | -       | Additional CSS class for the indicator                       |
-| `iconProps`             | `SubMenuTriggerIndicatorIconProps` | -       | Icon configuration for the default chevron                   |
-| `animation`             | `SubMenuTriggerIndicatorAnimation` | -       | Animation configuration for indicator rotation               |
-| `isAnimatedStyleActive` | `boolean`                          | `true`  | Whether animated styles (react-native-reanimated) are active |
-| `...ViewProps`          | `ViewProps`                        | -       | All standard React Native View props are supported           |
+| prop           | type                               | default | description                                                                                            |
+| -------------- | ---------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `children`     | `React.ReactNode`                  | -       | Custom indicator content (replaces default chevron); it doesn't turn unless a class does               |
+| `className`    | `string`                           | -       | Classes for the indicator. It carries `data-open`; the chevron turns with `data-[open=true]:rotate-90` |
+| `style`        | `ViewStyle`                        | -       | Raw override: wins over className and the indicator's own motion                                       |
+| `iconProps`    | `SubMenuTriggerIndicatorIconProps` | -       | Icon configuration for the default chevron                                                             |
+| `animation`    | `SubMenuTriggerIndicatorAnimation` | -       | How the indicator moves                                                                                |
+| `...ViewProps` | `ViewProps`                        | -       | All standard React Native View props are supported                                                     |
 
 ##### SubMenuTriggerIndicatorIconProps
 
@@ -787,25 +790,22 @@ Animated indicator icon that rotates when the submenu opens/closes. Defaults to 
 
 ##### SubMenuTriggerIndicatorAnimation
 
-Animation configuration for the trigger indicator rotation. Can be:
+- `undefined`: default motion
+- `false`: the indicator changes at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for every animated property, plus per-property timings
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop                    | type                    | default                                      | description                                      |
-| ----------------------- | ----------------------- | -------------------------------------------- | ------------------------------------------------ |
-| `state`                 | `'disabled' \| boolean` | -                                            | Disable animations while customizing properties  |
-| `rotation.value`        | `[number, number]`      | `[0, 90]`                                    | Rotation values [collapsed, expanded] in degrees |
-| `rotation.springConfig` | `WithSpringConfig`      | `{ damping: 140, stiffness: 1000, mass: 4 }` | Spring configuration for rotation                |
+| property    | animates | default                           |
+| ----------- | -------- | --------------------------------- |
+| `transform` | The turn | `{ duration: 395, bounce: -0.1 }` |
 
 #### SubMenu.Content
 
-| prop                | type              | default | description                                             |
-| ------------------- | ----------------- | ------- | ------------------------------------------------------- |
-| `children`          | `React.ReactNode` | -       | The submenu items (Menu.Item, Menu.Group, etc.)         |
-| `className`         | `string`          | -       | Additional CSS class for the content container          |
-| `...PressableProps` | `PressableProps`  | -       | All standard React Native Pressable props are supported |
+| prop                | type                      | default | description                                                                               |
+| ------------------- | ------------------------- | ------- | ----------------------------------------------------------------------------------------- |
+| `children`          | `React.ReactNode`         | -       | The submenu items (Menu.Item, Menu.Group, etc.)                                           |
+| `className`         | `string`                  | -       | Classes for the content. It carries `data-open` and fades in on it                        |
+| `animation`         | `SubMenuContentAnimation` | -       | How the content fades: `{ duration: 150 }` by default; `false` shows and hides it at once |
+| `...PressableProps` | `PressableProps`          | -       | All standard React Native Pressable props are supported                                   |
 
 ## Hooks
 

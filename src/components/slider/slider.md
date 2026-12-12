@@ -223,17 +223,15 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 | `orientation`   | `'horizontal' \| 'vertical'`          | `'horizontal'` | Orientation of the slider                                       |
 | `isDisabled`    | `boolean`                             | `false`        | Whether the slider is disabled                                  |
 | `className`     | `string`                              | -              | Additional CSS classes                                          |
-| `animation`     | `AnimationRootDisableAll`             | -              | Animation configuration for the slider                          |
+| `animation`     | `MotionDisableAllAnimation`           | -              | Animation configuration for the slider                          |
 | `onChange`      | `(value: number \| number[]) => void` | -              | Callback fired when the slider value changes during interaction |
 | `onChangeEnd`   | `(value: number \| number[]) => void` | -              | Callback fired when an interaction completes (drag end or tap)  |
 | `...ViewProps`  | `ViewProps`                           | -              | All standard React Native View props are supported              |
 
-#### AnimationRootDisableAll
+#### MotionDisableAllAnimation
 
-Animation configuration for the slider root component. Can be:
-
-- `"disable-all"`: Disable all animations including children
-- `undefined`: Use default animations
+- `"disable-all"`: no motion for the slider and every part inside it
+- `undefined`: default motion
 
 ### Slider.Output
 

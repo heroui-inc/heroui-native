@@ -1,5 +1,5 @@
 import type { ViewProps } from 'react-native';
-import type { AnimationRootDisableAll } from '../../helpers/internal/types';
+import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
 import type { ButtonRootProps } from '../button/button.types';
 import type { InputProps } from '../input/input.types';
 
@@ -84,7 +84,7 @@ export interface SearchFieldProps extends ViewProps {
    * - `"disable-all"`: Disable all animations including children (cascades down)
    * - `undefined`: Use default animations
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 }
 
 /**

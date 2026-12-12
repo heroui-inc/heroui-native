@@ -6,12 +6,14 @@ import {
   AnimationSettingsProvider,
   FormFieldProvider,
 } from '../../helpers/internal/contexts';
-import { usePressState } from '../../helpers/internal/motion';
+import {
+  useMotionRootDisabled,
+  usePressState,
+} from '../../helpers/internal/motion';
 import type { PressableRef, ViewRef } from '../../helpers/internal/types';
 import { Checkbox } from '../checkbox';
 import { Radio } from '../radio';
 import { Switch } from '../switch';
-import { useControlFieldRootAnimation } from './control-field.animation';
 import { DISPLAY_NAME } from './control-field.constants';
 import { ControlFieldProvider, useControlField } from './control-field.context';
 import { controlFieldClassNames } from './control-field.styles';
@@ -56,9 +58,7 @@ const ControlField = forwardRef<PressableRef, ControlFieldProps>(
       className,
     });
 
-    const { isAllAnimationsDisabled } = useControlFieldRootAnimation({
-      animation,
-    });
+    const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
     const animationSettingsContextValue = useMemo(
       () => ({

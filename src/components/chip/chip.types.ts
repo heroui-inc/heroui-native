@@ -1,5 +1,5 @@
 import type { PressableProps, TextProps, ViewProps } from 'react-native';
-import type { AnimationRootDisableAll } from '../../helpers/internal/types';
+import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
 
 /**
  * Chip size variants
@@ -40,7 +40,7 @@ export interface ChipProps extends PressableProps {
    * - `"disable-all"`: Disable all animations including children
    * - `undefined`: Use default animations
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 
   /**
    * Background layer rendered behind the chip surface.

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { AnimationRootDisableAll } from '../../helpers/internal/types';
+import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
 import type { TextComponentContextValue } from '../text-component/types';
 import type { TextInputComponentContextValue } from '../text-input-component/types';
 import type { ToastProviderProps } from '../toast/types';
@@ -46,7 +46,7 @@ export interface HeroUINativeConfig
    * @description
    * When set to 'disable-all', all animations across the application will be disabled.
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
   /**
    * Toast configuration
    *

@@ -1,5 +1,5 @@
 import type { ViewProps } from 'react-native';
-import type { AnimationRootDisableAll } from '../../helpers/internal/types';
+import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
 
 /**
  * Props for the TextField component
@@ -33,7 +33,7 @@ export interface TextFieldRootProps extends ViewProps {
    * - `"disable-all"`: Disable all animations including children (cascades down to all child components)
    * - `undefined`: Use default animations
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 }
 
 /**

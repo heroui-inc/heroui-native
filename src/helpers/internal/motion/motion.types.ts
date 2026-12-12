@@ -155,6 +155,12 @@ export type MotionWorkletAnimation<TKeys extends object = object> =
  */
 export type WithDisableAll<TAnimation> = TAnimation | 'disable-all';
 
+/**
+ * `animation` of a root without motion of its own (Card, Surface, Chip,
+ * TextField…): `'disable-all'` turns motion off for every part inside it.
+ */
+export type MotionDisableAllAnimation = 'disable-all';
+
 /** `animation` prop of a compound root whose own motion is state changes */
 export type MotionRootAnimation<TKeys extends object = object> = WithDisableAll<
   MotionAnimation<TKeys>

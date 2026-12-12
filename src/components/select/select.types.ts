@@ -4,11 +4,11 @@ import type { SharedValue } from 'react-native-reanimated';
 import type { FullWindowOptions } from '../../helpers/internal/components';
 import type {
   MotionAnimation,
+  MotionDisableAllAnimation,
   MotionPressableStyle,
   MotionStyle,
 } from '../../helpers/internal/motion';
 import type {
-  AnimationRootDisableAll,
   BaseBottomSheetContentProps,
   ElementSlots,
   PopupDialogContentAnimation,
@@ -89,7 +89,7 @@ export type SelectRootProps<
   /**
    * `'disable-all'`: no motion for the select and every part inside it
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 };
 
 /**

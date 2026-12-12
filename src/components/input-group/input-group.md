@@ -162,20 +162,18 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### InputGroup
 
-| prop           | type                      | default | description                                                  |
-| -------------- | ------------------------- | ------- | ------------------------------------------------------------ |
-| `children`     | `React.ReactNode`         | -       | Children elements to be rendered inside the input group      |
-| `className`    | `string`                  | -       | Additional CSS classes                                       |
-| `isDisabled`   | `boolean`                 | `false` | Whether the entire input group and its children are disabled |
-| `animation`    | `AnimationRootDisableAll` | -       | Animation configuration for input group                      |
-| `...ViewProps` | `ViewProps`               | -       | All standard React Native View props are supported           |
+| prop           | type                        | default | description                                                  |
+| -------------- | --------------------------- | ------- | ------------------------------------------------------------ |
+| `children`     | `React.ReactNode`           | -       | Children elements to be rendered inside the input group      |
+| `className`    | `string`                    | -       | Additional CSS classes                                       |
+| `isDisabled`   | `boolean`                   | `false` | Whether the entire input group and its children are disabled |
+| `animation`    | `MotionDisableAllAnimation` | -       | Animation configuration for input group                      |
+| `...ViewProps` | `ViewProps`                 | -       | All standard React Native View props are supported           |
 
-#### AnimationRootDisableAll
+#### MotionDisableAllAnimation
 
-Animation configuration for the InputGroup root component. Can be:
-
-- `"disable-all"`: Disable all animations including children (cascades down)
-- `undefined`: Use default animations
+- `"disable-all"`: no motion for the input group and every part inside it
+- `undefined`: default motion
 
 ### InputGroup.Prefix
 

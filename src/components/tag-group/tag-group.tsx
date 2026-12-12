@@ -11,6 +11,7 @@ import {
   AnimationSettingsProvider,
   FormFieldProvider,
 } from '../../helpers/internal/contexts';
+import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import type {
   PressableRef,
   TextRef,
@@ -22,7 +23,6 @@ import {
   useItemContext as usePrimitiveItemContext,
   useRootContext as usePrimitiveRootContext,
 } from '../../primitives/tag-group';
-import { useTagGroupRootAnimation } from './tag-group.animation';
 import { DISPLAY_NAME } from './tag-group.constants';
 import { tagGroupClassNames, tagGroupStyleSheet } from './tag-group.styles';
 import type {
@@ -70,9 +70,7 @@ const TagGroupRoot = forwardRef<ViewRef, TagGroupProps>((props, ref) => {
     className,
   });
 
-  const { isAllAnimationsDisabled } = useTagGroupRootAnimation({
-    animation,
-  });
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
   const animationSettingsContextValue = useMemo(
     () => ({

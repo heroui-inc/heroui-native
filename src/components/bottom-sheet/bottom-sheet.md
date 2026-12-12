@@ -308,7 +308,7 @@ Forwards every [TrueSheet prop](https://sheet.lodev09.com/reference/configuratio
 | `footer`          | `React.ReactNode`                    | -          | Content pinned to the bottom of the sheet. A sticky `BottomSheet.Footer` takes its place                       |
 | `scrollableRef`   | `RefObject<ScrollViewInstance \| …>` | -          | Ref of the scroll view inside the sheet                                                                        |
 | `insetAdjustment` | `'automatic' \| 'never'`             | -          | `'never'` stops the sheet from adding the bottom safe area                                                     |
-| `animation`       | `AnimationRootDisableAll`            | -          | `"disable-all"` disables animations in the sheet content, including children, and the sheet's own presentation |
+| `animation`       | `MotionDisableAllAnimation`          | -          | `"disable-all"` disables animations in the sheet content, including children, and the sheet's own presentation |
 | `onWillPresent`   | `(event) => void`                    | -          | Called before the sheet is presented                                                                           |
 | `onDidPresent`    | `(event) => void`                    | -          | Called after the sheet is presented                                                                            |
 | `onDidDismiss`    | `(event) => void`                    | -          | Called after the sheet is dismissed, however it was dismissed                                                  |

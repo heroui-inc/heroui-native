@@ -6,9 +6,9 @@ import {
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
 import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
+import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import type { PressableRef, ViewRef } from '../../helpers/internal/types';
 import { childrenToString, createContext } from '../../helpers/internal/utils';
-import { useChipRootAnimation } from './chip.animation';
 import { DISPLAY_NAME } from './chip.constants';
 import { chipClassNames, chipStyleSheet } from './chip.styles';
 import type {
@@ -73,9 +73,7 @@ const Chip = forwardRef<PressableRef, ChipProps>((props, ref) => {
     className,
   });
 
-  const { isAllAnimationsDisabled } = useChipRootAnimation({
-    animation,
-  });
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
   const animationSettingsContextValue = useMemo(
     () => ({

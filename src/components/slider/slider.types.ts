@@ -2,9 +2,9 @@ import type { ViewProps, ViewStyle } from 'react-native';
 import type { HeroTextProps } from '../../helpers/internal/components/hero-text';
 import type {
   MotionAnimation,
+  MotionDisableAllAnimation,
   MotionStyle,
 } from '../../helpers/internal/motion';
-import type { AnimationRootDisableAll } from '../../helpers/internal/types';
 import type { ElementSlots } from '../../helpers/internal/types/theme';
 import type {
   FillProps as PrimitiveFillProps,
@@ -32,7 +32,7 @@ interface SliderProps extends PrimitiveRootProps {
    * - `"disable-all"`: Disable all animations including children
    * - `undefined`: Use default animations
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 }
 
 /**

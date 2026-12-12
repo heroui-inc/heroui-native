@@ -1,5 +1,5 @@
 import type { TextProps, ViewProps } from 'react-native';
-import type { AnimationRootDisableAll } from '../../helpers/internal/types';
+import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
 import type * as TagGroupPrimitivesTypes from '../../primitives/tag-group/tag-group.types';
 
 /**
@@ -42,7 +42,7 @@ export interface TagGroupProps
    * - `"disable-all"`: Disable all animations including children
    * - `undefined`: Use default animations
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 }
 
 /**

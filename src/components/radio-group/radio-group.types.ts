@@ -1,4 +1,4 @@
-import type { AnimationRootDisableAll } from '../../helpers/internal/types';
+import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
 import type { ItemProps, RootProps } from '../../primitives/radio-group';
 
 /**
@@ -14,7 +14,7 @@ export interface RadioGroupProps extends Omit<RootProps, 'asChild'> {
    * - `"disable-all"`: Disable all animations including children
    * - `undefined`: Use default animations
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 }
 
 /**

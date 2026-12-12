@@ -4,10 +4,10 @@ import {
   AnimationSettingsProvider,
   useFormField,
 } from '../../helpers/internal/contexts';
+import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import type { TextInputComponent, ViewRef } from '../../helpers/internal/types';
 import { createContext } from '../../helpers/internal/utils';
 import { Input } from '../input';
-import { useInputGroupRootAnimation } from './input-group.animation';
 import { DISPLAY_NAME } from './input-group.constants';
 import { inputGroupClassNames } from './input-group.styles';
 import type {
@@ -40,7 +40,7 @@ const InputGroupRoot = forwardRef<ViewRef, InputGroupProps>((props, ref) => {
   const [prefixWidth, setPrefixWidth] = useState(0);
   const [suffixWidth, setSuffixWidth] = useState(0);
 
-  const { isAllAnimationsDisabled } = useInputGroupRootAnimation({ animation });
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
   const animationSettingsContextValue = useMemo(
     () => ({ isAllAnimationsDisabled }),

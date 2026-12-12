@@ -4,10 +4,10 @@ import type { SharedValue } from 'react-native-reanimated';
 import type { FullWindowOptions } from '../../helpers/internal/components';
 import type {
   MotionAnimation,
+  MotionDisableAllAnimation,
   MotionPressableStyle,
 } from '../../helpers/internal/motion';
 import type {
-  AnimationRootDisableAll,
   BaseBottomSheetContentProps,
   PopupOverlayAnimation,
   PopupPopoverContentAnimation,
@@ -77,7 +77,7 @@ export interface MenuRootProps extends MenuPrimitivesTypes.RootProps {
   /**
    * `'disable-all'`: no motion for the menu and every part inside it
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 }
 
 /**

@@ -4,12 +4,12 @@ import {
   AnimationSettingsProvider,
   useFormField,
 } from '../../helpers/internal/contexts';
+import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import type { PressableRef, TextRef } from '../../helpers/internal/types';
 import { childrenToString, createContext } from '../../helpers/internal/utils';
 import * as LabelPrimitives from '../../primitives/label';
 import { useControlField } from '../control-field/control-field.context';
 import { useRadioGroupItem } from '../radio-group/radio-group.context';
-import { useLabelRootAnimation } from './label.animation';
 import { DISPLAY_NAME } from './label.constants';
 import { labelClassNames } from './label.styles';
 import type {
@@ -59,9 +59,7 @@ const Label = forwardRef<PressableRef, LabelProps>((props, ref) => {
 
   const stringifiedChildren = childrenToString(children);
 
-  const { isAllAnimationsDisabled } = useLabelRootAnimation({
-    animation,
-  });
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
   const animationSettingsContextValue = useMemo(
     () => ({

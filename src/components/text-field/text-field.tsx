@@ -4,9 +4,9 @@ import {
   AnimationSettingsProvider,
   FormFieldProvider,
 } from '../../helpers/internal/contexts';
+import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
 import { createContext } from '../../helpers/internal/utils';
-import { useTextFieldRootAnimation } from './text-field.animation';
 import { DISPLAY_NAME } from './text-field.constants';
 import { textFieldClassNames } from './text-field.styles';
 import type {
@@ -34,7 +34,7 @@ const TextFieldRoot = forwardRef<ViewRef, TextFieldRootProps>((props, ref) => {
 
   const rootClassName = textFieldClassNames.root({ className });
 
-  const { isAllAnimationsDisabled } = useTextFieldRootAnimation({ animation });
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
   const contextValue = useMemo(
     () => ({ isDisabled, isInvalid, isRequired }),

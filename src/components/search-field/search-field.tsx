@@ -6,11 +6,11 @@ import {
   AnimationSettingsProvider,
   FormFieldProvider,
 } from '../../helpers/internal/contexts';
+import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import type { TextInputComponent, ViewRef } from '../../helpers/internal/types';
 import { createContext } from '../../helpers/internal/utils';
 import { Button } from '../button';
 import { Input } from '../input';
-import { useSearchFieldRootAnimation } from './search-field.animation';
 import { DISPLAY_NAME } from './search-field.constants';
 import { searchFieldClassNames } from './search-field.styles';
 import type {
@@ -78,9 +78,7 @@ const SearchFieldRoot = forwardRef<ViewRef, SearchFieldProps>((props, ref) => {
 
   const rootClassName = searchFieldClassNames.root({ className });
 
-  const { isAllAnimationsDisabled } = useSearchFieldRootAnimation({
-    animation,
-  });
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
   const [hasSearchIcon, setHasSearchIcon] = useState(false);
   const [hasClearButton, setHasClearButton] = useState(false);

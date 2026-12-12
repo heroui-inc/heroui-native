@@ -155,16 +155,16 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### Dialog
 
-| prop            | type                       | default | description                                        |
-| --------------- | -------------------------- | ------- | -------------------------------------------------- |
-| `children`      | `React.ReactNode`          | -       | Dialog content and trigger elements                |
-| `isOpen`        | `boolean`                  | -       | Controlled open state of the dialog                |
-| `isDefaultOpen` | `boolean`                  | `false` | Initial open state when uncontrolled               |
-| `animation`     | `AnimationRootDisableAll`  | -       | Animation configuration                            |
-| `onOpenChange`  | `(value: boolean) => void` | -       | Callback when open state changes                   |
-| `...ViewProps`  | `ViewProps`                | -       | All standard React Native View props are supported |
+| prop            | type                        | default | description                                        |
+| --------------- | --------------------------- | ------- | -------------------------------------------------- |
+| `children`      | `React.ReactNode`           | -       | Dialog content and trigger elements                |
+| `isOpen`        | `boolean`                   | -       | Controlled open state of the dialog                |
+| `isDefaultOpen` | `boolean`                   | `false` | Initial open state when uncontrolled               |
+| `animation`     | `MotionDisableAllAnimation` | -       | Animation configuration                            |
+| `onOpenChange`  | `(value: boolean) => void`  | -       | Callback when open state changes                   |
+| `...ViewProps`  | `ViewProps`                 | -       | All standard React Native View props are supported |
 
-#### AnimationRootDisableAll
+#### MotionDisableAllAnimation
 
 - `"disable-all"`: no motion for the dialog and every part inside it
 - `undefined`: default motion

@@ -271,34 +271,52 @@ Animation configuration for radio root component. Can be:
 
 ### Radio.Indicator
 
-| prop                   | type                       | default     | description                                      |
-| ---------------------- | -------------------------- | ----------- | ------------------------------------------------ |
-| `children`             | `React.ReactNode`          | `undefined` | Content for the radio indicator                  |
-| `className`            | `string`                   | `undefined` | Additional CSS classes for the indicator         |
-| `...AnimatedViewProps` | `AnimatedProps<ViewProps>` | -           | All Reanimated Animated.View props are supported |
+| prop           | type                      | default     | description                                                                                                                                                                                         |
+| -------------- | ------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`     | `React.ReactNode`         | `undefined` | Content for the radio indicator                                                                                                                                                                     |
+| `className`    | `string`                  | `undefined` | Classes for the indicator; same data attributes as the radio                                                                                                                                        |
+| `style`        | `MotionStyle`             | `undefined` | Raw override: wins over className and the indicator's own motion                                                                                                                                    |
+| `animation`    | `RadioIndicatorAnimation` | -           | How the indicator moves between states                                                                                                                                                              |
+| `background`   | `React.ReactNode`         | -           | Background layer behind the indicator content. `undefined` renders the theme-aware default for the `secondary` variant while unselected and not invalid; custom node replaces it; `null` removes it |
+| `...ViewProps` | `ViewProps`               | -           | All standard View props are supported                                                                                                                                                               |
+
+#### RadioIndicatorAnimation
+
+- `undefined`: default motion: the selected and invalid colors fade on `{ duration: 200, easing: 'ease-out' }`
+- `false`: the indicator changes at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }`, plus per-property timings
+
+### Radio.IndicatorBackground
+
+Absolute-fill container rendered behind the indicator content. With no children, the active library theme decides the default content (e.g. a glass blur layer); pass children to host custom content with the same positioning and clipping.
+
+| prop           | type              | default | description                                    |
+| -------------- | ----------------- | ------- | ---------------------------------------------- |
+| `children`     | `React.ReactNode` | -       | Custom content inside the background container |
+| `className`    | `string`          | -       | Additional CSS classes                         |
+| `...ViewProps` | `ViewProps`       | -       | All standard View props are supported          |
 
 ### Radio.IndicatorThumb
 
-| prop                    | type                           | default     | description                                                  |
-| ----------------------- | ------------------------------ | ----------- | ------------------------------------------------------------ |
-| `className`             | `string`                       | `undefined` | Additional CSS classes for the thumb                         |
-| `animation`             | `RadioIndicatorThumbAnimation` | -           | Animation configuration for the thumb                        |
-| `isAnimatedStyleActive` | `boolean`                      | `true`      | Whether animated styles (react-native-reanimated) are active |
-| `...AnimatedViewProps`  | `AnimatedProps<ViewProps>`     | -           | All Reanimated Animated.View props are supported             |
+| prop           | type                           | default     | description                                                  |
+| -------------- | ------------------------------ | ----------- | ------------------------------------------------------------ |
+| `className`    | `string`                       | `undefined` | Classes for the thumb; same data attributes as the radio     |
+| `style`        | `MotionStyle`                  | `undefined` | Raw override: wins over className and the thumb's own motion |
+| `animation`    | `RadioIndicatorThumbAnimation` | -           | How the thumb moves between states                           |
+| `...ViewProps` | `ViewProps`                    | -           | All standard View props are supported                        |
 
 #### RadioIndicatorThumbAnimation
 
-Animation configuration for radio indicator thumb component. Can be:
+- `undefined`: default motion
+- `false`: the thumb appears and disappears at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }`, plus per-property timings. Every other visual property animates on `{ duration: 200, easing: 'ease-out' }`.
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
+Tuned timings:
 
-| prop                 | type                    | default                                              | description                                     |
-| -------------------- | ----------------------- | ---------------------------------------------------- | ----------------------------------------------- |
-| `state`              | `'disabled' \| boolean` | -                                                    | Disable animations while customizing properties |
-| `scale.value`        | `[number, number]`      | `[1.5, 1]`                                           | Scale values [unselected, selected]             |
-| `scale.timingConfig` | `WithTimingConfig`      | `{ duration: 300, easing: Easing.out(Easing.ease) }` | Animation timing configuration                  |
+| property    | animates                       | default                                     |
+| ----------- | ------------------------------ | ------------------------------------------- |
+| `transform` | Scale into place when selected | `{ duration: 250, easing: 'ease-out' }`     |
+| `opacity`   | Appearing and disappearing     | `false` (at once); pass a timing to fade it |
 
 **Note:** For labels, descriptions, and error messages, use the base components directly:
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ViewProps } from 'react-native';
-import type { AnimationRootDisableAll } from '../../helpers/internal/types';
+import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
 
 /**
  * Variant options for the Surface component
@@ -44,7 +44,7 @@ export interface SurfaceRootProps extends ViewProps {
    * - `"disable-all"`: Disable all animations including children
    * - `undefined`: Use default animations
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
   /**
    * When `true`, merges surface styling onto the single child element (Slot pattern).
    * The child must be one React element. Uses `Slot.View` internally.

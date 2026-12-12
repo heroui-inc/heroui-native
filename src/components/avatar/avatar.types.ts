@@ -9,12 +9,10 @@ import type { AnimatedProps } from 'react-native-reanimated';
 import type {
   Motion,
   MotionAnimation,
+  MotionDisableAllAnimation,
   MotionPresence,
 } from '../../helpers/internal/motion';
-import type {
-  AnimationRootDisableAll,
-  ElementSlots,
-} from '../../helpers/internal/types';
+import type { ElementSlots } from '../../helpers/internal/types';
 import type {
   FallbackProps as PrimitiveFallbackProps,
   FallbackRef as PrimitiveFallbackRef,
@@ -77,7 +75,7 @@ export interface AvatarRootProps extends PrimitiveRootProps {
    * - `"disable-all"`: Disable all animations including children
    * - `undefined`: Use default animations
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 
   /**
    * Background layer rendered behind the avatar content.

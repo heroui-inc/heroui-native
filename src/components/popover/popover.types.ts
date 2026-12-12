@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import type { StyleProp, TextProps, ViewProps, ViewStyle } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import type { FullWindowOptions } from '../../helpers/internal/components';
+import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
 import type {
-  AnimationRootDisableAll,
   BaseBottomSheetContentProps,
   PopupOverlayAnimation,
   PopupPopoverContentAnimation,
@@ -62,7 +62,7 @@ export interface PopoverRootProps extends PopoverPrimitivesTypes.RootProps {
   /**
    * `'disable-all'`: no motion for the popover and every part inside it
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 }
 
 /**

@@ -6,7 +6,7 @@ import type { ReanimatedTrueSheetContextValue } from '@lodev09/react-native-true
 import type { ReactNode } from 'react';
 import type { TextProps, ViewProps } from 'react-native';
 import type { DerivedValue } from 'react-native-reanimated';
-import type { AnimationRootDisableAll } from '../../helpers/internal/types';
+import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
 import type { CloseButtonProps } from '../close-button/close-button.types';
 
 /**
@@ -64,7 +64,7 @@ export interface BottomSheetProps
    * - `"disable-all"`: Disable all animations including children (cascades down)
    * - `undefined`: Use default animations
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 }
 
 /**

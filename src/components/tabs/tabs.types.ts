@@ -2,9 +2,9 @@ import type { ScrollViewProps, ViewProps } from 'react-native';
 import type { AnimatedProps } from 'react-native-reanimated';
 import type {
   MotionAnimation,
+  MotionDisableAllAnimation,
   MotionStyle,
 } from '../../helpers/internal/motion';
-import type { AnimationRootDisableAll } from '../../helpers/internal/types';
 import type * as TabsPrimitivesTypes from '../../primitives/tabs/tabs.types';
 
 /**
@@ -29,7 +29,7 @@ export interface TabsProps extends TabsPrimitivesTypes.RootProps {
    * - `"disable-all"`: Disable all animations including children (cascades down to all child components)
    * - `undefined`: Use default animations
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 }
 
 /**

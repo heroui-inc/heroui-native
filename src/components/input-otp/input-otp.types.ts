@@ -2,14 +2,11 @@ import type { TextProps, ViewProps } from 'react-native';
 import type { ThemeColor } from '../../helpers/external/hooks';
 import type {
   Motion,
+  MotionDisableAllAnimation,
   MotionLoopAnimation,
   MotionPresence,
 } from '../../helpers/internal/motion';
-import type {
-  AnimationRootDisableAll,
-  TextRef,
-  ViewRef,
-} from '../../helpers/internal/types';
+import type { TextRef, ViewRef } from '../../helpers/internal/types';
 import type * as InputOTPPrimitivesTypes from '../../primitives/input-otp/input-otp.types';
 
 /**
@@ -44,7 +41,7 @@ export interface InputOTPRootProps extends InputOTPPrimitivesTypes.RootProps {
    * - `"disable-all"`: Disable all animations including children
    * - `undefined`: Use default animations
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 }
 
 /**

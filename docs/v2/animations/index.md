@@ -207,6 +207,54 @@ Before and after, on Switch:
 </Switch>
 ```
 
+### Building your own parts
+
+Packages built on heroui-native get the same helpers the library's parts use:
+
+- **`heroui-native/hooks`:** `useMotionTransition` (a part's transition style from its defaults and `animation`), `useMotionRootDisabled` (motion off for a compound root: global setting, Reduce Motion, `'disable-all'`), `useMotionPresence`, `useMotionLoop`, `usePressState`.
+- **`heroui-native/utils`:** `createMotionComponent` (the bridge), `springToCurve`, the worklet helpers (`toWorkletMotion`, `animateTo`, `toSpringPhysics`, `toWorkletEasing`, `withLayoutMotion`, `scaleFadeLayoutAnimation`), `mergeMotion`, `pickMotion`, `isMotion`, `layerMotion`, `resolvePressableStyle`, `BASE_MOTION`, `EASE_IN_OUT_QUAD`, `VISUAL_PROPERTIES`, `LAYOUT_PROPERTIES`, and the motion types (`Motion`, `MotionAnimation`, `MotionDefaults`, `MotionLayer`, `WithDisableAll`…).
+- **`heroui-native/contexts`:** `AnimationSettingsProvider` and `useAnimationSettings`, unchanged, so a root's `'disable-all'` reaches your parts.
+
+```tsx
+import { useAnimationSettings } from 'heroui-native/contexts';
+import { useMotionTransition } from 'heroui-native/hooks';
+import {
+  createMotionComponent,
+  type MotionAnimation,
+  type MotionDefaults,
+} from 'heroui-native/utils';
+import { useMemo } from 'react';
+import { View } from 'react-native';
+
+const MotionView = createMotionComponent(View);
+
+// The properties this part's own states change, on tuned timings
+const PILL_MOTION: MotionDefaults<'backgroundColor' | 'transform'> = {
+  backgroundColor: { duration: 150 },
+  transform: { duration: 315, bounce: 0.25 },
+};
+
+function Pill(props: { isActive: boolean; animation?: MotionAnimation }) {
+  const transition = useMotionTransition({
+    animation: props.animation,
+    defaults: PILL_MOTION,
+    isAllAnimationsDisabled:
+      useAnimationSettings()?.isAllAnimationsDisabled ?? false,
+  });
+  const motionLayer = useMemo(() => ({ transition }), [transition]);
+
+  return (
+    <MotionView
+      className="bg-default scale-100 data-[active=true]:bg-accent data-[active=true]:scale-105"
+      data-active={props.isActive}
+      motionLayer={motionLayer}
+    />
+  );
+}
+```
+
+`motionLayer` is a module constant or memoized: the part re-renders whenever it is a new object. The rules below apply to these parts too.
+
 ## Rules for component code
 
 1. **Look in className, motion in `animation`.** Values (colors, scale amounts, angles, offsets) are classes or CSS state rules. Timing is never a class, and never a `transition*` key in `style`.

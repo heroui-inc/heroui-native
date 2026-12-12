@@ -211,7 +211,7 @@ export function createMotionComponent<TProps extends object>(
     Omit<TProps, 'style'> & {
       className?: string;
       style?: MotionStyle;
-      /** Internal: the library's layer, see {@link MotionLayer} */
+      /** The part's own layer (transition, base, resolved values), see {@link MotionLayer} */
       motionLayer?: MotionLayer;
       ref?: Ref<any>;
     }

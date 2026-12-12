@@ -545,10 +545,11 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 #### SelectTriggerIndicatorIconProps
 
-| prop    | type     | default | description                                            |
-| ------- | -------- | ------- | ------------------------------------------------------ |
-| `size`  | `number` | `16`    | Size of the icon                                       |
-| `color` | `string` | -       | Color of the icon (defaults to foreground theme color) |
+| prop             | type     | default               | description                                                                                       |
+| ---------------- | -------- | --------------------- | ------------------------------------------------------------------------------------------------- |
+| `size`           | `number` | `16`                  | Size of the icon                                                                                  |
+| `color`          | `string` | -                     | Color of the icon; wins over `colorClassName`                                                     |
+| `colorClassName` | `string` | `'accent-foreground'` | Classes for the icon's color: an `accent-*` class becomes its color. The icon carries `data-open` |
 
 #### SelectTriggerIndicatorAnimation
 
@@ -739,10 +740,11 @@ When using a render function for `children`, the following props are provided:
 
 #### SelectItemIndicatorIconProps
 
-| prop    | type     | default                            | description       |
-| ------- | -------- | ---------------------------------- | ----------------- |
-| `size`  | `number` | `16`                               | Size of the icon  |
-| `color` | `string` | theme accent-soft-foreground color | Color of the icon |
+| prop             | type     | default                           | description                                                         |
+| ---------------- | -------- | --------------------------------- | ------------------------------------------------------------------- |
+| `size`           | `number` | `16`                              | Size of the icon                                                    |
+| `color`          | `string` | -                                 | Color of the icon; wins over `colorClassName`                       |
+| `colorClassName` | `string` | `'accent-accent-soft-foreground'` | Classes for the icon's color: an `accent-*` class becomes its color |
 
 ## Hooks
 

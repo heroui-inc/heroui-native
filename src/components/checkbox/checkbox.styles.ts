@@ -56,10 +56,16 @@ const indicator = tv({
   base: 'checkbox__indicator',
 });
 
+/** The default check icon's color: an `accent-*` class becomes its `color` */
+const icon = tv({
+  base: 'accent-accent-foreground',
+});
+
 export const checkboxClassNames = combineStyles({
   root,
   background,
   indicator,
+  icon,
 });
 
 export const checkboxStyleSheet = StyleSheet.create({

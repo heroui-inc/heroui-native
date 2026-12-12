@@ -93,10 +93,19 @@ export interface ScrollShadowProps extends ViewProps {
   visibility?: ScrollShadowVisibility;
 
   /**
-   * Custom color for the gradient shadow
-   * If not provided, uses the theme's background color
+   * Color of the gradient shadow; wins over `classNames.shadow`
    */
   color?: string;
+
+  /**
+   * Classes for the inner layers
+   * - `shadow`: the gradient's color, read from its `bg-*` class
+   *   (`bg-surface`)
+   * @default { shadow: 'bg-background' }
+   */
+  classNames?: {
+    shadow?: string;
+  };
 
   /**
    * Whether the shadow effect is enabled

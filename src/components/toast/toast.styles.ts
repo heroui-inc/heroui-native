@@ -153,10 +153,8 @@ const actionHighlight = tv({
  * Progress style definition: a bar along the bottom edge of the toast whose
  * indicator shrinks as the time of the toast runs out.
  *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * - `transform` (scaleX) of the indicator - Animated with the auto-dismiss
- *   timer of the toast
- * - `opacity` of the indicator - `0` while the toast has no timer
+ * The countdown scales (and, without a timer, hides) a view around the
+ * indicator, so every class on the indicator applies.
  */
 const progress = tv({
   slots: {
@@ -195,7 +193,10 @@ export const toastStyleSheet = StyleSheet.create({
     borderCurve: 'continuous',
   },
   // The indicator shrinks towards the start edge
+  /** The view the countdown scales: fills the track like the indicator */
   progressIndicator: {
+    width: '100%',
+    height: '100%',
     transformOrigin: I18nManager.isRTL ? 'right' : 'left',
   },
 });

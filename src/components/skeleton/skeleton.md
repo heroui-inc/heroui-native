@@ -172,15 +172,16 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### Skeleton
 
-| prop                    | type                             | default                   | description                                                      |
-| ----------------------- | -------------------------------- | ------------------------- | ---------------------------------------------------------------- |
-| `children`              | `React.ReactNode`                | -                         | Content to show when not loading                                 |
-| `isLoading`             | `boolean`                        | `true`                    | Whether the skeleton is currently loading                        |
-| `variant`               | `'shimmer' \| 'pulse' \| 'none'` | `'shimmer'`               | Animation variant                                                |
-| `animation`             | `SkeletonRootAnimation`          | -                         | The loop's timing and the swap's presets                         |
-| `highlightColor`        | `string`                         | a shade of the background | Color of the shimmer's highlight                                 |
-| `className`             | `string`                         | -                         | Classes for the skeleton; opacity and transform classes work too |
-| `...Animated.ViewProps` | `AnimatedProps<ViewProps>`       | -                         | All Reanimated Animated.View props are supported                 |
+| prop                    | type                             | default                   | description                                                                       |
+| ----------------------- | -------------------------------- | ------------------------- | --------------------------------------------------------------------------------- |
+| `children`              | `React.ReactNode`                | -                         | Content to show when not loading                                                  |
+| `isLoading`             | `boolean`                        | `true`                    | Whether the skeleton is currently loading                                         |
+| `variant`               | `'shimmer' \| 'pulse' \| 'none'` | `'shimmer'`               | Animation variant                                                                 |
+| `animation`             | `SkeletonRootAnimation`          | -                         | The loop's timing and the swap's presets                                          |
+| `highlightColor`        | `string`                         | a shade of the background | Color of the shimmer's highlight; wins over `classNames.highlight`                |
+| `classNames`            | `{ highlight?: string }`         | -                         | `highlight`: the shimmer's highlight, read from its `bg-*` class (`bg-accent/20`) |
+| `className`             | `string`                         | -                         | Classes for the skeleton; opacity and transform classes work too                  |
+| `...Animated.ViewProps` | `AnimatedProps<ViewProps>`       | -                         | All Reanimated Animated.View props are supported                                  |
 
 #### SkeletonRootAnimation
 

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import type { ViewStyle } from 'react-native';
 
 /*
@@ -127,4 +128,35 @@ export function keyframesWithout<T>(
     return undefined;
   }
   return { ...style, animationName: filtered } as T;
+}
+
+const warnedOverlaps = new Set<string>();
+
+/**
+ * For a part whose worklet runs on the view the app styles: the properties
+ * of `partProperties` that the app's `style` animates with its own worklet.
+ * The part leaves them out of its worklet, so the app's motion wins instead
+ * of the two fighting frame by frame. Warns once in development, since the
+ * part's own motion of those properties is then off.
+ */
+export function useAppOwnedWorkletProperties(
+  style: unknown,
+  partProperties: readonly string[],
+  partName: string
+): string[] {
+  const overlap = getWorkletProperties(style).filter((property) =>
+    partProperties.includes(property)
+  );
+  const key = overlap.join(',');
+
+  if (__DEV__ && key && !warnedOverlaps.has(`${partName}:${key}`)) {
+    warnedOverlaps.add(`${partName}:${key}`);
+    console.warn(
+      `[HeroUI Native] ${partName}: your style animates ${key} with a ` +
+        'worklet, so the part leaves it to you and stops animating it itself.'
+    );
+  }
+
+  // Stable for memoization and for the worklet's closure
+  return useMemo(() => (key ? key.split(',') : []), [key]);
 }

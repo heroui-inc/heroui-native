@@ -36,6 +36,7 @@ import {
   type MotionAnimation,
   type MotionLayer,
 } from '../../helpers/internal/motion';
+import { useAppOwnedWorkletProperties } from '../../helpers/internal/motion/motion.ownership';
 import type { PressableRef, ViewRef } from '../../helpers/internal/types';
 import { createContext } from '../../helpers/internal/utils';
 import * as Slot from '../../primitives/slot';
@@ -286,11 +287,12 @@ function computeRippleLayerStyle(
   height: number,
   centerX: number,
   centerY: number,
-  progress: number
+  progress: number,
+  appOwned: readonly string[]
 ) {
   'worklet';
   const radius = Math.sqrt(width ** 2 + height ** 2) * 1.25;
-  return {
+  const layer: Record<string, unknown> = {
     width: radius * 2,
     height: radius * 2,
     borderRadius: radius,
@@ -301,7 +303,21 @@ function computeRippleLayerStyle(
       { scale: interpolate(progress, [0, 1, 2], [0, 1, 1]) },
     ],
   };
+  // What the app animates in `styles.ripple` is the app's
+  for (const property of appOwned) {
+    delete layer[property];
+  }
+  return layer;
 }
+
+/** The properties the ripple layer's worklet animates */
+const RIPPLE_LAYER_PROPERTIES = [
+  'width',
+  'height',
+  'borderRadius',
+  'opacity',
+  'transform',
+] as const;
 
 const PressableFeedbackRipple = forwardRef<
   ViewRef,
@@ -443,13 +459,20 @@ const PressableFeedbackRipple = forwardRef<
     [release, onTouchCancel]
   );
 
+  const appOwned = useAppOwnedWorkletProperties(
+    styles?.ripple,
+    RIPPLE_LAYER_PROPERTIES,
+    'PressableFeedback.Ripple'
+  );
+
   const rLayer0Style = useAnimatedStyle(() =>
     computeRippleLayerStyle(
       width,
       height,
       layer0CenterX.get(),
       layer0CenterY.get(),
-      layer0Progress.get()
+      layer0Progress.get(),
+      appOwned
     )
   );
 
@@ -459,7 +482,8 @@ const PressableFeedbackRipple = forwardRef<
       height,
       layer1CenterX.get(),
       layer1CenterY.get(),
-      layer1Progress.get()
+      layer1Progress.get(),
+      appOwned
     )
   );
 

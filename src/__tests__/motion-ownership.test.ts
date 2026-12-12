@@ -93,3 +93,35 @@ describe('keyframesWithout', () => {
     expect(keyframesWithout(spin, ['opacity'])).toBe(spin);
   });
 });
+
+describe('useAppOwnedWorkletProperties', () => {
+  const { renderHook } = require('@testing-library/react-native');
+  const {
+    useAppOwnedWorkletProperties,
+  } = require('../helpers/internal/motion/motion.ownership');
+
+  it('returns the part properties the app animates, and warns once', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const style = [
+      { opacity: 0.5 },
+      worklet({ opacity: 1, backgroundColor: 'red' }),
+    ];
+
+    const { result, rerender } = await renderHook(() =>
+      useAppOwnedWorkletProperties(style, ['opacity', 'transform'], 'Part')
+    );
+    await rerender({});
+
+    expect(result.current).toEqual(['opacity']);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it('leaves plain values to the part', async () => {
+    const { result } = await renderHook(() =>
+      useAppOwnedWorkletProperties({ opacity: 0.5 }, ['opacity'], 'Plain')
+    );
+
+    expect(result.current).toEqual([]);
+  });
+});

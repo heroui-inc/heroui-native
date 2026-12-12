@@ -186,9 +186,12 @@ const DialogOverlay = forwardRef<
     // The blur variant animates blur intensity instead of the overlay opacity
     const isAnimatedStyleResolved = isAnimatedStyleActive ?? !isBlurVariant;
 
-    const overlayStyle = isAnimatedStyleResolved
-      ? [rContainerStyle, style]
-      : style;
+    // The opacity worklet runs on a view of its own, so the overlay's
+    // className and `style` (an `opacity-*` class, the app's own worklet)
+    // are never overridden
+    const motionStyle = isAnimatedStyleResolved
+      ? [StyleSheet.absoluteFill, rContainerStyle]
+      : StyleSheet.absoluteFill;
 
     return (
       <Animated.View
@@ -205,12 +208,14 @@ const DialogOverlay = forwardRef<
             blurViewProps={blurViewProps}
           />
         ) : null}
-        <AnimatedOverlay
-          ref={ref}
-          className={overlayClassName}
-          style={overlayStyle}
-          {...props}
-        />
+        <Animated.View style={motionStyle} pointerEvents="box-none">
+          <AnimatedOverlay
+            ref={ref}
+            className={overlayClassName}
+            style={style}
+            {...props}
+          />
+        </Animated.View>
       </Animated.View>
     );
   }

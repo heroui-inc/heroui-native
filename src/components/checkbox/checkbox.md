@@ -299,11 +299,12 @@ Absolute-fill container rendered behind the checkbox content. With no children, 
 
 Props for customizing the default animated check icon. Its timing is `check` in the indicator's `animation`.
 
-| prop          | type     | description                                      |
-| ------------- | -------- | ------------------------------------------------ |
-| `size`        | `number` | Icon size                                        |
-| `strokeWidth` | `number` | Icon stroke width                                |
-| `color`       | `string` | Icon color (defaults to theme accent-foreground) |
+| prop             | type     | description                                                                                                                                                   |
+| ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `size`           | `number` | Icon size                                                                                                                                                     |
+| `strokeWidth`    | `number` | Icon stroke width                                                                                                                                             |
+| `color`          | `string` | Icon color; wins over `colorClassName`                                                                                                                        |
+| `colorClassName` | `string` | Classes for the icon's color: an `accent-*` class becomes its color. The icon carries the indicator's `data-*` attributes. Default `accent-accent-foreground` |
 
 #### CheckboxIndicatorAnimation
 

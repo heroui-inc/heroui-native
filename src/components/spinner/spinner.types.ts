@@ -68,8 +68,14 @@ export interface SpinnerIconProps {
   /** Height of the icon */
   height?: number | string;
 
-  /** Color of the icon */
+  /** Color of the icon; wins over `colorClassName` */
   color?: string;
+
+  /**
+   * Classes for the icon's color: an `accent-*` class becomes its color
+   * @default the `color` of the Spinner as a class (`accent-accent`…)
+   */
+  colorClassName?: string;
 }
 
 /**

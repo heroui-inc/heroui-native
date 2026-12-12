@@ -274,7 +274,7 @@ function Pill(props: { isActive: boolean; animation?: MotionAnimation }) {
 - No per-frame JavaScript or worklet work for state changes and loops.
 - A state change starts in the same commit that changes it, without waiting for an effect.
 
-**Known limitation.** When JavaScript is blocked inside the same task as the commit (a heavy synchronous effect right after a tap), Reanimated pauses all of its UI-thread updates until React mounts that commit. That applies to CSS transitions and worklets alike. On the Switch prototype, v2 started at once, froze for the length of the block and then jumped to the end, while v1 started late and then animated. See the mitigation in the [migration plan](./migration-plan.md#edge-cases).
+**Known limitation.** When JavaScript is blocked inside the same task as the commit (a heavy synchronous effect right after a tap), Reanimated pauses all of its UI-thread updates until React mounts that commit. That applies to CSS transitions and worklets alike. On the Switch prototype, v2 started at once, froze for the length of the block and then jumped to the end, while v1 started late and then animated. Move heavy work out of the tap (`setTimeout`, `startTransition`, `InteractionManager`) and the control animates at once; see [edge cases](./migration-plan.md#edge-cases).
 
 Numbers will be recorded with the benchmark screen (100 instances, Release build, iOS and Android) before release.
 

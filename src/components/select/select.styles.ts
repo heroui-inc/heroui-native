@@ -130,6 +130,16 @@ const itemIndicator = tv({
   base: 'select__item-indicator',
 });
 
+/** The trigger indicator's chevron color: an `accent-*` class becomes its `color` */
+const triggerIndicatorIcon = tv({
+  base: 'accent-foreground',
+});
+
+/** The item indicator's check color: an `accent-*` class becomes its `color` */
+const itemIndicatorIcon = tv({
+  base: 'accent-accent-soft-foreground',
+});
+
 export const selectClassNames = combineStyles({
   trigger,
   triggerBackground,
@@ -146,6 +156,8 @@ export const selectClassNames = combineStyles({
   itemIndicator,
   listLabel,
   triggerIndicator,
+  triggerIndicatorIcon,
+  itemIndicatorIcon,
 });
 
 export const selectStyleSheet = StyleSheet.create({

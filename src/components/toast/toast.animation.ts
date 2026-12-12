@@ -3,13 +3,13 @@ import { useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import {
   cancelAnimation,
+  cubicBezier,
   Easing,
   Extrapolation,
   FadeIn,
   FadeInDown,
   FadeInUp,
   interpolate,
-  Keyframe,
   LinearTransition,
   ReduceMotion,
   useAnimatedReaction,
@@ -30,10 +30,13 @@ import {
   toSpringPhysics,
   toWorkletMotion,
   useMotionRootDisabled,
+  withLayoutMotion,
   type Motion,
+  type WorkletMotion,
 } from '../../helpers/internal/motion';
 import type { ToastStacks } from '../../providers/toast/toast-store';
 import type { ToastTimerControls } from '../../providers/toast/types';
+import type { ToastPresenceByPlacement } from './toast.base-types';
 import { EXPANDED_PILE_SIZE } from './toast.constants';
 import type { UseToastRootAnimationOptions } from './toast.types';
 
@@ -46,18 +49,6 @@ export const enteringTop = FadeInUp.springify()
   })
   .mass(3);
 
-export const exitingTop = new Keyframe({
-  0: {
-    opacity: 1,
-    transform: [{ translateY: 0 }, { scale: 1 }],
-  },
-  100: {
-    opacity: 0.5,
-    transform: [{ translateY: -100 }, { scale: 0.97 }],
-    easing: Easing.bezier(0.4, 0, 1, 1),
-  },
-}).duration(150);
-
 export const enteringBottom = FadeInDown.springify()
   .withInitialValues({
     opacity: 1,
@@ -65,22 +56,55 @@ export const enteringBottom = FadeInDown.springify()
   })
   .mass(3);
 
-export const exitingBottom = new Keyframe({
-  0: {
-    opacity: 1,
-    transform: [{ translateY: 0 }, { scale: 1 }],
-  },
-  100: {
-    opacity: 0.5,
-    transform: [{ translateY: 100 }, { scale: 0.97 }],
-    easing: Easing.bezier(0.4, 0, 1, 1),
-  },
-}).duration(150);
-
 /**
- * Distance the default entering animation slides a toast in from
+ * Distance the default entering animation slides a toast in from, and the
+ * default exit slides it out to
  */
 const ENTER_OFFSET = 100;
+
+/**
+ * Timing of the default exit: v1's keyframe, 150 ms on a curve close to
+ * `ease-in`. A `Motion` in `exiting` replaces it.
+ */
+const EXIT_MOTION: Motion = {
+  duration: 150,
+  easing: cubicBezier(0.4, 0, 1, 1),
+};
+
+/**
+ * The default exit: the toast slides towards its screen edge, scales to
+ * 0.97 and fades to half. A worklet, so any `Motion` (a curve or a spring)
+ * times it, which a `Keyframe` cannot.
+ */
+function createToastExit(edge: -1 | 1, motion: WorkletMotion) {
+  return () => {
+    'worklet';
+    return {
+      initialValues: {
+        opacity: 1,
+        transform: [{ translateY: 0 }, { scale: 1 }],
+      },
+      animations: {
+        opacity: animateTo(motion, 0.5),
+        transform: [
+          { translateY: animateTo(motion, edge * ENTER_OFFSET) },
+          { scale: animateTo(motion, 0.97) },
+        ],
+      },
+    };
+  };
+}
+
+/** `entering` / `exiting` given per placement, not as a timing */
+function isPresenceByPlacement(
+  value: ToastPresenceByPlacement | Motion | undefined
+): value is ToastPresenceByPlacement {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    ('top' in value || 'bottom' in value)
+  );
+}
 
 /**
  * Spring of the default entering animation (same motion as `enteringTop` /
@@ -278,6 +302,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     isBehindStack = false,
     isAnimatedStyleActive = true,
     isRowLayout = false,
+    isHeightAppOwned = false,
   } = options;
 
   const { height: screenHeight, width: screenWidth } = useWindowDimensions();
@@ -289,11 +314,22 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
 
   const custom = typeof animation === 'object' ? animation : undefined;
 
-  // Entering and exiting: a preset per placement, or the defaults
-  const enteringTopValue = custom?.entering?.top ?? enteringTop;
-  const enteringBottomValue = custom?.entering?.bottom ?? enteringBottom;
-  const exitingTopValue = custom?.exiting?.top ?? exitingTop;
-  const exitingBottomValue = custom?.exiting?.bottom ?? exitingBottom;
+  // Entering and exiting: a preset per placement, or a timing for the
+  // default motion
+  const enteringOption = custom?.entering;
+  const exitingOption = custom?.exiting;
+  const enteringPreset = isPresenceByPlacement(enteringOption)
+    ? enteringOption[placement]
+    : undefined;
+  const exitingPreset = isPresenceByPlacement(exitingOption)
+    ? exitingOption[placement]
+    : undefined;
+  const enteringMotion = isPresenceByPlacement(enteringOption)
+    ? undefined
+    : enteringOption;
+  const exitingMotion = isPresenceByPlacement(exitingOption)
+    ? undefined
+    : exitingOption;
 
   // The stack's fixed look
   const opacityValue = STACK_OPACITY;
@@ -321,10 +357,43 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
   );
   const wiggleScaleValue = WIGGLE_SCALE;
 
-  const enteringAnimation =
-    placement === 'top' ? enteringTopValue : enteringBottomValue;
-  const exitingAnimation =
-    placement === 'top' ? exitingTopValue : exitingBottomValue;
+  const enteringMotionKey = JSON.stringify(enteringMotion ?? null);
+  const exitingMotionKey = JSON.stringify(exitingMotion ?? null);
+
+  /** A preset, or the default slide (a layout animation only as fallback) */
+  const enteringAnimation = useMemo(() => {
+    if (enteringPreset) return enteringPreset;
+    if (!enteringMotion) {
+      return placement === 'top' ? enteringTop : enteringBottom;
+    }
+    return withLayoutMotion(
+      (placement === 'top' ? FadeInUp : FadeInDown)
+        .createInstance()
+        .withInitialValues({
+          opacity: 1,
+          transform: [
+            {
+              translateY: placement === 'top' ? -ENTER_OFFSET : ENTER_OFFSET,
+            },
+          ],
+        }),
+      enteringMotion
+    );
+    // `enteringMotionKey` captures `enteringMotion`
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enteringPreset, placement, enteringMotionKey]);
+
+  const exitingAnimation = useMemo(
+    () =>
+      exitingPreset ??
+      createToastExit(
+        placement === 'top' ? -1 : 1,
+        toWorkletMotion(exitingMotion ?? EXIT_MOTION)
+      ),
+    // `exitingMotionKey` captures `exitingMotion`
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [exitingPreset, placement, exitingMotionKey]
+  );
 
   /**
    * The default entering animation is driven by the container's animated
@@ -334,9 +403,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
    * the lifetime of that toast. A custom `entering` animation, and a toast
    * without animated styles, still use the layout animation.
    */
-  const isDefaultEntering =
-    isAnimatedStyleActive &&
-    enteringAnimation === (placement === 'top' ? enteringTop : enteringBottom);
+  const isDefaultEntering = isAnimatedStyleActive && !enteringPreset;
 
   const enterTranslateY = useSharedValue(
     isDefaultEntering && !isAnimationDisabledValue && !isBehindStack
@@ -346,9 +413,16 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       : 0
   );
 
+  // The entrance runs once, with the timing the toast mounted with
+  const enterMotionRef = useRef(
+    enteringMotion ? toWorkletMotion(enteringMotion) : null
+  );
   useEffect(() => {
     if (enterTranslateY.get() !== 0) {
-      enterTranslateY.set(withSpring(0, ENTER_SPRING_CONFIG));
+      const motion = enterMotionRef.current;
+      enterTranslateY.set(
+        motion ? animateTo(motion, 0) : withSpring(0, ENTER_SPRING_CONFIG)
+      );
     }
   }, [enterTranslateY]);
 
@@ -1091,10 +1165,15 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
    * view against its unscaled bounds, so scaling the clipping view itself
    * lets a strip of overflowing content show at its bottom edge.
    */
-  const rRootStyle = useAnimatedStyle(() => ({
-    // `auto` lets the front toast lay out (and be measured) at its natural height
-    height: isHeightFree.get() ? 'auto' : animatedHeight.get(),
-  }));
+  const rRootStyle = useAnimatedStyle(() =>
+    isHeightAppOwned
+      ? {}
+      : {
+          // `auto` lets the front toast lay out (and be measured) at its
+          // natural height
+          height: isHeightFree.get() ? 'auto' : animatedHeight.get(),
+        }
+  );
 
   /**
    * Content of the toast: faded out while the toast is stacked behind the

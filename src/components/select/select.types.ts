@@ -143,10 +143,15 @@ export interface SelectTriggerIndicatorIconProps {
    */
   size?: number;
   /**
-   * Color of the icon
-   * @default foreground
+   * Color of the icon; wins over `colorClassName`
    */
   color?: string;
+  /**
+   * Classes for the icon's color: an `accent-*` class becomes its color,
+   * and the icon carries `data-open`
+   * @default 'accent-foreground'
+   */
+  colorClassName?: string;
 }
 
 /**
@@ -454,10 +459,15 @@ export interface SelectItemIndicatorIconProps {
    */
   size?: number;
   /**
-   * Color of the check icon
-   * @default theme accent-soft-foreground color
+   * Color of the check icon; wins over `colorClassName`
    */
   color?: string;
+  /**
+   * Classes for the check icon's color: an `accent-*` class becomes its
+   * color
+   * @default 'accent-accent-soft-foreground'
+   */
+  colorClassName?: string;
 }
 
 /**

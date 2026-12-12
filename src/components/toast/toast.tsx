@@ -27,6 +27,7 @@ import {
   AnimationSettingsProvider,
   useAnimationSettings,
 } from '../../helpers/internal/contexts';
+import { useAppOwnedWorkletProperties } from '../../helpers/internal/motion/motion.ownership';
 import type { ViewRef } from '../../helpers/internal/types';
 import { createContext } from '../../helpers/internal/utils';
 import { composeRefs } from '../../primitives/slot/utils';
@@ -91,6 +92,9 @@ const TAP_SLOP = 10;
  * spinner fades out over it with its own exiting animation.
  */
 const INDICATOR_ICON_ENTERING = FadeIn.duration(200);
+
+/** The property the toast root's worklet animates: the stack's height */
+const TOAST_ROOT_PROPERTIES = ['height'] as const;
 
 // --------------------------------------------------
 
@@ -210,6 +214,13 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     style,
   });
 
+  // A `height` the app animates itself is the app's
+  const appOwnedRootProperties = useAppOwnedWorkletProperties(
+    style,
+    TOAST_ROOT_PROPERTIES,
+    'Toast'
+  );
+
   const {
     rContainerStyle,
     rPositionStyle,
@@ -244,6 +255,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     isBehindStack,
     isAnimatedStyleActive,
     isRowLayout,
+    isHeightAppOwned: appOwnedRootProperties.length > 0,
   });
 
   const rootRef = useRef<ViewRef>(null);
@@ -826,10 +838,13 @@ const ToastProgress = forwardRef<ViewRef, ToastProgressProps>((props, ref) => {
       className={trackClassName}
       {...restProps}
     >
+      {/* The countdown runs on a view of its own, so the indicator's
+          classes (`opacity-*`, transforms) apply on top of it */}
       <Animated.View
-        className={indicatorClassName}
         style={[toastStyleSheet.progressIndicator, rIndicatorStyle]}
-      />
+      >
+        <View className={indicatorClassName} />
+      </Animated.View>
     </View>
   );
 });

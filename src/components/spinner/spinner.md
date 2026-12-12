@@ -219,8 +219,9 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### SpinnerIconProps
 
-| prop     | type               | default          | description        |
-| -------- | ------------------ | ---------------- | ------------------ |
-| `width`  | `number \| string` | `24`             | Width of the icon  |
-| `height` | `number \| string` | `24`             | Height of the icon |
-| `color`  | `string`           | `'currentColor'` | Color of the icon  |
+| prop             | type               | default                                             | description                                                         |
+| ---------------- | ------------------ | --------------------------------------------------- | ------------------------------------------------------------------- |
+| `width`          | `number \| string` | `24`                                                | Width of the icon                                                   |
+| `height`         | `number \| string` | `24`                                                | Height of the icon                                                  |
+| `color`          | `string`           | -                                                   | Color of the icon; wins over `colorClassName`                       |
+| `colorClassName` | `string`           | the Spinner's `color` as a class (`accent-accent`…) | Classes for the icon's color: an `accent-*` class becomes its color |

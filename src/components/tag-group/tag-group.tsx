@@ -1,6 +1,6 @@
 import { Children, forwardRef, useMemo } from 'react';
 import { type StyleProp, type ViewStyle } from 'react-native';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { withUniwind } from 'uniwind';
 import {
   HeroText,
   ThemeBackground,
@@ -49,6 +49,9 @@ const useTagGroup = usePrimitiveRootContext;
 
 /** Re-exports primitive useItemContext */
 const useTagGroupItem = usePrimitiveItemContext;
+
+/** The remove icon takes its color from a class (`colorClassName`) */
+const StyledCloseIcon = withUniwind(CloseIcon);
 
 // --------------------------------------------------
 
@@ -296,22 +299,18 @@ const TagGroupItemRemoveButton = forwardRef<
 
   const { isSelected } = usePrimitiveItemContext();
 
-  const [themeColorFieldForeground, themeColorAccentForeground] = useThemeColor(
-    ['field-foreground', 'accent-soft-foreground']
-  );
-
   const removeButtonClassName = tagGroupClassNames.removeButton({
     className,
   });
 
-  const defaultIconColor = isSelected
-    ? themeColorAccentForeground
-    : themeColorFieldForeground;
-
   const defaultIcon = (
-    <CloseIcon
+    <StyledCloseIcon
       size={iconProps?.size ?? 12}
-      color={iconProps?.color ?? defaultIconColor}
+      color={iconProps?.color}
+      colorClassName={tagGroupClassNames.removeButtonIcon({
+        className: iconProps?.colorClassName,
+      })}
+      data-selected={isSelected}
     />
   );
 

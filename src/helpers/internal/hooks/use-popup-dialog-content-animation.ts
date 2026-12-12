@@ -126,6 +126,14 @@ export const usePopupDialogContentAnimation = ({
     if (isOpen) {
       progress.set(1);
     }
+    // A swipe closes at `progress` 2. Back to idle once the dialog has
+    // closed (or the content unmounted): earlier, the content would come
+    // back for a frame
+    return () => {
+      if (progress.get() > 1) {
+        progress.set(0);
+      }
+    };
   }, [isOpen, progress]);
 
   const dismissKeyboard = () => {
@@ -201,19 +209,15 @@ export const usePopupDialogContentAnimation = ({
           if (progress.get() > DISMISS_PROGRESS_THRESHOLD) {
             isGestureReleaseAnimationRunning.set(true);
             scheduleOnRN(dismissKeyboard);
+            // Closes when the content is off screen. Not finished: the
+            // content was caught again on its way out, so it stays open
             progress.set(
-              withSpring(2, { ...RELEASE_SPRING, velocity }, () => {
+              withSpring(2, { ...RELEASE_SPRING, velocity }, (finished) => {
                 isGestureReleaseAnimationRunning.set(false);
+                if (finished) scheduleOnRN(onOpenChange, false);
               })
             );
             isDragging.set(false);
-            setTimeout(() => {
-              progress.set(2);
-              scheduleOnRN(onOpenChange, false);
-            }, 300);
-            setTimeout(() => {
-              progress.set(0);
-            }, 350);
           } else {
             isGestureReleaseAnimationRunning.set(true);
             progress.set(

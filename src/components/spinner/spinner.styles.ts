@@ -20,9 +20,25 @@ const indicator = tv({
   base: 'spinner__indicator',
 });
 
+/**
+ * The default icon's color: an `accent-*` class becomes its `color`. A color
+ * that isn't a theme name (`color="#ff0000"`) is passed as is.
+ */
+const icon = tv({
+  variants: {
+    color: {
+      default: 'accent-accent',
+      success: 'accent-success',
+      warning: 'accent-warning',
+      danger: 'accent-danger',
+    },
+  },
+});
+
 export const spinnerClassNames = combineStyles({
   root,
   indicator,
+  icon,
 });
 
 export const spinnerStyleSheet = StyleSheet.create({

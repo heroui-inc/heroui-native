@@ -16,8 +16,15 @@ export interface CheckboxIndicatorIconProps {
   size?: number;
   /** Indicator stroke width */
   strokeWidth?: number;
-  /** Indicator color */
+  /** Indicator color; wins over `colorClassName` */
   color?: string;
+  /**
+   * Classes for the check icon's color: an `accent-*` class becomes its
+   * color, and the icon carries the indicator's `data-*` attributes
+   * (`data-[invalid=true]:accent-danger-foreground`)
+   * @default 'accent-accent-foreground'
+   */
+  colorClassName?: string;
 }
 
 /**

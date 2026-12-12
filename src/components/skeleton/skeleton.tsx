@@ -3,9 +3,10 @@ import {
   StyleSheet,
   useWindowDimensions,
   type LayoutChangeEvent,
+  type ViewStyle,
 } from 'react-native';
 import Animated, { type CSSAnimationKeyframes } from 'react-native-reanimated';
-import { useUniwind } from 'uniwind';
+import { useResolveClassNames, useUniwind } from 'uniwind';
 import { useThemeColor } from '../../helpers/external/hooks';
 import { colorKit } from '../../helpers/external/utils';
 import { useIsRTL } from '../../helpers/internal/hooks';
@@ -58,17 +59,23 @@ const Shimmer: React.FC<{
   offset: number;
   animation: MotionLoopAnimation | undefined;
   highlightColor: string | undefined;
+  highlightClassName: string | undefined;
   isAllAnimationsDisabled: boolean;
 }> = ({
   width,
   offset,
   animation,
   highlightColor,
+  highlightClassName,
   isAllAnimationsDisabled,
 }) => {
   const isRTL = useIsRTL();
   const { width: screenWidth } = useWindowDimensions();
   const defaultHighlightColor = useDefaultHighlightColor();
+  // A `bg-*` class is read and drawn as the highlight
+  const classHighlightColor = (
+    useResolveClassNames(highlightClassName ?? '') as ViewStyle
+  ).backgroundColor as string | undefined;
 
   const keyframes = useMemo<CSSAnimationKeyframes>(() => {
     const before = -(width + offset);
@@ -88,10 +95,10 @@ const Shimmer: React.FC<{
   const colors = useMemo(
     () => [
       'transparent',
-      highlightColor ?? defaultHighlightColor,
+      highlightColor ?? classHighlightColor ?? defaultHighlightColor,
       'transparent',
     ],
-    [highlightColor, defaultHighlightColor]
+    [highlightColor, classHighlightColor, defaultHighlightColor]
   );
 
   if (!sweepStyle) {
@@ -122,6 +129,7 @@ const Skeleton: React.FC<SkeletonProps> = (props) => {
     animation,
     highlightColor,
     className,
+    classNames,
     style,
     ...restProps
   } = props;
@@ -189,6 +197,7 @@ const Skeleton: React.FC<SkeletonProps> = (props) => {
           offset={layout.x}
           animation={ownAnimation}
           highlightColor={highlightColor}
+          highlightClassName={classNames?.highlight}
           isAllAnimationsDisabled={isAllAnimationsDisabled}
         />
       ) : null}

@@ -61,14 +61,17 @@ export type ToastRootAnimation = WithDisableAll<
        */
       wiggle?: Motion | false;
       /**
-       * The entrance per placement. The default slides in with a spring.
+       * The entrance: a timing for the default slide (`{ duration, bounce }`
+       * or `{ duration, easing }`), or a preset per placement. The default
+       * slides in with a spring.
        */
-      entering?: ToastPresenceByPlacement;
+      entering?: Motion | ToastPresenceByPlacement;
       /**
-       * The exit per placement. The default slides out, scales to 0.97 and
-       * fades to half over 150 ms.
+       * The exit: a timing for the default slide, or a preset per
+       * placement. The default slides towards the screen edge, scales to
+       * 0.97 and fades to half over 150 ms.
        */
-      exiting?: ToastPresenceByPlacement;
+      exiting?: Motion | ToastPresenceByPlacement;
     })
 >;
 

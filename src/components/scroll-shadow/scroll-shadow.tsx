@@ -13,7 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Animated, { useComposedEventHandler } from 'react-native-reanimated';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { useResolveClassNames } from 'uniwind';
 import { colorKit } from '../../helpers/external/utils';
 import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import type { ViewRef } from '../../helpers/internal/types';
@@ -123,14 +123,20 @@ const ScrollShadowRoot = forwardRef<ViewRef, ScrollShadowProps>(
       color,
       isEnabled = true,
       className,
+      classNames,
       style,
       LinearGradientComponent,
       animation,
       ...restProps
     } = props;
 
-    const themeColorBackground = useThemeColor('background');
-    const shadowColor = color || themeColorBackground;
+    // The gradient's color comes from a `bg-*` class
+    const classShadowColor = (
+      useResolveClassNames(
+        scrollShadowClassNames.shadow({ className: classNames?.shadow })
+      ) as ViewStyle
+    ).backgroundColor as string | undefined;
+    const shadowColor = color || classShadowColor || 'transparent';
 
     const rootClassName = scrollShadowClassNames.root({ className });
 

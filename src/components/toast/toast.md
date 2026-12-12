@@ -624,10 +624,14 @@ The stack, the swipe and the expanded list run on the UI thread; `animation` tim
 | ----------------- | ----------------------- | --------------------------------------------------------- | --------------------------------------------------------- |
 | top-level timing  | `Motion`                | `{ duration: 300 }`                                       | The toast's moves in the stack and the expanded list      |
 | `wiggle`          | `Motion \| false`       | `{ duration: 125 }`                                       | Each half of a wiggle pulse; `false` turns the wiggle off |
+| `entering`        | `Motion`                | a spring                                                  | Timing of the default slide in (curve or spring)          |
+| `exiting`         | `Motion`                | `{ duration: 150, easing: cubicBezier(0.4, 0, 1, 1) }`    | Timing of the default slide out (curve or spring)         |
 | `entering.top`    | `EntryOrExitLayoutType` | slides in from above with a spring                        | Your own entrance for top placement                       |
 | `entering.bottom` | `EntryOrExitLayoutType` | slides in from below with a spring                        | Your own entrance for bottom placement                    |
 | `exiting.top`     | `EntryOrExitLayoutType` | slides up, scales to 0.97 and fades to half over 150 ms   | Your own exit for top placement                           |
 | `exiting.bottom`  | `EntryOrExitLayoutType` | slides down, scales to 0.97 and fades to half over 150 ms | Your own exit for bottom placement                        |
+
+`entering` and `exiting` take either a timing for the default motion or presets per placement, not both: `{ exiting: { duration: 250, bounce: 0.2 } }` retimes the default exit, `{ exiting: { top: FadeOutUp } }` replaces it.
 
 A dragged toast that isn't dismissed springs back to its place starting at the finger's speed.
 

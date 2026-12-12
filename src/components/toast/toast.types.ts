@@ -192,10 +192,9 @@ export interface ToastProgressProps extends ViewProps {
    */
   className?: string;
   /**
-   * Additional CSS classes for the slots
-   *
-   * @note The `transform` (scaleX) and `opacity` of the indicator are
-   * animated with the auto-dismiss timer and cannot be set via className.
+   * Additional CSS classes for the slots. The countdown scales a view
+   * around the indicator, so the indicator's own `opacity-*` and transform
+   * classes apply on top of it.
    */
   classNames?: ElementSlots<ToastProgressSlots>;
 }
@@ -321,6 +320,11 @@ export type UseToastRootAnimationOptions = Pick<
      * stacked, so that height can be measured.
      */
     isRowLayout?: boolean;
+    /**
+     * Whether the app's `style` animates the root's `height` with its own
+     * worklet; the root then leaves its height to the app
+     */
+    isHeightAppOwned?: boolean;
   };
 
 /**

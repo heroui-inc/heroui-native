@@ -203,9 +203,12 @@ const PopoverOverlay = forwardRef<
       animation,
     });
 
-    const overlayStyle = isAnimatedStyleActive
-      ? [rContainerStyle, style]
-      : style;
+    // The opacity worklet runs on a view of its own, so the overlay's
+    // className and `style` (an `opacity-*` class, the app's own worklet)
+    // are never overridden
+    const motionStyle = isAnimatedStyleActive
+      ? [StyleSheet.absoluteFill, rContainerStyle]
+      : StyleSheet.absoluteFill;
 
     // The bottom sheet dims the screen natively.
     if (presentation === 'bottom-sheet') {
@@ -219,13 +222,15 @@ const PopoverOverlay = forwardRef<
         style={StyleSheet.absoluteFill}
         pointerEvents="box-none"
       >
-        <AnimatedOverlay
-          ref={ref}
-          className={overlayClassName}
-          style={overlayStyle}
-          pointerEvents={isOpen ? 'auto' : 'none'}
-          {...props}
-        />
+        <Animated.View style={motionStyle} pointerEvents="box-none">
+          <AnimatedOverlay
+            ref={ref}
+            className={overlayClassName}
+            style={style}
+            pointerEvents={isOpen ? 'auto' : 'none'}
+            {...props}
+          />
+        </Animated.View>
       </Animated.View>
     );
   }

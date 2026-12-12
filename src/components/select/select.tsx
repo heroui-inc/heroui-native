@@ -4,7 +4,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { withUniwind } from 'uniwind';
 import { cn } from '../../helpers/external/utils';
 import {
   CheckIcon,
@@ -106,6 +106,10 @@ const MotionItem = createMotionComponent(SelectPrimitives.Item);
 const useSelect = SelectPrimitives.useRootContext;
 
 const useSelectItem = SelectPrimitives.useItemContext;
+
+/** The icons take their color from a class (`colorClassName`) */
+const StyledChevronDownIcon = withUniwind(ChevronDownIcon);
+const StyledCheckIcon = withUniwind(CheckIcon);
 
 // --------------------------------------------------
 
@@ -284,8 +288,6 @@ const SelectTriggerIndicator = forwardRef<ViewRef, SelectTriggerIndicatorProps>(
     const isAllAnimationsDisabled =
       useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
-    const themeColorForeground = useThemeColor('foreground');
-
     const triggerIndicatorClassName = selectClassNames.triggerIndicator({
       className,
     });
@@ -311,9 +313,13 @@ const SelectTriggerIndicator = forwardRef<ViewRef, SelectTriggerIndicatorProps>(
         {...restProps}
       >
         {children ?? (
-          <ChevronDownIcon
+          <StyledChevronDownIcon
             size={iconProps?.size ?? DEFAULT_ICON_SIZE}
-            color={iconProps?.color ?? themeColorForeground}
+            color={iconProps?.color}
+            colorClassName={selectClassNames.triggerIndicatorIcon({
+              className: iconProps?.colorClassName,
+            })}
+            data-open={isOpen}
           />
         )}
       </MotionTriggerIndicator>
@@ -390,9 +396,12 @@ const SelectOverlay = forwardRef<
       animation,
     });
 
-    const overlayStyle = isAnimatedStyleActive
-      ? [rContainerStyle, style]
-      : style;
+    // The opacity worklet runs on a view of its own, so the overlay's
+    // className and `style` (an `opacity-*` class, the app's own worklet)
+    // are never overridden
+    const motionStyle = isAnimatedStyleActive
+      ? [StyleSheet.absoluteFill, rContainerStyle]
+      : StyleSheet.absoluteFill;
 
     // The bottom sheet dims the screen natively.
     if (presentation === 'bottom-sheet') {
@@ -406,13 +415,15 @@ const SelectOverlay = forwardRef<
         style={StyleSheet.absoluteFill}
         pointerEvents="box-none"
       >
-        <AnimatedOverlay
-          ref={ref}
-          className={overlayClassName}
-          style={overlayStyle}
-          pointerEvents={isOpen ? 'auto' : 'none'}
-          {...props}
-        />
+        <Animated.View style={motionStyle} pointerEvents="box-none">
+          <AnimatedOverlay
+            ref={ref}
+            className={overlayClassName}
+            style={style}
+            pointerEvents={isOpen ? 'auto' : 'none'}
+            {...props}
+          />
+        </Animated.View>
       </Animated.View>
     );
   }
@@ -908,12 +919,7 @@ const SelectItemIndicator = forwardRef<
   SelectPrimitivesTypes.ItemIndicatorRef,
   SelectItemIndicatorProps
 >(({ className, children, iconProps, ...props }, ref) => {
-  const themeColorAccentSoftForeground = useThemeColor(
-    'accent-soft-foreground'
-  );
-
   const iconSize = iconProps?.size ?? 16;
-  const iconColor = iconProps?.color ?? themeColorAccentSoftForeground;
 
   const itemIndicatorClassName = selectClassNames.itemIndicator({ className });
 
@@ -923,7 +929,15 @@ const SelectItemIndicator = forwardRef<
       className={itemIndicatorClassName}
       {...props}
     >
-      {children || <CheckIcon size={iconSize} color={iconColor} />}
+      {children || (
+        <StyledCheckIcon
+          size={iconSize}
+          color={iconProps?.color}
+          colorClassName={selectClassNames.itemIndicatorIcon({
+            className: iconProps?.colorClassName,
+          })}
+        />
+      )}
     </SelectPrimitives.ItemIndicator>
   );
 });

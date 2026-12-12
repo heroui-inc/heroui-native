@@ -155,18 +155,19 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### ScrollShadow
 
-| prop                      | type                                                                   | default     | description                                                                                                     |
-| ------------------------- | ---------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
-| `children`                | `React.ReactElement`                                                   | -           | The scrollable component to enhance with shadows. Must be a single React element (ScrollView, FlatList, etc.)   |
-| `LinearGradientComponent` | `ComponentType<`<br/>`LinearGradientProps>`                            | -           | **Deprecated.** Optional gradient component (expo-linear-gradient, etc.). Shadows are drawn natively without it |
-| `size`                    | `number`                                                               | `50`        | Size (height/width) of the gradient shadow in pixels                                                            |
-| `orientation`             | `'horizontal' \| 'vertical'`                                           | auto-detect | Orientation of the scroll shadow. If not provided, will auto-detect from child's `horizontal` prop              |
-| `visibility`              | `'auto' \| 'top' \| 'bottom' \| 'left' \| 'right' \| 'both' \| 'none'` | `'auto'`    | Visibility mode for the shadows. 'auto' shows shadows based on scroll position and content overflow             |
-| `color`                   | `string`                                                               | theme color | Custom color for the gradient shadow. If not provided, uses the theme's background color                        |
-| `isEnabled`               | `boolean`                                                              | `true`      | Whether the shadow effect is enabled                                                                            |
-| `animation`               | `ScrollShadowRootAnimation`                                            | -           | Animation configuration                                                                                         |
-| `className`               | `string`                                                               | -           | Additional CSS classes to apply to the container                                                                |
-| `...ViewProps`            | `ViewProps`                                                            | -           | All standard React Native View props are supported                                                              |
+| prop                      | type                                                                   | default                       | description                                                                                                     |
+| ------------------------- | ---------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `children`                | `React.ReactElement`                                                   | -                             | The scrollable component to enhance with shadows. Must be a single React element (ScrollView, FlatList, etc.)   |
+| `LinearGradientComponent` | `ComponentType<`<br/>`LinearGradientProps>`                            | -                             | **Deprecated.** Optional gradient component (expo-linear-gradient, etc.). Shadows are drawn natively without it |
+| `size`                    | `number`                                                               | `50`                          | Size (height/width) of the gradient shadow in pixels                                                            |
+| `orientation`             | `'horizontal' \| 'vertical'`                                           | auto-detect                   | Orientation of the scroll shadow. If not provided, will auto-detect from child's `horizontal` prop              |
+| `visibility`              | `'auto' \| 'top' \| 'bottom' \| 'left' \| 'right' \| 'both' \| 'none'` | `'auto'`                      | Visibility mode for the shadows. 'auto' shows shadows based on scroll position and content overflow             |
+| `color`                   | `string`                                                               | -                             | Color of the gradient shadow; wins over `classNames.shadow`                                                     |
+| `classNames`              | `{ shadow?: string }`                                                  | `{ shadow: 'bg-background' }` | `shadow`: the gradient's color, read from its `bg-*` class (`bg-surface`)                                       |
+| `isEnabled`               | `boolean`                                                              | `true`                        | Whether the shadow effect is enabled                                                                            |
+| `animation`               | `ScrollShadowRootAnimation`                                            | -                             | Animation configuration                                                                                         |
+| `className`               | `string`                                                               | -                             | Additional CSS classes to apply to the container                                                                |
+| `...ViewProps`            | `ViewProps`                                                            | -                             | All standard React Native View props are supported                                                              |
 
 #### ScrollShadowRootAnimation
 

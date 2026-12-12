@@ -1,6 +1,6 @@
 import { forwardRef, useMemo } from 'react';
 import Animated from 'react-native-reanimated';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { withUniwind } from 'uniwind';
 import {
   AnimationSettingsProvider,
   useAnimationSettings,
@@ -26,6 +26,7 @@ import {
 } from './spinner.constants';
 import { spinnerClassNames, spinnerStyleSheet } from './spinner.styles';
 import type {
+  SpinnerColor,
   SpinnerContextValue,
   SpinnerIndicatorProps,
   SpinnerProps,
@@ -113,6 +114,17 @@ const SpinnerRoot = forwardRef<ViewRef, SpinnerProps>((props, ref) => {
   );
 });
 
+/** The icon takes its color from a class (`colorClassName`) */
+const StyledSpinnerIcon = withUniwind(SpinnerIcon);
+
+/** The Spinner `color` values that are theme colors */
+const THEME_COLORS: Record<SpinnerColor, true> = {
+  default: true,
+  success: true,
+  warning: true,
+  danger: true,
+};
+
 // --------------------------------------------------
 
 const SpinnerIndicator = forwardRef<ViewRef, SpinnerIndicatorProps>(
@@ -125,27 +137,19 @@ const SpinnerIndicator = forwardRef<ViewRef, SpinnerIndicatorProps>(
     const isAllAnimationsDisabled =
       useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
-    const [
-      themeColorAccent,
-      themeColorSuccess,
-      themeColorWarning,
-      themeColorDanger,
-    ] = useThemeColor(['accent', 'success', 'warning', 'danger']);
-
     const indicatorClassName = spinnerClassNames.indicator({
       className,
     });
 
     const iconSize = SPINNER_SIZE_MAP[size];
 
-    const colorMap: Record<string, string> = {
-      default: themeColorAccent,
-      success: themeColorSuccess,
-      warning: themeColorWarning,
-      danger: themeColorDanger,
-    };
-
-    const iconColor = colorMap[color] || color;
+    // A theme color is a class; any other color string is the color itself
+    const isThemeColor = color in THEME_COLORS;
+    const iconColorClassName = spinnerClassNames.icon({
+      color: isThemeColor ? (color as SpinnerColor) : undefined,
+      className: iconProps?.colorClassName,
+    });
+    const iconColor = iconProps?.color ?? (isThemeColor ? undefined : color);
 
     /**
      * The turn runs on a view inside the indicator: while it runs, its
@@ -172,10 +176,11 @@ const SpinnerIndicator = forwardRef<ViewRef, SpinnerIndicatorProps>(
       >
         <Animated.View style={[spinnerStyleSheet.spin, spinStyle]}>
           {children || (
-            <SpinnerIcon
+            <StyledSpinnerIcon
               width={iconProps?.width ?? iconSize}
               height={iconProps?.height ?? iconSize}
-              color={iconProps?.color ?? iconColor}
+              color={iconColor}
+              colorClassName={iconColorClassName}
             />
           )}
         </Animated.View>

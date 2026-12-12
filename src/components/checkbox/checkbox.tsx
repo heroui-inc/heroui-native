@@ -1,6 +1,6 @@
 import { createContext, forwardRef, useContext, useMemo } from 'react';
 import { View } from 'react-native';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { withUniwind } from 'uniwind';
 import {
   AnimatedCheckIcon,
   CheckIcon,
@@ -53,6 +53,10 @@ const useCheckbox = CheckboxPrimitives.useCheckboxContext;
 
 /** The pressed state, shared with the indicator for `data-pressed` */
 const CheckboxPressedContext = createContext(false);
+
+/** The check icons take their color from a class (`colorClassName`) */
+const StyledAnimatedCheckIcon = withUniwind(AnimatedCheckIcon);
+const StyledCheckIcon = withUniwind(CheckIcon);
 
 // --------------------------------------------------
 
@@ -214,8 +218,6 @@ const CheckboxIndicator = forwardRef<
   const isAllAnimationsDisabled =
     useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
-  const themeColorAccentForeground = useThemeColor('accent-foreground');
-
   const indicatorClassName = checkboxClassNames.indicator({ className });
 
   const transition = useMotionTransition({
@@ -238,23 +240,33 @@ const CheckboxIndicator = forwardRef<
     isPressed,
   };
 
-  const iconColor = iconProps?.color ?? themeColorAccentForeground;
+  // The icon's color comes from a class, matched against the same state
+  const iconColorProps = {
+    'color': iconProps?.color,
+    'colorClassName': checkboxClassNames.icon({
+      className: iconProps?.colorClassName,
+    }),
+    'data-selected': isSelected ?? false,
+    'data-pressed': isPressed,
+    'data-disabled': isDisabled ?? false,
+    'data-invalid': isInvalid ?? false,
+  };
 
   const content =
     typeof children === 'function'
       ? children(renderProps)
       : (children ??
         (checkMotion ? (
-          <AnimatedCheckIcon
+          <StyledAnimatedCheckIcon
             size={iconProps?.size}
             strokeWidth={iconProps?.strokeWidth}
-            color={iconColor}
             isSelected={isSelected}
             motion={checkMotion}
+            {...iconColorProps}
           />
         ) : (
           <View className="translate-y-px">
-            <CheckIcon size={iconProps?.size} color={iconColor} />
+            <StyledCheckIcon size={iconProps?.size} {...iconColorProps} />
           </View>
         )));
 

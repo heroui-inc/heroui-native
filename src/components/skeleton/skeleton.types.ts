@@ -58,10 +58,19 @@ export interface SkeletonProps extends AnimatedProps<ViewProps> {
   animation?: SkeletonRootAnimation;
 
   /**
-   * Color of the shimmer's highlight
+   * Color of the shimmer's highlight; wins over `classNames.highlight`
    * @default a shade of the theme background
    */
   highlightColor?: string;
+
+  /**
+   * Classes for the skeleton's inner layers
+   * - `highlight`: the shimmer's highlight. Its `bg-*` color is read and
+   *   drawn as the sweep's gradient (`bg-accent/20`, `dark:bg-white/10`)
+   */
+  classNames?: {
+    highlight?: string;
+  };
 
   /**
    * Classes for the skeleton's shape and color. The pulse runs on a view

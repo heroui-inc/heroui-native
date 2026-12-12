@@ -188,6 +188,55 @@ Use render props in Group to create custom slot layouts.
 </InputOTP>
 ```
 
+### Customizing Motion
+
+Two parts move:
+
+- **InputOTP.SlotValue**: each character flips in (`FlipInXDown`) as it is typed and out (`FlipOutXDown`) as it is deleted, over 250 ms, with a short fade.
+- **InputOTP.SlotCaret**: the caret blinks: it fades out and shrinks from 18 to 16 px, then back, 500 ms each way.
+
+The value takes the timing of its default flips, or your own `entering` / `exiting` presets, which keep their own timing. The caret takes the timing of one way of its blink:
+
+```tsx
+import { ZoomIn, ZoomOut } from 'react-native-reanimated';
+
+<InputOTP maxLength={4}>
+  <InputOTP.Group>
+    {({ slots }) =>
+      slots.map((slot) => (
+        <InputOTP.Slot key={slot.index} index={slot.index}>
+          <InputOTP.SlotValue
+            animation={{ entering: ZoomIn, exiting: ZoomOut }}
+          />
+          <InputOTP.SlotCaret animation={{ duration: 700 }} />
+        </InputOTP.Slot>
+      ))
+    }
+  </InputOTP.Group>
+</InputOTP>;
+```
+
+The blink runs on a view around the caret, so `opacity-*` and transform classes on `InputOTP.SlotCaret` still apply.
+
+### Disable Animations
+
+```tsx
+{
+  /* No flips and a steady caret */
+}
+<InputOTP maxLength={6} animation="disable-all">
+  ...
+</InputOTP>;
+
+{
+  /* Disable one part */
+}
+<InputOTP.SlotValue animation={false} />;
+<InputOTP.SlotCaret animation={false} />;
+```
+
+With Reduce Motion on, characters appear at once and the caret stays steady.
+
 ### Inside a BottomSheet
 
 `BottomSheet` moves with the keyboard natively, so a `InputOTP` inside it needs no extra handlers. If the sheet content scrolls, pass the scroll view's ref to the sheet's `scrollableRef` so the focused field is kept above the keyboard.
@@ -320,51 +369,35 @@ Absolute-fill container rendered behind the slot content. With no children, the 
 | -------------- | ---------------------------- | ------- | --------------------------------------------------------- |
 | `children`     | `string`                     | -       | Text content to display (optional, defaults to slot.char) |
 | `className`    | `string`                     | -       | Additional CSS classes to apply                           |
-| `animation`    | `InputOTPSlotValueAnimation` | -       | Animation configuration for SlotValue                     |
+| `animation`    | `InputOTPSlotValueAnimation` | -       | How the character flips in and out                        |
 | `...TextProps` | `TextProps`                  | -       | All standard React Native Text props are supported        |
 
 #### InputOTPSlotValueAnimation
 
-Animation configuration for InputOTP.SlotValue component. Can be:
+- `undefined`: default motion: flips in and out over 250 ms, with a short fade
+- `false`: the character appears and disappears at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the default flips, or your own presets
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop               | type                    | default                                  | description                                     |
-| ------------------ | ----------------------- | ---------------------------------------- | ----------------------------------------------- |
-| `state`            | `'disabled' \| boolean` | -                                        | Disable animations while customizing properties |
-| `wrapper.entering` | `EntryOrExitLayoutType` | `FadeIn.duration(250)`                   | Entering animation for wrapper                  |
-| `wrapper.exiting`  | `EntryOrExitLayoutType` | `FadeOut.duration(100)`                  | Exiting animation for wrapper                   |
-| `text.entering`    | `EntryOrExitLayoutType` | `FlipInXDown.duration(250).easing(...)`  | Entering animation for text                     |
-| `text.exiting`     | `EntryOrExitLayoutType` | `FlipOutXDown.duration(250).easing(...)` | Exiting animation for text                      |
+| prop       | type                    | default                | description                                       |
+| ---------- | ----------------------- | ---------------------- | ------------------------------------------------- |
+| `entering` | `EntryOrExitLayoutType` | `FlipInXDown`, 250 ms  | Your own entering preset; it keeps its own timing |
+| `exiting`  | `EntryOrExitLayoutType` | `FlipOutXDown`, 250 ms | Your own exiting preset; it keeps its own timing  |
 
 ### InputOTP.SlotCaret
 
-| prop                    | type                         | default  | description                                                                                                                                  |
-| ----------------------- | ---------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `className`             | `string`                     | -        | Additional CSS classes to apply                                                                                                              |
-| `style`                 | `ViewStyle`                  | -        | Additional styles to apply                                                                                                                   |
-| `animation`             | `InputOTPSlotCaretAnimation` | -        | Animation configuration for SlotCaret                                                                                                        |
-| `isAnimatedStyleActive` | `boolean`                    | `true`   | Whether animated styles (react-native-reanimated) are active. When `false`, the animated style is removed and you can implement custom logic |
-| `pointerEvents`         | `'none' \| 'auto' \| ...`    | `'none'` | Pointer events configuration                                                                                                                 |
-| `...ViewProps`          | `ViewProps`                  | -        | All standard React Native View props are supported                                                                                           |
+| prop            | type                         | default  | description                                                   |
+| --------------- | ---------------------------- | -------- | ------------------------------------------------------------- |
+| `className`     | `string`                     | -        | Classes for the caret; opacity and transform classes work too |
+| `style`         | `ViewStyle`                  | -        | Additional styles to apply                                    |
+| `animation`     | `InputOTPSlotCaretAnimation` | -        | How the caret blinks                                          |
+| `pointerEvents` | `'none' \| 'auto' \| ...`    | `'none'` | Pointer events configuration                                  |
+| `...ViewProps`  | `ViewProps`                  | -        | All standard React Native View props are supported            |
 
 #### InputOTPSlotCaretAnimation
 
-Animation configuration for InputOTP.SlotCaret component. Can be:
-
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop               | type                    | default    | description                                     |
-| ------------------ | ----------------------- | ---------- | ----------------------------------------------- |
-| `state`            | `'disabled' \| boolean` | -          | Disable animations while customizing properties |
-| `opacity.value`    | `[number, number]`      | `[0, 1]`   | Opacity values [min, max]                       |
-| `opacity.duration` | `number`                | `500`      | Animation duration in milliseconds              |
-| `height.value`     | `[number, number]`      | `[16, 18]` | Height values [min, max] in pixels              |
-| `height.duration`  | `number`                | `500`      | Animation duration in milliseconds              |
+- `undefined`: default motion: fades out and shrinks a little, then back, 500 ms each way
+- `false`: a steady caret
+- `object`: a curve `{ duration, easing, delay }` for one way of the blink
 
 ### InputOTP.Separator
 

@@ -2,6 +2,7 @@
 // The solver and the merge rules are pure logic; Reanimated is not transformed
 // in this Jest setup, so its easing factories are stubbed.
 jest.mock('react-native-reanimated', () => ({
+  css: { keyframes: (keyframes: object) => ({ rule: keyframes }) },
   cubicBezier: (...args: number[]) => ({
     toString: () => `cubic-bezier(${args.join(', ')})`,
   }),
@@ -20,7 +21,24 @@ import type {
   AvatarFallbackAnimation,
   AvatarImageAnimation,
 } from '../components/avatar/avatar.types';
+import type {
+  ButtonHighlightAnimation,
+  ButtonRootAnimation,
+} from '../components/button/button.types';
+import type {
+  InputOTPSlotCaretAnimation,
+  InputOTPSlotValueAnimation,
+} from '../components/input-otp/input-otp.types';
+import type {
+  PressableFeedbackRippleAnimation,
+  PressableFeedbackRootAnimation,
+} from '../components/pressable-feedback/pressable-feedback.types';
 import type { RadioIndicatorThumbAnimation } from '../components/radio/radio.types';
+import type { SkeletonRootAnimation } from '../components/skeleton/skeleton.types';
+import type {
+  SpinnerIndicatorAnimation,
+  SpinnerRootAnimation,
+} from '../components/spinner/spinner.types';
 import { VISUAL_PROPERTIES } from '../helpers/internal/motion/motion.properties';
 import type {
   MotionAnimation,
@@ -36,6 +54,7 @@ import {
   type ChannelTiming,
 } from '../helpers/internal/motion/motion.utils';
 import { springToCurve } from '../helpers/internal/motion/spring';
+import { toLoopStyle } from '../helpers/internal/motion/use-motion-loop';
 
 describe('springToCurve', () => {
   it('starts at 0 and ends exactly at 1', () => {
@@ -263,5 +282,97 @@ describe('animation types', () => {
       image,
       fallbackExit,
     ]).toHaveLength(7);
+  });
+
+  it('types the loops by their kind', () => {
+    const spin: SpinnerIndicatorAnimation = { duration: 1400 };
+    // @ts-expect-error v1's speed multiplier is gone: set the duration
+    const spinSpeed: SpinnerIndicatorAnimation = { rotation: { speed: 2 } };
+    const spinnerRoot: SpinnerRootAnimation = { duration: 300 };
+    const skeleton: SkeletonRootAnimation = {
+      duration: 2000,
+      entering: undefined,
+    };
+    // @ts-expect-error the loop's timing is top-level, for either variant
+    const skeletonShimmer: SkeletonRootAnimation = { shimmer: {} };
+    const caret: InputOTPSlotCaretAnimation = { duration: 700 };
+    // @ts-expect-error the caret's values are fixed: only its timing changes
+    const caretHeight: InputOTPSlotCaretAnimation = { height: {} };
+    // @ts-expect-error a slot value only appears and disappears: no `layout`
+    const valueLayout: InputOTPSlotValueAnimation = { layout: undefined };
+
+    expect([
+      spin,
+      spinSpeed,
+      spinnerRoot,
+      skeleton,
+      skeletonShimmer,
+      caret,
+      caretHeight,
+      valueLayout,
+    ]).toHaveLength(8);
+  });
+});
+
+describe('press feedback types', () => {
+  it('types the press parts by their kind', () => {
+    const root: PressableFeedbackRootAnimation = {
+      transform: { duration: 400, bounce: 0.3 },
+    };
+    // @ts-expect-error v1's scale config is gone: the value is a class
+    const rootScale: PressableFeedbackRootAnimation = { scale: { value: 0.9 } };
+    const button: ButtonRootAnimation = 'disable-all';
+    // @ts-expect-error the highlight is a part with its own animation
+    const buttonHighlight: ButtonRootAnimation = { highlight: false };
+    const highlight: ButtonHighlightAnimation = { opacity: { duration: 300 } };
+    const ripple: PressableFeedbackRippleAnimation = { duration: 800 };
+    // @ts-expect-error the ripple's color is a class, its shape is fixed
+    const rippleColor: PressableFeedbackRippleAnimation = { opacity: {} };
+
+    expect([
+      root,
+      rootScale,
+      button,
+      buttonHighlight,
+      highlight,
+      ripple,
+      rippleColor,
+    ]).toHaveLength(7);
+  });
+});
+
+describe('toLoopStyle', () => {
+  const keyframes = { from: { opacity: 1 }, to: { opacity: 0 } };
+
+  it('repeats the keyframes forever, timed by a curve', () => {
+    expect(
+      toLoopStyle(keyframes, { duration: 500, easing: 'linear' }, 'alternate')
+    ).toEqual({
+      animationName: { rule: keyframes },
+      animationDuration: 500,
+      animationTimingFunction: 'linear',
+      animationDelay: 0,
+      animationIterationCount: 'infinite',
+      animationDirection: 'alternate',
+    });
+  });
+
+  it('reuses one keyframes rule per keyframes object', () => {
+    const a = toLoopStyle(keyframes, { duration: 500 }) as {
+      animationName: unknown;
+    };
+    const b = toLoopStyle(keyframes, { duration: 900 }) as {
+      animationName: unknown;
+    };
+    expect(a.animationName).toBe(b.animationName);
+  });
+
+  it('runs a spring as its curve over its settle time', () => {
+    const style = toLoopStyle(keyframes, { duration: 220, bounce: 0.2 });
+    expect(style).toMatchObject({
+      animationDuration: springToCurve({ duration: 220, bounce: 0.2 })
+        .durationMs,
+      animationDirection: 'normal',
+    });
   });
 });

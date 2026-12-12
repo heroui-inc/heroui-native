@@ -1,13 +1,7 @@
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import { LinearGradient } from 'expo-linear-gradient';
-import {
-  Button,
-  cn,
-  PressableFeedback,
-  Spinner,
-  useThemeColor,
-} from 'heroui-native';
+import { Button, cn, Spinner, useThemeColor } from 'heroui-native';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FadeIn, LinearTransition } from 'react-native-reanimated';
@@ -184,35 +178,25 @@ const CustomStylingContent = () => {
         <View className="gap-8 w-full px-8">
           <Button
             className="bg-purple-600"
-            animation={{
-              highlight: {
-                backgroundColor: {
-                  value: '#c084fc',
-                },
-                opacity: {
-                  value: [0, 0.5],
-                },
-              },
-            }}
+            classNames={{ highlight: 'bg-purple-400/50' }}
           >
             <Button.Label className="text-white font-semibold">
               {t`Custom Purple`}
             </Button.Label>
           </Button>
 
-          <Button feedbackVariant="scale">
-            <LinearGradient
-              colors={['#0d9488', '#ec4899']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={StyleSheet.absoluteFill}
-            />
-            <PressableFeedback.Ripple
-              animation={{
-                backgroundColor: { value: 'white' },
-                opacity: { value: [0, 0.5, 0] },
-              }}
-            />
+          <Button
+            feedbackVariant="scale-ripple"
+            classNames={{ ripple: 'bg-white/50' }}
+            background={
+              <LinearGradient
+                colors={['#0d9488', '#ec4899']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={StyleSheet.absoluteFill}
+              />
+            }
+          >
             <Button.Label className="text-white font-bold" pointerEvents="none">
               {t`Gradient`}
             </Button.Label>

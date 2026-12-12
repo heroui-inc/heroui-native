@@ -1,10 +1,12 @@
 import type { TextProps, ViewProps } from 'react-native';
-import type { EntryOrExitLayoutType } from 'react-native-reanimated';
 import type { ThemeColor } from '../../helpers/external/hooks';
 import type {
-  Animation,
+  Motion,
+  MotionLoopAnimation,
+  MotionPresence,
+} from '../../helpers/internal/motion';
+import type {
   AnimationRootDisableAll,
-  AnimationValue,
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
@@ -156,40 +158,20 @@ export interface InputOTPSlotPlaceholderProps extends TextProps {
 export type InputOTPSlotPlaceholderRef = TextRef;
 
 /**
- * Animation configuration for InputOTP.SlotValue component
+ * Motion of a slot's character as it is typed and deleted.
+ * - `undefined`: default motion: it flips in (`FlipInXDown`) and out
+ *   (`FlipOutXDown`) over 250 ms, with a short fade
+ * - `false`: it appears and disappears at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for the default flips, or your own `entering` / `exiting`
+ *   presets, which keep their own timing
+ *
+ * @example
+ * <InputOTP.SlotValue animation={{ entering: ZoomIn, exiting: ZoomOut }} />
  */
-export type InputOTPSlotValueAnimation = Animation<{
-  /**
-   * Wrapper animation configuration (fade in/out for the container)
-   */
-  wrapper?: AnimationValue<{
-    /**
-     * Entering animation for wrapper
-     * @default FadeIn.duration(250)
-     */
-    entering?: EntryOrExitLayoutType;
-    /**
-     * Exiting animation for wrapper
-     * @default FadeOut.duration(100)
-     */
-    exiting?: EntryOrExitLayoutType;
-  }>;
-  /**
-   * Text animation configuration (flip animations for the text)
-   */
-  text?: AnimationValue<{
-    /**
-     * Entering animation for text
-     * @default FlipInXDown.duration(250).easing(...)
-     */
-    entering?: EntryOrExitLayoutType;
-    /**
-     * Exiting animation for text
-     * @default FlipOutXDown.duration(250).easing(...)
-     */
-    exiting?: EntryOrExitLayoutType;
-  }>;
-}>;
+export type InputOTPSlotValueAnimation =
+  | false
+  | (Motion & Pick<MotionPresence, 'entering' | 'exiting'>);
 
 /**
  * Props for the InputOTP.SlotValue component
@@ -203,10 +185,7 @@ export interface InputOTPSlotValueProps extends TextProps {
    * Additional CSS classes
    */
   className?: string;
-  /**
-   * Animation configuration for SlotValue
-   * Controls both wrapper (fade) and text (flip) animations
-   */
+  /** How the character flips in and out, see {@link InputOTPSlotValueAnimation} */
   animation?: InputOTPSlotValueAnimation;
 }
 
@@ -216,60 +195,30 @@ export interface InputOTPSlotValueProps extends TextProps {
 export type InputOTPSlotValueRef = TextRef;
 
 /**
- * Animation configuration for InputOTP.SlotCaret component
+ * Motion of the caret: it fades out and shrinks a little, then back, for
+ * as long as it shows.
+ * - `undefined`: default motion: 500 ms each way
+ * - `false`: a steady caret
+ * - object: `{ duration, easing }` for one way
+ *
+ * @default { duration: 500 }
+ *
+ * @example
+ * <InputOTP.SlotCaret animation={{ duration: 700 }} />
  */
-export type InputOTPSlotCaretAnimation = Animation<{
-  /**
-   * Opacity animation configuration
-   */
-  opacity?: AnimationValue<{
-    /**
-     * Opacity values [min, max]
-     * @default [0, 1]
-     */
-    value?: [number, number];
-    /**
-     * Animation duration in milliseconds
-     * @default 500
-     */
-    duration?: number;
-  }>;
-  /**
-   * Height animation configuration
-   */
-  height?: AnimationValue<{
-    /**
-     * Height values [min, max]
-     * @default [16, 18]
-     */
-    value?: [number, number];
-    /**
-     * Animation duration in milliseconds
-     * @default 500
-     */
-    duration?: number;
-  }>;
-}>;
+export type InputOTPSlotCaretAnimation = MotionLoopAnimation;
 
 /**
  * Props for the InputOTP.SlotCaret component
  */
 export interface InputOTPSlotCaretProps extends ViewProps {
   /**
-   * Additional CSS classes
+   * Classes for the caret. The blink runs on a view around it, so
+   * `opacity-*` and transform classes work here.
    */
   className?: string;
-  /**
-   * Animation configuration for SlotCaret
-   */
+  /** How the caret blinks, see {@link InputOTPSlotCaretAnimation} */
   animation?: InputOTPSlotCaretAnimation;
-  /**
-   * Whether animated styles (react-native-reanimated) are active
-   * When `false`, the animated style is removed and you can implement custom logic
-   * This prop should only be used when you want to write custom styling logic instead of the default animated styles
-   * @default true
-   */
-  isAnimatedStyleActive?: boolean;
 }
 
 /**

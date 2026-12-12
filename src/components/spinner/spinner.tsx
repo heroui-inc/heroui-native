@@ -1,7 +1,15 @@
 import { forwardRef, useMemo } from 'react';
 import Animated from 'react-native-reanimated';
 import { useThemeColor } from '../../helpers/external/hooks';
-import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
+import {
+  AnimationSettingsProvider,
+  useAnimationSettings,
+} from '../../helpers/internal/contexts';
+import {
+  useMotionLoop,
+  useMotionPresence,
+  useMotionRootDisabled,
+} from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
 import {
   createContext,
@@ -10,11 +18,13 @@ import {
 import * as ActivityIndicatorPrimitives from '../../primitives/activity-indicator';
 import { SpinnerIcon } from './spinner-icon';
 import {
-  useSpinnerIndicatorAnimation,
-  useSpinnerRootAnimation,
-} from './spinner.animation';
-import { DISPLAY_NAME, SPINNER_SIZE_MAP } from './spinner.constants';
-import { spinnerClassNames } from './spinner.styles';
+  DISPLAY_NAME,
+  INDICATOR_LOOP,
+  ROOT_PRESENCE,
+  SPIN_KEYFRAMES,
+  SPINNER_SIZE_MAP,
+} from './spinner.constants';
+import { spinnerClassNames, spinnerStyleSheet } from './spinner.styles';
 import type {
   SpinnerContextValue,
   SpinnerIndicatorProps,
@@ -51,10 +61,13 @@ const SpinnerRoot = forwardRef<ViewRef, SpinnerProps>((props, ref) => {
     className,
   });
 
-  const { entering, exiting, isAllAnimationsDisabled } =
-    useSpinnerRootAnimation({
-      animation,
-    });
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
+
+  const { entering, exiting } = useMotionPresence({
+    animation: animation === 'disable-all' ? false : animation,
+    defaults: ROOT_PRESENCE,
+    isAllAnimationsDisabled,
+  });
 
   const indicatorElement = useMemo(
     () =>
@@ -104,17 +117,13 @@ const SpinnerRoot = forwardRef<ViewRef, SpinnerProps>((props, ref) => {
 
 const SpinnerIndicator = forwardRef<ViewRef, SpinnerIndicatorProps>(
   (props, ref) => {
-    const {
-      children,
-      className,
-      style,
-      iconProps,
-      animation,
-      isAnimatedStyleActive = true,
-      ...restProps
-    } = props;
+    const { children, className, style, iconProps, animation, ...restProps } =
+      props;
 
     const { size, color, isLoading } = useSpinnerContext();
+
+    const isAllAnimationsDisabled =
+      useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
     const [
       themeColorAccent,
@@ -138,14 +147,17 @@ const SpinnerIndicator = forwardRef<ViewRef, SpinnerIndicatorProps>(
 
     const iconColor = colorMap[color] || color;
 
-    const { rContainerStyle } = useSpinnerIndicatorAnimation({
+    /**
+     * The turn runs on a view inside the indicator: while it runs, its
+     * keyframes own `transform`, so a `scale-*` class on the indicator
+     * still applies.
+     */
+    const spinStyle = useMotionLoop({
       animation,
-      isLoading,
+      keyframes: SPIN_KEYFRAMES,
+      defaults: INDICATOR_LOOP,
+      isAllAnimationsDisabled,
     });
-
-    const indicatorStyle = isAnimatedStyleActive
-      ? [rContainerStyle, style]
-      : style;
 
     if (!isLoading) {
       return null;
@@ -155,16 +167,18 @@ const SpinnerIndicator = forwardRef<ViewRef, SpinnerIndicatorProps>(
       <AnimatedIndicator
         ref={ref}
         className={indicatorClassName}
-        style={indicatorStyle}
+        style={style}
         {...restProps}
       >
-        {children || (
-          <SpinnerIcon
-            width={iconProps?.width ?? iconSize}
-            height={iconProps?.height ?? iconSize}
-            color={iconProps?.color ?? iconColor}
-          />
-        )}
+        <Animated.View style={[spinnerStyleSheet.spin, spinStyle]}>
+          {children || (
+            <SpinnerIcon
+              width={iconProps?.width ?? iconSize}
+              height={iconProps?.height ?? iconSize}
+              color={iconProps?.color ?? iconColor}
+            />
+          )}
+        </Animated.View>
       </AnimatedIndicator>
     );
   }
@@ -181,9 +195,10 @@ SpinnerIndicator.displayName = DISPLAY_NAME.INDICATOR;
  * @component Spinner - Main container that controls loading state, size, and color.
  * Renders a default animated indicator if no children provided.
  *
- * @component Spinner.Indicator - Optional sub-component for customizing animation configuration
- * and icon appearance. Accepts custom children to replace the default icon.
- * When omitted, Spinner uses a default indicator with standard animation settings.
+ * @component Spinner.Indicator - Optional sub-component for the icon and its
+ * turn. Accepts custom children to replace the default icon; they turn too.
+ * The turn is a CSS keyframe loop timed by `animation`, on a view inside the
+ * indicator, so classes on the indicator keep their transform and opacity.
  *
  * Props flow from Spinner to Indicator via context (size, color, isLoading).
  * The indicator only renders when isLoading is true.

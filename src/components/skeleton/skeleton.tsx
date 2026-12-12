@@ -1,71 +1,115 @@
-import React, {
-  useCallback,
-  useMemo,
-  useState,
-  type PropsWithChildren,
-} from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   StyleSheet,
   useWindowDimensions,
   type LayoutChangeEvent,
 } from 'react-native';
-import Animated, { useSharedValue } from 'react-native-reanimated';
-
-import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
-
+import Animated, { type CSSAnimationKeyframes } from 'react-native-reanimated';
+import { useUniwind } from 'uniwind';
+import { useThemeColor } from '../../helpers/external/hooks';
+import { colorKit } from '../../helpers/external/utils';
+import { useIsRTL } from '../../helpers/internal/hooks';
+import {
+  useMotionLoop,
+  useMotionPresence,
+  useMotionRootDisabled,
+  type MotionLoopAnimation,
+} from '../../helpers/internal/motion';
 import LinearGradientComponent from './linear-gradient';
 import {
-  SkeletonAnimationProvider,
-  useSkeletonAnimation,
-  useSkeletonPulseAnimation,
-  useSkeletonRootAnimation,
-  useSkeletonShimmerAnimation,
-} from './skeleton.animation';
-import { DISPLAY_NAME } from './skeleton.constants';
+  DISPLAY_NAME,
+  NO_PRESENCE,
+  PULSE_KEYFRAMES,
+  PULSE_LOOP,
+  ROOT_PRESENCE,
+  SHIMMER_LOOP,
+} from './skeleton.constants';
 import { skeletonClassNames, skeletonStyleSheet } from './skeleton.styles';
 import type { SkeletonProps } from './skeleton.types';
 
 // --------------------------------------------------
 
-const ShimmerAnimation: React.FC<{
-  animation: SkeletonProps['animation'];
-  isAnimatedStyleActive?: boolean;
-}> = ({ animation, isAnimatedStyleActive = true }) => {
-  const { rContainerStyle, gradientColors } = useSkeletonShimmerAnimation({
-    animation,
-  });
+/** The highlight's default: a shade of the theme background */
+function useDefaultHighlightColor() {
+  const { theme } = useUniwind();
+  const background = useThemeColor('background');
 
-  const shimmerStyle = isAnimatedStyleActive
-    ? [StyleSheet.absoluteFill, skeletonStyleSheet.borderCurve, rContainerStyle]
-    : [StyleSheet.absoluteFill, skeletonStyleSheet.borderCurve];
-
-  return (
-    <Animated.View style={shimmerStyle}>
-      <LinearGradientComponent colors={gradientColors} />
-    </Animated.View>
+  return useMemo(
+    () =>
+      theme === 'dark'
+        ? colorKit
+            .setAlpha(colorKit.increaseBrightness(background, 10).hex(), 0.1)
+            .hex()
+        : colorKit
+            .setAlpha(colorKit.decreaseBrightness(background, 10).hex(), 0.75)
+            .hex(),
+    [theme, background]
   );
-};
+}
 
-// --------------------------------------------------
+/**
+ * The shimmer: a highlight that sweeps across the screen, from just before
+ * the skeleton's left edge to the screen's right edge (reversed in RTL).
+ * Skeletons side by side share the screen as their track, so their
+ * highlights line up. With motion off there is no sweep, and no highlight.
+ */
+const Shimmer: React.FC<{
+  width: number;
+  offset: number;
+  animation: MotionLoopAnimation | undefined;
+  highlightColor: string | undefined;
+  isAllAnimationsDisabled: boolean;
+}> = ({
+  width,
+  offset,
+  animation,
+  highlightColor,
+  isAllAnimationsDisabled,
+}) => {
+  const isRTL = useIsRTL();
+  const { width: screenWidth } = useWindowDimensions();
+  const defaultHighlightColor = useDefaultHighlightColor();
 
-const PulseAnimation: React.FC<
-  PropsWithChildren<{
-    animation: SkeletonProps['animation'];
-    isAnimatedStyleActive?: boolean;
-  }>
-> = ({ children, animation, isAnimatedStyleActive = true }) => {
-  const { variant } = useSkeletonAnimation();
+  const keyframes = useMemo<CSSAnimationKeyframes>(() => {
+    const before = -(width + offset);
+    return {
+      from: { transform: [{ translateX: isRTL ? screenWidth : before }] },
+      to: { transform: [{ translateX: isRTL ? before : screenWidth }] },
+    };
+  }, [width, offset, screenWidth, isRTL]);
 
-  const { rContainerStyle } = useSkeletonPulseAnimation({
+  const sweepStyle = useMotionLoop({
     animation,
+    keyframes,
+    defaults: SHIMMER_LOOP,
+    isAllAnimationsDisabled,
   });
 
-  if (variant === 'pulse') {
-    const pulseStyle = isAnimatedStyleActive ? rContainerStyle : undefined;
-    return <Animated.View style={pulseStyle}>{children}</Animated.View>;
+  const colors = useMemo(
+    () => [
+      'transparent',
+      highlightColor ?? defaultHighlightColor,
+      'transparent',
+    ],
+    [highlightColor, defaultHighlightColor]
+  );
+
+  if (!sweepStyle) {
+    return null;
   }
 
-  return children;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        StyleSheet.absoluteFill,
+        skeletonStyleSheet.borderCurve,
+        sweepStyle,
+      ]}
+    >
+      <LinearGradientComponent colors={colors} />
+    </Animated.View>
+  );
 };
 
 // --------------------------------------------------
@@ -76,57 +120,49 @@ const Skeleton: React.FC<SkeletonProps> = (props) => {
     isLoading = true,
     variant = 'shimmer',
     animation,
-    isAnimatedStyleActive = true,
+    highlightColor,
     className,
     style,
     ...restProps
   } = props;
 
-  const [componentWidth, setComponentWidth] = useState(0);
-  const [offset, setOffset] = useState(0);
+  const [layout, setLayout] = useState<{ width: number; x: number }>();
 
-  const progress = useSharedValue(0);
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
+  const ownAnimation = animation === 'disable-all' ? false : animation;
 
-  const { width: screenWidth } = useWindowDimensions();
+  /**
+   * The top-level timing of `animation` times the loop, so the swap gets
+   * only the presets passed in it, or its default fade.
+   */
+  const { entering, exiting } = useMotionPresence({
+    animation:
+      ownAnimation === false || ownAnimation === undefined
+        ? ownAnimation
+        : { entering: ownAnimation.entering, exiting: ownAnimation.exiting },
+    defaults: variant === 'none' ? NO_PRESENCE : ROOT_PRESENCE,
+    isAllAnimationsDisabled,
+  });
 
-  const { isAllAnimationsDisabled, entering, exiting } =
-    useSkeletonRootAnimation({
-      animation,
-      isLoading,
-      variant,
-      progress,
-    });
+  /** The pulse runs on a view around the skeleton, so its classes keep opacity */
+  const pulseStyle = useMotionLoop({
+    animation: ownAnimation,
+    keyframes: variant === 'pulse' ? PULSE_KEYFRAMES : undefined,
+    defaults: PULSE_LOOP,
+    isAllAnimationsDisabled,
+  });
 
   const rootClassName = skeletonClassNames.root({ className });
 
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
-      if (componentWidth === 0) {
+      // Measured once, like v1; a zero width (not laid out yet) measures again
+      if (!layout || layout.width === 0) {
         const { width, x } = event.nativeEvent.layout;
-        setComponentWidth(width);
-        setOffset(x);
+        setLayout({ width, x });
       }
     },
-    [componentWidth]
-  );
-
-  const animationContextValue = useMemo(
-    () => ({
-      isLoading,
-      variant,
-      progress,
-      componentWidth,
-      offset,
-      screenWidth,
-    }),
-    [isLoading, variant, progress, componentWidth, offset, screenWidth]
-  );
-
-  const animationSettingsContextValue = useMemo(
-    () => ({
-      isAllAnimationsDisabled,
-    }),
-    [isAllAnimationsDisabled]
+    [layout]
   );
 
   if (!isLoading) {
@@ -137,33 +173,33 @@ const Skeleton: React.FC<SkeletonProps> = (props) => {
     );
   }
 
-  return (
-    <AnimationSettingsProvider value={animationSettingsContextValue}>
-      <SkeletonAnimationProvider value={animationContextValue}>
-        <PulseAnimation
-          animation={animation}
-          isAnimatedStyleActive={isAnimatedStyleActive}
-        >
-          <Animated.View
-            key="skeleton"
-            entering={entering}
-            exiting={exiting}
-            onLayout={handleLayout}
-            style={[skeletonStyleSheet.borderCurve, style]}
-            className={rootClassName}
-            {...restProps}
-          >
-            {variant === 'shimmer' && componentWidth > 0 && (
-              <ShimmerAnimation
-                animation={animation}
-                isAnimatedStyleActive={isAnimatedStyleActive}
-              />
-            )}
-          </Animated.View>
-        </PulseAnimation>
-      </SkeletonAnimationProvider>
-    </AnimationSettingsProvider>
+  const skeleton = (
+    <Animated.View
+      key="skeleton"
+      entering={entering}
+      exiting={exiting}
+      onLayout={handleLayout}
+      style={[skeletonStyleSheet.borderCurve, style]}
+      className={rootClassName}
+      {...restProps}
+    >
+      {variant === 'shimmer' && layout && layout.width > 0 ? (
+        <Shimmer
+          width={layout.width}
+          offset={layout.x}
+          animation={ownAnimation}
+          highlightColor={highlightColor}
+          isAllAnimationsDisabled={isAllAnimationsDisabled}
+        />
+      ) : null}
+    </Animated.View>
   );
+
+  if (variant === 'pulse') {
+    return <Animated.View style={pulseStyle}>{skeleton}</Animated.View>;
+  }
+
+  return skeleton;
 };
 
 // --------------------------------------------------
@@ -173,10 +209,12 @@ Skeleton.displayName = DISPLAY_NAME.SKELETON;
 /**
  * Skeleton component for displaying loading placeholders
  *
- * @component Skeleton - Animated loading placeholder that can display shimmer or pulse effects.
- * Shows skeleton state when isLoading is true, otherwise displays children content.
- * Supports customizable animations through the animation prop with shimmer and pulse configurations.
- * Shape and size are controlled via className for maximum flexibility.
+ * @component Skeleton - Loading placeholder with a shimmer or pulse loop.
+ * Shows the skeleton while `isLoading` is true, otherwise its children, with
+ * a fade as they swap. The loops are CSS keyframes timed by `animation`; the
+ * pulse runs on a view around the skeleton and the shimmer on a layer inside
+ * it, so className keeps the skeleton's own opacity and transform. Shape and
+ * size are controlled via className.
  *
  * @see Full documentation: https://heroui.com/docs/native/components/skeleton
  */

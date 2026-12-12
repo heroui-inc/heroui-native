@@ -17,7 +17,7 @@ import { Spinner } from 'heroui-native';
 ```
 
 - **Spinner**: Main container that controls loading state, size, and color. Renders a default animated indicator if no children provided.
-- **Spinner.Indicator**: Optional sub-component for customizing animation configuration and icon appearance. Accepts custom children to replace the default icon.
+- **Spinner.Indicator**: Optional sub-component for the icon and its turn. Accepts custom children to replace the default icon; they turn too.
 
 ## Usage
 
@@ -60,19 +60,58 @@ Control the visibility of the spinner with the `isLoading` prop.
 <Spinner isLoading={false} />
 ```
 
-### Animation Speed
+### Customizing Motion
 
-Customize the rotation speed using the `animation` prop on the Indicator component.
+The indicator turns in a loop: a full turn every 910 ms, `linear`. Its `animation` times one turn:
 
 ```tsx
 <Spinner>
-  <Spinner.Indicator animation={{ rotation: { speed: 0.5 } }} />
+  <Spinner.Indicator animation={{ duration: 1400 }} />
 </Spinner>
 
 <Spinner>
-  <Spinner.Indicator animation={{ rotation: { speed: 2 } }} />
+  <Spinner.Indicator animation={{ duration: 600, easing: 'ease-in-out' }} />
 </Spinner>
 ```
+
+The root fades in over 200 ms (`ease-out`) and out over 100 ms as it mounts and unmounts. Its `animation` takes the timing of those fades, or your own `entering` / `exiting` presets, which keep their own timing:
+
+```tsx
+import { ZoomIn, ZoomOut } from 'react-native-reanimated';
+
+<Spinner animation={{ entering: ZoomIn, exiting: ZoomOut }} />;
+```
+
+The turn runs on a view inside the indicator, so transform and opacity classes on `Spinner.Indicator` work while it turns:
+
+```tsx
+<Spinner>
+  <Spinner.Indicator className="scale-125 opacity-70" />
+</Spinner>
+```
+
+### Disable Animations
+
+```tsx
+{
+  /* No fade and no turn */
+}
+<Spinner animation="disable-all" />;
+
+{
+  /* Appears at once; the indicator still turns */
+}
+<Spinner animation={false} />;
+
+{
+  /* A spinner that stands still */
+}
+<Spinner>
+  <Spinner.Indicator animation={false} />
+</Spinner>;
+```
+
+With Reduce Motion on, the spinner stands still and appears at once, as with `animation="disable-all"`.
 
 ### Custom Icon
 
@@ -124,7 +163,7 @@ export default function SpinnerExample() {
 
       <View className="flex-row gap-4 items-center justify-center">
         <Spinner size="md" color="#EC4899">
-          <Spinner.Indicator animation={{ rotation: { speed: 0.7 } }}>
+          <Spinner.Indicator animation={{ duration: 1430 }}>
             <Ionicons name="refresh" size={24} color="#EC4899" />
           </Spinner.Indicator>
         </Spinner>
@@ -147,48 +186,36 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 | `color`        | `'default' \| 'success' \| 'warning' \| 'danger' \| string` | `'default'` | Color theme of the spinner                         |
 | `isLoading`    | `boolean`                                                   | `true`      | Whether the spinner is loading                     |
 | `className`    | `string`                                                    | `undefined` | Custom class name for the spinner                  |
-| `animation`    | `SpinnerRootAnimation`                                      | -           | Animation configuration                            |
+| `animation`    | `SpinnerRootAnimation`                                      | -           | How the spinner fades in and out                   |
 | `...ViewProps` | `ViewProps`                                                 | -           | All standard React Native View props are supported |
 
 #### SpinnerRootAnimation
 
-Animation configuration for Spinner component. Can be:
+- `undefined`: default motion: fades in over 200 ms (`ease-out`) and out over 100 ms
+- `false`: appears and disappears at once; the indicator still turns
+- `"disable-all"`: no motion for the spinner and its indicator
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the default fades, or your own presets
 
-- `false` or `"disabled"`: Disable only root animations
-- `"disable-all"`: Disable all animations including children
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop             | type                                     | default                                                              | description                                     |
-| ---------------- | ---------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------- |
-| `state`          | `'disabled' \| 'disable-all' \| boolean` | -                                                                    | Disable animations while customizing properties |
-| `entering.value` | `EntryOrExitLayoutType`                  | `FadeIn`<br/>`.duration(200)`<br/>`.easing(Easing.out(Easing.ease))` | Custom entering animation                       |
-| `exiting.value`  | `EntryOrExitLayoutType`                  | `FadeOut`<br/>`.duration(100)`                                       | Custom exiting animation                        |
+| prop       | type                    | default                      | description                                       |
+| ---------- | ----------------------- | ---------------------------- | ------------------------------------------------- |
+| `entering` | `EntryOrExitLayoutType` | `FadeIn`, 200 ms, `ease-out` | Your own entering preset; it keeps its own timing |
+| `exiting`  | `EntryOrExitLayoutType` | `FadeOut`, 100 ms            | Your own exiting preset; it keeps its own timing  |
 
 ### Spinner.Indicator
 
-| prop                    | type                        | default     | description                                                  |
-| ----------------------- | --------------------------- | ----------- | ------------------------------------------------------------ |
-| `children`              | `React.ReactNode`           | `undefined` | Content to render inside the indicator                       |
-| `iconProps`             | `SpinnerIconProps`          | `undefined` | Props for the default icon                                   |
-| `className`             | `string`                    | `undefined` | Custom class name for the indicator element                  |
-| `animation`             | `SpinnerIndicatorAnimation` | -           | Animation configuration                                      |
-| `isAnimatedStyleActive` | `boolean`                   | `true`      | Whether animated styles (react-native-reanimated) are active |
-| `...Animated.ViewProps` | `Animated.ViewProps`        | -           | All Reanimated Animated.View props are supported             |
+| prop                    | type                        | default     | description                                                       |
+| ----------------------- | --------------------------- | ----------- | ----------------------------------------------------------------- |
+| `children`              | `React.ReactNode`           | `undefined` | Content to render inside the indicator; it turns too              |
+| `iconProps`             | `SpinnerIconProps`          | `undefined` | Props for the default icon                                        |
+| `className`             | `string`                    | `undefined` | Classes for the indicator; transform and opacity classes work too |
+| `animation`             | `SpinnerIndicatorAnimation` | -           | How the indicator turns                                           |
+| `...Animated.ViewProps` | `Animated.ViewProps`        | -           | All Reanimated Animated.View props are supported                  |
 
 #### SpinnerIndicatorAnimation
 
-Animation configuration for Spinner.Indicator component. Can be:
-
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop              | type                         | default         | description                                     |
-| ----------------- | ---------------------------- | --------------- | ----------------------------------------------- |
-| `state`           | `'disabled' \| boolean`      | -               | Disable animations while customizing properties |
-| `rotation.speed`  | `number`                     | `1.1`           | Rotation speed multiplier                       |
-| `rotation.easing` | `WithTimingConfig['easing']` | `Easing.linear` | Animation easing configuration                  |
+- `undefined`: default motion: a full turn every 910 ms, `linear`
+- `false`: the indicator stands still
+- `object`: a curve `{ duration, easing, delay }` for one turn
 
 ### SpinnerIconProps
 

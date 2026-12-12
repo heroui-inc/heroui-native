@@ -1,14 +1,11 @@
 import type { ViewProps } from 'react-native';
+import type { AnimatedProps } from 'react-native-reanimated';
 import type {
-  AnimatedProps,
-  EntryOrExitLayoutType,
-  WithTimingConfig,
-} from 'react-native-reanimated';
-import type {
-  Animation,
-  AnimationRoot,
-  AnimationValue,
-} from '../../helpers/internal/types';
+  Motion,
+  MotionLoopAnimation,
+  MotionPresence,
+  WithDisableAll,
+} from '../../helpers/internal/motion';
 
 /**
  * Base spinner size variants
@@ -21,22 +18,22 @@ export type SpinnerSize = 'sm' | 'md' | 'lg';
 export type SpinnerColor = 'default' | 'success' | 'warning' | 'danger';
 
 /**
- * Animation configuration for spinner root component
+ * Motion of the spinner root: how it fades in and out as it mounts and
+ * unmounts.
+ * - `undefined`: default motion: fades in over 200 ms (`ease-out`) and out
+ *   over 100 ms
+ * - `false`: appears and disappears at once; the indicator still turns
+ * - `'disable-all'`: no motion for the root and the indicator
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for the default fades, or your own `entering` / `exiting`
+ *   presets, which keep their own timing
+ *
+ * @example
+ * <Spinner animation={{ entering: ZoomIn, exiting: ZoomOut }} />
  */
-export type SpinnerRootAnimation = AnimationRoot<{
-  entering?: AnimationValue<{
-    /**
-     * Custom entering animation for spinner root
-     */
-    value?: EntryOrExitLayoutType;
-  }>;
-  exiting?: AnimationValue<{
-    /**
-     * Custom exiting animation for spinner root
-     */
-    value?: EntryOrExitLayoutType;
-  }>;
-}>;
+export type SpinnerRootAnimation = WithDisableAll<
+  false | (Motion & Pick<MotionPresence, 'entering' | 'exiting'>)
+>;
 
 /**
  * Props for the main Spinner component
@@ -57,13 +54,7 @@ export interface SpinnerProps extends AnimatedProps<ViewProps> {
   /** Custom class name for the spinner */
   className?: string;
 
-  /**
-   * Animation configuration for spinner root
-   * - `"disable-all"`: Disable all animations including children
-   * - `false` or `"disabled"`: Disable only root animations
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
-   */
+  /** How the spinner fades in and out, see {@link SpinnerRootAnimation} */
   animation?: SpinnerRootAnimation;
 }
 
@@ -82,22 +73,17 @@ export interface SpinnerIconProps {
 }
 
 /**
- * Animation configuration for spinner indicator component
+ * Motion of the indicator: one full turn, repeated while loading.
+ * - `undefined`: default motion: a turn every 910 ms, `linear`
+ * - `false`: the indicator stands still
+ * - object: `{ duration, easing }` for one turn
+ *
+ * @default { duration: 910, easing: 'linear' }
+ *
+ * @example
+ * <Spinner.Indicator animation={{ duration: 1400 }} />
  */
-export type SpinnerIndicatorAnimation = Animation<{
-  rotation?: AnimationValue<{
-    /**
-     * Rotation speed multiplier
-     * @default 1.1
-     */
-    speed?: number;
-    /**
-     * Animation easing configuration
-     * @default Easing.linear
-     */
-    easing?: WithTimingConfig['easing'];
-  }>;
-}>;
+export type SpinnerIndicatorAnimation = MotionLoopAnimation;
 
 /**
  * Props for the SpinnerIndicator component
@@ -109,38 +95,14 @@ export interface SpinnerIndicatorProps extends AnimatedProps<ViewProps> {
   /** Props for the default icon */
   iconProps?: SpinnerIconProps;
 
-  /** Custom class name for the indicator element
-   *
-   * @note The following style properties are occupied by animations and cannot be set via className:
-   * - `transform` (specifically `rotate`) - Animated for continuous rotation animation
-   *
-   * To customize this property, use the `animation` prop:
-   * ```tsx
-   * <Spinner.Indicator
-   *   animation={{
-   *     rotation: { speed: 1.1, easing: Easing.linear }
-   *   }}
-   * />
-   * ```
-   *
-   * To completely disable animated styles and use your own via className or style prop, set `isAnimatedStyleActive={false}`.
+  /**
+   * Classes for the indicator. The turn runs on a view inside it, so
+   * transform classes (`scale-125`) and `opacity-*` work here.
    */
   className?: string;
 
-  /**
-   * Animation configuration for spinner indicator
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
-   */
+  /** How the indicator turns, see {@link SpinnerIndicatorAnimation} */
   animation?: SpinnerIndicatorAnimation;
-  /**
-   * Whether animated styles (react-native-reanimated) are active
-   * When `false`, the animated style is removed and you can implement custom logic
-   * This prop should only be used when you want to write custom styling logic instead of the default animated styles
-   * @default true
-   */
-  isAnimatedStyleActive?: boolean;
 }
 
 /**

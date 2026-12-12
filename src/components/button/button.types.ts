@@ -1,13 +1,10 @@
 import type { TextProps, ViewProps } from 'react-native';
-import type {
-  AnimationRoot,
-  AnimationRootDisableAll,
-} from '../../helpers/internal/types';
+import type { MotionRootAnimation } from '../../helpers/internal/motion';
+import type { ElementSlots } from '../../helpers/internal/types';
 import type {
   PressableFeedbackHighlightAnimation,
   PressableFeedbackProps,
   PressableFeedbackRippleAnimation,
-  PressableFeedbackScaleAnimation,
 } from '../pressable-feedback/pressable-feedback.types';
 
 /**
@@ -28,7 +25,12 @@ export type ButtonVariant =
   | 'danger-soft';
 
 /**
- * Feedback variant that determines which PressableFeedback compound parts are rendered
+ * Which press feedback the button renders, besides its own state changes:
+ * - `'scale-highlight'` (default): the press scale and an overlay that fades
+ *   in while pressed
+ * - `'scale-ripple'`: the press scale and a wave from the touch point
+ * - `'scale'`: the press scale only
+ * - `'none'`: no press scale and no overlay
  */
 export type ButtonFeedbackVariant =
   | 'scale-highlight'
@@ -37,7 +39,37 @@ export type ButtonFeedbackVariant =
   | 'none';
 
 /**
- * Shared base props for the Button.Root component (common across all feedback variants)
+ * Motion of the highlight: its fade while pressed (200 ms by default);
+ * `false` shows and hides it at once.
+ */
+export type ButtonHighlightAnimation = PressableFeedbackHighlightAnimation;
+
+/**
+ * Motion of the ripple: one wave from the touch point (1000 ms at a 450 px
+ * diagonal by default, scaled to the button's size); `false` turns it off.
+ */
+export type ButtonRippleAnimation = PressableFeedbackRippleAnimation;
+
+/**
+ * Motion of the button: its press scale, every visual change you style on
+ * `data-pressed` / `data-disabled`, and the overlay of its `feedbackVariant`.
+ * - `undefined`: default motion: the button shrinks a little while pressed
+ *   (more on small buttons), over 300 ms (`ease-out`)
+ * - `false`: no press scale; other changes apply at once. The overlay keeps
+ *   its own motion
+ * - `'disable-all'`: no motion for the button and its overlay
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for the button's animated properties, plus per-property timings,
+ *   plus `highlight` / `ripple` for the overlay
+ *
+ * @example
+ * <Button animation={{ transform: { duration: 400, bounce: 0.3 }, highlight: { duration: 100 } }} />
+ */
+export type ButtonRootAnimation<TOverlay extends object = object> =
+  MotionRootAnimation<TOverlay>;
+
+/**
+ * Props shared by every `feedbackVariant`
  */
 type ButtonRootPropsBase = Omit<PressableFeedbackProps, 'animation'> & {
   /**
@@ -56,7 +88,7 @@ type ButtonRootPropsBase = Omit<PressableFeedbackProps, 'animation'> & {
    */
   isIconOnly?: boolean;
   /**
-   * Background layer rendered behind the button surface.
+   * Background layer rendered behind the button surface and its overlay.
    * - `undefined` (default): renders `Button.Background` for the `secondary`
    *   and `tertiary` variants when the active library theme registers
    *   default background content (e.g. `glass`); otherwise no layer
@@ -67,89 +99,61 @@ type ButtonRootPropsBase = Omit<PressableFeedbackProps, 'animation'> & {
 };
 
 /**
- * Props when feedbackVariant is 'scale-highlight' (default).
- * Animation accepts scale and highlight configuration.
+ * Props when `feedbackVariant` is `'scale-highlight'` (default)
  */
 export type ButtonRootPropsScaleHighlight = ButtonRootPropsBase & {
   /**
-   * Feedback variant that renders Scale + Highlight compound parts
+   * Which press feedback the button renders, see {@link ButtonFeedbackVariant}
    * @default 'scale-highlight'
    */
   feedbackVariant?: 'scale-highlight';
   /**
-   * Animation configuration for scale and highlight feedback
+   * How the button and its highlight move, see {@link ButtonRootAnimation}
    */
-  animation?: AnimationRoot<{
-    /** Scale animation configuration */
-    scale?: PressableFeedbackScaleAnimation;
-    /** Highlight overlay configuration */
-    highlight?: PressableFeedbackHighlightAnimation;
-  }>;
+  animation?: ButtonRootAnimation<{ highlight?: ButtonHighlightAnimation }>;
+  /**
+   * Classes for the slots
+   * - `highlight`: the overlay. Its `bg-*` color is the highlight at full
+   *   press (the variant's color by default), so its alpha is the strength
+   */
+  classNames?: ElementSlots<'highlight'>;
 };
 
 /**
- * Props when feedbackVariant is 'scale-ripple'.
- * Animation accepts scale and ripple configuration.
+ * Props when `feedbackVariant` is `'scale-ripple'`
  */
-type ButtonRootPropsScaleRipple = ButtonRootPropsBase & {
-  /**
-   * Feedback variant that renders Scale + Ripple compound parts
-   */
+export type ButtonRootPropsScaleRipple = ButtonRootPropsBase & {
+  /** Which press feedback the button renders, see {@link ButtonFeedbackVariant} */
   feedbackVariant: 'scale-ripple';
+  /** How the button and its ripple move, see {@link ButtonRootAnimation} */
+  animation?: ButtonRootAnimation<{ ripple?: ButtonRippleAnimation }>;
   /**
-   * Animation configuration for scale and ripple feedback
+   * Classes for the slots
+   * - `ripple`: the wave. Its `bg-*` color is the wave at its peak (the
+   *   variant's color by default), so its alpha is the strength
    */
-  animation?: AnimationRoot<{
-    /** Scale animation configuration */
-    scale?: PressableFeedbackScaleAnimation;
-    /** Ripple overlay configuration */
-    ripple?: PressableFeedbackRippleAnimation;
-  }>;
+  classNames?: ElementSlots<'ripple'>;
 };
 
 /**
- * Props when feedbackVariant is 'scale'.
- * Only the built-in scale animation is active — no highlight or ripple overlay is rendered.
+ * Props when `feedbackVariant` is `'scale'` or `'none'`: no overlay
  */
-type ButtonRootPropsScale = ButtonRootPropsBase & {
-  /**
-   * Feedback variant that renders only the built-in scale animation (no highlight or ripple overlay)
-   */
-  feedbackVariant: 'scale';
-  /**
-   * Animation configuration for scale-only feedback
-   */
-  animation?: AnimationRoot<{
-    /** Scale animation configuration */
-    scale?: PressableFeedbackScaleAnimation;
-  }>;
+export type ButtonRootPropsScale = ButtonRootPropsBase & {
+  /** Which press feedback the button renders, see {@link ButtonFeedbackVariant} */
+  feedbackVariant: 'scale' | 'none';
+  /** How the button moves, see {@link ButtonRootAnimation} */
+  animation?: ButtonRootAnimation;
+  classNames?: never;
 };
 
 /**
- * Props when feedbackVariant is 'none'.
- * All feedback effects are disabled — no scale, highlight, or ripple is rendered.
- */
-type ButtonRootPropsNone = ButtonRootPropsBase & {
-  /**
-   * Feedback variant that disables all feedback effects (no scale, highlight, or ripple)
-   */
-  feedbackVariant: 'none';
-  /**
-   * Only 'disable-all' is accepted when feedback is disabled
-   */
-  animation?: AnimationRootDisableAll;
-};
-
-/**
- * Props for the Button.Root component.
- * Discriminated union based on `feedbackVariant` — the `animation` prop type
- * is constrained to only the relevant sub-component configs for each variant.
+ * Props for the Button.Root component. `feedbackVariant` decides which
+ * `animation` keys and `classNames` slots apply.
  */
 export type ButtonRootProps =
   | ButtonRootPropsScaleHighlight
   | ButtonRootPropsScaleRipple
-  | ButtonRootPropsScale
-  | ButtonRootPropsNone;
+  | ButtonRootPropsScale;
 
 /**
  * Props for the Button.Background component.

@@ -134,7 +134,7 @@ const DefaultVariantContent = () => {
         {accordionData.map((item) => (
           <Accordion.Item key={item.id} value={item.id}>
             <Accordion.Trigger asChild>
-              <PressableFeedback animation={{ scale: false }}>
+              <PressableFeedback animation={false}>
                 <PressableFeedback.Scale
                   className={classNames.triggerContentContainer}
                 >
@@ -142,9 +142,7 @@ const DefaultVariantContent = () => {
                   <TriggerTitle title={item.title} />
                 </PressableFeedback.Scale>
                 <Accordion.Indicator />
-                <PressableFeedback.Highlight
-                  animation={{ opacity: { value: [0, 0.05] } }}
-                />
+                <PressableFeedback.Highlight className="data-[pressed=true]:opacity-50" />
               </PressableFeedback>
             </Accordion.Trigger>
             <Accordion.Content>

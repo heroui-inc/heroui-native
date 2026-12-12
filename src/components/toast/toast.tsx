@@ -15,7 +15,7 @@ import {
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, useSharedValue } from 'react-native-reanimated';
 import { useThemeColor } from '../../helpers/external/hooks';
-import { cn, colorKit } from '../../helpers/external/utils';
+import { cn } from '../../helpers/external/utils';
 import {
   CloseIcon,
   HeroText,
@@ -685,60 +685,25 @@ const ToastAction = forwardRef<ViewRef, ToastActionProps>((props, ref) => {
     children,
     variant,
     size = 'sm',
-    animation,
     className,
+    classNames,
     ...restProps
   } = props;
 
   const { variant: toastVariant } = useToast();
 
-  const hasDefaultThemeBackground = useHasDefaultThemeBackground();
+  const hasThemeBackground = useHasDefaultThemeBackground();
 
   const actionClassName = toastClassNames.action({
     variant: toastVariant,
     className,
   });
 
-  const [
-    themeColorDefaultHover,
-    themeColorAccentHover,
-    themeColorSuccessHover,
-    themeColorWarningHover,
-    themeColorDangerHover,
-  ] = useThemeColor([
-    'default-hover',
-    'accent-hover',
-    'success-hover',
-    'warning-hover',
-    'danger-hover',
-  ]);
-
-  const highlightColorMap = useMemo(() => {
-    switch (toastVariant) {
-      // Themes with default background content (e.g. glass) render a
-      // translucent surface, so the hover overlay uses a subtler alpha.
-      case 'default':
-        return hasDefaultThemeBackground
-          ? colorKit.setAlpha(themeColorDefaultHover, 0.1).hex()
-          : themeColorDefaultHover;
-      case 'accent':
-        return themeColorAccentHover;
-      case 'success':
-        return themeColorSuccessHover;
-      case 'warning':
-        return themeColorWarningHover;
-      case 'danger':
-        return themeColorDangerHover;
-    }
-  }, [
-    toastVariant,
-    hasDefaultThemeBackground,
-    themeColorDefaultHover,
-    themeColorAccentHover,
-    themeColorSuccessHover,
-    themeColorWarningHover,
-    themeColorDangerHover,
-  ]);
+  const highlightClassName = toastClassNames.actionHighlight({
+    variant: toastVariant,
+    hasThemeBackground,
+    className: classNames?.highlight,
+  });
 
   const buttonVariant = useMemo(() => {
     if (variant) return variant;
@@ -753,41 +718,17 @@ const ToastAction = forwardRef<ViewRef, ToastActionProps>((props, ref) => {
     }
   }, [toastVariant, variant]);
 
-  const defaultHighlightConfig = useMemo(
-    () => ({
-      backgroundColor: { value: highlightColorMap },
-      opacity: { value: [0, 1] as [number, number] },
-    }),
-    [highlightColorMap]
-  );
-
-  const resolvedAnimation =
-    typeof animation === 'object' && animation !== null ? animation : undefined;
-
-  const mergedAnimation = useMemo<ToastActionProps['animation']>(() => {
-    if (
-      animation === false ||
-      animation === 'disabled' ||
-      animation === 'disable-all'
-    ) {
-      return animation;
-    }
-
-    return {
-      scale: false,
-      ...resolvedAnimation,
-      highlight: resolvedAnimation?.highlight ?? defaultHighlightConfig,
-    };
-  }, [animation, resolvedAnimation, defaultHighlightConfig]);
-
+  /**
+   * The highlight is the action's press feedback, in the toast variant's
+   * color; `toast.css` turns the press scale off.
+   */
   return (
     <Button
       ref={ref}
       variant={buttonVariant}
       size={size}
       className={actionClassName}
-      feedbackVariant="scale-highlight"
-      animation={mergedAnimation}
+      classNames={{ highlight: highlightClassName }}
       {...restProps}
     >
       {children}

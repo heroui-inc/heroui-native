@@ -48,44 +48,33 @@ Control the animation style with the `variant` prop.
 <Skeleton variant="none" className="h-20 w-full rounded-lg" />
 ```
 
-### Custom Shimmer Configuration
+### Customizing Motion
 
-Customize the shimmer effect with duration, speed, and highlight color.
-
-```tsx
-<Skeleton
-  className="h-16 w-full rounded-lg"
-  variant="shimmer"
-  animation={{
-    shimmer: {
-      duration: 2000,
-      speed: 2,
-      highlightColor: 'rgba(59, 130, 246, 0.3)',
-    },
-  }}
->
-  ...
-</Skeleton>
-```
-
-### Custom Pulse Configuration
-
-Configure pulse animation with duration and opacity range.
+Both variants loop: the shimmer sweeps a highlight across the screen every 1500 ms (`linear`), the pulse fades from half to full opacity and back, 1000 ms each way (`ease-in-out`). The top-level timing of `animation` times one cycle of the active variant's loop:
 
 ```tsx
+<Skeleton className="h-16 w-full rounded-lg" animation={{ duration: 2000 }} />
+
 <Skeleton
   className="h-16 w-full rounded-lg"
   variant="pulse"
-  animation={{
-    pulse: {
-      duration: 500,
-      minOpacity: 0.1,
-      maxOpacity: 0.8,
-    },
-  }}
->
-  ...
-</Skeleton>
+  animation={{ duration: 500 }}
+/>
+```
+
+The shimmer's highlight is a shade of the theme background. Set your own with `highlightColor`:
+
+```tsx
+<Skeleton
+  className="h-16 w-full rounded-lg"
+  highlightColor="rgba(59, 130, 246, 0.3)"
+/>
+```
+
+The pulse runs on a view around the skeleton and the shimmer on a layer inside it, so `opacity-*` and transform classes on the skeleton itself still apply. An `opacity-80` dims the whole pulse:
+
+```tsx
+<Skeleton className="h-16 w-full rounded-lg opacity-80" variant="pulse" />
 ```
 
 ### Shape Variations
@@ -101,18 +90,32 @@ Create different skeleton shapes using className for styling.
 
 ### Custom Enter/Exit Animations
 
-Apply custom Reanimated transitions when skeleton appears or disappears.
+The skeleton and its content fade as they swap. Pass your own presets in `animation`; they keep their own timing:
 
 ```tsx
+import { FadeInUp, FadeOut } from 'react-native-reanimated';
+
 <Skeleton
-  entering={FadeIn.duration(300)}
-  exiting={FadeOut.duration(300)}
   isLoading={isLoading}
   className="h-20 w-full rounded-lg"
+  animation={{ entering: FadeInUp.duration(300), exiting: FadeOut }}
 >
   ...
-</Skeleton>
+</Skeleton>;
 ```
+
+`variant="none"` is a static placeholder: no loop and no default fade, so long lists don't pay for either. Presets you pass still apply.
+
+### Disable Animations
+
+```tsx
+{
+  /* No loop and no fade */
+}
+<Skeleton animation={false} className="h-20 w-full rounded-lg" />;
+```
+
+With Reduce Motion on, skeletons stand still and swap at once. With motion off, the shimmer's highlight is not shown.
 
 ## Example
 
@@ -147,12 +150,7 @@ export default function SkeletonExample() {
       <Skeleton
         isLoading={isLoading}
         className="h-48 w-full rounded-lg"
-        animation={{
-          shimmer: {
-            duration: 1500,
-            speed: 1,
-          },
-        }}
+        animation={{ duration: 1500 }}
       >
         <View className="h-48 bg-surface-tertiary rounded-lg overflow-hidden">
           <Image
@@ -174,35 +172,26 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### Skeleton
 
-| prop                    | type                             | default     | description                                                  |
-| ----------------------- | -------------------------------- | ----------- | ------------------------------------------------------------ |
-| `children`              | `React.ReactNode`                | -           | Content to show when not loading                             |
-| `isLoading`             | `boolean`                        | `true`      | Whether the skeleton is currently loading                    |
-| `variant`               | `'shimmer' \| 'pulse' \| 'none'` | `'shimmer'` | Animation variant                                            |
-| `animation`             | `SkeletonRootAnimation`          | -           | Animation configuration                                      |
-| `isAnimatedStyleActive` | `boolean`                        | `true`      | Whether animated styles (react-native-reanimated) are active |
-| `className`             | `string`                         | -           | Additional CSS classes for styling                           |
-| `...Animated.ViewProps` | `AnimatedProps<ViewProps>`       | -           | All Reanimated Animated.View props are supported             |
+| prop                    | type                             | default                   | description                                                      |
+| ----------------------- | -------------------------------- | ------------------------- | ---------------------------------------------------------------- |
+| `children`              | `React.ReactNode`                | -                         | Content to show when not loading                                 |
+| `isLoading`             | `boolean`                        | `true`                    | Whether the skeleton is currently loading                        |
+| `variant`               | `'shimmer' \| 'pulse' \| 'none'` | `'shimmer'`               | Animation variant                                                |
+| `animation`             | `SkeletonRootAnimation`          | -                         | The loop's timing and the swap's presets                         |
+| `highlightColor`        | `string`                         | a shade of the background | Color of the shimmer's highlight                                 |
+| `className`             | `string`                         | -                         | Classes for the skeleton; opacity and transform classes work too |
+| `...Animated.ViewProps` | `AnimatedProps<ViewProps>`       | -                         | All Reanimated Animated.View props are supported                 |
 
 #### SkeletonRootAnimation
 
-Animation configuration for Skeleton component. Can be:
+- `undefined`: default motion: the variant's loop and a fade as the skeleton and its content swap
+- `false`: no loop and no fade
+- `"disable-all"`: the same, for every item of a SkeletonGroup
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for one cycle of the loop, plus your own presets for the swap
 
-- `false` or `"disabled"`: Disable only root animations
-- `"disable-all"`: Disable all animations including children
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop                     | type                                     | default                     | description                                     |
-| ------------------------ | ---------------------------------------- | --------------------------- | ----------------------------------------------- |
-| `state`                  | `'disabled' \| 'disable-all' \| boolean` | -                           | Disable animations while customizing properties |
-| `entering.value`         | `EntryOrExitLayoutType`                  | `FadeIn`                    | Custom entering animation                       |
-| `exiting.value`          | `EntryOrExitLayoutType`                  | `FadeOut`                   | Custom exiting animation                        |
-| `shimmer.duration`       | `number`                                 | `1500`                      | Animation duration in milliseconds              |
-| `shimmer.speed`          | `number`                                 | `1`                         | Speed multiplier for the animation              |
-| `shimmer.highlightColor` | `string`                                 | -                           | Highlight color for the shimmer effect          |
-| `shimmer.easing`         | `EasingFunction`                         | `Easing.linear`             | Easing function for the animation               |
-| `pulse.duration`         | `number`                                 | `1000`                      | Animation duration in milliseconds              |
-| `pulse.minOpacity`       | `number`                                 | `0.5`                       | Minimum opacity value                           |
-| `pulse.maxOpacity`       | `number`                                 | `1`                         | Maximum opacity value                           |
-| `pulse.easing`           | `EasingFunction`                         | `Easing.inOut(Easing.ease)` | Easing function for the animation               |
+| prop       | type                    | default                          | description                                       |
+| ---------- | ----------------------- | -------------------------------- | ------------------------------------------------- |
+| `duration` | `number`                | `1500` (shimmer), `1000` (pulse) | One cycle of the loop, in ms                      |
+| `easing`   | `string`                | `'linear'`, `'ease-in-out'`      | The loop's curve                                  |
+| `entering` | `EntryOrExitLayoutType` | `FadeIn`, 300 ms                 | Your own entering preset; it keeps its own timing |
+| `exiting`  | `EntryOrExitLayoutType` | `FadeOut`, 300 ms                | Your own exiting preset; it keeps its own timing  |

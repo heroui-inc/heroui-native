@@ -1,6 +1,6 @@
 # PressableFeedback
 
-Container component that provides visual feedback for press interactions with automatic scale animation.
+Container component that provides visual feedback for press interactions: a press scale, plus optional highlight and ripple overlays.
 
 ## Import
 
@@ -18,24 +18,22 @@ import { PressableFeedback } from 'heroui-native';
 </PressableFeedback>
 ```
 
-- **PressableFeedback**: Pressable container with built-in scale animation. Manages press state and container dimensions, providing them to child compound parts via context. Use `animation={false}` to disable the built-in scale when using `PressableFeedback.Scale` instead.
-- **PressableFeedback.Scale**: Scale animation wrapper for applying scale to a specific child element. Use this instead of the root's built-in scale when you need control over which element scales or need to apply `className` / `style` to the scale wrapper.
-- **PressableFeedback.Highlight**: Highlight overlay for iOS-style press feedback. Renders an absolute-positioned layer that fades in on press.
-- **PressableFeedback.Ripple**: Ripple overlay for Android-style press feedback. Renders a radial gradient circle that expands from the touch point.
+- **PressableFeedback**: Pressable container that shrinks a little while pressed. It carries `data-pressed` and `data-disabled`, and shares the press state and its size with the parts.
+- **PressableFeedback.Scale**: The same press scale on a specific child. Use it with `animation={false}` on the root, when the root itself should not scale.
+- **PressableFeedback.Highlight**: Overlay that fades in while pressed, for an iOS-style feedback.
+- **PressableFeedback.Ripple**: A wave that grows from the touch point, for an Android-style feedback.
 
 ## Usage
 
 ### Basic
 
-PressableFeedback provides press-down scale feedback out of the box. This is the recommended way to use it in most cases.
+PressableFeedback shrinks while pressed out of the box: by the same few points at every width, so a 300 px card scales to 0.985 and a small icon button a little more.
 
 ```tsx
 <PressableFeedback>...</PressableFeedback>
 ```
 
 ### With Highlight
-
-Add a highlight overlay for iOS-style feedback effect alongside the built-in scale.
 
 ```tsx
 <PressableFeedback>
@@ -46,8 +44,6 @@ Add a highlight overlay for iOS-style feedback effect alongside the built-in sca
 
 ### With Ripple
 
-Add a ripple overlay for Android-style feedback effect alongside the built-in scale.
-
 ```tsx
 <PressableFeedback>
   <PressableFeedback.Ripple />
@@ -55,93 +51,82 @@ Add a ripple overlay for Android-style feedback effect alongside the built-in sc
 </PressableFeedback>
 ```
 
-### Custom Scale Animation
+### Styling States
 
-Customize the built-in scale animation via the `animation.scale` prop. Accepts `value`, `timingConfig`, and `ignoreScaleCoefficient`.
+The root and its parts carry `data-pressed` and `data-disabled`, so the pressed look is a class and animates:
 
 ```tsx
-<PressableFeedback
-  animation={{
-    scale: {
-      value: 0.9,
-      timingConfig: { duration: 150 },
-      ignoreScaleCoefficient: true,
-    },
-  }}
->
+<PressableFeedback className="rounded-2xl bg-surface data-[pressed=true]:bg-surface-secondary">
   ...
 </PressableFeedback>
 ```
 
-### Custom Highlight Animation
+A transform class replaces the default press scale with a fixed one:
 
-Configure highlight overlay opacity and background color.
+```tsx
+<PressableFeedback className="data-[pressed=true]:scale-95">
+  ...
+</PressableFeedback>
+```
+
+The highlight's background color is its color at full press, so the color's alpha is its strength. The same goes for the ripple, through the `ripple` slot:
 
 ```tsx
 <PressableFeedback>
-  <PressableFeedback.Highlight
-    animation={{
-      backgroundColor: { value: '#3b82f6' },
-      opacity: { value: [0, 0.2] },
-    }}
-  />
+  <PressableFeedback.Highlight className="bg-white/30" />
+  <PressableFeedback.Ripple classNames={{ ripple: 'bg-sky-400/20' }} />
   ...
 </PressableFeedback>
 ```
 
-### Custom Ripple Animation
+To make the highlight weaker without changing its color, cap its pressed opacity: `className="data-[pressed=true]:opacity-50"`.
 
-Configure ripple effect color, opacity, and duration.
+### Customizing Motion
+
+Each part takes its own `animation`:
+
+- **PressableFeedback** and **PressableFeedback.Scale**: the press scale, `{ duration: 300, easing: 'ease-out' }` by default. Every other visual change you style on `data-pressed` / `data-disabled` animates too.
+- **PressableFeedback.Highlight**: the fade, 200 ms by default.
+- **PressableFeedback.Ripple**: one wave, 1000 ms at a 450 px diagonal by default; faster on smaller elements and slower on larger ones (750 ms to 2000 ms).
 
 ```tsx
-<PressableFeedback>
-  <PressableFeedback.Ripple
-    animation={{
-      backgroundColor: { value: '#ec4899' },
-      opacity: { value: [0, 0.1, 0] },
-      progress: { baseDuration: 600 },
-    }}
-  />
+<PressableFeedback animation={{ transform: { duration: 400, bounce: 0.3 } }}>
+  <PressableFeedback.Highlight animation={{ duration: 300 }} />
+  <PressableFeedback.Ripple animation={{ duration: 600 }} />
   ...
 </PressableFeedback>
 ```
+
+- `{ duration, easing, delay }`: a curve. `easing` is a CSS timing function: a keyword such as `'ease-out'`, or `cubicBezier(…)`, `linear(…)`, `steps(…)` from `react-native-reanimated`.
+- `{ duration, bounce, delay }`: a spring. `duration` is how fast it feels; `bounce` is `0` for no overshoot, above `0` for bouncy, below `0` for sluggish (between -1 and 1).
 
 ### Scale on a Specific Child (PressableFeedback.Scale)
 
-When you need to apply the scale animation to a specific element inside the container rather than the root itself, disable the root's built-in scale with `animation={false}` and use the `PressableFeedback.Scale` compound part. This gives you full control over which element scales and lets you apply `className` / `style` directly to the scale wrapper.
+Turn the root's scale off with `animation={false}` and wrap the element that should scale:
 
 ```tsx
 <PressableFeedback animation={false}>
-  <PressableFeedback.Scale>...</PressableFeedback.Scale>
-</PressableFeedback>
-```
-
-You can combine it with Highlight or Ripple inside the Scale wrapper:
-
-```tsx
-<PressableFeedback animation={false}>
-  <PressableFeedback.Scale>
-    <PressableFeedback.Highlight />
+  <PressableFeedback.Scale className="flex-row items-center gap-3">
     ...
   </PressableFeedback.Scale>
 </PressableFeedback>
 ```
 
-### Disable All Animations
-
-Set `animation="disable-all"` on the root to cascade-disable all animations including the built-in scale and any child compound parts (Scale, Highlight, Ripple).
+### Disable Animations
 
 ```tsx
-<PressableFeedback animation="disable-all">...</PressableFeedback>
+{
+  /* No press scale; the parts still animate */
+}
+<PressableFeedback animation={false}>...</PressableFeedback>;
+
+{
+  /* No motion for the root and every part */
+}
+<PressableFeedback animation="disable-all">...</PressableFeedback>;
 ```
 
-You can also disable all animations while keeping a scale config (e.g. for toggling at runtime):
-
-```tsx
-<PressableFeedback animation={{ scale: { value: 0.97 }, state: 'disable-all' }}>
-  ...
-</PressableFeedback>
-```
+With Reduce Motion on, nothing scales or ripples and the highlight appears at once, as with `animation="disable-all"`.
 
 ## Example
 
@@ -153,7 +138,7 @@ import { StyleSheet, View, Text } from 'react-native';
 
 export default function PressableFeedbackExample() {
   return (
-    <PressableFeedback className="w-full aspect-square overflow-auto">
+    <PressableFeedback className="w-full aspect-square overflow-auto data-[pressed=true]:scale-[0.995]">
       <Card className="flex-1">
         <Image
           source={{
@@ -166,12 +151,7 @@ export default function PressableFeedbackExample() {
           colors={['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.4)']}
           style={StyleSheet.absoluteFill}
         />
-        <PressableFeedback.Ripple
-          animation={{
-            backgroundColor: { value: 'white' },
-            opacity: { value: [0, 0.3, 0] },
-          }}
-        />
+        <PressableFeedback.Ripple classNames={{ ripple: 'bg-white/30' }} />
         <View className="flex-1 gap-4" pointerEvents="box-none">
           <Card.Body className="flex-1" pointerEvents="none">
             <Card.Title className="text-base text-zinc-50 uppercase mb-0.5">
@@ -205,125 +185,84 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### PressableFeedback
 
-| prop                    | type                             | default | description                                                                                                 |
-| ----------------------- | -------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------- |
-| `children`              | `React.ReactNode`                | -       | Content to be wrapped with press feedback                                                                   |
-| `isDisabled`            | `boolean`                        | `false` | Whether the pressable component is disabled                                                                 |
-| `className`             | `string`                         | -       | Additional CSS classes                                                                                      |
-| `animation`             | `PressableFeedbackRootAnimation` | -       | Customize scale via `{ scale: ... }`, `false` to disable root scale, `'disable-all'` to cascade-disable all |
-| `isAnimatedStyleActive` | `boolean`                        | `true`  | Whether the root's built-in animated styles are active                                                      |
-| `asChild`               | `boolean`                        | `false` | Whether to render as a child element                                                                        |
-| `...rest`               | `AnimatedProps<PressableProps>`  | -       | All Reanimated Animated Pressable props are supported                                                       |
+| prop                | type                             | default | description                                                                    |
+| ------------------- | -------------------------------- | ------- | ------------------------------------------------------------------------------ |
+| `isDisabled`        | `boolean`                        | `false` | Whether the pressable component is disabled                                    |
+| `className`         | `string`                         | -       | Classes for the root; it carries `data-pressed` and `data-disabled`            |
+| `style`             | `MotionPressableStyle`           | -       | Raw override: wins over className and the root's motion; a function is allowed |
+| `animation`         | `PressableFeedbackRootAnimation` | -       | How the root moves                                                             |
+| `asChild`           | `boolean`                        | `false` | Merges press behavior and the press scale onto the single child (Slot pattern) |
+| `...PressableProps` | `PressableProps`                 | -       | All React Native Pressable props are supported                                 |
 
 #### PressableFeedbackRootAnimation
 
-The root animation prop supports the standard `AnimationRoot` control flow:
+- `undefined`: default motion: the press scale over 300 ms (`ease-out`)
+- `false`: no press scale; other changes apply at once
+- `"disable-all"`: no motion for the root and every part inside
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for every animated property, plus per-property timings
 
-- `true` or `undefined`: Use the default built-in scale animation
-- `false` or `"disabled"`: Disable the root's built-in scale (use this when applying scale via `PressableFeedback.Scale` instead)
-- `"disable-all"`: Cascade-disable all animations including the built-in scale and children (Scale, Highlight, Ripple)
-- `object`: Custom configuration for the built-in scale
-
-| prop    | type                                     | default | description                                                                     |
-| ------- | ---------------------------------------- | ------- | ------------------------------------------------------------------------------- |
-| `scale` | `PressableFeedbackScaleAnimation`        | -       | Customize the built-in scale animation (value, timingConfig, etc.)              |
-| `state` | `'disabled' \| 'disable-all' \| boolean` | -       | Control animation state while keeping configuration (e.g. for runtime toggling) |
+| property    | animates        | default                                 |
+| ----------- | --------------- | --------------------------------------- |
+| `transform` | The press scale | `{ duration: 300, easing: 'ease-out' }` |
 
 ### PressableFeedback.Scale
 
-Use this compound part when you need to apply scale to a specific child element inside the container, instead of scaling the root itself. Set `animation={false}` on the root to disable its built-in scale when using this component.
-
-| prop                    | type                              | default | description                                                  |
-| ----------------------- | --------------------------------- | ------- | ------------------------------------------------------------ |
-| `className`             | `string`                          | -       | Additional CSS classes                                       |
-| `animation`             | `PressableFeedbackScaleAnimation` | -       | Animation configuration for scale effect                     |
-| `isAnimatedStyleActive` | `boolean`                         | `true`  | Whether animated styles (react-native-reanimated) are active |
-| `style`                 | `ViewStyle`                       | -       | Additional styles                                            |
-| `...AnimatedProps`      | `AnimatedProps<ViewProps>`        | -       | All Reanimated Animated View props are supported             |
-
-#### PressableFeedbackScaleAnimation
-
-Animation configuration for scale effect. Can be:
-
-- `false` or `"disabled"`: Disable scale animation
-- `true` or `undefined`: Use default scale animation
-- `object`: Custom scale configuration
-
-| prop                     | type                    | default                                              | description                                                                |
-| ------------------------ | ----------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------- |
-| `state`                  | `'disabled' \| boolean` | -                                                    | Disable animations while customizing properties                            |
-| `value`                  | `number`                | `0.985`                                              | Scale value when pressed (automatically adjusted based on container width) |
-| `timingConfig`           | `WithTimingConfig`      | `{ duration: 300, easing: Easing.out(Easing.ease) }` | Animation timing configuration                                             |
-| `ignoreScaleCoefficient` | `boolean`               | `false`                                              | Ignore automatic scale coefficient and use the scale value directly        |
+| prop           | type                              | default | description                                                                 |
+| -------------- | --------------------------------- | ------- | --------------------------------------------------------------------------- |
+| `className`    | `string`                          | -       | Classes for the wrapper; a transform class replaces the default press scale |
+| `style`        | `MotionStyle`                     | -       | Raw override: wins over className and the part's motion                     |
+| `animation`    | `PressableFeedbackScaleAnimation` | -       | How the child scales; same shape as the root's                              |
+| `...ViewProps` | `ViewProps`                       | -       | All standard React Native View props are supported                          |
 
 ### PressableFeedback.Highlight
 
-| prop                    | type                                  | default | description                                                  |
-| ----------------------- | ------------------------------------- | ------- | ------------------------------------------------------------ |
-| `className`             | `string`                              | -       | Additional CSS classes                                       |
-| `animation`             | `PressableFeedbackHighlightAnimation` | -       | Animation configuration for highlight overlay                |
-| `isAnimatedStyleActive` | `boolean`                             | `true`  | Whether animated styles (react-native-reanimated) are active |
-| `style`                 | `ViewStyle`                           | -       | Additional styles                                            |
-| `...AnimatedProps`      | `AnimatedProps<ViewProps>`            | -       | All Reanimated Animated View props are supported             |
+| prop           | type                                  | default | description                                                    |
+| -------------- | ------------------------------------- | ------- | -------------------------------------------------------------- |
+| `className`    | `string`                              | -       | Classes for the overlay; its `bg-*` is the color at full press |
+| `style`        | `MotionStyle`                         | -       | Raw override: wins over className and the part's motion        |
+| `animation`    | `PressableFeedbackHighlightAnimation` | -       | How the highlight fades                                        |
+| `...ViewProps` | `ViewProps`                           | -       | All standard React Native View props are supported             |
 
 #### PressableFeedbackHighlightAnimation
 
-Animation configuration for highlight overlay. Can be:
-
-- `false` or `"disabled"`: Disable highlight animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop                    | type                    | default             | description                                     |
-| ----------------------- | ----------------------- | ------------------- | ----------------------------------------------- |
-| `state`                 | `'disabled' \| boolean` | -                   | Disable animations while customizing properties |
-| `opacity.value`         | `[number, number]`      | `[0, 0.1]`          | Opacity values [unpressed, pressed]             |
-| `opacity.timingConfig`  | `WithTimingConfig`      | `{ duration: 200 }` | Animation timing configuration                  |
-| `backgroundColor.value` | `string`                | Theme-aware gray    | Background color of highlight overlay           |
+- `undefined`: default motion: a 200 ms fade
+- `false`: the highlight appears and disappears at once
+- `object`: a curve `{ duration, easing, delay }` for the fade, plus per-property timings
 
 ### PressableFeedback.Ripple
 
-| prop                    | type                                      | default | description                                                  |
-| ----------------------- | ----------------------------------------- | ------- | ------------------------------------------------------------ |
-| `className`             | `string`                                  | -       | Additional CSS classes for container slot                    |
-| `classNames`            | `ElementSlots<RippleSlots>`               | -       | Additional CSS classes for slots (container, ripple)         |
-| `styles`                | `Partial<Record<RippleSlots, ViewStyle>>` | -       | Styles for different parts of the ripple overlay             |
-| `animation`             | `PressableFeedbackRippleAnimation`        | -       | Animation configuration for ripple overlay                   |
-| `isAnimatedStyleActive` | `boolean`                                 | `true`  | Whether animated styles (react-native-reanimated) are active |
-| `...ViewProps`          | `Omit<ViewProps, 'style'>`                | -       | All View props except style are supported                    |
-
-#### `styles`
-
-| prop        | type        | description                   |
-| ----------- | ----------- | ----------------------------- |
-| `container` | `ViewStyle` | Styles for the container slot |
-| `ripple`    | `ViewStyle` | Styles for the ripple slot    |
-
-#### PressableFeedbackRippleAnimation
-
-Animation configuration for ripple overlay. Can be:
-
-- `false` or `"disabled"`: Disable ripple animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop                                 | type                       | default                 | description                                                                  |
-| ------------------------------------ | -------------------------- | ----------------------- | ---------------------------------------------------------------------------- |
-| `state`                              | `'disabled' \| boolean`    | -                       | Disable animations while customizing properties                              |
-| `backgroundColor.value`              | `string`                   | Computed based on theme | Background color of ripple effect                                            |
-| `progress.baseDuration`              | `number`                   | `1000`                  | Base duration for ripple progress (automatically adjusted based on diagonal) |
-| `progress.minBaseDuration`           | `number`                   | `750`                   | Minimum base duration for the ripple progress animation                      |
-| `progress.ignoreDurationCoefficient` | `boolean`                  | `false`                 | Ignore automatic duration coefficient and use base duration directly         |
-| `opacity.value`                      | `[number, number, number]` | `[0, 0.1, 0]`           | Opacity values [start, peak, end] for ripple animation                       |
-| `opacity.timingConfig`               | `WithTimingConfig`         | `{ duration: 200 }`     | Animation timing configuration                                               |
-| `scale.value`                        | `[number, number, number]` | `[0, 1, 1]`             | Scale values [start, peak, end] for ripple animation                         |
-| `scale.timingConfig`                 | `WithTimingConfig`         | `{ duration: 200 }`     | Animation timing configuration                                               |
+| prop           | type                                      | default | description                                                    |
+| -------------- | ----------------------------------------- | ------- | -------------------------------------------------------------- |
+| `className`    | `string`                                  | -       | Classes for the container (`absolute inset-0`)                 |
+| `classNames`   | `ElementSlots<RippleSlots>`               | -       | Classes for the slots: `container`, and `ripple` for its color |
+| `styles`       | `Partial<Record<RippleSlots, ViewStyle>>` | -       | Styles for the slots                                           |
+| `animation`    | `PressableFeedbackRippleAnimation`        | -       | How the wave moves                                             |
+| `...ViewProps` | `ViewProps`                               | -       | All standard React Native View props are supported             |
 
 #### `ElementSlots<RippleSlots>`
 
-Additional CSS classes for ripple slots:
+| slot        | description                                                                                                                      |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `container` | The container that catches the touches (`absolute inset-0`)                                                                      |
+| `ripple`    | The wave. Its `bg-*` is the wave's color at its peak, drawn as a radial gradient from the touch point; its alpha is its strength |
 
-| slot        | description                                                                                                         |
-| ----------- | ------------------------------------------------------------------------------------------------------------------- |
-| `container` | Outer container slot (`absolute inset-0`) - styles can be fully customized                                          |
-| `ripple`    | Inner ripple slot (`absolute top-0 left-0 rounded-full`) - has animated properties that cannot be set via className |
+#### PressableFeedbackRippleAnimation
+
+- `undefined`: default motion: 1000 ms at a 450 px diagonal, scaled by the element's size (750 ms to 2000 ms)
+- `false`: no ripple
+- `object`: a curve `{ duration, easing, delay }` for the wave at a 450 px diagonal
+
+## Hooks
+
+### usePressableFeedback
+
+Reads the root's state inside a custom part: `isPressed`, `isDisabled`, and its measured `width` and `height`.
+
+```tsx
+import { usePressableFeedback } from 'heroui-native';
+
+function PressedLabel() {
+  const { isPressed } = usePressableFeedback();
+  return <Text>{isPressed ? 'Release' : 'Press me'}</Text>;
+}
+```

@@ -69,6 +69,73 @@
     aspect-ratio: 1;
   }
 
+  /* Root - states (data attributes from PressableFeedback) */
+
+  .button__root[data-disabled='true'] {
+    @apply element-disabled;
+  }
+
+  /* Root - feedbackVariant 'none': no press scale */
+
+  .button__root--no-scale[data-pressed='true'] {
+    @apply scale-100;
+  }
+
+  /*
+   * Press feedback color per variant: the highlight's background (it fades
+   * in while pressed) and the ripple's wave. The color's alpha is the
+   * feedback's strength. Two classes, so these win over PressableFeedback's
+   * default color, which loads later in the same layer.
+   */
+
+  .button__feedback.button__feedback--variant-primary {
+    background-color: var(--color-accent-hover);
+  }
+
+  .button__feedback.button__feedback--variant-secondary,
+  .button__feedback.button__feedback--variant-tertiary {
+    background-color: var(--color-default-hover);
+  }
+
+  .button__feedback.button__feedback--variant-outline,
+  .button__feedback.button__feedback--variant-ghost {
+    background-color: color-mix(
+      in oklab,
+      var(--color-default-hover) 30%,
+      transparent
+    );
+  }
+
+  .button__feedback.button__feedback--variant-danger {
+    background-color: var(--color-danger-hover);
+  }
+
+  .button__feedback.button__feedback--variant-danger-soft {
+    background-color: var(--color-danger-soft-hover);
+  }
+
+  /*
+   * A theme that draws its own translucent background (e.g. glass): a subtler
+   * color, so the feedback does not wash out the layer underneath. Declared
+   * after the variants so it wins the cascade.
+   */
+
+  .button__feedback.button__feedback--soft-on-theme-background {
+    background-color: color-mix(
+      in oklab,
+      var(--color-default-hover) 20%,
+      transparent
+    );
+  }
+
+  .button__feedback.button__feedback--clear-on-theme-background {
+    background-color: color-mix(
+      in oklab,
+      var(--color-default-hover) 5%,
+      transparent
+    );
+  }
+
   .button__background {
     position: absolute;
     top: 0;

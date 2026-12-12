@@ -1,4 +1,10 @@
-import { Easing } from 'react-native-reanimated';
+import type { CSSAnimationKeyframes } from 'react-native-reanimated';
+import { FadeIn, FadeOut } from 'react-native-reanimated';
+import {
+  EASE_IN_OUT_QUAD,
+  type MotionLoopDefault,
+  type MotionPresenceDefaults,
+} from '../../helpers/internal/motion';
 
 /**
  * Display name constants for the Skeleton component
@@ -9,31 +15,35 @@ export const DISPLAY_NAME = {
 };
 
 /**
- * Default shimmer animation duration in milliseconds
+ * The fade as the skeleton and its content swap. v1 used the presets'
+ * own defaults: 300 ms on Reanimated's default curve.
  */
-export const DEFAULT_SHIMMER_DURATION = 1500;
+export const ROOT_PRESENCE: MotionPresenceDefaults = {
+  entering: {
+    create: () => FadeIn.createInstance(),
+    motion: { duration: 300, easing: EASE_IN_OUT_QUAD },
+  },
+  exiting: {
+    create: () => FadeOut.createInstance(),
+    motion: { duration: 300, easing: EASE_IN_OUT_QUAD },
+  },
+};
 
-/**
- * Default pulse animation duration in milliseconds
- */
-export const DEFAULT_PULSE_DURATION = 1000;
+/** `variant="none"`: no default fade; your own `entering` / `exiting` apply */
+export const NO_PRESENCE: MotionPresenceDefaults = {};
 
-/**
- * Default easing function for animations
- */
-export const DEFAULT_EASING = Easing.linear;
+/** Shimmer: one sweep of the highlight across the screen */
+export const SHIMMER_LOOP: MotionLoopDefault = {
+  motion: { duration: 1500, easing: 'linear' },
+};
 
-/**
- * Default minimum opacity for pulse animation
- */
-export const DEFAULT_PULSE_MIN_OPACITY = 0.5;
+/** Pulse: from dim to full, then back (`alternate`) */
+export const PULSE_LOOP: MotionLoopDefault = {
+  motion: { duration: 1000, easing: 'ease-in-out' },
+  direction: 'alternate',
+};
 
-/**
- * Default maximum opacity for pulse animation
- */
-export const DEFAULT_PULSE_MAX_OPACITY = 1;
-
-/**
- * Default animation speed multiplier
- */
-export const DEFAULT_SPEED = 1;
+export const PULSE_KEYFRAMES: CSSAnimationKeyframes = {
+  from: { opacity: 0.5 },
+  to: { opacity: 1 },
+};

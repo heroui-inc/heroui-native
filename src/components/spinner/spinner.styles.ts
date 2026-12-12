@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { tv } from '../../helpers/external/utils/cn';
 import { combineStyles } from '../../helpers/internal/utils';
 
@@ -15,25 +16,6 @@ const root = tv({
   },
 });
 
-/**
- * Indicator style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following property is animated and cannot be overridden using Tailwind classes:
- * - `transform` (specifically `rotate`) - Animated for continuous rotation animation
- *
- * To customize this property, use the `animation` prop on `Spinner.Indicator`:
- * ```tsx
- * <Spinner.Indicator
- *   animation={{
- *     rotation: { speed: 1.1, easing: Easing.linear }
- *   }}
- * />
- * ```
- *
- * To completely disable animated styles and apply your own via className or style prop,
- * set `isAnimatedStyleActive={false}` on `Spinner.Indicator`.
- */
 const indicator = tv({
   base: 'spinner__indicator',
 });
@@ -41,4 +23,14 @@ const indicator = tv({
 export const spinnerClassNames = combineStyles({
   root,
   indicator,
+});
+
+export const spinnerStyleSheet = StyleSheet.create({
+  /** The view that turns: fills the indicator, so it turns around its center */
+  spin: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

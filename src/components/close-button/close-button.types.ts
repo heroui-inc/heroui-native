@@ -10,10 +10,15 @@ export interface CloseButtonIconProps {
    */
   size?: number;
   /**
-   * Color of the icon
-   * @default Uses theme muted color
+   * Color of the icon; wins over `colorClassName`
    */
   color?: string;
+  /**
+   * Classes for the icon's color: an `accent-*` class becomes its color
+   * (`accent-danger`)
+   * @default 'accent-muted'
+   */
+  colorClassName?: string;
 }
 
 /**

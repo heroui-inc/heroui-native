@@ -356,12 +356,8 @@ const CustomShimmerConfigContent = () => {
             className="h-16 w-full rounded-2xl"
             isLoading={isLoading}
             variant="shimmer"
-            animation={{
-              shimmer: {
-                duration: 2000,
-                highlightColor: 'rgba(59, 130, 246, 0.3)',
-              },
-            }}
+            animation={{ duration: 2000 }}
+            highlightColor="rgba(59, 130, 246, 0.3)"
           >
             <View
               className="h-16 bg-blue-500 rounded-2xl items-center justify-center"
@@ -375,13 +371,8 @@ const CustomShimmerConfigContent = () => {
             className="h-16 w-full rounded-2xl"
             isLoading={isLoading}
             variant="shimmer"
-            animation={{
-              shimmer: {
-                duration: 1000,
-                speed: 2,
-                highlightColor: 'rgba(34, 197, 94, 0.3)',
-              },
-            }}
+            animation={{ duration: 500 }}
+            highlightColor="rgba(34, 197, 94, 0.3)"
           >
             <View
               className="h-16 bg-green-500 rounded-2xl items-center justify-center"
@@ -412,16 +403,10 @@ const CustomPulseConfigContent = () => {
       <View className="flex-1 justify-center">
         <View className="gap-3">
           <Skeleton
-            className="h-16 w-full rounded-2xl bg-purple-500"
+            className="h-16 w-full rounded-2xl bg-purple-500 opacity-80"
             isLoading={isLoading}
             variant="pulse"
-            animation={{
-              pulse: {
-                duration: 500,
-                minOpacity: 0.2,
-                maxOpacity: 0.8,
-              },
-            }}
+            animation={{ duration: 500 }}
           >
             <View
               className="h-16 bg-purple-500 rounded-2xl items-center justify-center"
@@ -435,13 +420,7 @@ const CustomPulseConfigContent = () => {
             className="h-16 w-full rounded-2xl bg-orange-500"
             isLoading={isLoading}
             variant="pulse"
-            animation={{
-              pulse: {
-                duration: 1000,
-                minOpacity: 0.5,
-                maxOpacity: 1,
-              },
-            }}
+            animation={{ duration: 1000 }}
           >
             <View
               className="h-16 bg-orange-500 rounded-2xl items-center justify-center"

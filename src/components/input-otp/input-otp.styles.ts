@@ -75,4 +75,14 @@ export const inputOTPStyleSheet = StyleSheet.create({
   slotRoot: {
     borderCurve: 'continuous',
   },
+  /** The view around the caret that blinks: fills the slot, centered */
+  caretTrack: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

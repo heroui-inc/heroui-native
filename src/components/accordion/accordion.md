@@ -303,14 +303,12 @@ import { View } from 'react-native';
 <Accordion>
   <Accordion.Item value="1">
     <Accordion.Trigger asChild>
-      <PressableFeedback animation={{ scale: false }}>
+      <PressableFeedback animation={false}>
         <PressableFeedback.Scale className="flex-row items-center flex-1 gap-3">
           <Text>Item Title</Text>
         </PressableFeedback.Scale>
         <Accordion.Indicator />
-        <PressableFeedback.Highlight
-          animation={{ opacity: { value: [0, 0.05] } }}
-        />
+        <PressableFeedback.Highlight className="data-[pressed=true]:opacity-50" />
       </PressableFeedback>
     </Accordion.Trigger>
     <Accordion.Content>...</Accordion.Content>

@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { withUniwind } from 'uniwind';
 import { CloseIcon } from '../../helpers/internal/components';
 import type { PressableRef } from '../../helpers/internal/types';
 import { Button } from '../button';
@@ -7,13 +7,14 @@ import { DISPLAY_NAME } from './close-button.constants';
 import closeButtonClassNames from './close-button.styles';
 import type { CloseButtonProps } from './close-button.types';
 
+/** The icon takes its color from a class (`colorClassName="accent-*"`) */
+const StyledCloseIcon = withUniwind(CloseIcon);
+
 // --------------------------------------------------
 
 const CloseButtonRoot = forwardRef<PressableRef, CloseButtonProps>(
   (props, ref) => {
     const { iconProps, className, children, ...restProps } = props;
-
-    const themeColorMuted = useThemeColor('muted');
 
     /** Resolved root className from close-button styles */
     const rootClassName = closeButtonClassNames.root({ className });
@@ -30,9 +31,12 @@ const CloseButtonRoot = forwardRef<PressableRef, CloseButtonProps>(
         {...restProps}
       >
         {children ?? (
-          <CloseIcon
+          <StyledCloseIcon
             size={iconProps?.size ?? 18}
-            color={iconProps?.color ?? themeColorMuted}
+            color={iconProps?.color}
+            colorClassName={closeButtonClassNames.icon({
+              className: iconProps?.colorClassName,
+            })}
           />
         )}
       </Button>

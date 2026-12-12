@@ -102,7 +102,7 @@ const description = tv({
 });
 
 const action = tv({
-  base: '',
+  base: 'toast__action',
   variants: {
     variant: {
       default: '',
@@ -114,6 +114,38 @@ const action = tv({
   },
   defaultVariants: {
     variant: 'default',
+  },
+});
+
+/**
+ * Toast.Action's highlight color per toast variant (Button's highlight). On
+ * a theme that draws its own background (e.g. glass) the default variant
+ * uses a subtler color.
+ */
+const actionHighlight = tv({
+  base: 'toast__action-highlight',
+  variants: {
+    variant: {
+      default: 'toast__action-highlight--variant-default',
+      accent: 'toast__action-highlight--variant-accent',
+      success: 'toast__action-highlight--variant-success',
+      warning: 'toast__action-highlight--variant-warning',
+      danger: 'toast__action-highlight--variant-danger',
+    },
+    hasThemeBackground: {
+      true: '',
+    },
+  },
+  compoundVariants: [
+    {
+      variant: 'default',
+      hasThemeBackground: true,
+      class: 'toast__action-highlight--default-on-theme-background',
+    },
+  ],
+  defaultVariants: {
+    variant: 'default',
+    hasThemeBackground: false,
   },
 });
 
@@ -152,6 +184,7 @@ export const toastClassNames = combineStyles({
   label,
   description,
   action,
+  actionHighlight,
   progress,
 });
 

@@ -20,11 +20,11 @@ The CloseButton component renders a close icon button with default styling.
 
 ### Custom Icon Color
 
-Customize the icon color using the `iconProps` prop.
+The icon's color is a class: an `accent-*` class in `iconProps.colorClassName` becomes its color. A `color` string still works and wins over the class.
 
 ```tsx
-<CloseButton iconProps={{ color: themeColorDanger }} />
-<CloseButton iconProps={{ color: themeColorAccent }} />
+<CloseButton iconProps={{ colorClassName: 'accent-danger' }} />
+<CloseButton iconProps={{ colorClassName: 'accent-accent' }} />
 ```
 
 ### Custom Icon Size
@@ -65,13 +65,12 @@ const StyledIonicons = withUniwind(Ionicons);
 
 export default function CloseButtonExample() {
   const themeColorForeground = useThemeColor('foreground');
-  const themeColorDanger = useThemeColor('danger');
 
   return (
     <View className="flex-1 px-5 items-center justify-center">
       <View className="flex-row items-center gap-4">
         <CloseButton />
-        <CloseButton iconProps={{ color: themeColorDanger }} />
+        <CloseButton iconProps={{ colorClassName: 'accent-danger' }} />
         <CloseButton>
           <StyledIonicons
             name="close-circle"
@@ -104,7 +103,8 @@ For inherited props including `isDisabled`, `className`, `animation`, `feedbackV
 
 #### CloseButtonIconProps
 
-| prop    | type     | default                | description       |
-| ------- | -------- | ---------------------- | ----------------- |
-| `size`  | `number` | `18`                   | Size of the icon  |
-| `color` | `string` | Uses theme muted color | Color of the icon |
+| prop             | type     | default          | description                                                    |
+| ---------------- | -------- | ---------------- | -------------------------------------------------------------- |
+| `size`           | `number` | `18`             | Size of the icon                                               |
+| `colorClassName` | `string` | `'accent-muted'` | Classes for the icon's color: an `accent-*` class is its color |
+| `color`          | `string` | -                | Color of the icon; wins over `colorClassName`                  |

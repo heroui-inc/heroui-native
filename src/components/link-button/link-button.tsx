@@ -5,24 +5,21 @@ import type { ButtonLabelProps } from '../button/button.types';
 import { DISPLAY_NAME } from './link-button.constants';
 import linkButtonClassNames from './link-button.styles';
 import type { LinkButtonProps } from './link-button.types';
-import { resolveLinkButtonAnimation } from './link-button.utils';
 
 // --------------------------------------------------
 
 const LinkButtonRoot = forwardRef<PressableRef, LinkButtonProps>(
   (props, ref) => {
-    const { className, animation, ...restProps } = props;
+    const { className, ...restProps } = props;
 
     const rootClassName = linkButtonClassNames.root({ className });
-
-    const resolvedAnimation = resolveLinkButtonAnimation(animation);
 
     return (
       <Button
         ref={ref}
         variant="ghost"
+        feedbackVariant="scale"
         className={rootClassName}
-        animation={resolvedAnimation}
         {...restProps}
       />
     );
@@ -43,9 +40,9 @@ LinkButtonLabel.displayName = DISPLAY_NAME.LINK_BUTTON_LABEL;
 /**
  * Compound LinkButton component
  *
- * @component LinkButton - A ghost-variant button with no highlight feedback,
- * designed for inline link-style interactions (e.g. "Terms" / "Privacy Policy" links).
- * The ghost variant and disabled highlight are enforced internally and cannot be overridden.
+ * @component LinkButton - A ghost-variant button with the press scale and no
+ * highlight, designed for inline link-style interactions (e.g. "Terms" /
+ * "Privacy Policy" links). The ghost variant and the feedback are fixed.
  *
  * @component LinkButton.Label - Text content of the link button. Inherits size and variant
  * styling from the parent LinkButton context (delegates to Button.Label).

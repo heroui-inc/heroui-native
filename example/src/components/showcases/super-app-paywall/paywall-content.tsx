@@ -77,7 +77,7 @@ export function PaywallFooter() {
           size="lg"
           className={cn('bg-black', isDark && 'bg-white')}
           onPress={simulatePress}
-          animation={{ highlight: false }}
+          feedbackVariant="scale"
         >
           <Button.Label
             className={cn(

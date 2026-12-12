@@ -20,10 +20,7 @@ const BackgroundImageCardContent = () => {
 
   return (
     <View className="flex-1 items-center justify-center px-5">
-      <PressableFeedback
-        className="w-full aspect-square overflow-auto"
-        animation={{ scale: { value: 0.995 } }}
-      >
+      <PressableFeedback className="w-full aspect-square overflow-auto data-[pressed=true]:scale-[0.995]">
         <Card className="flex-1">
           <Image
             source={{
@@ -36,12 +33,7 @@ const BackgroundImageCardContent = () => {
             colors={['rgba(0,0,0,0.1)', 'rgba(0,0,0,0.4)']}
             style={StyleSheet.absoluteFill}
           />
-          <PressableFeedback.Ripple
-            animation={{
-              backgroundColor: { value: 'white' },
-              opacity: { value: [0, 0.3, 0] },
-            }}
-          />
+          <PressableFeedback.Ripple classNames={{ ripple: 'bg-white/30' }} />
           <View className="flex-1 gap-4" pointerEvents="box-none">
             <Card.Body className="flex-1" pointerEvents="none">
               <Card.Title
@@ -104,10 +96,7 @@ const CardWithImageContent = () => {
   return (
     <View className="flex-1 items-center justify-center px-5">
       <View className="flex-row gap-4">
-        <PressableFeedback
-          className="flex-1 aspect-[1/1.3] overflow-auto"
-          animation={{ scale: { value: 0.995 } }}
-        >
+        <PressableFeedback className="flex-1 aspect-[1/1.3] overflow-auto data-[pressed=true]:scale-[0.995]">
           <Card className="flex-1">
             <View className="flex-1 gap-4">
               <Card.Header>
@@ -142,17 +131,11 @@ const CardWithImageContent = () => {
               </Card.Footer>
             </View>
             <PressableFeedback.Ripple
-              animation={{
-                backgroundColor: { value: '#fecdd3' },
-                opacity: { value: [0, 0.2, 0] },
-              }}
+              classNames={{ ripple: 'bg-[#fecdd3]/20' }}
             />
           </Card>
         </PressableFeedback>
-        <PressableFeedback
-          className="flex-1 aspect-[1/1.3] overflow-auto"
-          animation={{ scale: { value: 0.995 } }}
-        >
+        <PressableFeedback className="flex-1 aspect-[1/1.3] overflow-auto data-[pressed=true]:scale-[0.995]">
           <Card className="flex-1">
             <View className="flex-1 gap-4">
               <Card.Header>
@@ -187,9 +170,7 @@ const CardWithImageContent = () => {
               </Card.Footer>
             </View>
             <PressableFeedback.Ripple
-              animation={{
-                backgroundColor: { value: '#67e8f9' },
-              }}
+              classNames={{ ripple: 'bg-[#67e8f9]/10' }}
             />
           </Card>
         </PressableFeedback>

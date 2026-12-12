@@ -16,7 +16,7 @@ import { Button } from 'heroui-native';
 </Button>
 ```
 
-- **Button**: Main container that handles press interactions, animations, and variants. Renders string children as label or accepts compound components for custom layouts.
+- **Button**: Main container that handles press interactions, animations, and variants. Renders the press feedback chosen by `feedbackVariant`, and string children as label or compound components for custom layouts.
 - **Button.Background**: Optional theme-aware background container rendered behind the button surface. Mounted automatically for the `secondary` and `tertiary` variants when the active theme registers default background content (e.g. `glass`). Replace or remove it via the `background` prop.
 - **Button.Label**: Text content of the button. Inherits size and variant styling from parent Button context.
 
@@ -92,101 +92,100 @@ Choose from seven visual variants for different emphasis levels.
 
 ### Feedback Variants
 
-The `feedbackVariant` prop controls which press feedback effects are rendered:
+The `feedbackVariant` prop controls which press feedback the button renders:
 
-- `'scale-highlight'` (default): Built-in scale + highlight overlay
-- `'scale-ripple'`: Built-in scale + ripple overlay
-- `'scale'`: Built-in scale only (no overlay)
-- `'none'`: No feedback animations at all
+- `'scale-highlight'` (default): the press scale and an overlay that fades in while pressed
+- `'scale-ripple'`: the press scale and a wave from the touch point
+- `'scale'`: the press scale only
+- `'none'`: no press scale and no overlay
 
 ```tsx
-{
-  /* Scale + Highlight (default) */
-}
-<Button feedbackVariant="scale-highlight">Highlight Effect</Button>;
-
-{
-  /* Scale + Ripple */
-}
-<Button feedbackVariant="scale-ripple">Ripple Effect</Button>;
-
-{
-  /* Scale only */
-}
-<Button feedbackVariant="scale">Scale Only</Button>;
-
-{
-  /* No feedback */
-}
-<Button feedbackVariant="none">No Feedback</Button>;
+<Button feedbackVariant="scale-highlight">Highlight Effect</Button>
+<Button feedbackVariant="scale-ripple">Ripple Effect</Button>
+<Button feedbackVariant="scale">Scale Only</Button>
+<Button feedbackVariant="none">No Feedback</Button>
 ```
 
-### Custom Animation
+### Styling States
 
-The `animation` prop controls individual sub-animations. Its shape depends on the `feedbackVariant`.
+The button carries `data-pressed` and `data-disabled`, so its pressed and disabled looks are classes and animate:
+
+```tsx
+<Button className="bg-emerald-600 data-[pressed=true]:bg-emerald-700">
+  Save
+</Button>
+```
+
+The press scale shrinks the button by the same few points at every width, so small icon buttons get a stronger press than wide ones. A transform class replaces it with a fixed scale:
+
+```tsx
+<Button className="data-[pressed=true]:scale-95">Fixed scale</Button>
+```
+
+The highlight and the ripple take the variant's color. A `bg-*` class in `classNames.highlight` / `classNames.ripple` replaces it; the color's alpha is its strength:
+
+```tsx
+<Button
+  className="bg-purple-600"
+  classNames={{ highlight: 'bg-purple-300/50' }}
+>
+  Custom highlight
+</Button>
+
+<Button feedbackVariant="scale-ripple" classNames={{ ripple: 'bg-white/40' }}>
+  Custom ripple
+</Button>
+```
+
+### Customizing Motion
+
+`animation` times the press scale and the button's own state changes; its `highlight` / `ripple` key times the overlay:
+
+```tsx
+<Button
+  animation={{
+    transform: { duration: 400, bounce: 0.3 },
+    highlight: { duration: 300 },
+  }}
+>
+  Bouncy press
+</Button>
+
+<Button feedbackVariant="scale-ripple" animation={{ ripple: { duration: 600 } }}>
+  Faster ripple
+</Button>
+```
+
+- `{ duration, easing, delay }`: a curve. `easing` is a CSS timing function: a keyword such as `'ease-out'`, or `cubicBezier(…)`, `linear(…)`, `steps(…)` from `react-native-reanimated`.
+- `{ duration, bounce, delay }`: a spring. `duration` is how fast it feels; `bounce` is `0` for no overshoot, above `0` for bouncy, below `0` for sluggish (between -1 and 1).
+
+### Disable Animations
 
 ```tsx
 {
-  /* Customize scale and highlight (default feedbackVariant) */
+  /* No press scale; the highlight still fades */
 }
-<Button
-  animation={{
-    scale: { value: 0.97 },
-    highlight: {
-      backgroundColor: { value: '#3b82f6' },
-      opacity: { value: [0, 0.2] },
-    },
-  }}
->
-  Custom Highlight
+<Button animation={false}>No scale</Button>;
+
+{
+  /* The highlight appears at once */
+}
+<Button animation={{ highlight: false }}>Instant highlight</Button>;
+
+{
+  /* No ripple */
+}
+<Button feedbackVariant="scale-ripple" animation={{ ripple: false }}>
+  No ripple
 </Button>;
 
 {
-  /* Customize scale and ripple */
+  /* No motion for the button and its overlay */
 }
-<Button
-  feedbackVariant="scale-ripple"
-  animation={{
-    scale: { value: 0.97 },
-    ripple: {
-      backgroundColor: { value: '#3b82f6' },
-      opacity: { value: [0, 0.3, 0] },
-    },
-  }}
->
-  Custom Ripple
-</Button>;
+<Button animation="disable-all">No motion</Button>;
 ```
 
-### Disable Individual Animations
-
-Disable specific sub-animations by setting them to `false`:
-
-```tsx
-{
-  /* Disable scale, keep highlight */
-}
-<Button animation={{ scale: false }}>No Scale</Button>;
-
-{
-  /* Disable highlight, keep scale */
-}
-<Button animation={{ highlight: false }}>No Highlight</Button>;
-
-{
-  /* Disable both */
-}
-<Button animation={{ scale: false, highlight: false }}>No Animations</Button>;
-```
-
-### Disable All Animations
-
-Use `animation={false}` to disable all feedback, or `animation="disable-all"` for cascading disable:
-
-```tsx
-<Button animation={false}>Disabled</Button>
-<Button animation="disable-all">Disable All (cascading)</Button>
-```
+With Reduce Motion on, nothing scales or ripples and the highlight appears at once.
 
 ### Loading State with Spinner
 
@@ -217,49 +216,52 @@ const themeColorAccentForeground = useThemeColor('accent-foreground');
 
 ### Custom Background with LinearGradient
 
-Add gradient backgrounds using absolute positioned elements. Use `feedbackVariant="none"` to disable the default highlight overlay, or use `feedbackVariant="scale-ripple"` for a custom ripple effect.
+Pass a gradient (or any custom layer) as `background`: it renders behind the press feedback and the content, so the highlight or the ripple draws over it and the content over both. Use `feedbackVariant="scale"` for no overlay.
 
 ```tsx
-import { Button, PressableFeedback } from 'heroui-native';
+import { Button } from 'heroui-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet } from 'react-native';
 
 {
-  /* Gradient with no feedback overlay */
+  /* Gradient with the press scale only */
 }
-<Button feedbackVariant="none">
-  <LinearGradient
-    colors={['#9333ea', '#ec4899']}
-    start={{ x: 0, y: 0 }}
-    end={{ x: 1, y: 0 }}
-    style={StyleSheet.absoluteFill}
-  />
+<Button
+  feedbackVariant="scale"
+  background={
+    <LinearGradient
+      colors={['#9333ea', '#ec4899']}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 0 }}
+      style={StyleSheet.absoluteFill}
+    />
+  }
+>
   <Button.Label className="text-white font-bold">Gradient</Button.Label>
 </Button>;
 
 {
-  /* Gradient with custom ripple effect */
+  /* Gradient with a custom ripple */
 }
 <Button
   feedbackVariant="scale-ripple"
-  animation={{
-    ripple: {
-      backgroundColor: { value: 'white' },
-      opacity: { value: [0, 0.5, 0] },
-    },
-  }}
+  classNames={{ ripple: 'bg-white/50' }}
+  background={
+    <LinearGradient
+      colors={['#0d9488', '#ec4899']}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 0 }}
+      style={StyleSheet.absoluteFill}
+    />
+  }
 >
-  <LinearGradient
-    colors={['#0d9488', '#ec4899']}
-    start={{ x: 0, y: 0 }}
-    end={{ x: 1, y: 0 }}
-    style={StyleSheet.absoluteFill}
-  />
   <Button.Label className="text-white font-bold" pointerEvents="none">
     Gradient with Ripple
   </Button.Label>
 </Button>;
 ```
+
+A layer placed among the children instead sits above the feedback: an opaque one hides the highlight or the ripple and takes the touches the ripple starts from.
 
 ## Example
 
@@ -325,54 +327,32 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 Button extends all props from [PressableFeedback](../pressable-feedback/pressable-feedback.md) (except `animation`, which is redefined) with additional button-specific props.
 
-| prop              | type                                                                                          | default             | description                                                    |
-| ----------------- | --------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------- |
-| `variant`         | `'primary' \| 'secondary' \| 'tertiary' \| 'outline' \| 'ghost' \| 'danger' \| 'danger-soft'` | `'primary'`         | Visual variant of the button                                   |
-| `size`            | `'sm' \| 'md' \| 'lg'`                                                                        | `'md'`              | Size of the button                                             |
-| `isIconOnly`      | `boolean`                                                                                     | `false`             | Whether the button displays an icon only (square aspect ratio) |
-| `feedbackVariant` | `'scale-highlight' \| 'scale-ripple' \| 'scale' \| 'none'`                                    | `'scale-highlight'` | Determines which feedback effects are rendered                 |
-| `animation`       | `ButtonAnimation`                                                                             | -                   | Animation configuration (shape depends on `feedbackVariant`)   |
-| `background` | `React.ReactNode` | - | Background layer behind the button surface. `undefined` renders the theme-aware default for the `secondary` and `tertiary` variants; custom node replaces it; `null` removes it |
+| prop              | type                                                                                          | default             | description                                                                                                                                                                     |
+| ----------------- | --------------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`         | `'primary' \| 'secondary' \| 'tertiary' \| 'outline' \| 'ghost' \| 'danger' \| 'danger-soft'` | `'primary'`         | Visual variant of the button                                                                                                                                                    |
+| `size`            | `'sm' \| 'md' \| 'lg'`                                                                        | `'md'`              | Size of the button                                                                                                                                                              |
+| `isIconOnly`      | `boolean`                                                                                     | `false`             | Whether the button displays an icon only (square aspect ratio)                                                                                                                  |
+| `feedbackVariant` | `'scale-highlight' \| 'scale-ripple' \| 'scale' \| 'none'`                                    | `'scale-highlight'` | Which press feedback the button renders                                                                                                                                         |
+| `classNames`      | `{ highlight?: string }` or `{ ripple?: string }`                                             | -                   | Classes for the overlay of the feedback variant. Its `bg-*` color replaces the variant's color; the alpha is its strength                                                       |
+| `animation`       | `ButtonRootAnimation`                                                                         | -                   | How the button and its overlay move                                                                                                                                             |
+| `background`      | `React.ReactNode`                                                                             | -                   | Background layer behind the button surface. `undefined` renders the theme-aware default for the `secondary` and `tertiary` variants; custom node replaces it; `null` removes it |
+
+`classNames.highlight` applies with `'scale-highlight'`, `classNames.ripple` with `'scale-ripple'`.
 
 For inherited props including `isDisabled`, `className`, `children`, and all Pressable props, see [PressableFeedback API Reference](../pressable-feedback/pressable-feedback.md#api-reference).
 
-#### ButtonAnimation
+#### ButtonRootAnimation
 
-The `animation` prop is a discriminated union based on `feedbackVariant`. It follows the `AnimationRoot` control flow:
+- `undefined`: default motion: the press scale over 300 ms (`ease-out`), the highlight fade over 200 ms, the ripple over 1000 ms at a 450 px diagonal (750 ms to 2000 ms by size)
+- `false`: no press scale; other changes apply at once; the overlay keeps its motion
+- `"disable-all"`: no motion for the button and its overlay
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the button's animated properties, plus per-property timings and the overlay's key
 
-- `true` or `undefined`: Use default animations
-- `false` or `"disabled"`: Disable all feedback animations
-- `"disable-all"`: Cascade-disable all animations including child compound parts
-- `object`: Custom configuration with sub-animation keys (see below)
-
-**When `feedbackVariant="scale-highlight"` (default):**
-
-| prop        | type                                     | default | description                                                   |
-| ----------- | ---------------------------------------- | ------- | ------------------------------------------------------------- |
-| `scale`     | `PressableFeedbackScaleAnimation`        | -       | Scale animation config (`false` to disable)                   |
-| `highlight` | `PressableFeedbackHighlightAnimation`    | -       | Highlight overlay config (`false` to disable)                 |
-| `state`     | `'disabled' \| 'disable-all' \| boolean` | -       | Control animation state while keeping config (runtime toggle) |
-
-**When `feedbackVariant="scale-ripple"`:**
-
-| prop     | type                                     | default | description                                                   |
-| -------- | ---------------------------------------- | ------- | ------------------------------------------------------------- |
-| `scale`  | `PressableFeedbackScaleAnimation`        | -       | Scale animation config (`false` to disable)                   |
-| `ripple` | `PressableFeedbackRippleAnimation`       | -       | Ripple overlay config (`false` to disable)                    |
-| `state`  | `'disabled' \| 'disable-all' \| boolean` | -       | Control animation state while keeping config (runtime toggle) |
-
-**When `feedbackVariant="scale"`:**
-
-| prop    | type                                     | default | description                                                   |
-| ------- | ---------------------------------------- | ------- | ------------------------------------------------------------- |
-| `scale` | `PressableFeedbackScaleAnimation`        | -       | Scale animation config (`false` to disable)                   |
-| `state` | `'disabled' \| 'disable-all' \| boolean` | -       | Control animation state while keeping config (runtime toggle) |
-
-**When `feedbackVariant="none"`:**
-
-Only `'disable-all'` is accepted as a string value. All feedback effects are disabled.
-
-For detailed animation sub-types (`PressableFeedbackScaleAnimation`, `PressableFeedbackHighlightAnimation`, `PressableFeedbackRippleAnimation`), see [PressableFeedback API Reference](../pressable-feedback/pressable-feedback.md#api-reference).
+| property    | animates                                                           | default                                 |
+| ----------- | ------------------------------------------------------------------ | --------------------------------------- |
+| `transform` | The press scale                                                    | `{ duration: 300, easing: 'ease-out' }` |
+| `highlight` | The highlight fade (`'scale-highlight'`); `false` shows it at once | `{ duration: 200 }`                     |
+| `ripple`    | The wave (`'scale-ripple'`); `false` turns it off                  | `{ duration: 1000 }`                    |
 
 ### Button.Background
 

@@ -1,16 +1,27 @@
 import { forwardRef, useMemo } from 'react';
+import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { HeroText, ThemeBackground } from '../../helpers/internal/components';
-import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
+import {
+  AnimationSettingsProvider,
+  useAnimationSettings,
+} from '../../helpers/internal/contexts';
+import {
+  useMotionLoop,
+  useMotionPresence,
+  useMotionRootDisabled,
+} from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
 import { createContext } from '../../helpers/internal/utils';
 import * as InputOTPPrimitives from '../../primitives/input-otp';
 import {
-  useInputOTPRootAnimation,
-  useInputOTPSlotCaretAnimation,
-  useInputOTPSlotValueAnimation,
-} from './input-otp.animation';
-import { DISPLAY_NAME } from './input-otp.constants';
+  CARET_KEYFRAMES,
+  CARET_LOOP,
+  DISPLAY_NAME,
+  SLOT_VALUE_FADE_IN,
+  SLOT_VALUE_FADE_OUT,
+  SLOT_VALUE_PRESENCE,
+} from './input-otp.constants';
 import { inputOTPClassNames, inputOTPStyleSheet } from './input-otp.styles';
 import type {
   InputOTPGroupProps,
@@ -54,9 +65,7 @@ const InputOTPRoot = forwardRef<InputOTPRef, InputOTPRootProps>(
 
     const rootClassName = inputOTPClassNames.root({ className });
 
-    const { isAllAnimationsDisabled } = useInputOTPRootAnimation({
-      animation,
-    });
+    const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
     const animationSettingsContextValue = useMemo(
       () => ({
@@ -284,10 +293,17 @@ const InputOTPSlotValue = forwardRef<
 
   const displayChar = children ?? slot?.char ?? '';
 
-  const { wrapperEntering, wrapperExiting, textEntering, textExiting } =
-    useInputOTPSlotValueAnimation({
-      animation,
-    });
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
+  const { entering, exiting } = useMotionPresence({
+    animation,
+    defaults: SLOT_VALUE_PRESENCE,
+    isAllAnimationsDisabled,
+  });
+
+  // The fade around the flip follows it on and off
+  const isFadeOff = isAllAnimationsDisabled || animation === false;
 
   const slotValueClassName = inputOTPClassNames.slotValue({
     className,
@@ -298,11 +314,14 @@ const InputOTPSlotValue = forwardRef<
   }
 
   return (
-    <Animated.View entering={wrapperEntering} exiting={wrapperExiting}>
+    <Animated.View
+      entering={isFadeOff ? undefined : SLOT_VALUE_FADE_IN}
+      exiting={isFadeOff ? undefined : SLOT_VALUE_FADE_OUT}
+    >
       <AnimatedText
         ref={ref}
-        entering={textEntering}
-        exiting={textExiting}
+        entering={entering}
+        exiting={exiting}
         className={slotValueClassName}
         maxFontSizeMultiplier={1.6}
         {...restProps}
@@ -322,33 +341,44 @@ const InputOTPSlotCaret = forwardRef<
   const {
     className,
     animation,
-    isAnimatedStyleActive = true,
     pointerEvents = 'none',
     style,
     ...restProps
   } = props;
   const { isCaretVisible } = useInputOTPSlot();
 
-  const { rContainerStyle } = useInputOTPSlotCaretAnimation({
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
+  /**
+   * The blink runs on a view around the caret that fills the slot, so it
+   * scales around the slot's center and classes on the caret keep their
+   * opacity and transform.
+   */
+  const blinkStyle = useMotionLoop({
     animation,
+    keyframes: CARET_KEYFRAMES,
+    defaults: CARET_LOOP,
+    isAllAnimationsDisabled,
   });
 
   const slotCaretClassName = inputOTPClassNames.slotCaret({ className });
-
-  const containerStyle = isAnimatedStyleActive
-    ? [rContainerStyle, style]
-    : style;
 
   if (!isCaretVisible) return null;
 
   return (
     <Animated.View
-      ref={ref}
-      className={slotCaretClassName}
-      style={containerStyle}
-      pointerEvents={pointerEvents}
-      {...restProps}
-    />
+      pointerEvents="none"
+      style={[inputOTPStyleSheet.caretTrack, blinkStyle]}
+    >
+      <View
+        ref={ref}
+        className={slotCaretClassName}
+        style={style}
+        pointerEvents={pointerEvents}
+        {...restProps}
+      />
+    </Animated.View>
   );
 });
 

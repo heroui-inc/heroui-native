@@ -156,3 +156,35 @@ export function withLayoutMotion<T extends LayoutAnimationBuilder<T>>(
   }
   return motion.delay ? timed.delay(motion.delay) : timed;
 }
+
+/** Opacity and scale at one end of a {@link scaleFadeLayoutAnimation} */
+export interface ScaleFadeState {
+  opacity: number;
+  scale: number;
+}
+
+/**
+ * A layout animation (entering or exiting) between two opacity and scale
+ * states, timed by a `Motion`: a curve or a spring, which a `Keyframe`
+ * cannot run.
+ */
+export function scaleFadeLayoutAnimation(
+  from: ScaleFadeState,
+  to: ScaleFadeState,
+  motion: Motion
+) {
+  const resolved = toWorkletMotion(motion);
+  return () => {
+    'worklet';
+    return {
+      initialValues: {
+        opacity: from.opacity,
+        transform: [{ scale: from.scale }],
+      },
+      animations: {
+        opacity: animateTo(resolved, to.opacity),
+        transform: [{ scale: animateTo(resolved, to.scale) }],
+      },
+    };
+  };
+}

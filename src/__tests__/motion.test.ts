@@ -37,6 +37,7 @@ import type {
   PressableFeedbackRootAnimation,
 } from '../components/pressable-feedback/pressable-feedback.types';
 import type { RadioIndicatorThumbAnimation } from '../components/radio/radio.types';
+import type { ScrollShadowRootAnimation } from '../components/scroll-shadow/scroll-shadow.types';
 import type {
   SelectItemAnimation,
   SelectTriggerIndicatorAnimation,
@@ -70,7 +71,11 @@ import {
 } from '../helpers/internal/motion/motion.utils';
 import { springToCurve } from '../helpers/internal/motion/spring';
 import { toLoopStyle } from '../helpers/internal/motion/use-motion-loop';
-import type { PopupPopoverContentAnimation } from '../helpers/internal/types';
+import type {
+  PopupDialogContentAnimation,
+  PopupOverlayAnimation,
+  PopupPopoverContentAnimation,
+} from '../helpers/internal/types';
 
 describe('springToCurve', () => {
   it('starts at 0 and ends exactly at 1', () => {
@@ -483,6 +488,36 @@ describe('measured and presence types', () => {
       fieldError,
       description,
     ]).toHaveLength(9);
+  });
+});
+
+describe('dialog, overlay and scroll shadow types', () => {
+  it('types the popup overlays, dialog content and ScrollShadow', () => {
+    const overlay: PopupOverlayAnimation = {
+      entering: { duration: 300 },
+    };
+    const overlayV1: PopupOverlayAnimation = {
+      // @ts-expect-error the overlay's strength is its color class now
+      opacity: { value: [0, 0.5, 0] },
+    };
+    const content: PopupDialogContentAnimation = {
+      entering: { duration: 350, bounce: 0.3 },
+    };
+    const shadow: ScrollShadowRootAnimation = { duration: 100 };
+    const shadowV1: ScrollShadowRootAnimation = {
+      // @ts-expect-error the shadow's opacity follows the scroll, no values
+      opacity: { value: [0, 0.8] },
+    };
+    const shadowAll: ScrollShadowRootAnimation = 'disable-all';
+
+    expect([
+      overlay,
+      overlayV1,
+      content,
+      shadow,
+      shadowV1,
+      shadowAll,
+    ]).toHaveLength(6);
   });
 });
 

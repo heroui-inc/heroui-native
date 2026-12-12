@@ -75,9 +75,7 @@ export interface MenuRootProps extends MenuPrimitivesTypes.RootProps {
    */
   children?: ReactNode;
   /**
-   * Animation configuration for menu root
-   * - `"disable-all"`: Disable all animations including children
-   * - `true` or `undefined`: Use default animations
+   * `'disable-all'`: no motion for the menu and every part inside it
    */
   animation?: AnimationRootDisableAll;
 }
@@ -140,12 +138,7 @@ export interface MenuOverlayProps extends MenuPrimitivesTypes.OverlayProps {
    * Additional CSS class for the overlay
    */
   className?: string;
-  /**
-   * Animation configuration for overlay
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
-   */
+  /** How the overlay appears and goes, see {@link PopupOverlayAnimation} */
   animation?: PopupOverlayAnimation;
   /**
    * Whether animated styles (react-native-reanimated) are active

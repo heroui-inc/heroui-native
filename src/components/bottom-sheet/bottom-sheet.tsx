@@ -15,6 +15,7 @@ import {
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
 import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
+import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import type {
   PressableRef,
   TextRef,
@@ -23,10 +24,7 @@ import type {
 import { createContext } from '../../helpers/internal/utils';
 import TrueSheetReanimatedPackage from '../../optional/true-sheet-reanimated';
 import { CloseButton } from '../close-button';
-import {
-  useBottomSheetAnimation,
-  useBottomSheetRootAnimation,
-} from './bottom-sheet.animation';
+import { useBottomSheetAnimation } from './bottom-sheet.animation';
 import {
   DEFAULT_DETENTS,
   DISPLAY_NAME,
@@ -86,9 +84,7 @@ const BottomSheetRoot = forwardRef<BottomSheetRef, BottomSheetProps>(
     const hasDefaultThemeBackground = useHasDefaultThemeBackground();
     const themeColorOverlay = useThemeColor('overlay');
 
-    const { isAllAnimationsDisabled } = useBottomSheetRootAnimation({
-      animation,
-    });
+    const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
     /**
      * A theme with its own background (glass) keeps the platform's sheet

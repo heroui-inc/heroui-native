@@ -170,17 +170,12 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 #### ScrollShadowRootAnimation
 
-Animation configuration for ScrollShadow component. Can be:
+Each shadow follows the scroll position. `animation` times its fade when it hides (`isEnabled={false}`, or its edge left out of `visibility`).
 
-- `false` or `"disabled"`: Disable only root animations
-- `"disable-all"`: Disable all animations including children
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop            | type                                     | default  | description                                                                         |
-| --------------- | ---------------------------------------- | -------- | ----------------------------------------------------------------------------------- |
-| `state`         | `'disabled' \| 'disable-all' \| boolean` | -        | Disable animations while customizing properties                                     |
-| `opacity.value` | `[number, number]`                       | `[0, 1]` | `Opacity values [initial, active].`<br/>`For bottom/right shadow, this is reversed` |
+- `undefined`: default motion: 200 ms
+- `false`: a shadow hides at once
+- `"disable-all"`: the same, for the shadow and every part inside it
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the fade
 
 ### LinearGradientProps
 

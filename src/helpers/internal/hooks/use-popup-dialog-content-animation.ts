@@ -3,23 +3,24 @@ import { Keyboard, useWindowDimensions } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import type { SharedValue } from 'react-native-reanimated';
 import {
-  Easing,
   Extrapolation,
   interpolate,
-  Keyframe,
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
   withSpring,
-  type EntryOrExitLayoutType,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useAnimationSettings } from '../contexts/animation-settings-context';
-import type { PopupDialogContentAnimation } from '../types/animation';
 import {
-  getAnimationState,
-  getIsAnimationDisabledValue,
-} from '../utils/animation';
+  scaleFadeLayoutAnimation,
+  toSpringPhysics,
+} from '../motion/motion.worklets';
+import {
+  useMotionPresence,
+  type MotionPresenceDefaults,
+} from '../motion/use-motion-presence';
+import type { PopupDialogContentAnimation } from '../types/animation';
 
 export interface UsePopupDialogContentAnimationProps {
   /**
@@ -60,36 +61,37 @@ export interface UsePopupDialogContentAnimationProps {
 const DISMISS_PROGRESS_THRESHOLD = 1.1;
 
 /**
- * Default entering animation for dialog content
- * Dialog content animates with scale and opacity transitions
+ * The content's entrance and exit: it grows from 0.96 and fades in, and
+ * shrinks back and fades out. v1's `Easing.out(Easing.ease)` and
+ * `Easing.in(Easing.ease)` are CSS `ease-out` and `ease-in`.
  */
-const DEFAULT_ENTERING_ANIMATION: EntryOrExitLayoutType = new Keyframe({
-  0: {
-    transform: [{ scale: 0.96 }],
-    opacity: 0,
+const CONTENT_PRESENCE: MotionPresenceDefaults = {
+  entering: {
+    build: (motion) =>
+      scaleFadeLayoutAnimation(
+        { opacity: 0, scale: 0.96 },
+        { opacity: 1, scale: 1 },
+        motion
+      ),
+    motion: { duration: 200, easing: 'ease-out' },
   },
-  100: {
-    transform: [{ scale: 1 }],
-    opacity: 1,
-    easing: Easing.out(Easing.ease),
+  exiting: {
+    build: (motion) =>
+      scaleFadeLayoutAnimation(
+        { opacity: 1, scale: 1 },
+        { opacity: 0, scale: 0.96 },
+        motion
+      ),
+    motion: { duration: 150, easing: 'ease-in' },
   },
-}).duration(200);
+};
 
 /**
- * Default exiting animation for dialog content
- * Mirrors the entering animation - content exits with fade out and scale down
+ * The swipe's release springs: v1's (stiffness 900, damping 120, mass 4,
+ * Reanimated's default) as a period and no bounce, 420 ms. Both now start
+ * with the finger's speed.
  */
-const DEFAULT_EXITING_ANIMATION: EntryOrExitLayoutType = new Keyframe({
-  0: {
-    transform: [{ scale: 1 }],
-    opacity: 1,
-  },
-  100: {
-    transform: [{ scale: 0.96 }],
-    opacity: 0,
-    easing: Easing.in(Easing.ease),
-  },
-}).duration(150);
+const RELEASE_SPRING = toSpringPhysics({ duration: 420, bounce: 0 });
 
 export const usePopupDialogContentAnimation = ({
   isOpen,
@@ -104,18 +106,14 @@ export const usePopupDialogContentAnimation = ({
 
   const { isAllAnimationsDisabled } = useAnimationSettings();
 
-  const { animationConfig, isAnimationDisabled } = getAnimationState(animation);
+  const isAnimationDisabledValue =
+    isAllAnimationsDisabled || animation === false;
 
-  const isAnimationDisabledValue = getIsAnimationDisabledValue({
-    isAnimationDisabled,
+  const { entering, exiting } = useMotionPresence({
+    animation,
+    defaults: CONTENT_PRESENCE,
     isAllAnimationsDisabled,
   });
-
-  // Get entering animation value with default Keyframe animation
-  const enteringValue = animationConfig?.entering ?? DEFAULT_ENTERING_ANIMATION;
-
-  // Get exiting animation value with default Keyframe animation
-  const exitingValue = animationConfig?.exiting ?? DEFAULT_EXITING_ANIMATION;
 
   const contentY = useSharedValue(0);
   const contentHeight = useSharedValue(0);
@@ -181,7 +179,21 @@ export const usePopupDialogContentAnimation = ({
             progress.set(Math.max(0, Math.min(progressValue, 1)));
           }
         })
-        .onFinalize(() => {
+        .onFinalize((event) => {
+          const maxDragDistance = screenHeight - contentY.get();
+          // The finger's speed in progress units per second. Both sides map
+          // the drag linearly (`progress = 1 + translationY / distance`):
+          // above 1 the distance is the way down off screen, below 1 the
+          // way up to the top
+          const velocity =
+            progress.get() >= 1
+              ? maxDragDistance > 0
+                ? event.velocityY / maxDragDistance
+                : 0
+              : contentY.get() > 0
+                ? event.velocityY / contentY.get()
+                : 0;
+
           progressAnchor.set(progress.get());
           contentTranslateYAnchor.set(contentTranslateY.get());
           contentScaleAnchor.set(contentScale.get());
@@ -190,18 +202,9 @@ export const usePopupDialogContentAnimation = ({
             isGestureReleaseAnimationRunning.set(true);
             scheduleOnRN(dismissKeyboard);
             progress.set(
-              withSpring(
-                2,
-                {
-                  mass: 4,
-                  damping: 120,
-                  stiffness: 900,
-                  overshootClamping: false,
-                },
-                () => {
-                  isGestureReleaseAnimationRunning.set(false);
-                }
-              )
+              withSpring(2, { ...RELEASE_SPRING, velocity }, () => {
+                isGestureReleaseAnimationRunning.set(false);
+              })
             );
             isDragging.set(false);
             setTimeout(() => {
@@ -214,7 +217,7 @@ export const usePopupDialogContentAnimation = ({
           } else {
             isGestureReleaseAnimationRunning.set(true);
             progress.set(
-              withSpring(1, {}, () => {
+              withSpring(1, { ...RELEASE_SPRING, velocity }, () => {
                 isGestureReleaseAnimationRunning.set(false);
               })
             );
@@ -324,7 +327,7 @@ export const usePopupDialogContentAnimation = ({
     contentHeight,
     panGesture,
     rDragContainerStyle,
-    entering: isAnimationDisabledValue ? undefined : enteringValue,
-    exiting: isAnimationDisabledValue ? undefined : exitingValue,
+    entering,
+    exiting,
   };
 };

@@ -488,10 +488,8 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 #### MenuRootAnimation
 
-Animation configuration for menu root component. Can be:
-
-- `"disable-all"`: Disable all animations including children
-- `true` or `undefined`: Use default animations
+- `"disable-all"`: no motion for the menu and every part inside it
+- `undefined`: default motion
 
 ### Menu.Trigger
 
@@ -526,17 +524,16 @@ Animation configuration for menu root component. Can be:
 
 #### MenuOverlayAnimation
 
-Animation configuration for menu overlay component. Can be:
+- `undefined`: default motion
+- `false`: the overlay appears and disappears at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for both fades, plus the keys below
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
+| property   | type                              | default                        | description                                                                          |
+| ---------- | --------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------ |
+| `entering` | `EntryOrExitLayoutType \| Motion` | `FadeIn`, `{ duration: 200 }`  | A timing for the default fade-in only, or your own preset (it keeps its own timing)  |
+| `exiting`  | `EntryOrExitLayoutType \| Motion` | `FadeOut`, `{ duration: 150 }` | A timing for the default fade-out only, or your own preset (it keeps its own timing) |
 
-| prop                     | type                    | default                 | description                                     |
-| ------------------------ | ----------------------- | ----------------------- | ----------------------------------------------- |
-| `state`                  | `'disabled' \| boolean` | -                       | Disable animations while customizing properties |
-| `opacity.entering.value` | `EntryOrExitLayoutType` | `FadeIn.duration(200)`  | Custom entering animation for overlay           |
-| `opacity.exiting.value`  | `EntryOrExitLayoutType` | `FadeOut.duration(150)` | Custom exiting animation for overlay            |
+The overlay's strength is its color: `className="bg-black/40"`. In the dialog and bottom-sheet presentations its opacity follows the content and the swipe instead; `isAnimatedStyleActive={false}` lets you drive it.
 
 ### Menu.Content (Popover)
 

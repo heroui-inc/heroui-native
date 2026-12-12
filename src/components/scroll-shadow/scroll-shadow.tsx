@@ -3,6 +3,7 @@ import {
   createElement,
   forwardRef,
   isValidElement,
+  useMemo,
   type ComponentType,
 } from 'react';
 import {
@@ -14,6 +15,7 @@ import {
 import Animated, { useComposedEventHandler } from 'react-native-reanimated';
 import { useThemeColor } from '../../helpers/external/hooks';
 import { colorKit } from '../../helpers/external/utils';
+import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import type { ViewRef } from '../../helpers/internal/types';
 import { easeGradient } from '../../helpers/internal/utils';
 import { useScrollShadowRootAnimation } from './scroll-shadow.animation';
@@ -155,6 +157,7 @@ const ScrollShadowRoot = forwardRef<ViewRef, ScrollShadowProps>(
       localScrollHandler,
       topShadowStyle,
       bottomShadowStyle,
+      isAllAnimationsDisabled,
     } = useScrollShadowRootAnimation({
       animation,
       orientation,
@@ -162,6 +165,11 @@ const ScrollShadowRoot = forwardRef<ViewRef, ScrollShadowProps>(
       visibility,
       isEnabled,
     });
+
+    const animationSettingsContextValue = useMemo(
+      () => ({ isAllAnimationsDisabled }),
+      [isAllAnimationsDisabled]
+    );
 
     // When inverted, swap which animated style drives each visual edge so that
     // shadows appear at the correct edge from the user's perspective.
@@ -258,53 +266,56 @@ const ScrollShadowRoot = forwardRef<ViewRef, ScrollShadowProps>(
       : { start: { x: 0, y: 0 }, end: { x: 1, y: 0 } };
 
     return (
-      <View ref={ref} className={rootClassName} style={style} {...restProps}>
-        {enhancedChild}
+      // `'disable-all'` reaches the scrollable content too
+      <AnimationSettingsProvider value={animationSettingsContextValue}>
+        <View ref={ref} className={rootClassName} style={style} {...restProps}>
+          {enhancedChild}
 
-        {/* Top/Left Shadow */}
-        {LinearGradientComponent ? (
-          <Animated.View style={[topLeftShadowStyle, topEdgeShadowStyle]}>
-            <LinearGradientComponent
-              colors={topLeftColors}
-              locations={topLeftLocations}
-              {...legacyGradientDirection}
-              style={StyleSheet.absoluteFill}
+          {/* Top/Left Shadow */}
+          {LinearGradientComponent ? (
+            <Animated.View style={[topLeftShadowStyle, topEdgeShadowStyle]}>
+              <LinearGradientComponent
+                colors={topLeftColors}
+                locations={topLeftLocations}
+                {...legacyGradientDirection}
+                style={StyleSheet.absoluteFill}
+              />
+            </Animated.View>
+          ) : (
+            <Animated.View
+              style={[
+                topLeftShadowStyle,
+                topLeftGradientStyle,
+                topEdgeShadowStyle,
+              ]}
             />
-          </Animated.View>
-        ) : (
-          <Animated.View
-            style={[
-              topLeftShadowStyle,
-              topLeftGradientStyle,
-              topEdgeShadowStyle,
-            ]}
-          />
-        )}
+          )}
 
-        {/* Bottom/Right Shadow */}
-        {LinearGradientComponent ? (
-          <Animated.View
-            style={[bottomRightShadowStyle, bottomEdgeShadowStyle]}
-          >
-            <LinearGradientComponent
-              colors={[...topLeftColors].reverse()}
-              locations={topLeftLocations
-                .map((location) => 1 - location)
-                .reverse()}
-              {...legacyGradientDirection}
-              style={StyleSheet.absoluteFill}
+          {/* Bottom/Right Shadow */}
+          {LinearGradientComponent ? (
+            <Animated.View
+              style={[bottomRightShadowStyle, bottomEdgeShadowStyle]}
+            >
+              <LinearGradientComponent
+                colors={[...topLeftColors].reverse()}
+                locations={topLeftLocations
+                  .map((location) => 1 - location)
+                  .reverse()}
+                {...legacyGradientDirection}
+                style={StyleSheet.absoluteFill}
+              />
+            </Animated.View>
+          ) : (
+            <Animated.View
+              style={[
+                bottomRightShadowStyle,
+                bottomRightGradientStyle,
+                bottomEdgeShadowStyle,
+              ]}
             />
-          </Animated.View>
-        ) : (
-          <Animated.View
-            style={[
-              bottomRightShadowStyle,
-              bottomRightGradientStyle,
-              bottomEdgeShadowStyle,
-            ]}
-          />
-        )}
-      </View>
+          )}
+        </View>
+      </AnimationSettingsProvider>
     );
   }
 );

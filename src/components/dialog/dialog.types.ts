@@ -49,10 +49,7 @@ export interface DialogRootProps extends DialogPrimitivesTypes.RootProps {
    */
   children?: ReactNode;
   /**
-   * Animation configuration for dialog root
-   * - `"disable-all"`: Disable all animations including children
-   * - `false` or `"disabled"`: Disable only root animations
-   * - `true` or `undefined`: Use default animations
+   * `'disable-all'`: no motion for the dialog and every part inside it
    */
   animation?: AnimationRootDisableAll;
 }
@@ -102,9 +99,7 @@ export interface DialogPortalProps
   children: ReactNode;
 }
 
-/**
- * Animation configuration for Dialog Overlay component
- */
+/** Motion of the Dialog overlay, see {@link PopupOverlayAnimation} */
 export type DialogOverlayAnimation = PopupOverlayAnimation;
 
 /**
@@ -123,29 +118,12 @@ export type DialogOverlayBlurViewProps = PopupOverlayBlurViewProps;
 export interface DialogOverlayProps
   extends Omit<DialogPrimitivesTypes.OverlayProps, 'asChild'> {
   /**
-   * Additional CSS class for the overlay
-   *
-   * @note The following style properties are occupied by animations and cannot be set via className:
-   * - `opacity` - Animated for overlay show/hide transitions (idle: 0, open: 1, close: 0)
-   *
-   * To customize this property, use the `animation` prop:
-   * ```tsx
-   * <Dialog.Overlay
-   *   animation={{
-   *     opacity: { value: [0, 1, 0] }
-   *   }}
-   * />
-   * ```
-   *
-   * To completely disable animated styles and use your own via className or style prop, set `isAnimatedStyleActive={false}`.
+   * Classes for the overlay. Its strength is its color (`bg-black/40`).
+   * In the dialog and bottom-sheet presentations its opacity follows the
+   * content and the swipe; `isAnimatedStyleActive={false}` lets you drive it.
    */
   className?: string;
-  /**
-   * Animation configuration for overlay
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
-   */
+  /** How the overlay appears and goes, see {@link DialogOverlayAnimation} */
   animation?: DialogOverlayAnimation;
   /**
    * Whether animated styles (react-native-reanimated) are active
@@ -168,10 +146,7 @@ export interface DialogOverlayProps
   blurViewProps?: DialogOverlayBlurViewProps;
 }
 
-/**
- * Animation configuration for Dialog Content component
- * Reuses PopupDialogContentAnimation since they share the same animation behavior
- */
+/** Motion of the Dialog content (dialog presentation), see {@link PopupDialogContentAnimation} */
 export type DialogContentAnimation = PopupDialogContentAnimation;
 
 /**
@@ -181,22 +156,6 @@ export interface DialogContentProps
   extends Omit<DialogPrimitivesTypes.ContentProps, 'asChild'> {
   /**
    * Additional CSS class for the content container
-   *
-   * @note The following style properties are occupied by animations and cannot be set via className:
-   * - `opacity` - Animated for content show/hide transitions (idle: 0, open: 1, close: 0)
-   * - `transform` (specifically `scale`) - Animated for content show/hide transitions (idle: 0.97, open: 1, close: 0.97)
-   *
-   * To customize these properties, use the `animation` prop:
-   * ```tsx
-   * <Dialog.Content
-   *   animation={{
-   *     opacity: { value: [0, 1, 0] },
-   *     scale: { value: [0.97, 1, 0.97] }
-   *   }}
-   * />
-   * ```
-   *
-   * To completely disable animated styles and use your own via className or style prop, set `isAnimatedStyleActive={false}`.
    */
   className?: string;
   /**
@@ -212,12 +171,7 @@ export interface DialogContentProps
    * - `null`: removes the background layer
    */
   background?: ReactNode;
-  /**
-   * Animation configuration for content
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
-   */
+  /** How the content appears and goes, see {@link DialogContentAnimation} */
   animation?: DialogContentAnimation;
   /**
    * Whether the dialog content can be swiped to dismiss

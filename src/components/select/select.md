@@ -505,32 +505,8 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 #### SelectRootAnimation
 
-Animation configuration for Select component. Can be:
-
-- `false` or `"disabled"`: Disable only root animations
-- `"disable-all"`: Disable all animations including children
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop             | type                                             | default | description                                     |
-| ---------------- | ------------------------------------------------ | ------- | ----------------------------------------------- |
-| `state`          | `'disabled' \| 'disable-all' \| boolean`         | -       | Disable animations while customizing properties |
-| `entering.value` | `SpringAnimationConfig \| TimingAnimationConfig` | -       | Animation configuration for when select opens   |
-| `exiting.value`  | `SpringAnimationConfig \| TimingAnimationConfig` | -       | Animation configuration for when select closes  |
-
-#### SpringAnimationConfig
-
-| prop     | type               | default | description                               |
-| -------- | ------------------ | ------- | ----------------------------------------- |
-| `type`   | `'spring'`         | -       | Animation type (must be `'spring'`)       |
-| `config` | `WithSpringConfig` | -       | Reanimated spring animation configuration |
-
-#### TimingAnimationConfig
-
-| prop     | type               | default | description                               |
-| -------- | ------------------ | ------- | ----------------------------------------- |
-| `type`   | `'timing'`         | -       | Animation type (must be `'timing'`)       |
-| `config` | `WithTimingConfig` | -       | Reanimated timing animation configuration |
+- `"disable-all"`: no motion for the select and every part inside it
+- `undefined`: default motion
 
 ### Select.Trigger
 
@@ -609,18 +585,16 @@ Animation configuration for Select component. Can be:
 
 #### SelectOverlayAnimation
 
-Animation configuration for Select.Overlay component. Can be:
+- `undefined`: default motion
+- `false`: the overlay appears and disappears at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for both fades, plus the keys below
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations (progress-based opacity for bottom-sheet/dialog, Keyframe animations for popover)
-- `object`: Custom animation configuration
+| property   | type                              | default                        | description                                                                          |
+| ---------- | --------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------ |
+| `entering` | `EntryOrExitLayoutType \| Motion` | `FadeIn`, `{ duration: 200 }`  | A timing for the default fade-in only, or your own preset (it keeps its own timing)  |
+| `exiting`  | `EntryOrExitLayoutType \| Motion` | `FadeOut`, `{ duration: 150 }` | A timing for the default fade-out only, or your own preset (it keeps its own timing) |
 
-| prop            | type                       | default     | description                                                                  |
-| --------------- | -------------------------- | ----------- | ---------------------------------------------------------------------------- |
-| `state`         | `'disabled' \| boolean`    | -           | Disable animations while customizing properties                              |
-| `opacity.value` | `[number, number, number]` | `[0, 1, 0]` | Opacity values [idle, open, close] (for bottom-sheet/dialog presentation)    |
-| `entering`      | `EntryOrExitLayoutType`    | -           | Custom Keyframe animation for entering transition (for popover presentation) |
-| `exiting`       | `EntryOrExitLayoutType`    | -           | Custom Keyframe animation for exiting transition (for popover presentation)  |
+The overlay's strength is its color: `className="bg-black/40"`. In the dialog and bottom-sheet presentations its opacity follows the content and the swipe instead; `isAnimatedStyleActive={false}` lets you drive it.
 
 ### Select.Content (Popover Presentation)
 
@@ -692,17 +666,16 @@ The sheet is presented when the Select opens and dismissed when it closes. Dismi
 
 #### SelectContentAnimation
 
-Animation configuration for Select.Content component (dialog presentation). Can be:
+The content grows from 0.96 and fades in as it mounts, and shrinks back and fades out as it unmounts. Swiping it down to dismiss follows the finger, then continues with the release speed.
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default Keyframe animations (scale and opacity transitions)
-- `object`: Custom animation configuration with `entering` and/or `exiting` Keyframe animations
+- `undefined`: default motion
+- `false`: the content appears and disappears at once, and can't be swiped
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for both, plus the keys below
 
-| prop       | type                    | default | description                                                                                              |
-| ---------- | ----------------------- | ------- | -------------------------------------------------------------------------------------------------------- |
-| `state`    | `'disabled' \| boolean` | -       | Disable animations while customizing properties                                                          |
-| `entering` | `EntryOrExitLayoutType` | -       | Custom Keyframe animation for entering transition (default: Keyframe with scale and opacity, 200ms)      |
-| `exiting`  | `EntryOrExitLayoutType` | -       | Custom Keyframe animation for exiting transition (default: Keyframe mirroring entering animation, 150ms) |
+| property   | type                              | default                                                             | description                                                                          |
+| ---------- | --------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `entering` | `EntryOrExitLayoutType \| Motion` | scale 0.96 → 1 and fade in, `{ duration: 200, easing: 'ease-out' }` | A timing for the default entrance only, or your own preset (it keeps its own timing) |
+| `exiting`  | `EntryOrExitLayoutType \| Motion` | scale 1 → 0.96 and fade out, `{ duration: 150, easing: 'ease-in' }` | A timing for the default exit only, or your own preset (it keeps its own timing)     |
 
 ### Select.Close
 

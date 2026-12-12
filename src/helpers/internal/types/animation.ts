@@ -69,50 +69,46 @@ export interface TimingAnimationConfig {
 }
 
 /**
- * Animation configuration for popup overlay components (Dialog, Select, Popover, Menu)
- * Supports both progress-based opacity animation and entering/exiting animations
+ * Motion of a popup overlay (Dialog, Popover, Select, Menu).
+ * - popover presentation: it fades in as it mounts and out as it unmounts
+ * - dialog and bottom-sheet presentations: its fade follows the content and
+ *   the swipe, so no timing applies there
+ * - `undefined`: default motion: fades in over 200 ms and out over 150 ms
+ * - `false`: the overlay appears and disappears at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for both fades, and `entering` / `exiting`: a timing for one
+ *   direction, or a preset that replaces it
+ *
+ * The overlay's strength is its color: `bg-black/40`.
  */
-export type PopupOverlayAnimation = Animation<{
-  /**
-   * Opacity animation configuration (progress-based)
-   * Takes effect for bottom-sheet/dialog presentation
-   * @default [0, 1, 0] - opacity values for [idle, open, close] states
-   */
-  opacity?: AnimationValue<{
-    /**
-     * Opacity values [idle, open, close]
-     * @default [0, 1, 0]
-     */
-    value?: [number, number, number];
-  }>;
-  /**
-   * Takes effect for popover presentation
-   * @default FadeIn with duration 200ms
-   */
-  entering?: EntryOrExitLayoutType;
-  /**
-   * Takes effect for popover presentation
-   * @default FadeOut with duration 150ms
-   */
-  exiting?: EntryOrExitLayoutType;
-}>;
+export type PopupOverlayAnimation =
+  | false
+  | (Motion & {
+      entering?: EntryOrExitLayoutType | Motion;
+      exiting?: EntryOrExitLayoutType | Motion;
+    });
 
 /**
- * Animation configuration for popup dialog content components (Dialog, Select dialog presentation)
- * Supports opacity and scale animations
+ * Motion of popup content in the dialog presentation (Dialog, Select): it
+ * grows from 0.96 and fades in as it mounts, and shrinks back and fades out
+ * as it unmounts. Swiping it down to dismiss follows the finger, then
+ * continues with the release speed.
+ * - `undefined`: default motion: in over 200 ms (`ease-out`), out over
+ *   150 ms (`ease-in`)
+ * - `false`: the content appears and disappears at once, and can't be swiped
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for both, and `entering` / `exiting`: a timing for one
+ *   direction, or a preset that replaces it
+ *
+ * @example
+ * <Dialog.Content animation={{ entering: { duration: 350, bounce: 0.3 } }} />
  */
-export type PopupDialogContentAnimation = Animation<{
-  /**
-   * Custom Keyframe animation for entering transition
-   * @default Keyframe with scale, and opacity (200ms)
-   */
-  entering?: EntryOrExitLayoutType;
-  /**
-   * Custom Keyframe animation for exiting transition
-   * @default Keyframe mirroring entering animation (150ms)
-   */
-  exiting?: EntryOrExitLayoutType;
-}>;
+export type PopupDialogContentAnimation =
+  | false
+  | (Motion & {
+      entering?: EntryOrExitLayoutType | Motion;
+      exiting?: EntryOrExitLayoutType | Motion;
+    });
 
 /**
  * Motion of popup content in the popover presentation (Popover, Select,

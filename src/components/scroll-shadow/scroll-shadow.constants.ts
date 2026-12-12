@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import type { Motion } from '../../helpers/internal/motion';
 
 /**
  * Display name constants for ScrollShadow components
@@ -13,9 +14,11 @@ export const SCROLL_SHADOW_DISPLAY_NAME = {
 export const DEFAULT_SHADOW_SIZE = 50;
 
 /**
- * Animation duration for shadow opacity transitions in milliseconds
+ * A shadow's fade when it hides (disabled, or its edge not shown). v1's
+ * `withTiming` without an easing used Reanimated's default curve, the
+ * motion default.
  */
-export const SHADOW_EXIT_ANIMATION_DURATION = 200;
+export const SHADOW_HIDE_MOTION: Motion = { duration: 200 };
 
 /**
  * Default scroll event throttle for performance

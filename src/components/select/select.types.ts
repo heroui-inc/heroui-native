@@ -87,10 +87,7 @@ export type SelectRootProps<
    */
   isDefaultOpen?: boolean;
   /**
-   * Animation configuration for select root
-   * - `"disable-all"`: Disable all animations including children
-   * - `false` or `"disabled"`: Disable only root animations
-   * - `true` or `undefined`: Use default animations
+   * `'disable-all'`: no motion for the select and every part inside it
    */
   animation?: AnimationRootDisableAll;
 };
@@ -234,9 +231,7 @@ export interface SelectPortalProps
   children: ReactNode;
 }
 
-/**
- * Animation configuration for Select Overlay component
- */
+/** Motion of the Select overlay, see {@link PopupOverlayAnimation} */
 export type SelectOverlayAnimation = PopupOverlayAnimation;
 
 /**
@@ -247,14 +242,7 @@ export interface SelectOverlayProps extends SelectPrimitivesTypes.OverlayProps {
    * Additional CSS class for the overlay
    */
   className?: string;
-  /**
-   * Animation configuration for overlay
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default animations (progress-based opacity for bottom-sheet/dialog, Keyframe animations for popover)
-   * - `object`: Custom animation configuration
-   *   - For bottom-sheet/dialog: `opacity` with progress-based values
-   *   - For popover: `entering` and/or `exiting` Keyframe animations
-   */
+  /** How the overlay appears and goes, see {@link SelectOverlayAnimation} */
   animation?: SelectOverlayAnimation;
   /**
    * Whether animated styles (react-native-reanimated) are active
@@ -265,10 +253,7 @@ export interface SelectOverlayProps extends SelectPrimitivesTypes.OverlayProps {
   isAnimatedStyleActive?: boolean;
 }
 
-/**
- * Animation configuration for Select Content Popover component
- * Reuses PopupPopoverContentAnimation since they share the same animation behavior
- */
+/** Motion of the Select content (popover presentation), see {@link PopupPopoverContentAnimation} */
 export type SelectContentPopoverAnimation = PopupPopoverContentAnimation;
 
 /**
@@ -297,12 +282,7 @@ export interface SelectContentPopoverProps
    * Presentation mode for the select
    */
   presentation: 'popover';
-  /**
-   * Animation configuration for content
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default Keyframe animations (translateY/translateX, scale, opacity based on placement)
-   * - `object`: Custom animation configuration with `entering` and/or `exiting` Keyframe animations
-   */
+  /** How the content appears and goes, see {@link SelectContentPopoverAnimation} */
   animation?: SelectContentPopoverAnimation;
 }
 
@@ -317,10 +297,7 @@ export interface SelectContentBottomSheetProps
   presentation: 'bottom-sheet';
 }
 
-/**
- * Animation configuration for Select Content component (dialog presentation)
- * Reuses PopupDialogContentAnimation since they share the same animation behavior
- */
+/** Motion of the Select content (dialog presentation), see {@link PopupDialogContentAnimation} */
 export type SelectContentAnimation = PopupDialogContentAnimation;
 
 /**
@@ -353,12 +330,7 @@ export interface SelectContentDialogProps
    * Presentation mode for the select
    */
   presentation: 'dialog';
-  /**
-   * Animation configuration for content
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default Keyframe animations (scale and opacity transitions)
-   * - `object`: Custom animation configuration with `entering` and/or `exiting` Keyframe animations
-   */
+  /** How the content appears and goes, see {@link SelectContentAnimation} */
   animation?: SelectContentAnimation;
   /**
    * Whether the dialog content can be swiped to dismiss

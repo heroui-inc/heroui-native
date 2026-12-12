@@ -14,13 +14,14 @@ import {
 type AnyLayoutBuilder = LayoutAnimationBuilder<any>;
 
 /**
- * A part's default layout animation: a fresh preset instance (builders
- * change in place, so it is created per use) and its timing.
+ * A part's default layout animation and its timing: either a preset,
+ * created fresh per use (builders change in place) and timed with
+ * `withLayoutMotion`, or an animation built from the resolved timing (a
+ * worklet, for looks no preset has).
  */
-export interface MotionPresenceDefault {
-  create: () => AnyLayoutBuilder;
-  motion: Motion;
-}
+export type MotionPresenceDefault =
+  | { create: () => AnyLayoutBuilder; motion: Motion }
+  | { build: (motion: Motion) => EntryOrExitLayoutType; motion: Motion };
 
 export interface MotionPresenceDefaults {
   entering?: MotionPresenceDefault;
@@ -83,7 +84,9 @@ export function useMotionPresence(options: {
         mergeMotion(fallback.motion, topLevel),
         isMotion(own) ? own : undefined
       );
-      return withLayoutMotion(fallback.create(), motion);
+      return 'build' in fallback
+        ? fallback.build(motion)
+        : withLayoutMotion(fallback.create(), motion);
     };
     return {
       entering: resolve(entering, defaults.entering) as

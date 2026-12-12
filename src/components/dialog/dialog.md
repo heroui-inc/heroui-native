@@ -166,11 +166,8 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 #### AnimationRootDisableAll
 
-Animation configuration for dialog root component. Can be:
-
-- `false` or `"disabled"`: Disable only root animations
-- `"disable-all"`: Disable all animations including children
-- `true` or `undefined`: Use default animations
+- `"disable-all"`: no motion for the dialog and every part inside it
+- `undefined`: default motion
 
 ### Dialog.Trigger
 
@@ -182,44 +179,42 @@ Animation configuration for dialog root component. Can be:
 
 ### Dialog.Portal
 
-| prop                       | type                   | default | description                                                                                                                   |
-| -------------------------- | ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `children`                 | `React.ReactNode`      | -       | Portal content (overlay and dialog)                                                                                           |
-| `className`                | `string`               | -       | Additional CSS classes for portal container                                                                                   |
-| `style`                    | `StyleProp<ViewStyle>` | -       | Additional styles for portal container                                                                                        |
-| `hostName`                 | `string`               | -       | Optional portal host name for specific container                                                                              |
+| prop         | type                           | default | description                                                                                                                         |
+| ------------ | ------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `children`   | `React.ReactNode`              | -       | Portal content (overlay and dialog)                                                                                                 |
+| `className`  | `string`                       | -       | Additional CSS classes for portal container                                                                                         |
+| `style`      | `StyleProp<ViewStyle>`         | -       | Additional styles for portal container                                                                                              |
+| `hostName`   | `string`                       | -       | Optional portal host name for specific container                                                                                    |
 | `fullWindow` | `boolean \| FullWindowOptions` | `false` | iOS: render in the full-window overlay so the backdrop covers the whole window, native modal headers included. No effect on Android |
-| `forceMount`               | `boolean`              | -       | Force mount when closed for animation purposes                                                                                |
+| `forceMount` | `boolean`                      | -       | Force mount when closed for animation purposes                                                                                      |
 
 ### Dialog.Overlay
 
-| prop                    | type                     | default | description                                                  |
-| ----------------------- | ------------------------ | ------- | ------------------------------------------------------------ |
-| `children`              | `React.ReactNode`        | -       | Custom overlay content                                       |
-| `className`             | `string`                 | -       | Additional CSS classes for overlay                           |
-| `style`                 | `ViewStyle`              | -       | Additional styles for overlay container                      |
-| `animation`             | `DialogOverlayAnimation` | -       | Animation configuration                                      |
-| `variant`               | `'default' \| 'blur'`    | `'default'` (`'blur'` when the library theme is `glass`) | Overlay variant. `'blur'` renders an animated blur backdrop (iOS only, requires `expo-blur`; falls back to `'default'` otherwise) |
-| `blurViewProps`         | `BlurViewProps`          | -       | Props forwarded to the BlurView rendered by the `'blur'` variant. `intensity` sets the maximum animated blur intensity (default: 75 dark / 50 light) |
-| `isAnimatedStyleActive` | `boolean`                | `true` (`false` for the `'blur'` variant) | Whether animated styles (react-native-reanimated) are active |
-| `isCloseOnPress`        | `boolean`                | `true`  | Whether pressing overlay closes dialog                       |
-| `forceMount`            | `boolean`                | -       | Force mount when closed for animation purposes               |
-| `...PressableProps`     | `PressableProps`         | -       | All standard React Native Pressable props are supported      |
+| prop                    | type                     | default                                                  | description                                                                                                                                          |
+| ----------------------- | ------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`              | `React.ReactNode`        | -                                                        | Custom overlay content                                                                                                                               |
+| `className`             | `string`                 | -                                                        | Additional CSS classes for overlay                                                                                                                   |
+| `style`                 | `ViewStyle`              | -                                                        | Additional styles for overlay container                                                                                                              |
+| `animation`             | `DialogOverlayAnimation` | -                                                        | Animation configuration                                                                                                                              |
+| `variant`               | `'default' \| 'blur'`    | `'default'` (`'blur'` when the library theme is `glass`) | Overlay variant. `'blur'` renders an animated blur backdrop (iOS only, requires `expo-blur`; falls back to `'default'` otherwise)                    |
+| `blurViewProps`         | `BlurViewProps`          | -                                                        | Props forwarded to the BlurView rendered by the `'blur'` variant. `intensity` sets the maximum animated blur intensity (default: 75 dark / 50 light) |
+| `isAnimatedStyleActive` | `boolean`                | `true` (`false` for the `'blur'` variant)                | Whether animated styles (react-native-reanimated) are active                                                                                         |
+| `isCloseOnPress`        | `boolean`                | `true`                                                   | Whether pressing overlay closes dialog                                                                                                               |
+| `forceMount`            | `boolean`                | -                                                        | Force mount when closed for animation purposes                                                                                                       |
+| `...PressableProps`     | `PressableProps`         | -                                                        | All standard React Native Pressable props are supported                                                                                              |
 
 #### DialogOverlayAnimation
 
-Animation configuration for dialog overlay component. Can be:
+- `undefined`: default motion
+- `false`: the overlay appears and disappears at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for both fades, plus the keys below
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
+| property   | type                              | default                        | description                                                                          |
+| ---------- | --------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------ |
+| `entering` | `EntryOrExitLayoutType \| Motion` | `FadeIn`, `{ duration: 200 }`  | A timing for the default fade-in only, or your own preset (it keeps its own timing)  |
+| `exiting`  | `EntryOrExitLayoutType \| Motion` | `FadeOut`, `{ duration: 150 }` | A timing for the default fade-out only, or your own preset (it keeps its own timing) |
 
-| prop            | type                       | default                 | description                                                                  |
-| --------------- | -------------------------- | ----------------------- | ---------------------------------------------------------------------------- |
-| `state`         | `'disabled' \| boolean`    | -                       | Disable animations while customizing properties                              |
-| `opacity.value` | `[number, number, number]` | `[0, 1, 0]`             | Opacity values [idle, open, close] (progress-based, for dialog presentation) |
-| `entering`      | `EntryOrExitLayoutType`    | `FadeIn.duration(200)`  | Custom entering animation (for popover presentation)                         |
-| `exiting`       | `EntryOrExitLayoutType`    | `FadeOut.duration(150)` | Custom exiting animation (for popover presentation)                          |
+The overlay's strength is its color: `className="bg-black/40"`. In the dialog and bottom-sheet presentations its opacity follows the content and the swipe instead; `isAnimatedStyleActive={false}` lets you drive it.
 
 ### Dialog.Content
 
@@ -235,17 +230,16 @@ Animation configuration for dialog overlay component. Can be:
 
 #### DialogContentAnimation
 
-Animation configuration for dialog content component. Can be:
+The content grows from 0.96 and fades in as it mounts, and shrinks back and fades out as it unmounts. Swiping it down to dismiss follows the finger, then continues with the release speed.
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
+- `undefined`: default motion
+- `false`: the content appears and disappears at once, and can't be swiped
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for both, plus the keys below
 
-| prop       | type                    | default                                                                                     | description                                     |
-| ---------- | ----------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `state`    | `'disabled' \| boolean` | -                                                                                           | Disable animations while customizing properties |
-| `entering` | `EntryOrExitLayoutType` | Keyframe with `scale: 0.96→1` and `opacity: 0→1` (200ms, easing: `Easing.out(Easing.ease)`) | Custom entering animation                       |
-| `exiting`  | `EntryOrExitLayoutType` | Keyframe with `scale: 1→0.96` and `opacity: 1→0` (150ms, easing: `Easing.in(Easing.ease)`)  | Custom exiting animation                        |
+| property   | type                              | default                                                             | description                                                                          |
+| ---------- | --------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `entering` | `EntryOrExitLayoutType \| Motion` | scale 0.96 → 1 and fade in, `{ duration: 200, easing: 'ease-out' }` | A timing for the default entrance only, or your own preset (it keeps its own timing) |
+| `exiting`  | `EntryOrExitLayoutType \| Motion` | scale 1 → 0.96 and fade out, `{ duration: 150, easing: 'ease-in' }` | A timing for the default exit only, or your own preset (it keeps its own timing)     |
 
 ### Dialog.Close
 
@@ -326,4 +320,3 @@ export default function FormSheetScreen() {
   );
 }
 ```
-

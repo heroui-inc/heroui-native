@@ -60,10 +60,7 @@ export interface PopoverRootProps extends PopoverPrimitivesTypes.RootProps {
    */
   children?: ReactNode;
   /**
-   * Animation configuration for popover root
-   * - `"disable-all"`: Disable all animations including children
-   * - `false` or `"disabled"`: Disable only root animations
-   * - `true` or `undefined`: Use default animations
+   * `'disable-all'`: no motion for the popover and every part inside it
    */
   animation?: AnimationRootDisableAll;
 }
@@ -125,32 +122,12 @@ export interface PopoverPortalProps
 export interface PopoverOverlayProps
   extends Omit<PopoverPrimitivesTypes.OverlayProps, 'asChild'> {
   /**
-   * Additional CSS class for the overlay
-   *
-   * @note The following style properties are occupied by animations and cannot be set via className:
-   * - `opacity` - Animated for overlay show/hide transitions (idle: 0, open: 1, close: 0) - only for bottom-sheet/dialog presentation
-   *
-   * To customize this property, use the `animation` prop:
-   * ```tsx
-   * <Popover.Overlay
-   *   animation={{
-   *     opacity: { value: [0, 1, 0] } // for bottom-sheet/dialog
-   *   }}
-   * />
-   * ```
-   *
-   * To completely disable animated styles and use your own via className or style prop, set `isAnimatedStyleActive={false}`.
+   * Classes for the overlay. Its strength is its color (`bg-black/40`).
+   * In the dialog and bottom-sheet presentations its opacity follows the
+   * content and the swipe; `isAnimatedStyleActive={false}` lets you drive it.
    */
   className?: string;
-  /**
-   * Animation configuration for overlay
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
-   *   - `opacity`: Progress-based opacity animation (for bottom-sheet/dialog presentation)
-   *   - `entering`: Entering animation (for popover presentation)
-   *   - `exiting`: Exiting animation (for popover presentation)
-   */
+  /** How the overlay appears and goes, see {@link PopupOverlayAnimation} */
   animation?: PopupOverlayAnimation;
   /**
    * Whether animated styles (react-native-reanimated) are active

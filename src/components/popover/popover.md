@@ -343,11 +343,8 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 #### AnimationRootDisableAll
 
-Animation configuration for popover root component. Can be:
-
-- `false` or `"disabled"`: Disable only root animations
-- `"disable-all"`: Disable all animations including children
-- `true` or `undefined`: Use default animations
+- `"disable-all"`: no motion for the popover and every part inside it
+- `undefined`: default motion
 
 ### Popover.Trigger
 
@@ -383,18 +380,16 @@ Animation configuration for popover root component. Can be:
 
 #### PopoverOverlayAnimation
 
-Animation configuration for popover overlay component. Can be:
+- `undefined`: default motion
+- `false`: the overlay appears and disappears at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for both fades, plus the keys below
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
+| property   | type                              | default                        | description                                                                          |
+| ---------- | --------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------ |
+| `entering` | `EntryOrExitLayoutType \| Motion` | `FadeIn`, `{ duration: 200 }`  | A timing for the default fade-in only, or your own preset (it keeps its own timing)  |
+| `exiting`  | `EntryOrExitLayoutType \| Motion` | `FadeOut`, `{ duration: 150 }` | A timing for the default fade-out only, or your own preset (it keeps its own timing) |
 
-| prop            | type                       | default                     | description                                                                               |
-| --------------- | -------------------------- | --------------------------- | ----------------------------------------------------------------------------------------- |
-| `state`         | `'disabled' \| boolean`    | -                           | Disable animations while customizing properties                                           |
-| `opacity.value` | `[number, number, number]` | `[0, 1, 0]`                 | Opacity values [idle, open, close] - Takes effect for bottom-sheet/dialog presentation    |
-| `entering`      | `EntryOrExitLayoutType`    | FadeIn with duration 200ms  | Custom Keyframe animation for entering transition - Takes effect for popover presentation |
-| `exiting`       | `EntryOrExitLayoutType`    | FadeOut with duration 150ms | Custom Keyframe animation for exiting transition - Takes effect for popover presentation  |
+The overlay's strength is its color: `className="bg-black/40"`. In the dialog and bottom-sheet presentations its opacity follows the content and the swipe instead; `isAnimatedStyleActive={false}` lets you drive it.
 
 ### Popover.Content (Popover Presentation)
 

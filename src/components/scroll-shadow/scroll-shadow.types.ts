@@ -1,9 +1,9 @@
 import type { ComponentType } from 'react';
 import type { ViewProps } from 'react-native';
 import type {
-  AnimationRoot,
-  AnimationValue,
-} from '../../helpers/internal/types';
+  MotionWorkletAnimation,
+  WithDisableAll,
+} from '../../helpers/internal/motion';
 
 /**
  * Orientation of the scroll shadow
@@ -52,23 +52,16 @@ export interface LinearGradientProps {
 export type LinearGradientComponent = ComponentType<LinearGradientProps>;
 
 /**
- * Animation configuration for ScrollShadow root component
+ * Motion of the scroll shadow. Each shadow follows the scroll position; this
+ * times its fade when it hides (`isEnabled={false}`, or its edge left out of
+ * `visibility`).
+ * - `undefined`: default motion: 200 ms
+ * - `false`: a shadow hides at once
+ * - `'disable-all'`: the same, for the shadow and every part inside it
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for the fade
  */
-export type ScrollShadowRootAnimation = AnimationRoot<{
-  /**
-   * Opacity animation configuration
-   */
-  opacity?: AnimationValue<{
-    /**
-     * Opacity values [initial, active]
-     * - First value (0): Initial opacity when shadow is not visible
-     * - Second value (1): Active opacity when shadow is visible
-     * For bottom/right shadow, this array is reversed: [1, 0]
-     * @default [0, 1]
-     */
-    value?: [number, number];
-  }>;
-}>;
+export type ScrollShadowRootAnimation = WithDisableAll<MotionWorkletAnimation>;
 
 /**
  * Props for the ScrollShadow component
@@ -129,9 +122,6 @@ export interface ScrollShadowProps extends ViewProps {
    */
   LinearGradientComponent?: LinearGradientComponent;
 
-  /**
-   * Animation configuration for scroll shadow
-   * @default undefined
-   */
+  /** How a shadow fades when it hides, see {@link ScrollShadowRootAnimation} */
   animation?: ScrollShadowRootAnimation;
 }

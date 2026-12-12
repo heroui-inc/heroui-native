@@ -53,6 +53,7 @@ import type {
   TabsIndicatorAnimation,
   TabsSeparatorAnimation,
 } from '../components/tabs/tabs.types';
+import type { ToastRootAnimation } from '../components/toast/toast.base-types';
 import { VISUAL_PROPERTIES } from '../helpers/internal/motion/motion.properties';
 import type {
   MotionAnimation,
@@ -518,6 +519,24 @@ describe('dialog, overlay and scroll shadow types', () => {
       shadowV1,
       shadowAll,
     ]).toHaveLength(6);
+  });
+});
+
+describe('toast types', () => {
+  it('types the toast stack, wiggle and presence', () => {
+    const toast: ToastRootAnimation = {
+      duration: 400,
+      bounce: 0.2,
+      wiggle: false,
+    };
+    const toastWiggle: ToastRootAnimation = { wiggle: { duration: 80 } };
+    const toastStack: ToastRootAnimation = {
+      // @ts-expect-error the stack's look is fixed; time it with the top level
+      scale: { value: [1, 0.9] },
+    };
+    const toastAll: ToastRootAnimation = 'disable-all';
+
+    expect([toast, toastWiggle, toastStack, toastAll]).toHaveLength(4);
   });
 });
 

@@ -200,7 +200,7 @@ toast.show({ id: 'offline', label: 'You are offline' });
 
 - `wiggle` returns `false` when no toast with this ID is shown.
 - A persistent or loading toast wiggles without getting a timer.
-- Customize the pulse with `animation.wiggle` on the toast; no wiggle plays when animations are disabled.
+- Time the pulse with `animation.wiggle` on the toast (`{ duration: 125 }` per half by default), or turn it off with `wiggle: false`; no wiggle plays when animations are disabled.
 
 ### Loading State
 
@@ -598,43 +598,38 @@ The list shows the newest toasts as rows, as many as the collapsed stack shows (
 
 ### Toast
 
-| prop                    | type                                                          | default      | description                                                                 |
-| ----------------------- | ------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------- |
-| `variant`               | `'default' \| 'accent' \| 'success' \| 'warning' \| 'danger'` | `'default'`  | Visual variant of the toast                                                 |
-| `placement`             | `'top' \| 'bottom'`                                           | `'top'`      | Placement of the toast on screen                                            |
-| `isSwipeable`           | `boolean`                                                     | `true`       | Whether the toast can be swiped to dismiss and dragged with rubber effect   |
-| `swipeDirection`        | `'vertical' \| 'horizontal' \| 'both'`                        | `'vertical'` | Direction the toast is swiped in to dismiss it while the stack is collapsed |
-| `animation`             | `ToastRootAnimation`                                          | -            | Animation configuration                                                     |
-| `isAnimatedStyleActive` | `boolean`                                                     | `true`       | Whether animated styles (react-native-reanimated) are active                |
-| `background`            | `React.ReactNode`                                             | -            | Layer rendered behind the content; `null` removes the default layer         |
-| `isLoading`             | `boolean`                                                     | `false`      | Whether the toast is loading; `Toast.Indicator` shows a spinner             |
-| `className`             | `string`                                                      | -            | Additional CSS class for the toast container                                |
-| `...ViewProps`          | `ViewProps`                                                   | -            | All standard React Native View props are supported                          |
+| prop                    | type                                                          | default      | description                                                                                                                       |
+| ----------------------- | ------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`               | `'default' \| 'accent' \| 'success' \| 'warning' \| 'danger'` | `'default'`  | Visual variant of the toast                                                                                                       |
+| `placement`             | `'top' \| 'bottom'`                                           | `'top'`      | Placement of the toast on screen                                                                                                  |
+| `isSwipeable`           | `boolean`                                                     | `true`       | Whether the toast can be swiped to dismiss and dragged with rubber effect                                                         |
+| `swipeDirection`        | `'vertical' \| 'horizontal' \| 'both'`                        | `'vertical'` | Direction the toast is swiped in to dismiss it while the stack is collapsed                                                       |
+| `animation`             | `ToastRootAnimation`                                          | -            | How the toast moves                                                                                                               |
+| `isAnimatedStyleActive` | `boolean`                                                     | `true`       | Whether the library's stack, swipe and height styles are applied; `false` leaves the toast's opacity, transform and height to you |
+| `background`            | `React.ReactNode`                                             | -            | Layer rendered behind the content; `null` removes the default layer                                                               |
+| `isLoading`             | `boolean`                                                     | `false`      | Whether the toast is loading; `Toast.Indicator` shows a spinner                                                                   |
+| `className`             | `string`                                                      | -            | Additional CSS class for the toast container                                                                                      |
+| `...ViewProps`          | `ViewProps`                                                   | -            | All standard React Native View props are supported                                                                                |
 
 #### ToastRootAnimation
 
-Animation configuration for Toast component. Can be:
+The stack, the swipe and the expanded list run on the UI thread; `animation` times them. The stack's look is fixed: toasts behind the front one are offset by 10 and scaled to 0.97, and fade out past the visible ones.
 
-- `false` or `"disabled"`: Disable only root animations
-- `"disable-all"`: Disable all animations including children
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
+- `undefined`: default motion
+- `false`: the toast moves in the stack and appears at once; it can still be swiped away
+- `"disable-all"`: the same, for the toast and every part inside it (like the Button in `Toast.Action`)
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for its moves in the stack, plus the keys below
 
-| prop                      | type                                     | default                                                                                                                   | description                                                                      |
-| ------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `state`                   | `'disabled' \| 'disable-all' \| boolean` | -                                                                                                                         | Disable animations while customizing properties                                  |
-| `opacity.value`           | `[number, number]`                       | `[1, 0]`                                                                                                                  | Opacity interpolation values for fade effect as toasts move beyond visible stack |
-| `opacity.timingConfig`    | `WithTimingConfig`                       | `{ duration: 300 }`                                                                                                       | Animation timing configuration for opacity transitions                           |
-| `translateY.value`        | `[number, number]`                       | `[0, 10]`                                                                                                                 | Translate Y interpolation values for peek effect of stacked toasts               |
-| `translateY.timingConfig` | `WithTimingConfig`                       | `{ duration: 300 }`                                                                                                       | Animation timing configuration for translateY transitions                        |
-| `scale.value`             | `[number, number]`                       | `[1, 0.97]`                                                                                                               | Scale interpolation values for depth effect of stacked toasts                    |
-| `scale.timingConfig`      | `WithTimingConfig`                       | `{ duration: 300 }`                                                                                                       | Animation timing configuration for scale transitions                             |
-| `wiggle.value`            | `number`                                 | `1.025`                                                                                                                   | Scale at the peak of each pulse of the wiggle animation                          |
-| `wiggle.timingConfig`     | `WithTimingConfig`                       | `{ duration: 125 }`                                                                                                       | Timing of each half of a pulse; the toast pulses twice                           |
-| `entering.top`            | `EntryOrExitLayoutType`                  | `FadeInUp`<br/>`.springify()`<br/>`.withInitialValues({ opacity: 1, transform: [{ translateY: -100 }] })`<br/>`.mass(3)`  | Custom entering animation for top placement                                      |
-| `entering.bottom`         | `EntryOrExitLayoutType`                  | `FadeInDown`<br/>`.springify()`<br/>`.withInitialValues({ opacity: 1, transform: [{ translateY: 100 }] })`<br/>`.mass(3)` | Custom entering animation for bottom placement                                   |
-| `exiting.top`             | `EntryOrExitLayoutType`                  | Keyframe animation with<br/>`translateY: -100, scale: 0.97, opacity: 0.5`                                                 | Custom exiting animation for top placement                                       |
-| `exiting.bottom`          | `EntryOrExitLayoutType`                  | Keyframe animation with<br/>`translateY: 100, scale: 0.97, opacity: 0.5`                                                  | Custom exiting animation for bottom placement                                    |
+| property          | type                    | default                                                   | description                                               |
+| ----------------- | ----------------------- | --------------------------------------------------------- | --------------------------------------------------------- |
+| top-level timing  | `Motion`                | `{ duration: 300 }`                                       | The toast's moves in the stack and the expanded list      |
+| `wiggle`          | `Motion \| false`       | `{ duration: 125 }`                                       | Each half of a wiggle pulse; `false` turns the wiggle off |
+| `entering.top`    | `EntryOrExitLayoutType` | slides in from above with a spring                        | Your own entrance for top placement                       |
+| `entering.bottom` | `EntryOrExitLayoutType` | slides in from below with a spring                        | Your own entrance for bottom placement                    |
+| `exiting.top`     | `EntryOrExitLayoutType` | slides up, scales to 0.97 and fades to half over 150 ms   | Your own exit for top placement                           |
+| `exiting.bottom`  | `EntryOrExitLayoutType` | slides down, scales to 0.97 and fades to half over 150 ms | Your own exit for bottom placement                        |
+
+A dragged toast that isn't dismissed springs back to its place starting at the finger's speed.
 
 ### Toast.Background
 
@@ -805,7 +800,7 @@ Options for showing a toast. Can be either a config object with default styling 
 | `placement`      | `'top' \| 'bottom'`                                                                                                               | -       | Placement of the toast on screen                                                    |
 | `isSwipeable`    | `boolean`                                                                                                                         | -       | Whether the toast can be swiped to dismiss                                          |
 | `swipeDirection` | `'vertical' \| 'horizontal' \| 'both'`                                                                                            | -       | Direction the toast is swiped in to dismiss it                                      |
-| `animation`      | `ToastRootAnimation \| false \| "disabled" \| "disable-all"`                                                                      | -       | Animation configuration for toast                                                   |
+| `animation`      | `ToastRootAnimation`                                                                                                              | -       | How the toast moves                                                                 |
 | `duration`       | `number \| 'persistent'`                                                                                                          | `4000`  | Duration in milliseconds before auto-hide. Set to 'persistent' to prevent auto-hide |
 | `id`             | `string`                                                                                                                          | -       | Optional ID for the toast. If not provided, one will be generated                   |
 | `label`          | `string`                                                                                                                          | -       | Label text for the toast                                                            |

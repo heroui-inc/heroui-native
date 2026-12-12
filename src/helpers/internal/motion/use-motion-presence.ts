@@ -2,10 +2,10 @@ import { useMemo } from 'react';
 import type { EntryOrExitLayoutType } from 'react-native-reanimated';
 import type {
   Motion,
-  MotionPresence,
   MotionPresenceAnimation,
+  MotionPresenceResolved,
 } from './motion.types';
-import { mergeMotion, pickMotion } from './motion.utils';
+import { isMotion, mergeMotion, pickMotion } from './motion.utils';
 import {
   withLayoutMotion,
   type LayoutAnimationBuilder,
@@ -37,13 +37,14 @@ export interface MotionPresenceDefaults {
  * - A preset passed in `animation` (`entering: ZoomIn`) is used as is, with
  *   its own timing.
  * - Otherwise the part's default preset, timed by its default ← the
- *   top-level timing of `animation`.
+ *   top-level timing of `animation` ← a timing passed for that key
+ *   (`entering: { duration: 300, bounce: 0.3 }`).
  */
 export function useMotionPresence(options: {
   animation: MotionPresenceAnimation | undefined;
   defaults: MotionPresenceDefaults;
   isAllAnimationsDisabled: boolean;
-}): MotionPresence {
+}): MotionPresenceResolved {
   const { animation, defaults, isAllAnimationsDisabled } = options;
 
   const isOff = isAllAnimationsDisabled || animation === false;
@@ -55,6 +56,15 @@ export function useMotionPresence(options: {
   const exiting = custom?.exiting;
   const layout = custom?.layout;
 
+  // A timing per key is a new object on every render: its values are its
+  // identity. Presets are compared by reference.
+  const timingKey = [entering, exiting, layout]
+    .map((value) => (isMotion(value) ? JSON.stringify(value) : ''))
+    .join('|');
+  const enteringPreset = isMotion(entering) ? undefined : entering;
+  const exitingPreset = isMotion(exiting) ? undefined : exiting;
+  const layoutPreset = isMotion(layout) ? undefined : layout;
+
   return useMemo(() => {
     if (isOff) {
       return {};
@@ -63,16 +73,17 @@ export function useMotionPresence(options: {
       own: unknown,
       fallback: MotionPresenceDefault | undefined
     ) => {
-      if (own !== undefined) {
+      if (own !== undefined && !isMotion(own)) {
         return own;
       }
       if (!fallback) {
         return undefined;
       }
-      return withLayoutMotion(
-        fallback.create(),
-        mergeMotion(fallback.motion, topLevel)
+      const motion = mergeMotion(
+        mergeMotion(fallback.motion, topLevel),
+        isMotion(own) ? own : undefined
       );
+      return withLayoutMotion(fallback.create(), motion);
     };
     return {
       entering: resolve(entering, defaults.entering) as
@@ -81,9 +92,21 @@ export function useMotionPresence(options: {
       exiting: resolve(exiting, defaults.exiting) as
         | EntryOrExitLayoutType
         | undefined,
-      layout: resolve(layout, defaults.layout) as MotionPresence['layout'],
+      layout: resolve(
+        layout,
+        defaults.layout
+      ) as MotionPresenceResolved['layout'],
     };
-    // `topLevelKey` captures `topLevel`
+    // `topLevelKey` captures `topLevel`; `timingKey` the timings per key,
+    // so only presets are compared by identity
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOff, topLevelKey, entering, exiting, layout, defaults]);
+  }, [
+    isOff,
+    topLevelKey,
+    timingKey,
+    enteringPreset,
+    exitingPreset,
+    layoutPreset,
+    defaults,
+  ]);
 }

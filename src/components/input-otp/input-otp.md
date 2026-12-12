@@ -378,10 +378,10 @@ Absolute-fill container rendered behind the slot content. With no children, the 
 - `false`: the character appears and disappears at once
 - `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the default flips, or your own presets
 
-| prop       | type                    | default                | description                                       |
-| ---------- | ----------------------- | ---------------------- | ------------------------------------------------- |
-| `entering` | `EntryOrExitLayoutType` | `FlipInXDown`, 250 ms  | Your own entering preset; it keeps its own timing |
-| `exiting`  | `EntryOrExitLayoutType` | `FlipOutXDown`, 250 ms | Your own exiting preset; it keeps its own timing  |
+| prop       | type                              | default                | description                                                                          |
+| ---------- | --------------------------------- | ---------------------- | ------------------------------------------------------------------------------------ |
+| `entering` | `EntryOrExitLayoutType \| Motion` | `FlipInXDown`, 250 ms  | A timing for the default entrance only, or your own preset (it keeps its own timing) |
+| `exiting`  | `EntryOrExitLayoutType \| Motion` | `FlipOutXDown`, 250 ms | A timing for the default exit only, or your own preset (it keeps its own timing)     |
 
 ### InputOTP.SlotCaret
 

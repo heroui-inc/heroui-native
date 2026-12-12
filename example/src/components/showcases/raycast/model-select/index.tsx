@@ -121,7 +121,7 @@ export const ModelSelect = ({ data, model, setModel }: Props) => {
           >
             <Select.Close
               className="h-auto w-auto bg-transparent"
-              animation={{ highlight: false }}
+              feedbackVariant="scale"
             >
               <View style={{ height: insets.top + screenHeight * 0.25 }} />
             </Select.Close>

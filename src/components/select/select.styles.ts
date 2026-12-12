@@ -39,23 +39,8 @@ const value = tv({
 });
 
 /**
- * Trigger Indicator style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following property is animated and cannot be overridden using Tailwind classes:
- * - `transform` (specifically `rotate`) - Animated for open/close rotation transitions
- *
- * To customize this property, use the `animation` prop on `Select.TriggerIndicator`:
- * ```tsx
- * <Select.TriggerIndicator
- *   animation={{
- *     rotation: { value: [0, -180], springConfig: { damping: 140, stiffness: 1000, mass: 4 } }
- *   }}
- * />
- * ```
- *
- * To completely disable animated styles and apply your own via className or style prop,
- * set `isAnimatedStyleActive={false}` on `Select.TriggerIndicator`.
+ * Trigger indicator. It carries `data-open`; `select.css` turns it over
+ * (`-rotate-180`) while open, and a rotate class replaces that.
  */
 const triggerIndicator = tv({
   base: 'select__trigger-indicator',

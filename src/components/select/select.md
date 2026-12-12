@@ -296,7 +296,7 @@ Add descriptions to items for additional context.
 
 ### With Trigger Indicator
 
-Add a visual indicator to show the open/close state of the select. The indicator rotates when the select opens/closes.
+Add a visual indicator to show the open/close state of the select. The indicator turns over when the select opens; it carries `data-open`, so a rotate class replaces the turn and `animation` times it:
 
 ```tsx
 <Select>
@@ -312,6 +312,80 @@ Add a visual indicator to show the open/close state of the select. The indicator
     </Select.Content>
   </Select.Portal>
 </Select>
+
+<Select.TriggerIndicator className="data-[open=true]:rotate-90" />
+<Select.TriggerIndicator animation={{ duration: 300, easing: 'ease-out' }} />
+```
+
+### Pressed Items
+
+Items carry `data-pressed`, `data-selected` and `data-disabled`. They have no pressed look by default; a class adds one and animates:
+
+```tsx
+<Select.Item
+  value="1"
+  label="Option 1"
+  className="rounded-xl data-[pressed=true]:bg-default"
+/>
+```
+
+### Content Motion
+
+The content mounts hidden while it is measured and placed, then enters: it fades in, grows from 0.97 and slides in from the trigger over 200 ms. It carries `data-ready` (`false` until placed), so the look it enters from is a class:
+
+```tsx
+<Select.Content
+  presentation="popover"
+  className="data-[ready=false]:scale-90 data-[ready=false]:opacity-0"
+>
+  ...
+</Select.Content>
+```
+
+`animation` times the entrance and the exit (a 150 ms fade and slide back). `entering` / `exiting` take a timing for one direction, or a preset that replaces it:
+
+```tsx
+import { ZoomIn, ZoomOut } from 'react-native-reanimated';
+
+{
+  /* A bouncier entrance and exit */
+}
+<Select.Content
+  presentation="popover"
+  animation={{ duration: 300, bounce: 0.2 }}
+>
+  ...
+</Select.Content>;
+
+{
+  /* A spring in, a quick curve out */
+}
+<Select.Content
+  presentation="popover"
+  animation={{
+    entering: { duration: 300, bounce: 0.5 },
+    exiting: { duration: 100, easing: 'ease-in' },
+  }}
+>
+  ...
+</Select.Content>;
+
+{
+  /* Presets */
+}
+<Select.Content
+  presentation="popover"
+  animation={{ entering: ZoomIn, exiting: ZoomOut }}
+>
+  ...
+</Select.Content>;
+
+{
+  /* No motion */
+}
+<Select.Content presentation="popover" animation={false}>
+  ...
+</Select.Content>;
 ```
 
 ### Custom Trigger with Unstyled Variant
@@ -484,21 +558,14 @@ Animation configuration for Select component. Can be:
 
 ### Select.TriggerIndicator
 
-| prop                    | type                              | default | description                                                  |
-| ----------------------- | --------------------------------- | ------- | ------------------------------------------------------------ |
-| `children`              | `ReactNode`                       | -       | Custom indicator content. Defaults to animated chevron icon  |
-| `className`             | `string`                          | -       | Additional CSS classes for the trigger indicator             |
-| `style`                 | `ViewStyle`                       | -       | Custom styles for the trigger indicator                      |
-| `iconProps`             | `SelectTriggerIndicatorIconProps` | -       | Chevron icon configuration                                   |
-| `animation`             | `SelectTriggerIndicatorAnimation` | -       | Animation configuration                                      |
-| `isAnimatedStyleActive` | `boolean`                         | `true`  | Whether animated styles (react-native-reanimated) are active |
-| `...ViewProps`          | `ViewProps`                       | -       | All standard React Native View props are supported           |
-
-**Note:** The following style properties are occupied by animations and cannot be set via className:
-
-- `transform` (specifically `rotate`) - Animated for open/close rotation transitions
-
-To customize this property, use the `animation` prop. To completely disable animated styles and use your own via className or style prop, set `isAnimatedStyleActive={false}`.
+| prop           | type                              | default | description                                                                                           |
+| -------------- | --------------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `children`     | `ReactNode`                       | -       | Custom indicator content. Defaults to the chevron icon                                                |
+| `className`    | `string`                          | -       | Classes for the indicator. It carries `data-open`; `data-[open=true]:-rotate-180` is the default turn |
+| `style`        | `ViewStyle`                       | -       | Raw override: wins over className and the indicator's own motion                                      |
+| `iconProps`    | `SelectTriggerIndicatorIconProps` | -       | Chevron icon configuration                                                                            |
+| `animation`    | `SelectTriggerIndicatorAnimation` | -       | How the indicator moves between states                                                                |
+| `...ViewProps` | `ViewProps`                       | -       | All standard React Native View props are supported                                                    |
 
 #### SelectTriggerIndicatorIconProps
 
@@ -509,28 +576,24 @@ To customize this property, use the `animation` prop. To completely disable anim
 
 #### SelectTriggerIndicatorAnimation
 
-Animation configuration for Select.TriggerIndicator component. Can be:
+- `undefined`: default motion
+- `false`: the indicator changes at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for every animated property, plus per-property timings
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations (rotation from 0° to -180°)
-- `object`: Custom animation configuration
-
-| prop                    | type                    | default                                      | description                                     |
-| ----------------------- | ----------------------- | -------------------------------------------- | ----------------------------------------------- |
-| `state`                 | `'disabled' \| boolean` | -                                            | Disable animations while customizing properties |
-| `rotation.value`        | `[number, number]`      | `[0, -180]`                                  | Rotation values [closed, open] in degrees       |
-| `rotation.springConfig` | `WithSpringConfig`      | `{ damping: 140, stiffness: 1000, mass: 4 }` | Spring animation configuration for rotation     |
+| property    | animates     | default                           |
+| ----------- | ------------ | --------------------------------- |
+| `transform` | The rotation | `{ duration: 395, bounce: -0.1 }` |
 
 ### Select.Portal
 
-| prop                                         | type        | default | description                                                                                                                                                                                                      |
-| -------------------------------------------- | ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`                                   | `ReactNode` | -       | The portal content (required)                                                                                                                                                                                    |
-| `className`                                  | `string`    | -       | Additional CSS classes for the portal container                                                                                                                                                                  |
-| `hostName`                                   | `string`    | -       | Optional name of the host element for the portal                                                                                                                                                                 |
-| `fullWindow` | `boolean \| FullWindowOptions` | `false` | iOS: render in the full-window overlay, above native modals and their headers. Inside native modals prefer `PortalScope`: with `fullWindow` the dropdown is positioned relative to the window. No effect on Android |
-| `forceMount`                                 | `boolean`   | -       | Whether to force mount the component in the DOM                                                                                                                                                                  |
-| `...ViewProps`                               | `ViewProps` | -       | All standard React Native View props are supported                                                                                                                                                               |
+| prop           | type                           | default | description                                                                                                                                                                                                         |
+| -------------- | ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`     | `ReactNode`                    | -       | The portal content (required)                                                                                                                                                                                       |
+| `className`    | `string`                       | -       | Additional CSS classes for the portal container                                                                                                                                                                     |
+| `hostName`     | `string`                       | -       | Optional name of the host element for the portal                                                                                                                                                                    |
+| `fullWindow`   | `boolean \| FullWindowOptions` | `false` | iOS: render in the full-window overlay, above native modals and their headers. Inside native modals prefer `PortalScope`: with `fullWindow` the dropdown is positioned relative to the window. No effect on Android |
+| `forceMount`   | `boolean`                      | -       | Whether to force mount the component in the DOM                                                                                                                                                                     |
+| `...ViewProps` | `ViewProps`                    | -       | All standard React Native View props are supported                                                                                                                                                                  |
 
 ### Select.Overlay
 
@@ -561,36 +624,37 @@ Animation configuration for Select.Overlay component. Can be:
 
 ### Select.Content (Popover Presentation)
 
-| prop                    | type                                             | default         | description                                            |
-| ----------------------- | ------------------------------------------------ | --------------- | ------------------------------------------------------ |
-| `children`              | `ReactNode`                                      | -               | The select content                                     |
-| `width`                 | `number \| 'trigger' \| 'content-fit' \| 'full'` | `'content-fit'` | Width sizing strategy for the content                  |
-| `presentation`          | `'popover'`                                      | `'popover'`     | Presentation mode for the select                       |
-| `placement`             | `'top' \| 'bottom' \| 'left' \| 'right'`         | `'bottom'`      | Placement of the content relative to trigger           |
-| `align`                 | `'start' \| 'center' \| 'end'`                   | `'center'`      | Alignment along the placement axis                     |
-| `avoidCollisions`       | `boolean`                                        | `true`          | Whether to flip placement when close to viewport edges |
-| `offset`                | `number`                                         | `8`             | Distance from trigger element in pixels                |
-| `alignOffset`           | `number`                                         | `0`             | Offset along the alignment axis in pixels              |
-| `className`             | `string`                                         | -               | Additional CSS classes for the content container       |
-| `animation`             | `SelectContentPopoverAnimation`                  | -               | Animation configuration                                |
-| `forceMount`            | `boolean`                                        | -               | Whether to force mount the component in the DOM        |
-| `insets`                | `Insets`                                         | -               | Screen edge insets to respect when positioning         |
-| `asChild`               | `boolean`                                        | `false`         | Whether to render as a child element                   |
-| `...Animated.ViewProps` | `Animated.ViewProps`                             | -               | All Reanimated Animated.View props are supported       |
+| prop                    | type                                             | default         | description                                                                                          |
+| ----------------------- | ------------------------------------------------ | --------------- | ---------------------------------------------------------------------------------------------------- |
+| `children`              | `ReactNode`                                      | -               | The select content                                                                                   |
+| `width`                 | `number \| 'trigger' \| 'content-fit' \| 'full'` | `'content-fit'` | Width sizing strategy for the content                                                                |
+| `presentation`          | `'popover'`                                      | `'popover'`     | Presentation mode for the select                                                                     |
+| `placement`             | `'top' \| 'bottom' \| 'left' \| 'right'`         | `'bottom'`      | Placement of the content relative to trigger                                                         |
+| `align`                 | `'start' \| 'center' \| 'end'`                   | `'center'`      | Alignment along the placement axis                                                                   |
+| `avoidCollisions`       | `boolean`                                        | `true`          | Whether to flip placement when close to viewport edges                                               |
+| `offset`                | `number`                                         | `8`             | Distance from trigger element in pixels                                                              |
+| `alignOffset`           | `number`                                         | `0`             | Offset along the alignment axis in pixels                                                            |
+| `className`             | `string`                                         | -               | Classes for the content container. It carries `data-ready` (`false` while it is measured and placed) |
+| `animation`             | `SelectContentPopoverAnimation`                  | -               | How the content enters and exits                                                                     |
+| `forceMount`            | `boolean`                                        | -               | Whether to force mount the component in the DOM                                                      |
+| `insets`                | `Insets`                                         | -               | Screen edge insets to respect when positioning                                                       |
+| `asChild`               | `boolean`                                        | `false`         | Whether to render as a child element                                                                 |
+| `...Animated.ViewProps` | `Animated.ViewProps`                             | -               | All Reanimated Animated.View props are supported                                                     |
 
 #### SelectContentPopoverAnimation
 
-Animation configuration for Select.Content component (popover presentation). Can be:
+How the content enters and exits (popover presentation).
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default Keyframe animations (translateY/translateX, scale, opacity based on placement)
-- `object`: Custom animation configuration with `entering` and/or `exiting` Keyframe animations
+- `undefined`: default motion
+- `false`: the content appears and disappears at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the entrance and the exit, plus the keys below. `entering` / `exiting` take a timing for one direction or a preset
 
-| prop       | type                    | default | description                                                                                                                                |
-| ---------- | ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `state`    | `'disabled' \| boolean` | -       | Disable animations while customizing properties                                                                                            |
-| `entering` | `EntryOrExitLayoutType` | -       | Custom Keyframe animation for entering transition (default: Keyframe with translateY/translateX, scale, opacity based on placement, 200ms) |
-| `exiting`  | `EntryOrExitLayoutType` | -       | Custom Keyframe animation for exiting transition (default: Keyframe mirroring entering animation, 150ms)                                   |
+| property    | animates                                                                                                        | default                                 |
+| ----------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `opacity`   | The entrance's fade                                                                                             | `{ duration: 200, easing: 'ease-out' }` |
+| `transform` | The entrance's scale and slide                                                                                  | `{ duration: 200, easing: 'ease-out' }` |
+| `entering`  | A timing for the entrance only, or a layout animation preset that replaces it (played once placed)              | -                                       |
+| `exiting`   | A timing for the exit only (a fade and slide back toward the trigger over 150 ms), or a preset that replaces it | -                                       |
 
 ### Select.Content (BottomSheet Presentation)
 
@@ -654,14 +718,16 @@ Select.Close extends [CloseButton](../close-button/close-button.md) and automati
 
 ### Select.Item
 
-| prop                | type                                                         | default | description                                                                |
-| ------------------- | ------------------------------------------------------------ | ------- | -------------------------------------------------------------------------- |
-| `children`          | `ReactNode \| ((props: SelectItemRenderProps) => ReactNode)` | -       | Custom item content. Defaults to label and indicator, or a render function |
-| `value`             | `any`                                                        | -       | The value associated with this item (required)                             |
-| `label`             | `string`                                                     | -       | The label text for this item (required)                                    |
-| `isDisabled`        | `boolean`                                                    | `false` | Whether this item is disabled                                              |
-| `className`         | `string`                                                     | -       | Additional CSS classes for the item                                        |
-| `...PressableProps` | `PressableProps`                                             | -       | All standard React Native Pressable props are supported                    |
+| prop                | type                                                         | default | description                                                                          |
+| ------------------- | ------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------ |
+| `children`          | `ReactNode \| ((props: SelectItemRenderProps) => ReactNode)` | -       | Custom item content. Defaults to label and indicator, or a render function           |
+| `value`             | `any`                                                        | -       | The value associated with this item (required)                                       |
+| `label`             | `string`                                                     | -       | The label text for this item (required)                                              |
+| `isDisabled`        | `boolean`                                                    | `false` | Whether this item is disabled                                                        |
+| `className`         | `string`                                                     | -       | Classes for the item. It carries `data-pressed`, `data-selected` and `data-disabled` |
+| `style`             | `ViewStyle \| ((state) => ViewStyle)`                        | -       | Raw override: wins over className and the item's own motion                          |
+| `animation`         | `SelectItemAnimation`                                        | -       | How the item moves between states (200 ms by default; `false` for none)              |
+| `...PressableProps` | `PressableProps`                                             | -       | All standard React Native Pressable props are supported                              |
 
 #### SelectItemRenderProps
 
@@ -672,6 +738,7 @@ When using a render function for `children`, the following props are provided:
 | `isSelected` | `boolean` | Whether this item is currently selected |
 | `value`      | `string`  | The value of the item                   |
 | `isDisabled` | `boolean` | Whether the item is disabled            |
+| `isPressed`  | `boolean` | Whether the item is pressed             |
 
 ### Select.ItemLabel
 

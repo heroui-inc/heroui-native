@@ -15,9 +15,10 @@ import { PopupSheetContent } from '../../helpers/internal/components/popup-sheet
 import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import {
   usePopupOverlayAnimation,
-  usePopupPopoverContentAnimation,
+  usePopupPopoverContentMotion,
   usePopupRootAnimation,
 } from '../../helpers/internal/hooks';
+import { createMotionComponent } from '../../helpers/internal/motion';
 import type {
   PressableRef,
   TextRef,
@@ -63,6 +64,13 @@ const AnimatedOverlay = Animated.createAnimatedComponent(
 const AnimatedContent = Animated.createAnimatedComponent(
   PopoverPrimitives.Content
 );
+
+/**
+ * The content resolves `className` before Reanimated sees the style, so its
+ * `data-ready` looks (hidden while placed, shown once on screen) run as a
+ * CSS transition: the default entrance.
+ */
+const MotionContent = createMotionComponent(PopoverPrimitives.Content);
 
 const usePopover = PopoverPrimitives.useRootContext;
 
@@ -291,12 +299,13 @@ const PopoverContentPopover = forwardRef<
       className,
     });
 
-    const { isDrivenEntering, rEnteringStyle, entering, exiting } =
-      usePopupPopoverContentAnimation({
+    const { motionLayer, isCustomEntering, entering, exiting } =
+      usePopupPopoverContentMotion({
         placement,
         offset,
         animation,
         isReady,
+        base: popoverStyleSheet.contentContainer,
       });
 
     /**
@@ -313,9 +322,9 @@ const PopoverContentPopover = forwardRef<
       </>
     );
 
-    // Single-mount path: the content subtree is rendered once and animated in
-    // via a shared value once it has been measured and positioned (`isReady`).
-    if (isDrivenEntering) {
+    // Single-mount path: the content subtree is rendered once and its CSS
+    // entrance runs once it has been measured and positioned (`data-ready`).
+    if (!isCustomEntering) {
       return (
         <PopoverContentContext value={{ placement }}>
           {/* The wrapper must fill the portal: Android only dispatches native
@@ -327,7 +336,7 @@ const PopoverContentPopover = forwardRef<
             style={popoverStyleSheet.contentWrapper}
             pointerEvents="box-none"
           >
-            <AnimatedContent
+            <MotionContent
               ref={ref}
               placement={placement}
               align={align}
@@ -338,15 +347,13 @@ const PopoverContentPopover = forwardRef<
               collapsable={false}
               pointerEvents={isReady ? undefined : 'none'}
               className={contentClassName}
-              style={[
-                popoverStyleSheet.contentContainer,
-                style,
-                rEnteringStyle,
-              ]}
+              style={style}
+              motionLayer={motionLayer}
+              data-ready={isReady}
               {...props}
             >
               {contentChildren}
-            </AnimatedContent>
+            </MotionContent>
           </Animated.View>
         </PopoverContentContext>
       );

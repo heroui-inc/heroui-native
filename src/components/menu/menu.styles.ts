@@ -71,15 +71,27 @@ const group = tv({
  * - `backgroundColor` - Animated for press feedback (transparent → default on press)
  * - `transform` (scale) - Animated for press feedback (1 → 0.98 on press)
  */
+/**
+ * Menu item. It carries `data-pressed` and `data-disabled`: the pressed
+ * background, press scale and disabled look are CSS rules on them.
+ */
 const item = tv({
   base: 'menu__item',
   variants: {
-    isDisabled: {
-      true: 'disabled:element-disabled',
+    variant: {
+      default: '',
+      danger: 'menu__item--variant-danger',
+    },
+    hasPressScale: {
+      true: 'menu__item--press-scale',
     },
     isOutsideSubMenuOnOpen: {
       true: 'menu__item--is-outside-sub-menu-on-open',
     },
+  },
+  defaultVariants: {
+    variant: 'default',
+    hasPressScale: true,
   },
 });
 

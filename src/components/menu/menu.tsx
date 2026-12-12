@@ -1,7 +1,7 @@
-import { createContext, forwardRef, useMemo } from 'react';
+import { createContext, forwardRef, useMemo, useState } from 'react';
 import type { GestureResponderEvent } from 'react-native';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeOut } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeColor } from '../../helpers/external/hooks';
 import { cn } from '../../helpers/external/utils';
@@ -13,12 +13,23 @@ import {
   ThemeBackground,
 } from '../../helpers/internal/components';
 import { PopupSheetContent } from '../../helpers/internal/components/popup-sheet-content';
-import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import {
+  AnimationSettingsProvider,
+  useAnimationSettings,
+} from '../../helpers/internal/contexts';
+import {
+  POPOVER_CONTENT_MOTION,
   usePopupOverlayAnimation,
-  usePopupPopoverContentAnimation,
+  usePopupPopoverContentMotion,
   usePopupRootAnimation,
 } from '../../helpers/internal/hooks';
+import {
+  createMotionComponent,
+  resolvePressableStyle,
+  useMotionTransition,
+  usePressState,
+  type MotionLayer,
+} from '../../helpers/internal/motion';
 import type {
   PressableRef,
   TextRef,
@@ -31,17 +42,14 @@ import { useIsInPortalScope } from '../../primitives/portal/portal';
 import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
 import { CloseButton } from '../close-button';
 import { useSubMenu } from '../sub-menu';
+import { MenuAnimationProvider, useMenuAnimation } from './menu.animation';
 import {
-  MenuAnimationProvider,
-  useMenuAnimation,
-  useMenuContentPopoverAnimation,
-  useMenuItemAnimation,
-} from './menu.animation';
-import {
+  CONTENT_SUBMENU_MOTION,
   DEFAULT_ALIGN_OFFSET,
   DEFAULT_INSETS,
   DEFAULT_OFFSET,
   DISPLAY_NAME,
+  ITEM_MOTION,
 } from './menu.constants';
 import { menuClassNames, menuStyleSheet } from './menu.styles';
 import type {
@@ -71,7 +79,14 @@ const AnimatedContent = Animated.createAnimatedComponent(
   MenuPrimitives.Content
 );
 
-const AnimatedItem = Animated.createAnimatedComponent(MenuPrimitives.Item);
+/**
+ * These parts resolve `className` before Reanimated sees the style, so a
+ * change of class between states (`data-ready`, `data-submenu-open`,
+ * `data-pressed`) runs as a CSS transition.
+ */
+const MotionContent = createMotionComponent(MenuPrimitives.Content);
+
+const MotionItem = createMotionComponent(MenuPrimitives.Item);
 
 const useMenu = MenuPrimitives.useRootContext;
 const useMenuItem = MenuPrimitives.useItemContext;
@@ -297,18 +312,31 @@ const MenuContentPopover = forwardRef<
       className,
     });
 
-    const { isDrivenEntering, rEnteringStyle, entering, exiting } =
-      usePopupPopoverContentAnimation({
+    /**
+     * The content's `transform` runs the entrance, then the scale behind a
+     * sub-menu. Like CSS, the timing follows the state it moves into: the
+     * entrance's until a sub-menu has opened, the sub-menu spring after.
+     */
+    const [hasOpenedSubMenu, setHasOpenedSubMenu] = useState(false);
+    if (isSubMenuOpen && !hasOpenedSubMenu) {
+      setHasOpenedSubMenu(true);
+    }
+
+    const { motionLayer, isCustomEntering, entering, exiting, fadeExiting } =
+      usePopupPopoverContentMotion({
         placement,
         offset,
         animation,
         isReady,
+        defaults: hasOpenedSubMenu
+          ? CONTENT_SUBMENU_MOTION
+          : POPOVER_CONTENT_MOTION,
+        base: menuStyleSheet.borderCurve,
+        isEntrance: !hasOpenedSubMenu,
       });
 
-    const rContainerStyle = useMenuContentPopoverAnimation({
-      isSubMenuOpen,
-      animation,
-    });
+    /** Closing with a sub-menu open fades the whole menu out at once */
+    const contentExiting = isSubMenuOpen ? fadeExiting : exiting;
 
     /**
      * Background layer rendered behind the menu content. `undefined` falls
@@ -321,24 +349,32 @@ const MenuContentPopover = forwardRef<
         ? !isSubMenuOpen && <MenuContentBackground />
         : background;
 
-    // Single-mount path: the content subtree is rendered once and animated in
-    // via a shared value once it has been measured and positioned (`isReady`).
-    // `rEnteringStyle` precedes `rContainerStyle` so the sub-menu scale still
-    // wins once the enter transition has settled, while opacity comes from the
-    // entering style.
-    if (isDrivenEntering) {
+    const subMenuBackdrop = isSubMenuOpen && (
+      <Pressable
+        className="absolute inset-0 z-40"
+        onPress={() => {
+          if (openSubMenuId !== null) {
+            closeSubMenu(openSubMenuId);
+          }
+        }}
+      />
+    );
+
+    // Single-mount path: the content subtree is rendered once and its CSS
+    // entrance runs once it has been measured and positioned (`data-ready`).
+    if (!isCustomEntering) {
       return (
         <MenuContentContext value={{ placement }}>
           {/* The wrapper must fill the portal: Android only dispatches native
               touches to children inside their parent's bounds, so a
               zero-height wrapper breaks native scrolling in the content. */}
           <Animated.View
-            exiting={isSubMenuOpen ? FadeOut.duration(150) : exiting}
+            exiting={contentExiting}
             collapsable={false}
             style={menuStyleSheet.contentWrapper}
             pointerEvents="box-none"
           >
-            <AnimatedContent
+            <MotionContent
               ref={ref}
               placement={placement}
               align={align}
@@ -349,50 +385,36 @@ const MenuContentPopover = forwardRef<
               collapsable={false}
               pointerEvents={isReady ? undefined : 'none'}
               className={contentClassName}
-              style={[
-                menuStyleSheet.borderCurve,
-                rEnteringStyle,
-                rContainerStyle,
-                style,
-              ]}
+              style={style}
+              motionLayer={motionLayer}
+              data-ready={isReady}
+              data-submenu-open={isSubMenuOpen}
               {...props}
             >
               {backgroundElement}
               {children}
-              {isSubMenuOpen && (
-                <Pressable
-                  className="absolute inset-0 z-40"
-                  onPress={() => {
-                    if (openSubMenuId !== null) {
-                      closeSubMenu(openSubMenuId);
-                    }
-                  }}
-                />
-              )}
-            </AnimatedContent>
+              {subMenuBackdrop}
+            </MotionContent>
           </Animated.View>
         </MenuContentContext>
       );
     }
 
-    // Fallback path: a custom entering Keyframe was provided, which must fire
+    // Fallback path: a custom entering preset was provided, which must fire
     // on mount, so a hidden probe measures the content before the visible node
-    // mounts and plays the Keyframe.
+    // mounts and plays it. The preset lives on the wrapper, so it never shares
+    // the content's transform (the scale behind a sub-menu).
     return (
       <MenuContentContext value={{ placement }}>
         {isReady && (
-          // The `entering`/`exiting` layout animations live on a wrapper so they
-          // never share transform with the `rContainerStyle` animated style on
-          // the content node (avoids the Reanimated layout-animation override
-          // warning).
           <Animated.View
             entering={entering}
-            exiting={isSubMenuOpen ? FadeOut.duration(150) : exiting}
+            exiting={contentExiting}
             collapsable={false}
             style={menuStyleSheet.contentWrapper}
             pointerEvents="box-none"
           >
-            <AnimatedContent
+            <MotionContent
               ref={ref}
               placement={placement}
               align={align}
@@ -401,22 +423,16 @@ const MenuContentPopover = forwardRef<
               alignOffset={alignOffset}
               insets={insets}
               className={contentClassName}
-              style={[menuStyleSheet.borderCurve, rContainerStyle, style]}
+              style={style}
+              motionLayer={motionLayer}
+              data-ready={true}
+              data-submenu-open={isSubMenuOpen}
               {...props}
             >
               {backgroundElement}
               {children}
-              {isSubMenuOpen && (
-                <Pressable
-                  className="absolute inset-0 z-40"
-                  onPress={() => {
-                    if (openSubMenuId !== null) {
-                      closeSubMenu(openSubMenuId);
-                    }
-                  }}
-                />
-              )}
-            </AnimatedContent>
+              {subMenuBackdrop}
+            </MotionContent>
           </Animated.View>
         )}
         <AnimatedContent
@@ -568,7 +584,6 @@ const MenuItemComponent = forwardRef<
       isDisabled = false,
       variant = 'default',
       animation,
-      isAnimatedStyleActive = true,
       onPressIn,
       onPressOut,
       ...props
@@ -581,26 +596,34 @@ const MenuItemComponent = forwardRef<
 
     const isOutsideSubMenuOnOpen = isSubMenuOpen && !isInsideSubMenu;
 
-    const { rItemStyle, isPressed, animationOnPressIn, animationOnPressOut } =
-      useMenuItemAnimation({ animation, variant, isInsideSubMenu });
+    const isAllAnimationsDisabled =
+      useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
+    const { isPressed, handlePressIn, handlePressOut } = usePressState({
+      onPressIn,
+      onPressOut,
+    });
+
+    // Items inside a sub-menu don't scale: the sub-menu is already lifted
     const itemClassName = menuClassNames.item({
-      isDisabled,
+      variant,
+      hasPressScale: !isInsideSubMenu,
       isOutsideSubMenuOnOpen,
       className,
     });
 
+    const transition = useMotionTransition({
+      animation,
+      defaults: ITEM_MOTION,
+      isAllAnimationsDisabled,
+    });
+
+    const motionLayer = useMemo<MotionLayer>(
+      () => ({ base: menuStyleSheet.borderCurve, transition }),
+      [transition]
+    );
+
     const isSelected = props.isSelected ?? false;
-
-    const handlePressIn = (event: GestureResponderEvent) => {
-      animationOnPressIn();
-      onPressIn?.(event);
-    };
-
-    const handlePressOut = (event: GestureResponderEvent) => {
-      animationOnPressOut();
-      onPressOut?.(event);
-    };
 
     const resolvedChildren =
       typeof children === 'function'
@@ -621,15 +644,14 @@ const MenuItemComponent = forwardRef<
       resolvedChildren
     );
 
-    const itemStyle = isAnimatedStyleActive
-      ? [menuStyleSheet.borderCurve, rItemStyle, style]
-      : [menuStyleSheet.borderCurve, style];
-
     return (
-      <AnimatedItem
+      <MotionItem
         ref={ref}
         className={itemClassName}
-        style={itemStyle}
+        style={resolvePressableStyle(style, isPressed)}
+        motionLayer={motionLayer}
+        data-pressed={isPressed}
+        data-disabled={isDisabled}
         isDisabled={isDisabled}
         variant={variant}
         onPressIn={handlePressIn}
@@ -637,7 +659,7 @@ const MenuItemComponent = forwardRef<
         {...props}
       >
         {content}
-      </AnimatedItem>
+      </MotionItem>
     );
   }
 );

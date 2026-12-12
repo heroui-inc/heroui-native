@@ -1,15 +1,14 @@
 import type { ReactNode } from 'react';
 import type { TextProps, ViewProps, ViewStyle } from 'react-native';
-import type {
-  AnimatedProps,
-  SharedValue,
-  WithSpringConfig,
-} from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import type { FullWindowOptions } from '../../helpers/internal/components';
 import type {
-  Animation,
+  MotionAnimation,
+  MotionPressableStyle,
+  MotionStyle,
+} from '../../helpers/internal/motion';
+import type {
   AnimationRootDisableAll,
-  AnimationValue,
   BaseBottomSheetContentProps,
   ElementSlots,
   PopupDialogContentAnimation,
@@ -154,72 +153,49 @@ export interface SelectTriggerIndicatorIconProps {
 }
 
 /**
- * Animation configuration for select trigger indicator component
+ * What the trigger indicator animates with tuned timing: its rotation
+ * (`transform`). Every other visual property animates on the base timing.
  */
-export type SelectTriggerIndicatorAnimation = Animation<{
-  rotation?: AnimationValue<{
-    /**
-     * Rotation values [closed, open] in degrees
-     * @default [0, -180]
-     */
-    value?: [number, number];
-    /**
-     * Spring animation configuration for rotation
-     * @default { damping: 140, stiffness: 1000, mass: 4 }
-     */
-    springConfig?: WithSpringConfig;
-  }>;
-}>;
+export type SelectTriggerIndicatorChannel = 'transform';
+
+/**
+ * Motion of the trigger indicator: its rotation when the select opens and
+ * closes (`data-open`), and every other change you style on it.
+ * - `undefined`: default motion: a spring of 395 ms with a little damping
+ * - `false`: the indicator changes at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings
+ *
+ * @default { transform: { duration: 395, bounce: -0.1 } }
+ *
+ * @example
+ * <Select.TriggerIndicator animation={{ duration: 300, bounce: 0.3 }} />
+ */
+export type SelectTriggerIndicatorAnimation = MotionAnimation;
 
 /**
  * Props for the Select.TriggerIndicator component
  */
 export interface SelectTriggerIndicatorProps
-  extends AnimatedProps<SelectPrimitivesTypes.TriggerIndicatorProps> {
+  extends Omit<SelectPrimitivesTypes.TriggerIndicatorProps, 'style'> {
   /**
-   * Custom trigger indicator content, if not provided defaults to animated chevron
+   * Custom trigger indicator content, if not provided defaults to the
+   * chevron
    */
   children?: ReactNode;
   /**
-   * Additional CSS classes
-   *
-   * @note The following style properties are occupied by animations and cannot be set via className:
-   * - `transform` (specifically `rotate`) - Animated for open/close rotation transitions
-   *
-   * To customize this property, use the `animation` prop:
-   * ```tsx
-   * <Select.TriggerIndicator
-   *   animation={{
-   *     rotation: { value: [0, -180], springConfig: { damping: 140, stiffness: 1000, mass: 4 } }
-   *   }}
-   * />
-   * ```
-   *
-   * To completely disable animated styles and use your own via className or style prop, set `isAnimatedStyleActive={false}`.
+   * Classes for the indicator. It carries `data-open`; the default rotation
+   * is `data-[open=true]:-rotate-180`, so a rotate class replaces it.
    */
   className?: string;
-  /**
-   * Custom styles for the trigger indicator
-   */
-  style?: ViewStyle;
+  /** Raw override: wins over className and the indicator's own motion */
+  style?: MotionStyle;
   /**
    * Icon configuration
    */
   iconProps?: SelectTriggerIndicatorIconProps;
-  /**
-   * Animation configuration for trigger indicator
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
-   */
+  /** How the indicator moves, see {@link SelectTriggerIndicatorAnimation} */
   animation?: SelectTriggerIndicatorAnimation;
-  /**
-   * Whether animated styles (react-native-reanimated) are active
-   * When `false`, the animated style is removed and you can implement custom logic
-   * This prop should only be used when you want to write custom styling logic instead of the default animated styles
-   * @default true
-   */
-  isAnimatedStyleActive?: boolean;
 }
 
 /**
@@ -437,17 +413,39 @@ export interface SelectItemRenderProps {
   value: string;
   /** Whether the item is disabled */
   isDisabled: boolean;
+  /** Whether the item is pressed */
+  isPressed: boolean;
 }
+
+/**
+ * Motion of an item: every change you style on `data-pressed`,
+ * `data-selected` or `data-disabled`. The item has no pressed look by
+ * default.
+ * - `undefined`: default motion: 200 ms (`ease-out`)
+ * - `false`: changes apply at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings
+ */
+export type SelectItemAnimation = MotionAnimation;
 
 /**
  * Select Item component props
  */
 export interface SelectItemProps
-  extends Omit<SelectPrimitivesTypes.ItemProps, 'children'> {
+  extends Omit<SelectPrimitivesTypes.ItemProps, 'children' | 'style'> {
   /**
-   * Additional CSS class for the item
+   * Classes for the item. It carries `data-pressed`, `data-selected` and
+   * `data-disabled`, so `data-[pressed=true]:bg-*` styles the pressed state
+   * and animates.
    */
   className?: string;
+  /**
+   * Raw override: wins over className and the item's own motion. A function
+   * of the pressed state is supported.
+   */
+  style?: MotionPressableStyle;
+  /** How the item moves between states, see {@link SelectItemAnimation} */
+  animation?: SelectItemAnimation;
   /**
    * Child elements to render inside the item, or a render function
    */

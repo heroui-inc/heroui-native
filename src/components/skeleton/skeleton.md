@@ -189,9 +189,9 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 - `"disable-all"`: the same, for every item of a SkeletonGroup
 - `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for one cycle of the loop, plus your own presets for the swap
 
-| prop       | type                    | default                          | description                                       |
-| ---------- | ----------------------- | -------------------------------- | ------------------------------------------------- |
-| `duration` | `number`                | `1500` (shimmer), `1000` (pulse) | One cycle of the loop, in ms                      |
-| `easing`   | `string`                | `'linear'`, `'ease-in-out'`      | The loop's curve                                  |
-| `entering` | `EntryOrExitLayoutType` | `FadeIn`, 300 ms                 | Your own entering preset; it keeps its own timing |
-| `exiting`  | `EntryOrExitLayoutType` | `FadeOut`, 300 ms                | Your own exiting preset; it keeps its own timing  |
+| prop       | type                              | default                          | description                                                                          |
+| ---------- | --------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------ |
+| `duration` | `number`                          | `1500` (shimmer), `1000` (pulse) | One cycle of the loop, in ms                                                         |
+| `easing`   | `string`                          | `'linear'`, `'ease-in-out'`      | The loop's curve                                                                     |
+| `entering` | `EntryOrExitLayoutType \| Motion` | `FadeIn`, 300 ms                 | A timing for the default entrance only, or your own preset (it keeps its own timing) |
+| `exiting`  | `EntryOrExitLayoutType \| Motion` | `FadeOut`, 300 ms                | A timing for the default exit only, or your own preset (it keeps its own timing)     |

@@ -182,7 +182,9 @@ export interface PopoverContentPopoverProps
    */
   presentation: 'popover';
   /**
-   * Additional CSS class for the content container
+   * Classes for the content container. It carries `data-ready` (`false`
+   * while it is measured and placed), so `data-[ready=false]:*` restyles
+   * the look the entrance starts from.
    */
   className?: string;
   /**
@@ -198,12 +200,7 @@ export interface PopoverContentPopoverProps
    * - `null`: removes the background layer
    */
   background?: ReactNode;
-  /**
-   * Animation configuration for content
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
-   */
+  /** How the content enters and exits, see {@link PopupPopoverContentAnimation} */
   animation?: PopupPopoverContentAnimation;
 }
 

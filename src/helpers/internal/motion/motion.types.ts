@@ -90,10 +90,10 @@ export type MotionAnimation<TKeys extends object = object> =
   | (Motion & MotionProperties & TKeys);
 
 /**
- * The layout animations of a part that mounts and unmounts. A preset you
- * pass keeps its own timing; the top-level timing applies to the defaults.
+ * The layout animations of a part that mounts and unmounts, as the part
+ * hands them to Reanimated.
  */
-export interface MotionPresence {
+export interface MotionPresenceResolved {
   entering?: EntryOrExitLayoutType;
   exiting?: EntryOrExitLayoutType;
   /** Where the part animates layout changes of its own */
@@ -101,10 +101,32 @@ export interface MotionPresence {
 }
 
 /**
+ * The layout animations of a part that mounts and unmounts. Each key takes
+ * either:
+ * - a timing, `{ duration, easing }` or `{ duration, bounce }`: the part's
+ *   default animation, moving that way in that direction only (a curve or
+ *   spring for the entrance, another for the exit)
+ * - a preset (`ZoomIn`, `FadeOut.duration(100)`, a `Keyframe`, a worklet):
+ *   replaces the default and keeps its own timing
+ *
+ * The top-level timing applies to every default; a key overrides it for one
+ * direction.
+ *
+ * Presence runs on the UI thread, where `linear(…)` and `steps(…)` have no
+ * form: those easings fall back to the default curve with a warning.
+ */
+export interface MotionPresence {
+  entering?: EntryOrExitLayoutType | Motion;
+  exiting?: EntryOrExitLayoutType | Motion;
+  /** Where the part animates layout changes of its own */
+  layout?: AnimatedProps<ViewProps>['layout'] | Motion;
+}
+
+/**
  * Presence (layout animations): `false`, or the top-level timing of the
- * default `entering` / `exiting`, plus your own presets. No property keys:
- * a layout animation is not a CSS transition, so `opacity` would change
- * nothing about the fade.
+ * default `entering` / `exiting`, plus a timing or a preset per direction.
+ * No property keys: a layout animation is not a CSS transition, so
+ * `opacity` would change nothing about the fade.
  */
 export type MotionPresenceAnimation = false | (Motion & MotionPresence);
 

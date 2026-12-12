@@ -172,3 +172,27 @@ export function pickMotion(animation: Motion): Motion | undefined {
     ? { duration, bounce, delay }
     : { duration, easing, delay };
 }
+
+/**
+ * Whether a presence key holds a timing (`{ duration, bounce }`) rather than
+ * a preset. Presets are classes, builder or `Keyframe` instances and
+ * worklet functions; a timing is a plain object literal.
+ */
+export function isMotion(value: unknown): value is Motion {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+/** `override` on top of `base`, when either may be missing */
+export function layerMotion(
+  base: Motion | undefined,
+  override: Motion | undefined
+): Motion | undefined {
+  if (!base) {
+    return override;
+  }
+  return mergeMotion(base, override);
+}

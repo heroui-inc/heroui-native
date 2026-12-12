@@ -7,7 +7,7 @@ export * from './use-library-theme';
 export * from './use-popup-dialog-content-animation';
 export * from './use-popup-overlay-animation';
 export * from './use-popup-overlay-variant';
-export * from './use-popup-popover-content-animation';
+export * from './use-popup-popover-content-motion';
 export * from './use-popup-root-animation';
 export * from './use-relative-position';
 export * from './use-resolved-style-property';

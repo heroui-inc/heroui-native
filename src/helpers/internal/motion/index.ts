@@ -4,6 +4,8 @@ export * from './motion.types';
 export {
   BASE_MOTION,
   EASE_IN_OUT_QUAD,
+  isMotion,
+  layerMotion,
   mergeMotion,
   pickMotion,
   toChannelTiming,

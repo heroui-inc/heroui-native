@@ -245,6 +245,82 @@ Use `variant="danger"` on a menu item for destructive actions.
 </Menu>
 ```
 
+### Item Press Feedback
+
+An item fills with the `default` color (a 10% `danger` on the danger variant) and scales to 0.98 while pressed; items inside a sub-menu don't scale. Items carry `data-pressed` and `data-disabled`, so a class replaces either and animates:
+
+```tsx
+<Menu.Item className="data-[pressed=true]:bg-accent-soft">
+  <Menu.ItemTitle>Accent press</Menu.ItemTitle>
+</Menu.Item>
+
+<Menu.Item className="data-[pressed=true]:scale-100">
+  <Menu.ItemTitle>No press scale</Menu.ItemTitle>
+</Menu.Item>
+
+<Menu.Item animation={{ duration: 250 }}>
+  <Menu.ItemTitle>Slower press</Menu.ItemTitle>
+</Menu.Item>
+```
+
+### Content Motion
+
+The content mounts hidden while it is measured and placed, then enters: it fades in, grows from 0.97 and slides in from the trigger over 200 ms. It carries `data-ready` (`false` until placed), so the look it enters from is a class:
+
+```tsx
+<Menu.Content
+  presentation="popover"
+  className="data-[ready=false]:scale-90 data-[ready=false]:opacity-0"
+>
+  ...
+</Menu.Content>
+```
+
+`animation` times the entrance and the exit (a 150 ms fade and slide back). `entering` / `exiting` take a timing for one direction, or a preset that replaces it:
+
+```tsx
+import { ZoomIn, ZoomOut } from 'react-native-reanimated';
+
+{
+  /* A bouncier entrance and exit */
+}
+<Menu.Content presentation="popover" animation={{ duration: 300, bounce: 0.2 }}>
+  ...
+</Menu.Content>;
+
+{
+  /* A spring in, a quick curve out */
+}
+<Menu.Content
+  presentation="popover"
+  animation={{
+    entering: { duration: 300, bounce: 0.5 },
+    exiting: { duration: 100, easing: 'ease-in' },
+  }}
+>
+  ...
+</Menu.Content>;
+
+{
+  /* Presets */
+}
+<Menu.Content
+  presentation="popover"
+  animation={{ entering: ZoomIn, exiting: ZoomOut }}
+>
+  ...
+</Menu.Content>;
+
+{
+  /* No motion */
+}
+<Menu.Content presentation="popover" animation={false}>
+  ...
+</Menu.Content>;
+```
+
+While a sub-menu is open, the content carries `data-submenu-open` and scales to 0.98 behind it with a 420 ms spring; `data-[submenu-open=true]:*` restyles that look.
+
 ### Placements
 
 Control where the menu appears relative to the trigger.
@@ -429,13 +505,13 @@ Animation configuration for menu root component. Can be:
 
 ### Menu.Portal
 
-| prop                                         | type              | default | description                                                                                                                                                                                                      |
-| -------------------------------------------- | ----------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`                                   | `React.ReactNode` | -       | The portal content                                                                                                                                                                                               |
-| `className`                                  | `string`          | -       | Additional CSS class for the portal container                                                                                                                                                                    |
-| `hostName`                                   | `string`          | -       | Optional name of the host element for the portal                                                                                                                                                                 |
+| prop         | type                           | default | description                                                                                                                                                                                                     |
+| ------------ | ------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`   | `React.ReactNode`              | -       | The portal content                                                                                                                                                                                              |
+| `className`  | `string`                       | -       | Additional CSS class for the portal container                                                                                                                                                                   |
+| `hostName`   | `string`                       | -       | Optional name of the host element for the portal                                                                                                                                                                |
 | `fullWindow` | `boolean \| FullWindowOptions` | `false` | iOS: render in the full-window overlay, above native modals and their headers. Inside native modals prefer `PortalScope`: with `fullWindow` the menu is positioned relative to the window. No effect on Android |
-| `forceMount`                                 | `boolean`         | -       | Force mount the portal regardless of open state                                                                                                                                                                  |
+| `forceMount` | `boolean`                      | -       | Force mount the portal regardless of open state                                                                                                                                                                 |
 
 ### Menu.Overlay
 
@@ -466,33 +542,34 @@ Animation configuration for menu overlay component. Can be:
 
 Props when `presentation="popover"`.
 
-| prop              | type                                             | default         | description                                        |
-| ----------------- | ------------------------------------------------ | --------------- | -------------------------------------------------- |
-| `children`        | `React.ReactNode`                                | -               | The menu content                                   |
-| `presentation`    | `'popover'`                                      | -               | Presentation mode (must match Menu root)           |
-| `placement`       | `'top' \| 'bottom' \| 'left' \| 'right'`         | `'bottom'`      | Where the menu appears relative to the trigger     |
-| `align`           | `'start' \| 'center' \| 'end'`                   | `'center'`      | Alignment of the menu relative to the trigger      |
-| `avoidCollisions` | `boolean`                                        | `true`          | Whether to reposition to avoid screen edges        |
-| `offset`          | `number`                                         | `9`             | Distance from the trigger element in pixels        |
-| `alignOffset`     | `number`                                         | `0`             | Offset along the alignment axis in pixels          |
-| `width`           | `'content-fit' \| 'trigger' \| 'full' \| number` | `'content-fit'` | Content width sizing strategy                      |
-| `className`       | `string`                                         | -               | Additional CSS class for the content container     |
-| `animation`       | `MenuContentAnimation`                           | -               | Animation configuration for content                |
-| `...ViewProps`    | `ViewProps`                                      | -               | All standard React Native View props are supported |
+| prop              | type                                             | default         | description                                                                                                                  |
+| ----------------- | ------------------------------------------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `children`        | `React.ReactNode`                                | -               | The menu content                                                                                                             |
+| `presentation`    | `'popover'`                                      | -               | Presentation mode (must match Menu root)                                                                                     |
+| `placement`       | `'top' \| 'bottom' \| 'left' \| 'right'`         | `'bottom'`      | Where the menu appears relative to the trigger                                                                               |
+| `align`           | `'start' \| 'center' \| 'end'`                   | `'center'`      | Alignment of the menu relative to the trigger                                                                                |
+| `avoidCollisions` | `boolean`                                        | `true`          | Whether to reposition to avoid screen edges                                                                                  |
+| `offset`          | `number`                                         | `9`             | Distance from the trigger element in pixels                                                                                  |
+| `alignOffset`     | `number`                                         | `0`             | Offset along the alignment axis in pixels                                                                                    |
+| `width`           | `'content-fit' \| 'trigger' \| 'full' \| number` | `'content-fit'` | Content width sizing strategy                                                                                                |
+| `className`       | `string`                                         | -               | Classes for the content container. It carries `data-ready` (`false` while it is measured and placed) and `data-submenu-open` |
+| `animation`       | `MenuContentAnimation`                           | -               | How the content enters, exits and moves behind a sub-menu                                                                    |
+| `...ViewProps`    | `ViewProps`                                      | -               | All standard React Native View props are supported                                                                           |
 
 #### MenuContentAnimation
 
-Animation configuration for menu popover content component. Can be:
+How the content enters, exits and scales behind an open sub-menu (popover presentation).
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
+- `undefined`: default motion
+- `false`: the content appears and disappears at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the entrance and the exit, plus the keys below. `entering` / `exiting` take a timing for one direction or a preset
 
-| prop             | type                    | default                         | description                                     |
-| ---------------- | ----------------------- | ------------------------------- | ----------------------------------------------- |
-| `state`          | `'disabled' \| boolean` | -                               | Disable animations while customizing properties |
-| `entering.value` | `EntryOrExitLayoutType` | Scale + fade entering animation | Custom entering animation for content           |
-| `exiting.value`  | `EntryOrExitLayoutType` | Scale + fade exiting animation  | Custom exiting animation for content            |
+| property    | animates                                                                                                         | default                                 |
+| ----------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `opacity`   | The entrance's fade                                                                                              | `{ duration: 200, easing: 'ease-out' }` |
+| `transform` | The entrance's scale and slide; the scale behind a sub-menu (`{ duration: 420, bounce: 0 }` once one has opened) | `{ duration: 200, easing: 'ease-out' }` |
+| `entering`  | A timing for the entrance only, or a layout animation preset that replaces it (played once placed)               | -                                       |
+| `exiting`   | A timing for the exit only (a fade and slide back toward the trigger over 150 ms), or a preset that replaces it  | -                                       |
 
 ### Menu.Content (BottomSheet)
 
@@ -543,19 +620,19 @@ Extends `CloseButtonProps`. Automatically closes the menu when pressed.
 
 ### Menu.Item
 
-| prop                    | type                                                             | default     | description                                                  |
-| ----------------------- | ---------------------------------------------------------------- | ----------- | ------------------------------------------------------------ |
-| `children`              | `React.ReactNode \| ((props: MenuItemRenderProps) => ReactNode)` | -           | Child elements or a render function                          |
-| `id`                    | `MenuKey`                                                        | -           | Unique identifier, required when inside a Menu.Group         |
-| `variant`               | `'default' \| 'danger'`                                          | `'default'` | Visual variant of the menu item                              |
-| `isDisabled`            | `boolean`                                                        | `false`     | Whether the item is disabled                                 |
-| `isSelected`            | `boolean`                                                        | -           | Controlled selected state for standalone items               |
-| `shouldCloseOnSelect`   | `boolean`                                                        | `true`      | Whether pressing this item should close the menu             |
-| `className`             | `string`                                                         | -           | Additional CSS class for the item                            |
-| `animation`             | `MenuItemAnimation`                                              | -           | Animation configuration for press feedback                   |
-| `isAnimatedStyleActive` | `boolean`                                                        | `true`      | Whether animated styles (react-native-reanimated) are active |
-| `onSelectedChange`      | `(selected: boolean) => void`                                    | -           | Callback when standalone item's selected state changes       |
-| `...PressableProps`     | `PressableProps`                                                 | -           | All standard React Native Pressable props are supported      |
+| prop                  | type                                                             | default     | description                                                         |
+| --------------------- | ---------------------------------------------------------------- | ----------- | ------------------------------------------------------------------- |
+| `children`            | `React.ReactNode \| ((props: MenuItemRenderProps) => ReactNode)` | -           | Child elements or a render function                                 |
+| `id`                  | `MenuKey`                                                        | -           | Unique identifier, required when inside a Menu.Group                |
+| `variant`             | `'default' \| 'danger'`                                          | `'default'` | Visual variant of the menu item                                     |
+| `isDisabled`          | `boolean`                                                        | `false`     | Whether the item is disabled                                        |
+| `isSelected`          | `boolean`                                                        | -           | Controlled selected state for standalone items                      |
+| `shouldCloseOnSelect` | `boolean`                                                        | `true`      | Whether pressing this item should close the menu                    |
+| `className`           | `string`                                                         | -           | Classes for the item. It carries `data-pressed` and `data-disabled` |
+| `style`               | `ViewStyle \| ((state) => ViewStyle)`                            | -           | Raw override: wins over className and the item's own motion         |
+| `animation`           | `MenuItemAnimation`                                              | -           | How the item moves between states                                   |
+| `onSelectedChange`    | `(selected: boolean) => void`                                    | -           | Callback when standalone item's selected state changes              |
+| `...PressableProps`   | `PressableProps`                                                 | -           | All standard React Native Pressable props are supported             |
 
 #### MenuItemRenderProps
 
@@ -565,23 +642,19 @@ Props passed to the render function when `children` is a function.
 | ------------ | ----------------------- | --------------------------------------- |
 | `isSelected` | `boolean`               | Whether this item is currently selected |
 | `isDisabled` | `boolean`               | Whether the item is disabled            |
-| `isPressed`  | `SharedValue<boolean>`  | Whether the item is currently pressed   |
+| `isPressed`  | `boolean`               | Whether the item is currently pressed   |
 | `variant`    | `'default' \| 'danger'` | Visual variant of the item              |
 
 #### MenuItemAnimation
 
-Animation configuration for menu item press feedback. Can be:
+- `undefined`: default motion
+- `false`: changes apply at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for every animated property, plus per-property timings
 
-- `false` or `"disabled"`: Disable all item animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop                           | type               | default                    | description                              |
-| ------------------------------ | ------------------ | -------------------------- | ---------------------------------------- |
-| `scale.value`                  | `number`           | `0.98`                     | Scale value when pressed                 |
-| `scale.timingConfig`           | `WithTimingConfig` | `{ duration: 150 }`        | Spring animation configuration for scale |
-| `backgroundColor.value`        | `string`           | `useThemeColor('default')` | Background color shown while pressed     |
-| `backgroundColor.timingConfig` | `WithTimingConfig` | `{ duration: 150 }`        | Animation timing for background color    |
+| property          | animates               | default             |
+| ----------------- | ---------------------- | ------------------- |
+| `backgroundColor` | The pressed background | `{ duration: 150 }` |
+| `transform`       | The press scale        | `{ duration: 150 }` |
 
 ### Menu.ItemTitle
 
@@ -830,4 +903,3 @@ export default function FormSheetScreen() {
 ```
 
 `fullWindow` on `Menu.Portal` (iOS) also renders above native modals, but positions the menu relative to the window while its trigger is measured relative to the modal, so it can open away from its trigger. Use `PortalScope` inside native modals.
-

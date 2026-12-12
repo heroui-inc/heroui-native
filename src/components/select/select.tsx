@@ -17,13 +17,23 @@ import {
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
 import { PopupSheetContent } from '../../helpers/internal/components/popup-sheet-content';
-import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
+import {
+  AnimationSettingsProvider,
+  useAnimationSettings,
+} from '../../helpers/internal/contexts';
 import {
   usePopupDialogContentAnimation,
   usePopupOverlayAnimation,
-  usePopupPopoverContentAnimation,
+  usePopupPopoverContentMotion,
   usePopupRootAnimation,
 } from '../../helpers/internal/hooks';
+import {
+  createMotionComponent,
+  resolvePressableStyle,
+  useMotionTransition,
+  usePressState,
+  type MotionLayer,
+} from '../../helpers/internal/motion';
 import type {
   PressableRef,
   TextRef,
@@ -37,7 +47,6 @@ import { CloseButton } from '../close-button';
 import {
   SelectAnimationProvider,
   useSelectAnimation,
-  useSelectTriggerIndicatorAnimation,
 } from './select.animation';
 import {
   DEFAULT_ALIGN_OFFSET,
@@ -45,6 +54,8 @@ import {
   DEFAULT_INSETS,
   DEFAULT_OFFSET,
   DISPLAY_NAME,
+  ITEM_MOTION,
+  TRIGGER_INDICATOR_MOTION,
 } from './select.constants';
 import { selectClassNames, selectStyleSheet } from './select.styles';
 import type {
@@ -77,9 +88,20 @@ const AnimatedPopoverContent = Animated.createAnimatedComponent(
   SelectPrimitives.PopoverContent
 );
 
-const AnimatedTriggerIndicator = Animated.createAnimatedComponent(
+/**
+ * These parts resolve `className` before Reanimated sees the style, so a
+ * change of class between states (`data-open`, `data-ready`,
+ * `data-pressed`) runs as a CSS transition.
+ */
+const MotionPopoverContent = createMotionComponent(
+  SelectPrimitives.PopoverContent
+);
+
+const MotionTriggerIndicator = createMotionComponent(
   SelectPrimitives.TriggerIndicator
 );
+
+const MotionItem = createMotionComponent(SelectPrimitives.Item);
 
 const useSelect = SelectPrimitives.useRootContext;
 
@@ -254,17 +276,13 @@ const SelectValue = forwardRef<
 
 const SelectTriggerIndicator = forwardRef<ViewRef, SelectTriggerIndicatorProps>(
   (props, ref) => {
-    const {
-      children,
-      className,
-      iconProps,
-      animation,
-      isAnimatedStyleActive = true,
-      style,
-      ...restProps
-    } = props;
+    const { children, className, iconProps, animation, style, ...restProps } =
+      props;
 
     const { isOpen } = useSelect();
+
+    const isAllAnimationsDisabled =
+      useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
     const themeColorForeground = useThemeColor('foreground');
 
@@ -272,20 +290,24 @@ const SelectTriggerIndicator = forwardRef<ViewRef, SelectTriggerIndicatorProps>(
       className,
     });
 
-    const { rContainerStyle } = useSelectTriggerIndicatorAnimation({
+    const transition = useMotionTransition({
       animation,
-      isOpen,
+      defaults: TRIGGER_INDICATOR_MOTION,
+      isAllAnimationsDisabled,
     });
 
-    const triggerIndicatorStyle = isAnimatedStyleActive
-      ? [rContainerStyle, style]
-      : style;
+    const motionLayer = useMemo<MotionLayer>(
+      () => ({ transition }),
+      [transition]
+    );
 
     return (
-      <AnimatedTriggerIndicator
+      <MotionTriggerIndicator
         ref={ref}
         className={triggerIndicatorClassName}
-        style={triggerIndicatorStyle}
+        style={style}
+        motionLayer={motionLayer}
+        data-open={isOpen}
         {...restProps}
       >
         {children ?? (
@@ -294,7 +316,7 @@ const SelectTriggerIndicator = forwardRef<ViewRef, SelectTriggerIndicatorProps>(
             color={iconProps?.color ?? themeColorForeground}
           />
         )}
-      </AnimatedTriggerIndicator>
+      </MotionTriggerIndicator>
     );
   }
 );
@@ -465,12 +487,13 @@ const SelectContentPopover = forwardRef<
       className,
     });
 
-    const { isDrivenEntering, rEnteringStyle, entering, exiting } =
-      usePopupPopoverContentAnimation({
+    const { motionLayer, isCustomEntering, entering, exiting } =
+      usePopupPopoverContentMotion({
         placement,
         offset,
         animation,
         isReady,
+        base: selectStyleSheet.contentContainer,
       });
 
     /**
@@ -487,9 +510,9 @@ const SelectContentPopover = forwardRef<
       </>
     );
 
-    // Single-mount path: the content subtree is rendered once and animated in
-    // via a shared value once it has been measured and positioned (`isReady`).
-    if (isDrivenEntering) {
+    // Single-mount path: the content subtree is rendered once and its CSS
+    // entrance runs once it has been measured and positioned (`data-ready`).
+    if (!isCustomEntering) {
       return (
         // The wrapper must fill the portal: Android only dispatches native
         // touches to children inside their parent's bounds, so a zero-height
@@ -500,7 +523,7 @@ const SelectContentPopover = forwardRef<
           style={selectStyleSheet.contentWrapper}
           pointerEvents="box-none"
         >
-          <AnimatedPopoverContent
+          <MotionPopoverContent
             ref={ref}
             placement={placement}
             align={align}
@@ -511,11 +534,13 @@ const SelectContentPopover = forwardRef<
             collapsable={false}
             pointerEvents={isReady ? undefined : 'none'}
             className={contentClassName}
-            style={[selectStyleSheet.contentContainer, style, rEnteringStyle]}
+            style={style}
+            motionLayer={motionLayer}
+            data-ready={isReady}
             {...props}
           >
             {contentChildren}
-          </AnimatedPopoverContent>
+          </MotionPopoverContent>
         </Animated.View>
       );
     }
@@ -758,14 +783,26 @@ const SelectItem = forwardRef<SelectPrimitivesTypes.ItemRef, SelectItemProps>(
     {
       children,
       className,
+      style,
       disabled = false,
       value: itemValue,
       label,
+      animation,
+      onPressIn,
+      onPressOut,
       ...props
     },
     ref
   ) => {
     const { value } = useSelect();
+
+    const isAllAnimationsDisabled =
+      useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
+    const { isPressed, handlePressIn, handlePressOut } = usePressState({
+      onPressIn,
+      onPressOut,
+    });
 
     const isSelected = Array.isArray(value)
       ? value.some((v) => v?.value === itemValue)
@@ -774,10 +811,22 @@ const SelectItem = forwardRef<SelectPrimitivesTypes.ItemRef, SelectItemProps>(
 
     const itemClassName = selectClassNames.item({ className });
 
+    const transition = useMotionTransition({
+      animation,
+      defaults: ITEM_MOTION,
+      isAllAnimationsDisabled,
+    });
+
+    const motionLayer = useMemo<MotionLayer>(
+      () => ({ transition }),
+      [transition]
+    );
+
     const renderProps: SelectItemRenderProps = {
       isSelected,
       value: itemValue,
       isDisabled,
+      isPressed,
     };
 
     const content =
@@ -791,16 +840,23 @@ const SelectItem = forwardRef<SelectPrimitivesTypes.ItemRef, SelectItemProps>(
           ));
 
     return (
-      <SelectPrimitives.Item
+      <MotionItem
         ref={ref}
         className={itemClassName}
+        style={resolvePressableStyle(style, isPressed)}
+        motionLayer={motionLayer}
+        data-pressed={isPressed}
+        data-selected={isSelected}
+        data-disabled={isDisabled}
         disabled={disabled}
         value={itemValue}
         label={label}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
         {...props}
       >
         {content}
-      </SelectPrimitives.Item>
+      </MotionItem>
     );
   }
 );

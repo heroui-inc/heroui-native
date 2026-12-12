@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import type { TextProps, ViewProps } from 'react-native';
-import type { SharedValue, WithTimingConfig } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import type { FullWindowOptions } from '../../helpers/internal/components';
 import type {
-  Animation,
+  MotionAnimation,
+  MotionPressableStyle,
+} from '../../helpers/internal/motion';
+import type {
   AnimationRootDisableAll,
-  AnimationValue,
   BaseBottomSheetContentProps,
   PopupOverlayAnimation,
   PopupPopoverContentAnimation,
@@ -154,6 +156,14 @@ export interface MenuOverlayProps extends MenuPrimitivesTypes.OverlayProps {
 }
 
 /**
+ * Motion of the menu content in the popover presentation: the entrance and
+ * exit of {@link PopupPopoverContentAnimation}, and the scale behind an open
+ * sub-menu (`data-submenu-open`), a 420 ms spring without bounce by
+ * default. A `transform` timing applies to both.
+ */
+export type MenuContentAnimation = PopupPopoverContentAnimation;
+
+/**
  * Menu Content props for 'popover' presentation
  */
 export interface MenuContentPopoverProps
@@ -163,7 +173,11 @@ export interface MenuContentPopoverProps
    */
   presentation: 'popover';
   /**
-   * Additional CSS class for the content container
+   * Classes for the content container. It carries `data-ready` (`false`
+   * while it is measured and placed) and `data-submenu-open`, so
+   * `data-[ready=false]:*` restyles the look the entrance starts from and
+   * `data-[submenu-open=true]:*` the look behind an open sub-menu (scaled to
+   * 0.98 by default).
    */
   className?: string;
   /**
@@ -181,12 +195,10 @@ export interface MenuContentPopoverProps
    */
   background?: ReactNode;
   /**
-   * Animation configuration for content
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
+   * How the content enters, exits and moves behind an open sub-menu, see
+   * {@link MenuContentAnimation}
    */
-  animation?: PopupPopoverContentAnimation;
+  animation?: MenuContentAnimation;
 }
 
 /**
@@ -253,46 +265,27 @@ export interface MenuLabelProps extends TextProps {
 // --------------------------------------------------
 
 /**
- * Animation configuration for a Menu Item.
- * Controls scale and background-color transitions on press.
- *
- * - `true` or `undefined`: Use default animations
- * - `false` or `"disabled"`: Disable all item animations
- * - `object`: Custom animation configuration
+ * What an item animates with tuned timing: its pressed background
+ * (`backgroundColor`) and press scale (`transform`). Every other visual
+ * property animates on the base timing.
  */
-export type MenuItemAnimation = Animation<{
-  /**
-   * Scale animation when pressed
-   */
-  scale?: AnimationValue<{
-    /**
-     * Scale value when pressed
-     * @default 0.99
-     */
-    value?: number;
-    /**
-     * Animation timing configuration
-     * @default { duration: 200, easing: Easing.out(Easing.ease) }
-     */
-    timingConfig?: WithTimingConfig;
-  }>;
-  /**
-   * Background-color animation when pressed
-   */
-  backgroundColor?: AnimationValue<{
-    /**
-     * Background color shown while pressed.
-     * Resolved from the `default` theme token when omitted.
-     * @default useThemeColor('default')
-     */
-    value?: string;
-    /**
-     * Animation timing configuration
-     * @default { duration: 150 }
-     */
-    timingConfig?: WithTimingConfig;
-  }>;
-}>;
+export type MenuItemChannel = 'backgroundColor' | 'transform';
+
+/**
+ * Motion of an item: its pressed background and press scale (none inside a
+ * sub-menu), and every other change you style on `data-pressed` /
+ * `data-disabled`.
+ * - `undefined`: default motion: 150 ms
+ * - `false`: changes apply at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings
+ *
+ * @default { backgroundColor: { duration: 150 }, transform: { duration: 150 } }
+ *
+ * @example
+ * <Menu.Item animation={{ transform: false }} />
+ */
+export type MenuItemAnimation = MotionAnimation;
 
 /**
  * Render function props for MenuItem children
@@ -303,7 +296,7 @@ export interface MenuItemRenderProps {
   /** Whether the item is disabled */
   isDisabled: boolean;
   /** Whether the item is currently pressed */
-  isPressed: SharedValue<boolean>;
+  isPressed: boolean;
   /** Visual variant of the item */
   variant: MenuPrimitivesTypes.ItemVariant;
 }
@@ -312,24 +305,21 @@ export interface MenuItemRenderProps {
  * Menu Item component props
  */
 export interface MenuItemProps
-  extends Omit<MenuPrimitivesTypes.ItemProps, 'children'> {
+  extends Omit<MenuPrimitivesTypes.ItemProps, 'children' | 'style'> {
   /**
-   * Additional CSS class for the item
+   * Classes for the item. It carries `data-pressed` and `data-disabled`;
+   * its pressed background (the `default` color, a 10% `danger` on the
+   * danger variant) and press scale (`scale-98`) are `data-pressed` rules,
+   * so a `data-[pressed=true]:bg-*` or transform class replaces them.
    */
   className?: string;
   /**
-   * Animation configuration for press feedback (scale + background color).
-   * - `false` or `"disabled"`: Disable all item animations
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
+   * Raw override: wins over className and the item's own motion. A function
+   * of the pressed state is supported.
    */
+  style?: MotionPressableStyle;
+  /** How the item moves between states, see {@link MenuItemAnimation} */
   animation?: MenuItemAnimation;
-  /**
-   * Whether animated styles (react-native-reanimated) are active.
-   * When `false`, the animated style is removed and you can implement custom logic.
-   * @default true
-   */
-  isAnimatedStyleActive?: boolean;
   /**
    * Child elements to render inside the item, or a render function
    */

@@ -29,11 +29,16 @@ import type {
   InputOTPSlotCaretAnimation,
   InputOTPSlotValueAnimation,
 } from '../components/input-otp/input-otp.types';
+import type { MenuItemAnimation } from '../components/menu/menu.types';
 import type {
   PressableFeedbackRippleAnimation,
   PressableFeedbackRootAnimation,
 } from '../components/pressable-feedback/pressable-feedback.types';
 import type { RadioIndicatorThumbAnimation } from '../components/radio/radio.types';
+import type {
+  SelectItemAnimation,
+  SelectTriggerIndicatorAnimation,
+} from '../components/select/select.types';
 import type { SkeletonRootAnimation } from '../components/skeleton/skeleton.types';
 import type {
   SpinnerIndicatorAnimation,
@@ -49,12 +54,15 @@ import type {
 } from '../helpers/internal/motion/motion.types';
 import {
   BASE_MOTION,
+  isMotion,
+  layerMotion,
   mergeMotion,
   resolveChannelTimings,
   type ChannelTiming,
 } from '../helpers/internal/motion/motion.utils';
 import { springToCurve } from '../helpers/internal/motion/spring';
 import { toLoopStyle } from '../helpers/internal/motion/use-motion-loop';
+import type { PopupPopoverContentAnimation } from '../helpers/internal/types';
 
 describe('springToCurve', () => {
   it('starts at 0 and ends exactly at 1', () => {
@@ -123,6 +131,38 @@ describe('mergeMotion', () => {
       easing: 'linear',
       delay: undefined,
     });
+  });
+});
+
+describe('presence per direction', () => {
+  class Preset {
+    duration() {
+      return this;
+    }
+  }
+
+  it('tells a timing from a preset', () => {
+    expect(isMotion({ duration: 300, bounce: 0.5 })).toBe(true);
+    expect(isMotion({})).toBe(true);
+    expect(isMotion(new Preset())).toBe(false);
+    expect(isMotion(Preset)).toBe(false);
+    expect(isMotion(() => ({}))).toBe(false);
+    expect(isMotion(undefined)).toBe(false);
+  });
+
+  it('layers a direction over the top-level timing', () => {
+    expect(layerMotion(undefined, undefined)).toBeUndefined();
+    expect(layerMotion(undefined, { duration: 150 })).toEqual({
+      duration: 150,
+    });
+    // a duration alone keeps the top level's spring
+    expect(
+      layerMotion({ duration: 300, bounce: 0.5 }, { duration: 150 })
+    ).toEqual({ duration: 150, bounce: 0.5, delay: undefined });
+    // an easing turns it into a curve for that direction
+    expect(
+      layerMotion({ duration: 300, bounce: 0.5 }, { easing: 'ease-in' })
+    ).toEqual({ duration: 300, easing: 'ease-in', delay: undefined });
   });
 });
 
@@ -272,6 +312,16 @@ describe('animation types', () => {
     const image: AvatarImageAnimation = { opacity: { duration: 400 } };
     // @ts-expect-error the fallback only appears: no `exiting`
     const fallbackExit: AvatarFallbackAnimation = { exiting: undefined };
+    const contentDirections: AccordionContentAnimation = {
+      entering: { duration: 300, bounce: 0.3 },
+      exiting: { duration: 100, easing: 'ease-in' },
+    };
+    const fallbackTiming: AvatarFallbackAnimation = {
+      entering: { duration: 400 },
+    };
+    const rootLayout: AccordionRootAnimation = {
+      layout: { duration: 300, bounce: 0 },
+    };
 
     expect([
       indicator,
@@ -281,7 +331,10 @@ describe('animation types', () => {
       thumb,
       image,
       fallbackExit,
-    ]).toHaveLength(7);
+      contentDirections,
+      fallbackTiming,
+      rootLayout,
+    ]).toHaveLength(10);
   });
 
   it('types the loops by their kind', () => {
@@ -322,7 +375,7 @@ describe('press feedback types', () => {
     // @ts-expect-error v1's scale config is gone: the value is a class
     const rootScale: PressableFeedbackRootAnimation = { scale: { value: 0.9 } };
     const button: ButtonRootAnimation = 'disable-all';
-    // @ts-expect-error the highlight is a part with its own animation
+    // @ts-expect-error the `highlight` key comes with feedbackVariant="scale-highlight"
     const buttonHighlight: ButtonRootAnimation = { highlight: false };
     const highlight: ButtonHighlightAnimation = { opacity: { duration: 300 } };
     const ripple: PressableFeedbackRippleAnimation = { duration: 800 };
@@ -338,6 +391,48 @@ describe('press feedback types', () => {
       ripple,
       rippleColor,
     ]).toHaveLength(7);
+  });
+});
+
+describe('popup types', () => {
+  it('types the popover content, indicators and items by their kind', () => {
+    const content: PopupPopoverContentAnimation = {
+      duration: 300,
+      bounce: 0.2,
+      opacity: { duration: 100 },
+    };
+    const contentOff: PopupPopoverContentAnimation = false;
+    const contentDirections: PopupPopoverContentAnimation = {
+      entering: { duration: 300, bounce: 0.5 },
+      exiting: { duration: 150, easing: 'ease-in' },
+    };
+    // @ts-expect-error v1's `state` is gone: `false` turns motion off
+    const contentState: PopupPopoverContentAnimation = { state: 'disabled' };
+    const indicator: SelectTriggerIndicatorAnimation = {
+      transform: { duration: 300, easing: 'ease-out' },
+    };
+    const indicatorRotation: SelectTriggerIndicatorAnimation = {
+      // @ts-expect-error v1's rotation values are a class (`data-[open=true]:*`)
+      rotation: { value: [0, 90] },
+    };
+    const item: MenuItemAnimation = { backgroundColor: false };
+    const itemScale: MenuItemAnimation = {
+      // @ts-expect-error v1's scale value is a class (`data-[pressed=true]:*`)
+      scale: { value: 0.95 },
+    };
+    const selectItem: SelectItemAnimation = { duration: 100 };
+
+    expect([
+      content,
+      contentOff,
+      contentDirections,
+      contentState,
+      indicator,
+      indicatorRotation,
+      item,
+      itemScale,
+      selectItem,
+    ]).toHaveLength(9);
   });
 });
 

@@ -5,6 +5,7 @@ import type {
   WithSpringConfig,
   WithTimingConfig,
 } from 'react-native-reanimated';
+import type { Motion, MotionProperties } from '../motion/motion.types';
 
 /**
  * Universal animation prop type
@@ -114,18 +115,38 @@ export type PopupDialogContentAnimation = Animation<{
 }>;
 
 /**
- * Animation configuration for popup popover content components (Popover, Select popover presentation)
- * Supports custom Keyframe animations for entering and exiting transitions
+ * Motion of popup content in the popover presentation (Popover, Select,
+ * Menu). The content carries `data-ready`: `false` while it is measured and
+ * placed, `true` once it is on screen, so the entrance is a CSS transition
+ * between the two looks (`data-[ready=false]:scale-90` changes it).
+ * - `undefined`: default motion: once placed, the content fades in, grows
+ *   from 0.97 and slides in from the trigger over 200 ms (`ease-out`); on
+ *   close it fades and slides back over 150 ms (`ease-out`)
+ * - `false`: the content appears and disappears at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for the entrance and the exit, per-property timings for the
+ *   entrance (`opacity`, `transform`), and `entering` / `exiting`: a timing
+ *   for that direction only, or a preset that replaces the default
+ *
+ * @example
+ * <Popover.Content animation={{ duration: 300, bounce: 0.2 }} />
+ * <Popover.Content
+ *   animation={{
+ *     entering: { duration: 300, bounce: 0.5 },
+ *     exiting: { duration: 150, easing: 'ease-in' },
+ *   }}
+ * />
+ * <Popover.Content animation={{ entering: ZoomIn, exiting: ZoomOut }} />
  */
-export type PopupPopoverContentAnimation = Animation<{
-  /**
-   * Custom Keyframe animation for entering transition
-   * @default Keyframe with translateY/translateX, scale, and opacity (200ms)
-   */
-  entering?: EntryOrExitLayoutType;
-  /**
-   * Custom Keyframe animation for exiting transition
-   * @default Keyframe mirroring entering animation (150ms)
-   */
-  exiting?: EntryOrExitLayoutType;
-}>;
+export type PopupPopoverContentAnimation =
+  | false
+  | (Motion &
+      MotionProperties & {
+        /**
+         * A timing for the default entrance only, or a preset that replaces
+         * it (played once the content is placed)
+         */
+        entering?: EntryOrExitLayoutType | Motion;
+        /** A timing for the default exit only, or a preset that replaces it */
+        exiting?: EntryOrExitLayoutType | Motion;
+      });

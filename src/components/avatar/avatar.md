@@ -325,9 +325,9 @@ Tuned timings:
 - `false`: the fallback appears at once
 - `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the default fade, or your own preset
 
-| prop       | type                    | default                                                          | description                                |
-| ---------- | ----------------------- | ---------------------------------------------------------------- | ------------------------------------------ |
-| `entering` | `EntryOrExitLayoutType` | `FadeIn`, `{ duration: 200, easing: 'ease-in', delay: delayMs }` | Your own entrance; it keeps its own timing |
+| prop       | type                              | default                                                          | description                                                                          |
+| ---------- | --------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `entering` | `EntryOrExitLayoutType \| Motion` | `FadeIn`, `{ duration: 200, easing: 'ease-in', delay: delayMs }` | A timing for the default entrance only, or your own preset (it keeps its own timing) |
 
 #### PersonIconProps
 

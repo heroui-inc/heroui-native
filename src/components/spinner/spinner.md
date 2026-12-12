@@ -196,10 +196,10 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 - `"disable-all"`: no motion for the spinner and its indicator
 - `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the default fades, or your own presets
 
-| prop       | type                    | default                      | description                                       |
-| ---------- | ----------------------- | ---------------------------- | ------------------------------------------------- |
-| `entering` | `EntryOrExitLayoutType` | `FadeIn`, 200 ms, `ease-out` | Your own entering preset; it keeps its own timing |
-| `exiting`  | `EntryOrExitLayoutType` | `FadeOut`, 100 ms            | Your own exiting preset; it keeps its own timing  |
+| prop       | type                              | default                      | description                                                                          |
+| ---------- | --------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------ |
+| `entering` | `EntryOrExitLayoutType \| Motion` | `FadeIn`, 200 ms, `ease-out` | A timing for the default entrance only, or your own preset (it keeps its own timing) |
+| `exiting`  | `EntryOrExitLayoutType \| Motion` | `FadeOut`, 100 ms            | A timing for the default exit only, or your own preset (it keeps its own timing)     |
 
 ### Spinner.Indicator
 

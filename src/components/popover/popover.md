@@ -196,29 +196,63 @@ Fine-tune content alignment along the placement axis.
 </Popover>
 ```
 
-### Custom Animation
+### Content Motion
 
-Configure custom animations for open and close transitions using the `animation` prop on `Popover.Root`.
+The content mounts hidden while it is measured and placed, then enters: it fades in, grows from 0.97 and slides in from the trigger over 200 ms. It carries `data-ready` (`false` until placed), so the look it enters from is a class:
 
 ```tsx
-<Popover
+<Popover.Content
+  presentation="popover"
+  className="data-[ready=false]:scale-90 data-[ready=false]:opacity-0"
+>
+  ...
+</Popover.Content>
+```
+
+`animation` times the entrance and the exit (a 150 ms fade and slide back). `entering` / `exiting` take a timing for one direction, or a preset that replaces it:
+
+```tsx
+import { ZoomIn, ZoomOut } from 'react-native-reanimated';
+
+{
+  /* A bouncier entrance and exit */
+}
+<Popover.Content
+  presentation="popover"
+  animation={{ duration: 300, bounce: 0.2 }}
+>
+  ...
+</Popover.Content>;
+
+{
+  /* A spring in, a quick curve out */
+}
+<Popover.Content
+  presentation="popover"
   animation={{
-    entering: {
-      type: 'spring',
-      config: { damping: 15, stiffness: 300 },
-    },
-    exiting: {
-      type: 'timing',
-      config: { duration: 200 },
-    },
+    entering: { duration: 300, bounce: 0.5 },
+    exiting: { duration: 100, easing: 'ease-in' },
   }}
 >
-  <Popover.Trigger>...</Popover.Trigger>
-  <Popover.Portal>
-    <Popover.Overlay />
-    <Popover.Content presentation="popover">...</Popover.Content>
-  </Popover.Portal>
-</Popover>
+  ...
+</Popover.Content>;
+
+{
+  /* Presets */
+}
+<Popover.Content
+  presentation="popover"
+  animation={{ entering: ZoomIn, exiting: ZoomOut }}
+>
+  ...
+</Popover.Content>;
+
+{
+  /* No motion */
+}
+<Popover.Content presentation="popover" animation={false}>
+  ...
+</Popover.Content>;
 ```
 
 ### Programmatic control
@@ -326,14 +360,14 @@ Animation configuration for popover root component. Can be:
 
 ### Popover.Portal
 
-| prop                                         | type        | default | description                                                                                                                                                                                                      |
-| -------------------------------------------- | ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`                                   | `ReactNode` | -       | The portal content (required)                                                                                                                                                                                    |
-| `hostName`                                   | `string`    | -       | Optional name of the host element for the portal                                                                                                                                                                 |
-| `fullWindow` | `boolean \| FullWindowOptions` | `false` | iOS: render in the full-window overlay, above native modals and their headers. Inside native modals prefer `PortalScope`: with `fullWindow` the popover is positioned relative to the window. No effect on Android |
-| `forceMount`                                 | `boolean`   | -       | Whether to force mount the component in the DOM                                                                                                                                                                  |
-| `className`                                  | `string`    | -       | Additional CSS classes for the portal container                                                                                                                                                                  |
-| `...ViewProps`                               | `ViewProps` | -       | All standard React Native View props are supported                                                                                                                                                               |
+| prop           | type                           | default | description                                                                                                                                                                                                        |
+| -------------- | ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `children`     | `ReactNode`                    | -       | The portal content (required)                                                                                                                                                                                      |
+| `hostName`     | `string`                       | -       | Optional name of the host element for the portal                                                                                                                                                                   |
+| `fullWindow`   | `boolean \| FullWindowOptions` | `false` | iOS: render in the full-window overlay, above native modals and their headers. Inside native modals prefer `PortalScope`: with `fullWindow` the popover is positioned relative to the window. No effect on Android |
+| `forceMount`   | `boolean`                      | -       | Whether to force mount the component in the DOM                                                                                                                                                                    |
+| `className`    | `string`                       | -       | Additional CSS classes for the portal container                                                                                                                                                                    |
+| `...ViewProps` | `ViewProps`                    | -       | All standard React Native View props are supported                                                                                                                                                                 |
 
 ### Popover.Overlay
 
@@ -377,9 +411,8 @@ Animation configuration for popover overlay component. Can be:
 | `disablePositioningStyle` | `boolean`                                        | `false`         | Whether to disable automatic positioning styles                                                         |
 | `forceMount`              | `boolean`                                        | -               | Whether to force mount the component in the DOM                                                         |
 | `insets`                  | `Insets`                                         | -               | Screen edge insets to respect when positioning                                                          |
-| `className`               | `string`                                         | -               | Additional CSS classes for the content container                                                        |
-| `animation`               | `PopupPopoverContentAnimation`                   | -               | Animation configuration                                                                                 |
-| `isAnimatedStyleActive`   | `boolean`                                        | `true`          | Whether animated styles (react-native-reanimated) are active                                            |
+| `className`               | `string`                                         | -               | Classes for the content container. It carries `data-ready` (`false` while it is measured and placed)    |
+| `animation`               | `PopupPopoverContentAnimation`                   | -               | How the content enters and exits                                                                        |
 | `asChild`                 | `boolean`                                        | `false`         | Whether to render as a child element                                                                    |
 | `...Animated.ViewProps`   | `Animated.ViewProps`                             | -               | All Reanimated Animated.View props are supported                                                        |
 
@@ -398,17 +431,18 @@ The sheet is presented when the Popover opens and dismissed when it closes. Dism
 
 #### PopupPopoverContentAnimation
 
-Animation configuration for popover content component (popover presentation). Can be:
+How the content enters and exits (popover presentation).
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
+- `undefined`: default motion
+- `false`: the content appears and disappears at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the entrance and the exit, plus the keys below. `entering` / `exiting` take a timing for one direction or a preset
 
-| prop       | type                    | default                                                         | description                                       |
-| ---------- | ----------------------- | --------------------------------------------------------------- | ------------------------------------------------- |
-| `state`    | `'disabled' \| boolean` | -                                                               | Disable animations while customizing properties   |
-| `entering` | `EntryOrExitLayoutType` | Keyframe with translateY/translateX, scale, and opacity (200ms) | Custom Keyframe animation for entering transition |
-| `exiting`  | `EntryOrExitLayoutType` | Keyframe mirroring entering animation (150ms)                   | Custom Keyframe animation for exiting transition  |
+| property    | animates                                                                                                        | default                                 |
+| ----------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `opacity`   | The entrance's fade                                                                                             | `{ duration: 200, easing: 'ease-out' }` |
+| `transform` | The entrance's scale and slide                                                                                  | `{ duration: 200, easing: 'ease-out' }` |
+| `entering`  | A timing for the entrance only, or a layout animation preset that replaces it (played once placed)              | -                                       |
+| `exiting`   | A timing for the exit only (a fade and slide back toward the trigger over 150 ms), or a preset that replaces it | -                                       |
 
 ### Popover.Arrow
 
@@ -518,4 +552,3 @@ export default function FormSheetScreen() {
 ```
 
 `fullWindow` on `Popover.Portal` (iOS) also renders above native modals, but positions the popover relative to the window while its trigger is measured relative to the modal, so it can open away from its trigger. Use `PortalScope` inside native modals.
-

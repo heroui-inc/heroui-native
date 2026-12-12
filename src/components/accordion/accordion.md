@@ -434,9 +434,9 @@ In controlled mode, `subscribe` reports the accepted `value` prop, not the reque
 - `"disable-all"`: no motion for the accordion and every part inside
 - `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the default layout transition, or `layout` for your own
 
-| prop     | type               | default                                   | description                                         |
-| -------- | ------------------ | ----------------------------------------- | --------------------------------------------------- |
-| `layout` | `LayoutTransition` | spring `{ duration: 315, bounce: 0.125 }` | Your own layout transition; it keeps its own timing |
+| prop     | type                         | default                                   | description                                                                                  |
+| -------- | ---------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `layout` | `LayoutTransition \| Motion` | spring `{ duration: 315, bounce: 0.125 }` | A timing for the default layout transition, or your own transition (it keeps its own timing) |
 
 ### Accordion.Item
 
@@ -509,10 +509,10 @@ Tuned timings:
 - `false`: the content appears and disappears at once
 - `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the default fades, or your own presets
 
-| prop       | type                    | default                                           | description                                |
-| ---------- | ----------------------- | ------------------------------------------------- | ------------------------------------------ |
-| `entering` | `EntryOrExitLayoutType` | `FadeIn`, `{ duration: 200, easing: 'ease-out' }` | Your own entrance; it keeps its own timing |
-| `exiting`  | `EntryOrExitLayoutType` | `FadeOut`, `{ duration: 200, easing: 'ease-in' }` | Your own exit; it keeps its own timing     |
+| prop       | type                              | default                                           | description                                                                          |
+| ---------- | --------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `entering` | `EntryOrExitLayoutType \| Motion` | `FadeIn`, `{ duration: 200, easing: 'ease-out' }` | A timing for the default entrance only, or your own preset (it keeps its own timing) |
+| `exiting`  | `EntryOrExitLayoutType \| Motion` | `FadeOut`, `{ duration: 200, easing: 'ease-in' }` | A timing for the default exit only, or your own preset (it keeps its own timing)     |
 
 ## Hooks
 

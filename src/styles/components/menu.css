@@ -25,6 +25,28 @@
     box-shadow: var(--shadow-overlay);
   }
 
+  /*
+   * Content (popover presentation) - the entrance, then the look behind an
+   * open sub-menu. The content mounts hidden to be measured and placed
+   * (data-ready=false), then transitions to its placed look. The slide
+   * toward the trigger is the component's own transform, before this scale.
+   * Every state declares opacity and scale.
+   */
+
+  .menu__content[data-ready='false'] {
+    opacity: 0;
+    @apply scale-97;
+  }
+
+  .menu__content[data-ready='true'] {
+    opacity: 1;
+    @apply scale-100;
+  }
+
+  .menu__content[data-ready='true'][data-submenu-open='true'] {
+    @apply scale-98;
+  }
+
   .menu__content-background {
     position: absolute;
     inset: 0;
@@ -53,6 +75,36 @@
     padding-inline: calc(var(--spacing) * 2.5);
     padding-block: calc(var(--spacing) * 2);
     border-radius: var(--radius-2xl);
+    /* The pressed color at no alpha, so the fade doesn't pass through black */
+    background-color: color-mix(in oklab, var(--color-default) 0%, transparent);
+  }
+
+  /* Item - states (data attributes) */
+
+  .menu__item[data-pressed='true'] {
+    background-color: var(--color-default);
+  }
+
+  .menu__item--variant-danger {
+    background-color: color-mix(in oklab, var(--color-danger) 0%, transparent);
+  }
+
+  .menu__item--variant-danger[data-pressed='true'] {
+    background-color: color-mix(in oklab, var(--color-danger) 10%, transparent);
+  }
+
+  /* Outside a sub-menu the item also scales; both states declare the scale */
+
+  .menu__item--press-scale {
+    @apply scale-100;
+  }
+
+  .menu__item--press-scale[data-pressed='true'] {
+    @apply scale-98;
+  }
+
+  .menu__item[data-disabled='true'] {
+    @apply element-disabled;
   }
 
   .menu__item--is-outside-sub-menu-on-open {

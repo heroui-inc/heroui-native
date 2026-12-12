@@ -1,7 +1,22 @@
-import { forwardRef, useMemo, useRef } from 'react';
+import {
+  createContext,
+  forwardRef,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { View, type GestureResponderEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { useSharedValue } from 'react-native-reanimated';
+import {
+  useAnimatedStyle,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import {
   HeroText,
   ThemeBackground,
@@ -22,7 +37,12 @@ import type { ViewRef } from '../../helpers/internal/types';
 import * as SliderPrimitives from '../../primitives/slider';
 import { useSlider } from '../../primitives/slider';
 import type { SliderRenderProps } from '../../primitives/slider/slider.types';
-import { clamp, snapToStep } from '../../primitives/slider/slider.utils';
+import {
+  clamp,
+  normalizeValue,
+  snapToStep,
+  valueToPercent,
+} from '../../primitives/slider/slider.utils';
 import { DISPLAY_NAME, THUMB_KNOB_MOTION } from './slider.constants';
 import sliderClassNames, { styleSheet } from './slider.styles';
 import type {
@@ -39,6 +59,52 @@ import type {
  * `data-dragging` look (squeezed while dragged) runs as a CSS transition.
  */
 const MotionKnob = createMotionComponent(View);
+
+/** The thumb container and the fill take their position from a worklet */
+const MotionThumb = createMotionComponent(SliderPrimitives.Thumb);
+const MotionFill = createMotionComponent(SliderPrimitives.Fill);
+
+// --------------------------------------------------
+// Live values: the drag runs on the UI thread
+
+/**
+ * The thumbs' values as the UI thread sees them. A drag writes here first,
+ * so the thumb and the fill follow the finger without waiting for React;
+ * React hears about a value only when it changes by a step.
+ */
+interface SliderLive {
+  values: SharedValue<number[]>;
+  /** Drags that haven't ended on the JS thread yet */
+  dragCountRef: RefObject<number>;
+  /** Bumped when a drag ends, so the values sync once more */
+  releaseCount: number;
+  beginDrag: () => void;
+  endDrag: () => void;
+}
+
+const SliderLiveContext = createContext<SliderLive | null>(null);
+
+/**
+ * The live values, synced from React (taps, a new `value`) whenever no
+ * drag runs. During a drag they lead React, so a sync would move the thumb
+ * back a step; after it, they take the committed value again, which also
+ * undoes a change a controlled `value` didn't accept.
+ */
+function useSliderLive(values: number[]): SliderLive {
+  const live = useContext(SliderLiveContext);
+  if (!live) {
+    throw new Error('Slider parts must be used within Slider');
+  }
+
+  const { values: liveValues, dragCountRef, releaseCount } = live;
+  useLayoutEffect(() => {
+    if (dragCountRef.current === 0) {
+      liveValues.set([...values]);
+    }
+  }, [values, releaseCount, liveValues, dragCountRef]);
+
+  return live;
+}
 
 // --------------------------------------------------
 
@@ -62,6 +128,37 @@ const SliderRoot = forwardRef<ViewRef, SliderProps>((props, ref) => {
     [isAllAnimationsDisabled]
   );
 
+  // The first values come from the props, so the first frame is placed
+  // right; the parts sync them from the primitive's state after that
+  const { minValue = 0, maxValue = 100 } = primitiveProps;
+  const liveValues = useSharedValue(() =>
+    normalizeValue(
+      primitiveProps.value ?? primitiveProps.defaultValue ?? minValue
+    ).map((value) => clamp(value, minValue, maxValue))
+  );
+  const dragCountRef = useRef(0);
+  const [releaseCount, setReleaseCount] = useState(0);
+
+  const beginDrag = useCallback(() => {
+    dragCountRef.current += 1;
+  }, []);
+
+  const endDrag = useCallback(() => {
+    dragCountRef.current = Math.max(0, dragCountRef.current - 1);
+    setReleaseCount((count) => count + 1);
+  }, []);
+
+  const liveContextValue = useMemo<SliderLive>(
+    () => ({
+      values: liveValues,
+      dragCountRef,
+      releaseCount,
+      beginDrag,
+      endDrag,
+    }),
+    [liveValues, releaseCount, beginDrag, endDrag]
+  );
+
   const rootClassName = sliderClassNames.root({
     orientation,
     isDisabled,
@@ -70,16 +167,18 @@ const SliderRoot = forwardRef<ViewRef, SliderProps>((props, ref) => {
 
   return (
     <AnimationSettingsProvider value={animationSettingsContextValue}>
-      <SliderPrimitives.Root
-        ref={ref}
-        orientation={orientation}
-        isDisabled={isDisabled}
-        className={rootClassName}
-        style={style}
-        {...primitiveProps}
-      >
-        {children}
-      </SliderPrimitives.Root>
+      <SliderLiveContext.Provider value={liveContextValue}>
+        <SliderPrimitives.Root
+          ref={ref}
+          orientation={orientation}
+          isDisabled={isDisabled}
+          className={rootClassName}
+          style={style}
+          {...primitiveProps}
+        >
+          {children}
+        </SliderPrimitives.Root>
+      </SliderLiveContext.Provider>
     </AnimationSettingsProvider>
   );
 });
@@ -272,47 +371,50 @@ const SliderTrack = forwardRef<ViewRef, SliderTrackProps>((props, ref) => {
 const SliderFill = forwardRef<ViewRef, SliderFillProps>((props, ref) => {
   const { className, style, ...restProps } = props;
 
-  const { values, orientation, getThumbPercent, trackSize, thumbSize } =
+  const { values, minValue, maxValue, orientation, trackSize, thumbSize } =
     useSlider();
+  const { values: liveValues } = useSliderLive(values);
 
   const fillClassName = sliderClassNames.fill({ orientation, className });
 
-  const isSingleThumb = values.length <= 1;
-  const startPercent = isSingleThumb ? 0 : getThumbPercent(0);
-  const endPercent = isSingleThumb
-    ? getThumbPercent(0)
-    : getThumbPercent(values.length - 1);
-
   const effectiveTrackSize = trackSize - thumbSize;
 
-  const fillStyle = useMemo(() => {
-    if (orientation === 'horizontal') {
-      // Anchor to the Yoga-logical leading edge so the fill grows in the
-      // correct direction in both LTR and RTL layouts
-      const start = startPercent * effectiveTrackSize;
-      const width =
-        (endPercent - startPercent) * effectiveTrackSize + thumbSize;
+  const fillStyle = useAnimatedStyle(() => {
+    const current = liveValues.get();
+    const isSingleThumb = current.length <= 1;
+    const startPercent = isSingleThumb
+      ? 0
+      : valueToPercent(current[0] ?? minValue, minValue, maxValue);
+    const endPercent = valueToPercent(
+      current[current.length - 1] ?? minValue,
+      minValue,
+      maxValue
+    );
 
-      return {
-        start,
-        width: Math.max(width, thumbSize),
-      };
-    }
+    const offset = startPercent * effectiveTrackSize;
+    const size = Math.max(
+      (endPercent - startPercent) * effectiveTrackSize + thumbSize,
+      thumbSize
+    );
 
-    const bottom = startPercent * effectiveTrackSize;
-    const height = (endPercent - startPercent) * effectiveTrackSize + thumbSize;
+    // Anchor to the Yoga-logical leading edge so the fill grows in the
+    // correct direction in both LTR and RTL layouts
+    return orientation === 'horizontal'
+      ? { start: offset, width: size }
+      : { bottom: offset, height: size };
+  });
 
-    return {
-      bottom,
-      height: Math.max(height, thumbSize),
-    };
-  }, [orientation, startPercent, endPercent, effectiveTrackSize, thumbSize]);
+  const fillMotionLayer = useMemo<MotionLayer>(
+    () => ({ base: styleSheet.borderCurve, animated: fillStyle }),
+    [fillStyle]
+  );
 
   return (
-    <SliderPrimitives.Fill
+    <MotionFill
       ref={ref}
       className={fillClassName}
-      style={[styleSheet.borderCurve, fillStyle, style]}
+      style={style}
+      motionLayer={fillMotionLayer}
       {...restProps}
     />
   );
@@ -342,13 +444,13 @@ const SliderThumb = forwardRef<ViewRef, SliderThumbProps>((props, ref) => {
     step,
     orientation,
     isDisabled: sliderDisabled,
-    getThumbPercent,
     isThumbDragging,
     updateValue,
     setThumbDragging,
     trackSize,
     thumbSize,
   } = useSlider();
+  const { values: liveValues, beginDrag, endDrag } = useSliderLive(values);
 
   const disabled = thumbDisabled ?? sliderDisabled;
   const isDragging = isThumbDragging(index);
@@ -378,79 +480,119 @@ const SliderThumb = forwardRef<ViewRef, SliderThumbProps>((props, ref) => {
     className: classNames?.thumbKnob,
   });
 
-  const percent = getThumbPercent(index);
-  const startValue = useSharedValue(0);
+  const effectiveTrackSize = trackSize - thumbSize;
 
-  const valuesRef = useRef(values);
-  valuesRef.current = values;
-
+  // The JS side of the drag: the gesture calls these through
+  // `scheduleOnRN`, so they stay stable while React re-renders
   const updateValueRef = useRef(updateValue);
   updateValueRef.current = updateValue;
 
   const setThumbDraggingRef = useRef(setThumbDragging);
   setThumbDraggingRef.current = setThumbDragging;
 
-  const panGesture = useMemo(() => {
-    const effectiveTrackSize = trackSize - thumbSize;
+  const handleDragBegin = useCallback(() => {
+    beginDrag();
+    setThumbDraggingRef.current(index, true);
+  }, [beginDrag, index]);
 
-    const gesture = Gesture.Pan()
-      .runOnJS(true)
-      .enabled(!disabled)
-      .onBegin(() => {
-        startValue.set(valuesRef.current[index] ?? minValue);
-        setThumbDraggingRef.current(index, true);
-      })
-      .onUpdate((event) => {
-        // Gesture translation is physical; in RTL, dragging towards the
-        // physical left (negative translationX) increases the value
-        const delta =
-          orientation === 'horizontal'
-            ? isRTL
-              ? -event.translationX
-              : event.translationX
-            : -event.translationY;
-        const valueDelta =
-          effectiveTrackSize > 0
-            ? (delta / effectiveTrackSize) * (maxValue - minValue)
-            : 0;
-        const newValue = clamp(
-          startValue.get() + valueDelta,
-          minValue,
-          maxValue
-        );
-        updateValueRef.current(
-          index,
-          snapToStep(newValue, minValue, maxValue, step)
-        );
-      })
-      .onFinalize(() => {
-        setThumbDraggingRef.current(index, false);
-      });
+  const handleDragChange = useCallback(
+    (value: number) => {
+      updateValueRef.current(index, value);
+    },
+    [index]
+  );
 
-    return gesture;
-  }, [
-    disabled,
-    index,
-    minValue,
-    maxValue,
-    step,
-    orientation,
-    trackSize,
-    thumbSize,
-    startValue,
-    isRTL,
-  ]);
+  const handleDragEnd = useCallback(() => {
+    setThumbDraggingRef.current(index, false);
+    endDrag();
+  }, [endDrag, index]);
 
-  const positionStyle = useMemo(() => {
-    const effectiveTrackSize = trackSize - thumbSize;
-    const offset = percent * effectiveTrackSize;
+  const startValue = useSharedValue(0);
 
-    if (orientation === 'horizontal') {
-      // Yoga-logical `start` resolves to the correct physical side per direction
-      return { start: offset };
-    }
-    return { bottom: offset };
-  }, [percent, trackSize, thumbSize, orientation]);
+  const panGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .enabled(!disabled)
+        .onBegin(() => {
+          'worklet';
+          startValue.set(liveValues.get()[index] ?? minValue);
+          scheduleOnRN(handleDragBegin);
+        })
+        .onUpdate((event) => {
+          'worklet';
+          // Gesture translation is physical; in RTL, dragging towards the
+          // physical left (negative translationX) increases the value
+          const delta =
+            orientation === 'horizontal'
+              ? isRTL
+                ? -event.translationX
+                : event.translationX
+              : -event.translationY;
+          const valueDelta =
+            effectiveTrackSize > 0
+              ? (delta / effectiveTrackSize) * (maxValue - minValue)
+              : 0;
+          const snapped = snapToStep(
+            clamp(startValue.get() + valueDelta, minValue, maxValue),
+            minValue,
+            maxValue,
+            step
+          );
+
+          // Adjacent thumbs are boundaries: a thumb never crosses them
+          const current = liveValues.get();
+          const lower = index > 0 ? (current[index - 1] ?? minValue) : minValue;
+          const upper =
+            index < current.length - 1
+              ? (current[index + 1] ?? maxValue)
+              : maxValue;
+          const next = clamp(snapped, lower, upper);
+
+          // React hears only about a new step, not every move
+          if (next === current[index]) return;
+          liveValues.modify((list) => {
+            'worklet';
+            list[index] = next;
+            return list;
+          });
+          scheduleOnRN(handleDragChange, next);
+        })
+        .onFinalize(() => {
+          'worklet';
+          scheduleOnRN(handleDragEnd);
+        }),
+    [
+      disabled,
+      index,
+      minValue,
+      maxValue,
+      step,
+      orientation,
+      effectiveTrackSize,
+      isRTL,
+      startValue,
+      liveValues,
+      handleDragBegin,
+      handleDragChange,
+      handleDragEnd,
+    ]
+  );
+
+  const positionStyle = useAnimatedStyle(() => {
+    const value = liveValues.get()[index] ?? minValue;
+    const offset =
+      valueToPercent(value, minValue, maxValue) * effectiveTrackSize;
+
+    // Yoga-logical `start` resolves to the correct physical side per direction
+    return orientation === 'horizontal'
+      ? { start: offset }
+      : { bottom: offset };
+  });
+
+  const thumbMotionLayer = useMemo<MotionLayer>(
+    () => ({ base: styleSheet.borderCurve, animated: positionStyle }),
+    [positionStyle]
+  );
 
   const handleTouchEnd = (event: GestureResponderEvent) => {
     setThumbDraggingRef.current(index, false);
@@ -459,16 +601,12 @@ const SliderThumb = forwardRef<ViewRef, SliderThumbProps>((props, ref) => {
 
   return (
     <GestureDetector gesture={panGesture}>
-      <SliderPrimitives.Thumb
+      <MotionThumb
         ref={ref}
         index={index}
         className={thumbContainerClassName}
-        style={[
-          styleSheet.borderCurve,
-          positionStyle,
-          stylesProp?.thumbContainer,
-          style,
-        ]}
+        style={[stylesProp?.thumbContainer, style]}
+        motionLayer={thumbMotionLayer}
         onTouchEnd={handleTouchEnd}
         hitSlop={hitSlop}
         data-dragging={isDragging}
@@ -484,7 +622,7 @@ const SliderThumb = forwardRef<ViewRef, SliderThumbProps>((props, ref) => {
             data-disabled={disabled}
           />
         )}
-      </SliderPrimitives.Thumb>
+      </MotionThumb>
     </GestureDetector>
   );
 });

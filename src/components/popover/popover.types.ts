@@ -124,18 +124,13 @@ export interface PopoverOverlayProps
   /**
    * Classes for the overlay. Its strength is its color (`bg-black/40`).
    * In the dialog and bottom-sheet presentations its opacity follows the
-   * content and the swipe; `isAnimatedStyleActive={false}` lets you drive it.
+   * content and the swipe, on a view around the overlay, so `opacity-*`
+   * classes and `style` here still apply; `animation={false}` keeps it fully
+   * shown while open.
    */
   className?: string;
   /** How the overlay appears and goes, see {@link PopupOverlayAnimation} */
   animation?: PopupOverlayAnimation;
-  /**
-   * Whether animated styles (react-native-reanimated) are active
-   * When `false`, the animated style is removed and you can implement custom logic
-   * This prop should only be used when you want to write custom styling logic instead of the default animated styles
-   * @default true
-   */
-  isAnimatedStyleActive?: boolean;
 }
 
 /**

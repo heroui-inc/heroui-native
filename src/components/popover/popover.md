@@ -368,15 +368,14 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### Popover.Overlay
 
-| prop                    | type                      | default | description                                                  |
-| ----------------------- | ------------------------- | ------- | ------------------------------------------------------------ |
-| `className`             | `string`                  | -       | Additional CSS classes for the overlay                       |
-| `closeOnPress`          | `boolean`                 | `true`  | Whether to close the popover when overlay is pressed         |
-| `forceMount`            | `boolean`                 | -       | Whether to force mount the component in the DOM              |
-| `animation`             | `PopoverOverlayAnimation` | -       | Animation configuration                                      |
-| `isAnimatedStyleActive` | `boolean`                 | `true`  | Whether animated styles (react-native-reanimated) are active |
-| `asChild`               | `boolean`                 | `false` | Whether to render as a child element                         |
-| `...Animated.ViewProps` | `Animated.ViewProps`      | -       | All Reanimated Animated.View props are supported             |
+| prop                    | type                      | default | description                                          |
+| ----------------------- | ------------------------- | ------- | ---------------------------------------------------- |
+| `className`             | `string`                  | -       | Additional CSS classes for the overlay               |
+| `closeOnPress`          | `boolean`                 | `true`  | Whether to close the popover when overlay is pressed |
+| `forceMount`            | `boolean`                 | -       | Whether to force mount the component in the DOM      |
+| `animation`             | `PopoverOverlayAnimation` | -       | Animation configuration                              |
+| `asChild`               | `boolean`                 | `false` | Whether to render as a child element                 |
+| `...Animated.ViewProps` | `Animated.ViewProps`      | -       | All Reanimated Animated.View props are supported     |
 
 #### PopoverOverlayAnimation
 
@@ -389,7 +388,7 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 | `entering` | `EntryOrExitLayoutType \| Motion` | `FadeIn`, `{ duration: 200 }`  | A timing for the default fade-in only, or your own preset (it keeps its own timing)  |
 | `exiting`  | `EntryOrExitLayoutType \| Motion` | `FadeOut`, `{ duration: 150 }` | A timing for the default fade-out only, or your own preset (it keeps its own timing) |
 
-The overlay's strength is its color: `className="bg-black/40"`. In the dialog and bottom-sheet presentations its opacity follows the content and the swipe instead; `isAnimatedStyleActive={false}` lets you drive it.
+The overlay's strength is its color: `className="bg-black/40"`. In the dialog and bottom-sheet presentations its opacity follows the content and the swipe, on a view around the overlay, so `opacity-*` classes and `style` on the overlay still apply. `animation={false}` keeps it fully shown while open, for a backdrop that animates itself.
 
 ### Popover.Content (Popover Presentation)
 

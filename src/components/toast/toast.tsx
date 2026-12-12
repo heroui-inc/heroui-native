@@ -143,7 +143,6 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     animation: localAnimation,
     isSwipeable: localIsSwipeable,
     swipeDirection: localSwipeDirection,
-    isAnimatedStyleActive = true,
     hide: hideProp,
     onLayout: onLayoutProp,
     ...restProps
@@ -253,7 +252,6 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     expansion,
     dismiss,
     isBehindStack,
-    isAnimatedStyleActive,
     isRowLayout,
     isHeightAppOwned: appOwnedRootProperties.length > 0,
   });
@@ -334,9 +332,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     [expansion, getStack, placement]
   );
 
-  const rootStyle = isAnimatedStyleActive
-    ? [toastStyleSheet.root, rRootStyle, style, rootResetStyle]
-    : [toastStyleSheet.root, style, rootResetStyle];
+  const rootStyle = [toastStyleSheet.root, rRootStyle, style, rootResetStyle];
 
   const animationSettingsContextValue = useMemo(
     () => ({
@@ -405,7 +401,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
             'absolute left-0 right-0',
             placement === 'top' ? 'top-0' : 'bottom-0'
           )}
-          style={isAnimatedStyleActive ? rPositionStyle : undefined}
+          style={rPositionStyle}
           entering={isBehindStack ? undefined : entering}
           exiting={isBehindStack ? undefined : exiting}
         >
@@ -435,7 +431,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
                 collapsable={false}
                 accessible={false}
                 focusable={false}
-                disabled={!expansion || !isAnimatedStyleActive}
+                disabled={!expansion}
                 onPressIn={handlePressIn}
                 onPress={handlePress}
               >
@@ -445,17 +441,13 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
                   view against its unscaled bounds, so the root only animates
                   its height and clips its content unscaled.
                 */}
-                <Animated.View
-                  style={isAnimatedStyleActive ? rContainerStyle : undefined}
-                >
+                <Animated.View style={rContainerStyle}>
                   <AnimatedToastRoot
                     ref={composedRef}
                     className={rootClassName}
                     style={rootStyle}
                     onLayout={handleLayout}
-                    layout={
-                      isAnimatedStyleActive ? layoutTransition : undefined
-                    }
+                    layout={layoutTransition}
                     aria-busy={isLoading || undefined}
                     // Stacked behind the front toast: its content is not
                     // shown, so screen readers skip it as well
@@ -475,11 +467,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
                       color.
                     */}
                     <Animated.View
-                      style={
-                        isAnimatedStyleActive
-                          ? [contentStyle, rContentStyle]
-                          : contentStyle
-                      }
+                      style={[contentStyle, rContentStyle]}
                       onLayout={onContentLayout}
                     >
                       {children}

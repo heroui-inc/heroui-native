@@ -7,22 +7,20 @@ const portal = tv({
 });
 
 /**
- * Overlay style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * - `opacity` - Animated for overlay show/hide transitions (idle: 0, open: 1, close: 0)
+ * Overlay. Its strength is its color (`bg-black/40`). In the dialog and
+ * bottom-sheet presentations its opacity follows the content and the swipe
+ * on a view around the overlay, so `opacity-*` classes and `style` here
+ * still apply; `animation={false}` keeps it fully shown while open.
  */
 const overlay = tv({
   base: 'menu__overlay',
 });
 
 /**
- * Menu content style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * - `opacity` - Animated for content show/hide transitions
- * - `transform` (scale, translateX, translateY) - Animated for content show/hide transitions
- * - `transformOrigin` - Animated based on placement
+ * Content in the popover presentation. It appears once it has been
+ * measured and placed: `data-ready` switches its opacity and scale
+ * (`menu.css`), and its slide toward the trigger is the component's own
+ * transform, before the className transform. Classes here apply.
  */
 const content = tv({
   base: 'menu__content',

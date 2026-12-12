@@ -51,23 +51,10 @@ const portal = tv({
 });
 
 /**
- * Overlay style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following property is animated and cannot be overridden using Tailwind classes:
- * - `opacity` - Animated for overlay show/hide transitions (idle: 0, open: 1, close: 0)
- *
- * To customize this property, use the `animation` prop on `Select.Overlay`:
- * ```tsx
- * <Select.Overlay
- *   animation={{
- *     opacity: { value: [0, 1, 0] }
- *   }}
- * />
- * ```
- *
- * To completely disable animated styles and apply your own via className or style prop,
- * set `isAnimatedStyleActive={false}` on `Select.Overlay`.
+ * Overlay. Its strength is its color (`bg-black/40`). In the dialog and
+ * bottom-sheet presentations its opacity follows the content and the swipe
+ * on a view around the overlay, so `opacity-*` classes and `style` here
+ * still apply; `animation={false}` keeps it fully shown while open.
  */
 const overlay = tv({
   base: 'select__overlay',

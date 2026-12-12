@@ -204,51 +204,44 @@ const MenuPortal = ({
 const MenuOverlay = forwardRef<
   MenuPrimitivesTypes.OverlayRef,
   MenuOverlayProps
->(
-  (
-    { className, style, animation, isAnimatedStyleActive = true, ...props },
-    ref
-  ) => {
-    const { isOpen, presentation } = useMenu();
+>(({ className, style, animation, ...props }, ref) => {
+  const { isOpen, presentation } = useMenu();
 
-    const overlayClassName = menuClassNames.overlay({ className });
+  const overlayClassName = menuClassNames.overlay({ className });
 
-    const { rContainerStyle, entering, exiting } = usePopupOverlayAnimation({
-      animation,
-    });
+  const { rContainerStyle, entering, exiting } = usePopupOverlayAnimation({
+    animation,
+  });
 
-    // The opacity worklet runs on a view of its own, so the overlay's
-    // className and `style` (an `opacity-*` class, the app's own worklet)
-    // are never overridden
-    const motionStyle = isAnimatedStyleActive
-      ? [StyleSheet.absoluteFill, rContainerStyle]
-      : StyleSheet.absoluteFill;
+  // The opacity worklet runs on a view of its own, so the overlay's
+  // className and `style` (an `opacity-*` class, the app's own worklet)
+  // are never overridden
+  const motionStyle = [StyleSheet.absoluteFill, rContainerStyle];
 
-    // The bottom sheet dims the screen natively.
-    if (presentation === 'bottom-sheet') {
-      return null;
-    }
-
-    return (
-      <Animated.View
-        entering={entering}
-        exiting={exiting}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="box-none"
-      >
-        <Animated.View style={motionStyle} pointerEvents="box-none">
-          <AnimatedOverlay
-            ref={ref}
-            className={overlayClassName}
-            style={style}
-            pointerEvents={isOpen ? 'auto' : 'none'}
-            {...props}
-          />
-        </Animated.View>
-      </Animated.View>
-    );
+  // The bottom sheet dims the screen natively.
+  if (presentation === 'bottom-sheet') {
+    return null;
   }
-);
+
+  return (
+    <Animated.View
+      entering={entering}
+      exiting={exiting}
+      style={StyleSheet.absoluteFill}
+      pointerEvents="box-none"
+    >
+      <Animated.View style={motionStyle} pointerEvents="box-none">
+        <AnimatedOverlay
+          ref={ref}
+          className={overlayClassName}
+          style={style}
+          pointerEvents={isOpen ? 'auto' : 'none'}
+          {...props}
+        />
+      </Animated.View>
+    </Animated.View>
+  );
+});
 
 // --------------------------------------------------
 

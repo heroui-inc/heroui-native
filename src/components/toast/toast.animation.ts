@@ -7,8 +7,6 @@ import {
   Easing,
   Extrapolation,
   FadeIn,
-  FadeInDown,
-  FadeInUp,
   interpolate,
   LinearTransition,
   ReduceMotion,
@@ -30,7 +28,6 @@ import {
   toSpringPhysics,
   toWorkletMotion,
   useMotionRootDisabled,
-  withLayoutMotion,
   type Motion,
   type WorkletMotion,
 } from '../../helpers/internal/motion';
@@ -41,20 +38,6 @@ import { EXPANDED_PILE_SIZE } from './toast.constants';
 import type { UseToastRootAnimationOptions } from './toast.types';
 
 // --------------------------------------------------
-
-export const enteringTop = FadeInUp.springify()
-  .withInitialValues({
-    opacity: 1,
-    transform: [{ translateY: -100 }],
-  })
-  .mass(3);
-
-export const enteringBottom = FadeInDown.springify()
-  .withInitialValues({
-    opacity: 1,
-    transform: [{ translateY: 100 }],
-  })
-  .mass(3);
 
 /**
  * Distance the default entering animation slides a toast in from, and the
@@ -300,7 +283,6 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     expansion,
     dismiss,
     isBehindStack = false,
-    isAnimatedStyleActive = true,
     isRowLayout = false,
     isHeightAppOwned = false,
   } = options;
@@ -357,31 +339,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
   );
   const wiggleScaleValue = WIGGLE_SCALE;
 
-  const enteringMotionKey = JSON.stringify(enteringMotion ?? null);
   const exitingMotionKey = JSON.stringify(exitingMotion ?? null);
-
-  /** A preset, or the default slide (a layout animation only as fallback) */
-  const enteringAnimation = useMemo(() => {
-    if (enteringPreset) return enteringPreset;
-    if (!enteringMotion) {
-      return placement === 'top' ? enteringTop : enteringBottom;
-    }
-    return withLayoutMotion(
-      (placement === 'top' ? FadeInUp : FadeInDown)
-        .createInstance()
-        .withInitialValues({
-          opacity: 1,
-          transform: [
-            {
-              translateY: placement === 'top' ? -ENTER_OFFSET : ENTER_OFFSET,
-            },
-          ],
-        }),
-      enteringMotion
-    );
-    // `enteringMotionKey` captures `enteringMotion`
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enteringPreset, placement, enteringMotionKey]);
 
   const exitingAnimation = useMemo(
     () =>
@@ -400,10 +358,10 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
    * style, not by a Reanimated layout animation. With a layout animation, the
    * first toast after the overlay mounts never renders a Liquid Glass
    * background (expo-glass-effect, iOS 26): the effect stays invisible for
-   * the lifetime of that toast. A custom `entering` animation, and a toast
-   * without animated styles, still use the layout animation.
+   * the lifetime of that toast. A preset in `entering` is a layout
+   * animation.
    */
-  const isDefaultEntering = isAnimatedStyleActive && !enteringPreset;
+  const isDefaultEntering = !enteringPreset;
 
   const enterTranslateY = useSharedValue(
     isDefaultEntering && !isAnimationDisabledValue && !isBehindStack
@@ -1209,10 +1167,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       ? undefined
       : ROOT_LAYOUT_TRANSITION,
     isAllAnimationsDisabled,
-    entering:
-      isAnimationDisabledValue || isDefaultEntering
-        ? undefined
-        : enteringAnimation,
+    entering: isAnimationDisabledValue ? undefined : enteringPreset,
     exiting: isAnimationDisabledValue ? undefined : exitingAnimation,
     panGesture,
   };

@@ -190,18 +190,17 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### Dialog.Overlay
 
-| prop                    | type                     | default                                                  | description                                                                                                                                          |
-| ----------------------- | ------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`              | `React.ReactNode`        | -                                                        | Custom overlay content                                                                                                                               |
-| `className`             | `string`                 | -                                                        | Additional CSS classes for overlay                                                                                                                   |
-| `style`                 | `ViewStyle`              | -                                                        | Additional styles for overlay container                                                                                                              |
-| `animation`             | `DialogOverlayAnimation` | -                                                        | Animation configuration                                                                                                                              |
-| `variant`               | `'default' \| 'blur'`    | `'default'` (`'blur'` when the library theme is `glass`) | Overlay variant. `'blur'` renders an animated blur backdrop (iOS only, requires `expo-blur`; falls back to `'default'` otherwise)                    |
-| `blurViewProps`         | `BlurViewProps`          | -                                                        | Props forwarded to the BlurView rendered by the `'blur'` variant. `intensity` sets the maximum animated blur intensity (default: 75 dark / 50 light) |
-| `isAnimatedStyleActive` | `boolean`                | `true` (`false` for the `'blur'` variant)                | Whether animated styles (react-native-reanimated) are active                                                                                         |
-| `isCloseOnPress`        | `boolean`                | `true`                                                   | Whether pressing overlay closes dialog                                                                                                               |
-| `forceMount`            | `boolean`                | -                                                        | Force mount when closed for animation purposes                                                                                                       |
-| `...PressableProps`     | `PressableProps`         | -                                                        | All standard React Native Pressable props are supported                                                                                              |
+| prop                | type                     | default                                                  | description                                                                                                                                          |
+| ------------------- | ------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`          | `React.ReactNode`        | -                                                        | Custom overlay content                                                                                                                               |
+| `className`         | `string`                 | -                                                        | Additional CSS classes for overlay                                                                                                                   |
+| `style`             | `ViewStyle`              | -                                                        | Additional styles for overlay container                                                                                                              |
+| `animation`         | `DialogOverlayAnimation` | -                                                        | Animation configuration                                                                                                                              |
+| `variant`           | `'default' \| 'blur'`    | `'default'` (`'blur'` when the library theme is `glass`) | Overlay variant. `'blur'` renders an animated blur backdrop (iOS only, requires `expo-blur`; falls back to `'default'` otherwise)                    |
+| `blurViewProps`     | `BlurViewProps`          | -                                                        | Props forwarded to the BlurView rendered by the `'blur'` variant. `intensity` sets the maximum animated blur intensity (default: 75 dark / 50 light) |
+| `isCloseOnPress`    | `boolean`                | `true`                                                   | Whether pressing overlay closes dialog                                                                                                               |
+| `forceMount`        | `boolean`                | -                                                        | Force mount when closed for animation purposes                                                                                                       |
+| `...PressableProps` | `PressableProps`         | -                                                        | All standard React Native Pressable props are supported                                                                                              |
 
 #### DialogOverlayAnimation
 
@@ -214,7 +213,7 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 | `entering` | `EntryOrExitLayoutType \| Motion` | `FadeIn`, `{ duration: 200 }`  | A timing for the default fade-in only, or your own preset (it keeps its own timing)  |
 | `exiting`  | `EntryOrExitLayoutType \| Motion` | `FadeOut`, `{ duration: 150 }` | A timing for the default fade-out only, or your own preset (it keeps its own timing) |
 
-The overlay's strength is its color: `className="bg-black/40"`. In the dialog and bottom-sheet presentations its opacity follows the content and the swipe instead; `isAnimatedStyleActive={false}` lets you drive it.
+The overlay's strength is its color: `className="bg-black/40"`. In the dialog and bottom-sheet presentations its opacity follows the content and the swipe, on a view around the overlay, so `opacity-*` classes and `style` on the overlay still apply. `animation={false}` keeps it fully shown while open, for a backdrop that animates itself.
 
 ### Dialog.Content
 

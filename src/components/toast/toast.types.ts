@@ -44,38 +44,11 @@ export interface ToastRootProps
   /**
    * Additional CSS class for the toast container
    *
-   * @note The following style properties are occupied by animations and cannot be set via className:
-   * - `opacity` - Animated for visibility transitions when toasts are pushed beyond visible stack limits
-   * - `transform` (translateY) - Animated for vertical position transitions when toasts are stacked, and for swipe-to-dismiss gestures
-   * - `transform` (scale) - Animated for size scaling transitions when toasts are stacked (toasts behind active one are scaled down), and for the wiggle animation
-   * - `height` - Animated to the front toast's height while the toast is stacked behind it
-   * - `top` / `bottom` - Animated on the outermost wrapper to place the toast in the list while the stack is expanded
-   *
-   * `opacity` and `transform` are animated on a wrapper view around the root,
-   * so an `opacity` or `transform` set here combines with the animation
-   * instead of replacing it. `height` is animated on the root itself.
-   *
-   * To customize these properties, use the `animation` prop:
-   * ```tsx
-   * <Toast.Root
-   *   animation={{
-   *     opacity: {
-   *       value: [1, 0],
-   *       timingConfig: { duration: 300 }
-   *     },
-   *     translateY: {
-   *       value: [0, 10],
-   *       timingConfig: { duration: 300 }
-   *     },
-   *     scale: {
-   *       value: [1, 0.97],
-   *       timingConfig: { duration: 300 }
-   *     }
-   *   }}
-   * />
-   * ```
-   *
-   * To completely disable animated styles and use your own via className or style prop, set `isAnimatedStyleActive={false}`.
+   * The stack moves the toast on wrapper views around the root (opacity,
+   * offset, scale, and its place in the expanded list), so an `opacity` or
+   * `transform` set here combines with them. `height` follows the front
+   * toast's height on the root itself; a worklet of yours that animates
+   * `height` in `style` takes it over.
    *
    * @note The children are rendered in a content view inside the root, which
    * fades out while the toast is stacked behind the front one. Padding and
@@ -104,13 +77,6 @@ export interface ToastRootProps
    * @default false
    */
   isLoading?: boolean;
-  /**
-   * Whether animated styles (react-native-reanimated) are active
-   * When `false`, the animated style is removed and you can implement custom logic
-   * This prop should only be used when you want to write custom styling logic instead of the default animated styles
-   * @default true
-   */
-  isAnimatedStyleActive?: boolean;
 }
 
 /**
@@ -309,11 +275,6 @@ export type UseToastRootAnimationOptions = Pick<
      * transparent and skips the entering animation
      */
     isBehindStack?: boolean;
-    /**
-     * Whether the animated styles are applied to the toast. The default
-     * entering animation is part of them.
-     */
-    isAnimatedStyleActive?: boolean;
     /**
      * Whether the root lays out its children in a row. Decides how the
      * content view is released to its natural height while the toast is

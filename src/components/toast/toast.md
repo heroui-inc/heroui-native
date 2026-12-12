@@ -598,18 +598,17 @@ The list shows the newest toasts as rows, as many as the collapsed stack shows (
 
 ### Toast
 
-| prop                    | type                                                          | default      | description                                                                                                                       |
-| ----------------------- | ------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `variant`               | `'default' \| 'accent' \| 'success' \| 'warning' \| 'danger'` | `'default'`  | Visual variant of the toast                                                                                                       |
-| `placement`             | `'top' \| 'bottom'`                                           | `'top'`      | Placement of the toast on screen                                                                                                  |
-| `isSwipeable`           | `boolean`                                                     | `true`       | Whether the toast can be swiped to dismiss and dragged with rubber effect                                                         |
-| `swipeDirection`        | `'vertical' \| 'horizontal' \| 'both'`                        | `'vertical'` | Direction the toast is swiped in to dismiss it while the stack is collapsed                                                       |
-| `animation`             | `ToastRootAnimation`                                          | -            | How the toast moves                                                                                                               |
-| `isAnimatedStyleActive` | `boolean`                                                     | `true`       | Whether the library's stack, swipe and height styles are applied; `false` leaves the toast's opacity, transform and height to you |
-| `background`            | `React.ReactNode`                                             | -            | Layer rendered behind the content; `null` removes the default layer                                                               |
-| `isLoading`             | `boolean`                                                     | `false`      | Whether the toast is loading; `Toast.Indicator` shows a spinner                                                                   |
-| `className`             | `string`                                                      | -            | Additional CSS class for the toast container                                                                                      |
-| `...ViewProps`          | `ViewProps`                                                   | -            | All standard React Native View props are supported                                                                                |
+| prop             | type                                                          | default      | description                                                                 |
+| ---------------- | ------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------- |
+| `variant`        | `'default' \| 'accent' \| 'success' \| 'warning' \| 'danger'` | `'default'`  | Visual variant of the toast                                                 |
+| `placement`      | `'top' \| 'bottom'`                                           | `'top'`      | Placement of the toast on screen                                            |
+| `isSwipeable`    | `boolean`                                                     | `true`       | Whether the toast can be swiped to dismiss and dragged with rubber effect   |
+| `swipeDirection` | `'vertical' \| 'horizontal' \| 'both'`                        | `'vertical'` | Direction the toast is swiped in to dismiss it while the stack is collapsed |
+| `animation`      | `ToastRootAnimation`                                          | -            | How the toast moves                                                         |
+| `background`     | `React.ReactNode`                                             | -            | Layer rendered behind the content; `null` removes the default layer         |
+| `isLoading`      | `boolean`                                                     | `false`      | Whether the toast is loading; `Toast.Indicator` shows a spinner             |
+| `className`      | `string`                                                      | -            | Additional CSS class for the toast container                                |
+| `...ViewProps`   | `ViewProps`                                                   | -            | All standard React Native View props are supported                          |
 
 #### ToastRootAnimation
 

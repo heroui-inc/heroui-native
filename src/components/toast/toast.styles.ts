@@ -5,16 +5,14 @@ import { combineStyles } from '../../helpers/internal/utils';
 /**
  * Toast root styles
  *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following properties are animated and cannot be overridden using Tailwind classes:
- * - `opacity` - Animated for visibility transitions when toasts are pushed beyond visible stack limits
- * - `transform` (translateY) - Animated for vertical position transitions when toasts are stacked, and for swipe-to-dismiss gestures
- * - `transform` (scale) - Animated for size scaling transitions when toasts are stacked (toasts behind active one are scaled down)
- * - `height` - Animated to the front toast's height while the toast is stacked behind it
+ * The stack runs on the UI thread: the toast's opacity, offset and scale
+ * in the stack, and its swipe. `height` follows the front toast's height
+ * while the toast is stacked behind it.
  *
  * `opacity` and `transform` are animated on a wrapper view around the root, so
  * an `opacity` or `transform` set on the root combines with the animation
- * instead of replacing it. `height` is animated on the root itself.
+ * instead of replacing it. `height` is animated on the root itself; a
+ * worklet of yours that animates `height` in `style` takes it over.
  *
  * The root also has a Reanimated layout transition (`layout` prop), so it
  * animates to its new size when its content changes, e.g. after
@@ -27,28 +25,8 @@ import { combineStyles } from '../../helpers/internal/utils';
  * `flex-row`, `gap-*`, `items-*`, `justify-*`) are applied to the content
  * view, so the children lay out as if they were direct children of the root.
  *
- * To customize these properties, use the `animation` prop on `Toast.Root`:
- * ```tsx
- * <Toast.Root
- *   animation={{
- *     opacity: {
- *       value: [1, 0],
- *       timingConfig: { duration: 300 }
- *     },
- *     translateY: {
- *       value: [0, 10],
- *       timingConfig: { duration: 300 }
- *     },
- *     scale: {
- *       value: [1, 0.97],
- *       timingConfig: { duration: 300 }
- *     }
- *   }}
- * />
- * ```
- *
- * To completely disable animated styles and apply your own via className or style prop,
- * set `isAnimatedStyleActive={false}` on `Toast.Root`.
+ * `animation` times the moves (`{ duration: 300 }` by default); the stack's
+ * look is fixed.
  */
 const root = tv({
   base: 'toast__root',

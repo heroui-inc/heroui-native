@@ -37,14 +37,8 @@ const trigger = tv({
 });
 
 /**
- * Trigger indicator style definition.
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * - `transform` (specifically `rotate` and, in RTL, `scaleX`) - Animated for
- *   open/close rotation transitions and layout-direction mirroring. Because the
- *   animated `transform` array fully controls this property, the RTL flip of the
- *   default chevron is applied inside the animation hook rather than via a
- *   className variant (a className transform would be overridden by the animation).
+ * Trigger indicator. The default chevron turns on `data-open`
+ * (`sub-menu.css`); a class on `data-open` replaces the turn.
  */
 const triggerIndicator = tv({
   base: 'sub-menu__trigger-indicator',

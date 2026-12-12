@@ -140,12 +140,6 @@ export interface MenuOverlayProps extends MenuPrimitivesTypes.OverlayProps {
   className?: string;
   /** How the overlay appears and goes, see {@link PopupOverlayAnimation} */
   animation?: PopupOverlayAnimation;
-  /**
-   * Whether animated styles (react-native-reanimated) are active
-   * When `false`, the animated style is removed and you can implement custom logic
-   * @default true
-   */
-  isAnimatedStyleActive?: boolean;
 }
 
 /**

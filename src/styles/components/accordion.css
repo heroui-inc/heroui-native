@@ -53,6 +53,19 @@
     justify-content: center;
   }
 
+  /*
+   * The default chevron turns over when the item expands. Both states
+   * declare `rotate`, so the transform keeps its shape. Custom children get
+   * no rotation.
+   */
+  .accordion__indicator--chevron {
+    @apply rotate-0;
+  }
+
+  .accordion__indicator--chevron[data-expanded='true'] {
+    @apply -rotate-180;
+  }
+
   .accordion__content {
     padding-inline: calc(var(--spacing) * 3);
     padding-bottom: calc(var(--spacing) * 4);

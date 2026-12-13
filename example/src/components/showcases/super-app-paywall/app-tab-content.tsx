@@ -20,13 +20,10 @@ export function AppTabContent() {
             <ControlField.Indicator>
               <Checkbox className="size-6 rounded-full">
                 <Checkbox.Indicator
-                  className="bg-yellow-500"
+                  className="bg-yellow-500 translate-x-0"
                   iconProps={{
                     size: 16,
                     color: 'white',
-                  }}
-                  animation={{
-                    translateX: { value: [0, 0] },
                   }}
                 />
               </Checkbox>

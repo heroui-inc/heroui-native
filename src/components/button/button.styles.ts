@@ -1,25 +1,9 @@
-import { StyleSheet } from 'react-native';
 import { tv } from '../../helpers/external/utils/cn';
 import { combineStyles } from '../../helpers/internal/utils';
 
 /**
- * Button root style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following property is animated and cannot be overridden using Tailwind classes:
- * - `transform` (specifically `scale`) — Animated for press feedback transitions
- *   (unpressed: 1, pressed: adjusted scale based on container width, default: 0.985)
- *
- * To customize this property, use the `animation` prop on `Button`:
- * ```tsx
- * <Button
- *   animation={{
- *     scale: { value: 0.985, timingConfig: { duration: 300, easing: Easing.out(Easing.ease) } }
- *   }}
- * />
- * ```
- *
- * To disable the scale animation, set `animation={{ scale: false }}` or `animation={false}`.
+ * Button root. It carries `data-pressed` and `data-disabled` (from
+ * PressableFeedback): the disabled look is a CSS rule on `data-disabled`.
  */
 const root = tv({
   base: 'button__root',
@@ -41,15 +25,18 @@ const root = tv({
     isIconOnly: {
       true: 'button__root--is-icon-only',
     },
-    isDisabled: {
-      true: 'disabled:element-disabled',
+    feedbackVariant: {
+      'scale-highlight': '',
+      'scale-ripple': '',
+      'scale': '',
+      'none': 'button__root--no-scale',
     },
   },
   defaultVariants: {
     variant: 'primary',
     size: 'md',
     isIconOnly: false,
-    isDisabled: false,
+    feedbackVariant: 'scale-highlight',
   },
 });
 
@@ -96,14 +83,48 @@ const background = tv({
   },
 });
 
+/**
+ * The press feedback's color per variant: the background of the highlight
+ * and the wave of the ripple. On a theme that draws its own background
+ * (e.g. glass) the soft variants use a subtler color.
+ */
+const feedback = tv({
+  base: 'button__feedback',
+  variants: {
+    variant: {
+      primary: 'button__feedback--variant-primary',
+      secondary: 'button__feedback--variant-secondary',
+      tertiary: 'button__feedback--variant-tertiary',
+      outline: 'button__feedback--variant-outline',
+      ghost: 'button__feedback--variant-ghost',
+      danger: 'button__feedback--variant-danger',
+      ['danger-soft']: 'button__feedback--variant-danger-soft',
+    },
+    hasThemeBackground: {
+      true: '',
+    },
+  },
+  compoundVariants: [
+    {
+      variant: ['secondary', 'tertiary'],
+      hasThemeBackground: true,
+      class: 'button__feedback--soft-on-theme-background',
+    },
+    {
+      variant: ['outline', 'ghost'],
+      hasThemeBackground: true,
+      class: 'button__feedback--clear-on-theme-background',
+    },
+  ],
+  defaultVariants: {
+    variant: 'primary',
+    hasThemeBackground: false,
+  },
+});
+
 export const buttonClassNames = combineStyles({
   root,
   label,
   background,
-});
-
-export const buttonStyleSheet = StyleSheet.create({
-  buttonRoot: {
-    borderCurve: 'continuous',
-  },
+  feedback,
 });

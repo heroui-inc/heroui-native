@@ -106,4 +106,43 @@
   .toast__action--variant-warning {
     background-color: var(--color-warning);
   }
+
+  /* Action - no press scale: the highlight is its feedback */
+
+  .toast__action[data-pressed='true'] {
+    @apply scale-100;
+  }
+
+  /*
+   * Action - highlight color per toast variant. Two classes, so these win
+   * over Button's and PressableFeedback's colors in the same layer.
+   */
+
+  .toast__action-highlight.toast__action-highlight--variant-default {
+    background-color: var(--color-default-hover);
+  }
+
+  .toast__action-highlight.toast__action-highlight--variant-accent {
+    background-color: var(--color-accent-hover);
+  }
+
+  .toast__action-highlight.toast__action-highlight--variant-success {
+    background-color: var(--color-success-hover);
+  }
+
+  .toast__action-highlight.toast__action-highlight--variant-warning {
+    background-color: var(--color-warning-hover);
+  }
+
+  .toast__action-highlight.toast__action-highlight--variant-danger {
+    background-color: var(--color-danger-hover);
+  }
+
+  .toast__action-highlight.toast__action-highlight--default-on-theme-background {
+    background-color: color-mix(
+      in oklab,
+      var(--color-default-hover) 10%,
+      transparent
+    );
+  }
 }

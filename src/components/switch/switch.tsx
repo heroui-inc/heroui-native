@@ -1,23 +1,29 @@
-import { forwardRef, useCallback, useMemo } from 'react';
-import type { GestureResponderEvent } from 'react-native';
-import { View, type ViewStyle } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { forwardRef, useMemo } from 'react';
+import { View } from 'react-native';
 import {
   ThemeBackground,
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
-import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
+import {
+  AnimationSettingsProvider,
+  useAnimationSettings,
+} from '../../helpers/internal/contexts';
+import { useIsRTL } from '../../helpers/internal/hooks';
+import {
+  createMotionComponent,
+  resolvePressableStyle,
+  useMotionRootDisabled,
+  useMotionTransition,
+  usePressState,
+} from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
 import { createContext } from '../../helpers/internal/utils';
 import * as SwitchPrimitives from '../../primitives/switch';
 import * as SwitchPrimitivesTypes from '../../primitives/switch/switch.types';
-import {
-  SwitchAnimationProvider,
-  useSwitchRootAnimation,
-  useSwitchThumbAnimation,
-} from './switch.animation';
-import { DISPLAY_NAME } from './switch.constants';
-import { switchClassNames, switchStyleSheet } from './switch.styles';
+import { useControlField } from '../control-field/control-field.context';
+import { useSwitchRootLayer, useSwitchThumbLayer } from './switch.animation';
+import { DISPLAY_NAME, ROOT_MOTION, THUMB_MOTION } from './switch.constants';
+import { switchClassNames } from './switch.styles';
 import type {
   SwitchBackgroundProps,
   SwitchContentProps,
@@ -27,13 +33,14 @@ import type {
   SwitchThumbProps,
 } from './switch.types';
 
-const AnimatedSwitchRoot = Animated.createAnimatedComponent(
-  SwitchPrimitives.Root
-);
-
-const AnimatedSwitchThumb = Animated.createAnimatedComponent(
-  SwitchPrimitives.Thumb
-);
+/**
+ * Root and thumb resolve `className` before Reanimated sees the style, so
+ * a change of class between states (through the data attributes) runs as a
+ * CSS transition. The library's own values (transition, the thumb's travel)
+ * go through `motionLayer`, never through the app's `style`.
+ */
+const MotionSwitchRoot = createMotionComponent(SwitchPrimitives.Root);
+const MotionSwitchThumb = createMotionComponent(SwitchPrimitives.Thumb);
 
 const [SwitchProvider, useSwitch] = createContext<SwitchContextValue>({
   name: 'SwitchContext',
@@ -70,82 +77,63 @@ const Switch = forwardRef<SwitchPrimitivesTypes.RootRef, SwitchProps>(
   (props, ref) => {
     const {
       children,
-      isDisabled,
-      isSelected,
+      isDisabled = false,
+      isSelected = false,
       onSelectedChange,
       className,
       style,
       animation,
-      isAnimatedStyleActive = true,
       onPressIn,
       onPressOut,
+      onLayout,
       background,
       ...restProps
     } = props;
 
     const hasDefaultThemeBackground = useHasDefaultThemeBackground();
 
-    const rootClassName = switchClassNames.root({
-      isDisabled,
-      className,
-    });
+    const isAllAnimationsDisabled = useMotionRootDisabled(animation);
+
+    const controlField = useControlField();
 
     const {
-      rContainerStyle,
-      isSwitchPressed,
-      contentContainerWidth,
-      isAllAnimationsDisabled,
-    } = useSwitchRootAnimation({
+      isPressed: isSwitchPressed,
+      handlePressIn,
+      handlePressOut,
+    } = usePressState({ onPressIn, onPressOut });
+
+    // Pressing anywhere on an enclosing ControlField presses the switch too
+    const isPressed = isSwitchPressed || (controlField?.isPressed ?? false);
+
+    const rootClassName = switchClassNames.root({ className });
+
+    const resolvedStyle = resolvePressableStyle(style, isPressed);
+
+    const transition = useMotionTransition({
       animation,
-      isSelected,
+      defaults: ROOT_MOTION,
+      isAllAnimationsDisabled,
     });
 
-    const rootStyle = isAnimatedStyleActive
-      ? [switchStyleSheet.borderCurve, rContainerStyle, style]
-      : [switchStyleSheet.borderCurve, style];
+    const { motionLayer, handleLayout } = useSwitchRootLayer({
+      transition,
+      onLayout,
+    });
 
-    const contextValue = useMemo(
-      () => ({
-        isSelected,
-        isDisabled,
-      }),
-      [isSelected, isDisabled]
-    );
-
-    const animationContextValue = useMemo(
-      () => ({
-        isSwitchPressed,
-        contentContainerWidth,
-      }),
-      [isSwitchPressed, contentContainerWidth]
+    const contextValue = useMemo<SwitchContextValue>(
+      () => ({ isSelected, isDisabled, isPressed }),
+      [isSelected, isDisabled, isPressed]
     );
 
     const animationSettingsContextValue = useMemo(
-      () => ({
-        isAllAnimationsDisabled,
-      }),
+      () => ({ isAllAnimationsDisabled }),
       [isAllAnimationsDisabled]
-    );
-
-    const handlePressIn = useCallback(
-      (event: GestureResponderEvent) => {
-        isSwitchPressed.set(true);
-        onPressIn?.(event);
-      },
-      [isSwitchPressed, onPressIn]
-    );
-
-    const handlePressOut = useCallback(
-      (event: GestureResponderEvent) => {
-        isSwitchPressed.set(false);
-        onPressOut?.(event);
-      },
-      [isSwitchPressed, onPressOut]
     );
 
     const renderProps: SwitchRenderProps = {
       isSelected,
-      isDisabled: isDisabled ?? false,
+      isDisabled,
+      isPressed,
     };
 
     const content =
@@ -171,25 +159,25 @@ const Switch = forwardRef<SwitchPrimitivesTypes.RootRef, SwitchProps>(
     return (
       <SwitchProvider value={contextValue}>
         <AnimationSettingsProvider value={animationSettingsContextValue}>
-          <SwitchAnimationProvider value={animationContextValue}>
-            <AnimatedSwitchRoot
-              ref={ref}
-              className={rootClassName}
-              style={rootStyle}
-              isSelected={isSelected}
-              onSelectedChange={onSelectedChange}
-              isDisabled={isDisabled}
-              onPressIn={handlePressIn}
-              onPressOut={handlePressOut}
-              onLayout={(e) => {
-                contentContainerWidth.set(e.nativeEvent.layout.width);
-              }}
-              {...restProps}
-            >
-              {backgroundElement}
-              {content}
-            </AnimatedSwitchRoot>
-          </SwitchAnimationProvider>
+          <MotionSwitchRoot
+            ref={ref}
+            className={rootClassName}
+            style={resolvedStyle}
+            motionLayer={motionLayer}
+            data-selected={isSelected}
+            data-pressed={isPressed}
+            data-disabled={isDisabled}
+            isSelected={isSelected}
+            isDisabled={isDisabled}
+            onSelectedChange={onSelectedChange}
+            onPressIn={handlePressIn}
+            onPressOut={handlePressOut}
+            onLayout={handleLayout}
+            {...restProps}
+          >
+            {backgroundElement}
+            {content}
+          </MotionSwitchRoot>
         </AnimationSettingsProvider>
       </SwitchProvider>
     );
@@ -202,49 +190,54 @@ const SwitchThumb = forwardRef<
   SwitchPrimitivesTypes.ThumbRef,
   SwitchThumbProps
 >((props, ref) => {
-  const {
-    children,
-    className,
-    style,
+  const { children, className, style, animation, onLayout, ...restProps } =
+    props;
+
+  const { isSelected, isDisabled, isPressed } = useSwitch();
+
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
+  const isRTL = useIsRTL();
+
+  const thumbClassName = switchClassNames.thumb({ className });
+
+  const transition = useMotionTransition({
     animation,
-    isAnimatedStyleActive = true,
-    ...restProps
-  } = props;
-
-  const { isSelected, isDisabled } = useSwitch();
-
-  const thumbClassName = switchClassNames.thumb({
-    className,
+    defaults: THUMB_MOTION,
+    isAllAnimationsDisabled,
   });
 
-  const { rContainerStyle } = useSwitchThumbAnimation({
-    animation,
-    style: style as ViewStyle | undefined,
-    className: thumbClassName,
+  const { motionLayer, handleLayout } = useSwitchThumbLayer({
+    transition,
     isSelected,
+    isRTL,
+    onLayout,
   });
-
-  const thumbStyle = isAnimatedStyleActive
-    ? [switchStyleSheet.borderCurve, rContainerStyle, style]
-    : [switchStyleSheet.borderCurve, style];
 
   const renderProps: SwitchRenderProps = {
     isSelected,
-    isDisabled: isDisabled ?? false,
+    isDisabled,
+    isPressed,
   };
 
   const content =
     typeof children === 'function' ? children(renderProps) : children;
 
   return (
-    <AnimatedSwitchThumb
+    <MotionSwitchThumb
       ref={ref}
       className={thumbClassName}
-      style={thumbStyle}
+      style={style}
+      motionLayer={motionLayer}
+      data-selected={isSelected}
+      data-pressed={isPressed}
+      data-disabled={isDisabled}
+      onLayout={handleLayout}
       {...restProps}
     >
       {content}
-    </AnimatedSwitchThumb>
+    </MotionSwitchThumb>
   );
 });
 
@@ -296,40 +289,38 @@ SwitchEndContent.displayName = DISPLAY_NAME.SWITCH_END_CONTENT;
  * Compound Switch component with sub-components
  *
  * @component Switch - Main container that handles toggle state and user interaction.
- * Renders default thumb if no children provided. Animates scale (on press) and background
- * color based on selection state. Acts as a pressable area for toggling. Supports render
- * function children for dynamic content.
+ * Renders default thumb if no children provided. Every state (`data-selected`,
+ * `data-pressed`, `data-disabled`) is a data attribute, so each state's look is
+ * a class; changes between states run as Reanimated CSS transitions timed by
+ * the `animation` prop. Supports render function children.
  *
- * @component Switch.Thumb - Optional sliding thumb element that moves between positions.
- * Uses spring animation for smooth transitions. Can contain custom content like icons
- * or be customized with different styles and animations. Supports render function children.
+ * @component Switch.Thumb - Optional sliding thumb. Its travel is derived from
+ * the track and thumb sizes of the current state; its distance from the edges
+ * is `start-*`. Transform classes (`data-[pressed=true]:scale-110`) apply on
+ * top of the travel. Can contain custom content like icons. Supports render
+ * function children.
  *
- * @component Switch.StartContent - Optional content displayed on the left side of the switch.
- * Typically used for icons or text that appear when switch is off. Positioned absolutely
- * within the switch container.
+ * @component Switch.StartContent - Optional content displayed on the leading side
+ * of the switch. Positioned absolutely within the switch container.
  *
- * @component Switch.EndContent - Optional content displayed on the right side of the switch.
- * Typically used for icons or text that appear when switch is on. Positioned absolutely
- * within the switch container.
+ * @component Switch.EndContent - Optional content displayed on the trailing side
+ * of the switch. Positioned absolutely within the switch container.
  *
  * @component Switch.Background - Absolute-fill background container behind the
  * switch content. With no children, the active library theme decides the
  * default content (e.g. a glass blur layer)
  *
- * Props flow from Switch to sub-components via context (isSelected, isDisabled).
- * The switch supports controlled and uncontrolled modes through isSelected/onSelectedChange.
- * Animations can be customized or disabled at both root and component levels.
- * Content components provide visual feedback without affecting the toggle functionality.
- * Integrates with ControlField for press state sharing and larger touch targets.
+ * Props flow from Switch to sub-components via context (isSelected, isDisabled, isPressed).
+ * Integrates with ControlField: pressing the field presses the switch.
  *
  * @see Full documentation: https://heroui.com/docs/native/components/switch
  */
 const CompoundSwitch = Object.assign(Switch, {
-  /** @optional Sliding thumb with spring animations */
+  /** @optional Sliding thumb */
   Thumb: SwitchThumb,
-  /** @optional Content shown when switch is off (left side) */
+  /** @optional Content on the leading side */
   StartContent: SwitchStartContent,
-  /** @optional Content shown when switch is on (right side) */
+  /** @optional Content on the trailing side */
   EndContent: SwitchEndContent,
   /** Switch background - absolute-fill container behind the switch content */
   Background: SwitchBackground,

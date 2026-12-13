@@ -7,53 +7,20 @@ const portal = tv({
 });
 
 /**
- * Overlay style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following property is animated and cannot be overridden using Tailwind classes:
- * - `opacity` - Animated for overlay show/hide transitions (idle: 0, open: 1, close: 0)
- *
- * To customize this property, use the `animation` prop on `Popover.Overlay`:
- * ```tsx
- * <Popover.Overlay
- *   animation={{
- *     opacity: { value: [0, 1, 0] }
- *   }}
- * />
- * ```
- *
- * To completely disable animated styles and apply your own via className or style prop,
- * set `isAnimatedStyleActive={false}` on `Popover.Overlay`.
+ * Overlay. Its strength is its color (`bg-black/40`). In the dialog and
+ * bottom-sheet presentations its opacity follows the content and the swipe
+ * on a view around the overlay, so `opacity-*` classes and `style` here
+ * still apply; `animation={false}` keeps it fully shown while open.
  */
 const overlay = tv({
   base: 'popover__overlay',
 });
 
 /**
- * Popover content style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following properties are animated and cannot be overridden using Tailwind classes:
- * - `opacity` - Animated for content show/hide transitions (idle: 0, open: 1, close: 0)
- * - `transform` (specifically `scale`, `translateX`, `translateY`) - Animated for content show/hide transitions (scale: idle: 0.95, open: 1, close: 0.95; translateX/translateY: based on placement)
- * - `transformOrigin` - Animated for content show/hide transitions (based on placement: 'top', 'bottom', 'left', 'right')
- *
- * To customize these properties, use the `animation` prop on `Popover.Content`:
- * ```tsx
- * <Popover.Content
- *   presentation="popover"
- *   animation={{
- *     opacity: { value: [0, 1, 0] },
- *     scale: { value: [0.95, 1, 0.95] },
- *     translateX: { value: [4, 0, 4] },
- *     translateY: { value: [4, 0, 4] },
- *     transformOrigin: { value: 'top' }
- *   }}
- * />
- * ```
- *
- * To completely disable animated styles and apply your own via className or style prop,
- * set `isAnimatedStyleActive={false}` on `Popover.Content`.
+ * Content in the popover presentation. It appears once it has been
+ * measured and placed: `data-ready` switches its opacity and scale
+ * (`popover.css`), and its slide toward the trigger is the component's own
+ * transform, before the className transform. Classes here apply.
  */
 const content = tv({
   base: 'popover__content',

@@ -27,7 +27,7 @@ export { useGlobalAnimationSettings };
  * down through the component tree.
  *
  * @param {GlobalAnimationSettingsProviderProps} props - Provider props
- * @param {AnimationRootDisableAll} [props.animation] - Global animation setting
+ * @param {MotionDisableAllAnimation} [props.animation] - Global animation setting
  * @param {ReactNode} props.children - Child components to wrap
  */
 export const GlobalAnimationSettingsProviderComponent: React.FC<

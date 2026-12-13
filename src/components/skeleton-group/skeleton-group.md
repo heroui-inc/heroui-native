@@ -80,18 +80,14 @@ Control animation style for all items in the group.
 
 ### With Custom Animation Configuration
 
-Configure shimmer or pulse animations for the entire group.
+Time the loop and set the shimmer's highlight for the entire group.
 
 ```tsx
 <SkeletonGroup
   isLoading={isLoading}
   variant="shimmer"
-  animation={{
-    shimmer: {
-      duration: 2000,
-      highlightColor: 'rgba(59, 130, 246, 0.3)',
-    },
-  }}
+  animation={{ duration: 2000 }}
+  highlightColor="rgba(59, 130, 246, 0.3)"
 >
   <SkeletonGroup.Item className="h-16 w-full rounded-lg" />
   <SkeletonGroup.Item className="h-4 w-3/4 rounded-md" />
@@ -195,33 +191,15 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 | `isLoading`             | `boolean`                        | `true`      | Whether the skeleton items are currently loading                       |
 | `isSkeletonOnly`        | `boolean`                        | `false`     | Hides entire group when isLoading is false (for skeleton-only layouts) |
 | `variant`               | `'shimmer' \| 'pulse' \| 'none'` | `'shimmer'` | Animation variant for all items in the group                           |
-| `animation`             | `SkeletonRootAnimation`          | -           | Animation configuration                                                |
+| `animation`             | `SkeletonRootAnimation`          | -           | The loop's timing and the swap's presets for all items                 |
+| `highlightColor`        | `string`                         | -           | Color of the shimmer's highlight for all items                         |
 | `className`             | `string`                         | -           | Additional CSS classes for the group container                         |
 | `style`                 | `StyleProp<ViewStyle>`           | -           | Custom styles for the group container                                  |
 | `...Animated.ViewProps` | `AnimatedProps<ViewProps>`       | -           | All Reanimated Animated.View props are supported                       |
 
 #### SkeletonRootAnimation
 
-Animation configuration for SkeletonGroup component. Can be:
-
-- `false` or `"disabled"`: Disable only root animations
-- `"disable-all"`: Disable all animations including children
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop                     | type                                     | default                     | description                                     |
-| ------------------------ | ---------------------------------------- | --------------------------- | ----------------------------------------------- |
-| `state`                  | `'disabled' \| 'disable-all' \| boolean` | -                           | Disable animations while customizing properties |
-| `entering.value`         | `EntryOrExitLayoutType`                  | `FadeIn`                    | Custom entering animation                       |
-| `exiting.value`          | `EntryOrExitLayoutType`                  | `FadeOut`                   | Custom exiting animation                        |
-| `shimmer.duration`       | `number`                                 | `1500`                      | Animation duration in milliseconds              |
-| `shimmer.speed`          | `number`                                 | `1`                         | Speed multiplier for the animation              |
-| `shimmer.highlightColor` | `string`                                 | -                           | Highlight color for the shimmer effect          |
-| `shimmer.easing`         | `EasingFunction`                         | `Easing.linear`             | Easing function for the animation               |
-| `pulse.duration`         | `number`                                 | `1000`                      | Animation duration in milliseconds              |
-| `pulse.minOpacity`       | `number`                                 | `0.5`                       | Minimum opacity value                           |
-| `pulse.maxOpacity`       | `number`                                 | `1`                         | Maximum opacity value                           |
-| `pulse.easing`           | `EasingFunction`                         | `Easing.inOut(Easing.ease)` | Easing function for the animation               |
+The same as [Skeleton's](../skeleton/skeleton.md#skeletonrootanimation): `false` or `"disable-all"` stops every item's loop and fade; an object times one cycle of the loop (`duration`, `easing` or `bounce`, `delay`) and takes your own `entering` / `exiting` presets.
 
 ### SkeletonGroup.Item
 
@@ -230,7 +208,8 @@ Animation configuration for SkeletonGroup component. Can be:
 | `children`              | `React.ReactNode`                | -         | Content to show when not loading                                    |
 | `isLoading`             | `boolean`                        | inherited | Whether the skeleton is currently loading (overrides group setting) |
 | `variant`               | `'shimmer' \| 'pulse' \| 'none'` | inherited | Animation variant (overrides group setting)                         |
-| `animation`             | `SkeletonRootAnimation`          | inherited | Animation configuration (overrides group setting)                   |
+| `animation`             | `SkeletonRootAnimation`          | inherited | The loop's timing and the swap's presets (overrides group setting)  |
+| `highlightColor`        | `string`                         | inherited | Color of the shimmer's highlight (overrides group setting)          |
 | `className`             | `string`                         | -         | Additional CSS classes for styling the item                         |
 | `...Animated.ViewProps` | `AnimatedProps<ViewProps>`       | -         | All Reanimated Animated.View props are supported                    |
 
@@ -243,5 +222,6 @@ SkeletonGroup.Item components inherit all animation-related props from their par
 - `isLoading`
 - `variant`
 - `animation`
+- `highlightColor`
 
 Individual items can override any inherited prop by providing their own value.

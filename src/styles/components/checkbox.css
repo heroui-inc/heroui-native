@@ -1,3 +1,11 @@
+/*
+ * Every visual state is a `data-*` selector (`data-selected`, `data-pressed`,
+ * `data-disabled`, `data-invalid`). The component only sets the data
+ * attributes and the transition timing; Reanimated CSS animates whatever
+ * changes between states. Users override any state with utilities, e.g.
+ * `data-[selected=true]:bg-success` on the indicator: utilities sit in a
+ * later layer, so they always win over these rules.
+ */
 @layer components {
   .checkbox__root {
     width: calc(var(--spacing) * 6);
@@ -6,6 +14,22 @@
     border-width: var(--border-width-field-width);
     border-color: var(--color-field-border);
     overflow: hidden;
+    /* Same transform shape in every state, so Reanimated interpolates it */
+    @apply scale-100;
+  }
+
+  .checkbox__root[data-pressed='true'] {
+    @apply scale-96;
+  }
+
+  .checkbox__root[data-disabled='true'] {
+    opacity: var(--opacity-disabled);
+    pointer-events: none;
+  }
+
+  .checkbox__root[data-invalid='true'] {
+    border-width: 1px;
+    border-color: var(--color-danger);
   }
 
   /* Root - variant */
@@ -19,6 +43,12 @@
     background-color: var(--color-default);
   }
 
+  /* Root - invalid while unselected: no fill behind the danger border */
+
+  .checkbox__root--is-selected-false--is-invalid {
+    background-color: transparent;
+  }
+
   /* Root background — absolute-fill layer behind the checkbox content (clipped by the root) */
 
   .checkbox__background {
@@ -30,31 +60,29 @@
     overflow: hidden;
   }
 
-  /* Root - booleans */
-
-  .checkbox__root--is-invalid {
-    border-width: 1px;
-    border-color: var(--color-danger);
-  }
-
-  /* Root - compounds */
-
-  .checkbox__root--is-selected-false--is-invalid {
-    background-color: transparent;
-  }
-
+  /*
+   * Indicator: hidden, rounder, shifted and smaller while unselected; it
+   * slides and scales in when selected. Both states declare `translateX` and
+   * `scale`, so the transform keeps its shape.
+   */
   .checkbox__indicator {
     position: absolute;
     inset: 0;
     align-items: center;
     justify-content: center;
-  }
-
-  .checkbox__indicator--is-invalid {
-    background-color: var(--color-danger);
-  }
-
-  .checkbox__indicator--is-invalid-false {
     background-color: var(--color-accent);
+    opacity: 0;
+    border-radius: 8px;
+    @apply -translate-x-1 scale-80;
+  }
+
+  .checkbox__indicator[data-selected='true'] {
+    opacity: 1;
+    border-radius: 0;
+    @apply translate-x-0 scale-100;
+  }
+
+  .checkbox__indicator[data-invalid='true'] {
+    background-color: var(--color-danger);
   }
 }

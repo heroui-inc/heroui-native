@@ -5,16 +5,14 @@ import { combineStyles } from '../../helpers/internal/utils';
 /**
  * Toast root styles
  *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following properties are animated and cannot be overridden using Tailwind classes:
- * - `opacity` - Animated for visibility transitions when toasts are pushed beyond visible stack limits
- * - `transform` (translateY) - Animated for vertical position transitions when toasts are stacked, and for swipe-to-dismiss gestures
- * - `transform` (scale) - Animated for size scaling transitions when toasts are stacked (toasts behind active one are scaled down)
- * - `height` - Animated to the front toast's height while the toast is stacked behind it
+ * The stack runs on the UI thread: the toast's opacity, offset and scale
+ * in the stack, and its swipe. `height` follows the front toast's height
+ * while the toast is stacked behind it.
  *
  * `opacity` and `transform` are animated on a wrapper view around the root, so
  * an `opacity` or `transform` set on the root combines with the animation
- * instead of replacing it. `height` is animated on the root itself.
+ * instead of replacing it. `height` is animated on the root itself; a
+ * worklet of yours that animates `height` in `style` takes it over.
  *
  * The root also has a Reanimated layout transition (`layout` prop), so it
  * animates to its new size when its content changes, e.g. after
@@ -27,28 +25,8 @@ import { combineStyles } from '../../helpers/internal/utils';
  * `flex-row`, `gap-*`, `items-*`, `justify-*`) are applied to the content
  * view, so the children lay out as if they were direct children of the root.
  *
- * To customize these properties, use the `animation` prop on `Toast.Root`:
- * ```tsx
- * <Toast.Root
- *   animation={{
- *     opacity: {
- *       value: [1, 0],
- *       timingConfig: { duration: 300 }
- *     },
- *     translateY: {
- *       value: [0, 10],
- *       timingConfig: { duration: 300 }
- *     },
- *     scale: {
- *       value: [1, 0.97],
- *       timingConfig: { duration: 300 }
- *     }
- *   }}
- * />
- * ```
- *
- * To completely disable animated styles and apply your own via className or style prop,
- * set `isAnimatedStyleActive={false}` on `Toast.Root`.
+ * `animation` times the moves (`{ duration: 300 }` by default); the stack's
+ * look is fixed.
  */
 const root = tv({
   base: 'toast__root',
@@ -102,7 +80,7 @@ const description = tv({
 });
 
 const action = tv({
-  base: '',
+  base: 'toast__action',
   variants: {
     variant: {
       default: '',
@@ -118,13 +96,43 @@ const action = tv({
 });
 
 /**
+ * Toast.Action's highlight color per toast variant (Button's highlight). On
+ * a theme that draws its own background (e.g. glass) the default variant
+ * uses a subtler color.
+ */
+const actionHighlight = tv({
+  base: 'toast__action-highlight',
+  variants: {
+    variant: {
+      default: 'toast__action-highlight--variant-default',
+      accent: 'toast__action-highlight--variant-accent',
+      success: 'toast__action-highlight--variant-success',
+      warning: 'toast__action-highlight--variant-warning',
+      danger: 'toast__action-highlight--variant-danger',
+    },
+    hasThemeBackground: {
+      true: '',
+    },
+  },
+  compoundVariants: [
+    {
+      variant: 'default',
+      hasThemeBackground: true,
+      class: 'toast__action-highlight--default-on-theme-background',
+    },
+  ],
+  defaultVariants: {
+    variant: 'default',
+    hasThemeBackground: false,
+  },
+});
+
+/**
  * Progress style definition: a bar along the bottom edge of the toast whose
  * indicator shrinks as the time of the toast runs out.
  *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * - `transform` (scaleX) of the indicator - Animated with the auto-dismiss
- *   timer of the toast
- * - `opacity` of the indicator - `0` while the toast has no timer
+ * The countdown scales (and, without a timer, hides) a view around the
+ * indicator, so every class on the indicator applies.
  */
 const progress = tv({
   slots: {
@@ -152,6 +160,7 @@ export const toastClassNames = combineStyles({
   label,
   description,
   action,
+  actionHighlight,
   progress,
 });
 
@@ -162,7 +171,10 @@ export const toastStyleSheet = StyleSheet.create({
     borderCurve: 'continuous',
   },
   // The indicator shrinks towards the start edge
+  /** The view the countdown scales: fills the track like the indicator */
   progressIndicator: {
+    width: '100%',
+    height: '100%',
     transformOrigin: I18nManager.isRTL ? 'right' : 'left',
   },
 });

@@ -1,27 +1,27 @@
 import React from 'react';
 import Animated, {
-  Easing,
   useAnimatedProps,
   useDerivedValue,
-  withDelay,
-  withTiming,
 } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { useThemeColor } from '../../external/hooks';
+import { animateTo, type WorkletMotion } from '../motion';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 const DEFAULT_SIZE = 18;
-const ENTER_DURATION = 150;
-const EXIT_DURATION = 150;
 
 interface CheckIconProps {
   isSelected?: boolean;
   size?: number;
   strokeWidth?: number;
   color?: string;
-  enterDuration?: number;
-  exitDuration?: number;
+  /**
+   * How the stroke draws in (`draw`) and erases (`erase`); `null` shows or
+   * hides it at once. The stroke is an SVG prop, which CSS transitions cannot
+   * drive, so it animates with a worklet.
+   */
+  motion: { draw: WorkletMotion; erase: WorkletMotion } | null;
 }
 
 export const AnimatedCheckIcon: React.FC<CheckIconProps> = ({
@@ -29,28 +29,21 @@ export const AnimatedCheckIcon: React.FC<CheckIconProps> = ({
   size = DEFAULT_SIZE,
   strokeWidth = 2.5,
   color,
-  enterDuration = ENTER_DURATION,
-  exitDuration = EXIT_DURATION,
+  motion,
 }) => {
   const themeColorForeground = useThemeColor('foreground');
 
   const checkProgress = useDerivedValue(() => {
-    if (isSelected) {
-      return withDelay(
-        100,
-        withTiming(1, {
-          duration: enterDuration,
-          easing: Easing.out(Easing.ease),
-        })
-      );
-    } else {
-      return withTiming(0, { duration: exitDuration });
+    const target = isSelected ? 1 : 0;
+    if (!motion) {
+      return target;
     }
+    return animateTo(isSelected ? motion.draw : motion.erase, target);
   });
 
   const animatedCheckProps = useAnimatedProps(() => ({
     strokeDasharray: size,
-    strokeDashoffset: size * (1 - checkProgress.value),
+    strokeDashoffset: size * (1 - checkProgress.get()),
   }));
 
   return (

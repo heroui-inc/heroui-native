@@ -1,4 +1,4 @@
-import { ControlField, Label, Switch, useThemeColor } from 'heroui-native';
+import { ControlField, Label, Switch } from 'heroui-native';
 import type { FC } from 'react';
 import { View } from 'react-native';
 import { BlurContainer } from './blur-container';
@@ -12,8 +12,6 @@ export const StyledControlField: FC<Props> = ({
   isSelected,
   onSelectedChange,
 }) => {
-  const themeColorMuted = useThemeColor('muted');
-
   return (
     <BlurContainer className="mb-8">
       <ControlField
@@ -27,16 +25,8 @@ export const StyledControlField: FC<Props> = ({
           </Label>
         </View>
         <ControlField.Indicator>
-          <Switch
-            className="w-10"
-            animation={{ backgroundColor: { value: ['white', 'white'] } }}
-          >
-            <Switch.Thumb
-              className="size-5"
-              animation={{
-                backgroundColor: { value: [themeColorMuted, '#262626'] },
-              }}
-            />
+          <Switch className="w-10 bg-white data-[selected=true]:bg-white">
+            <Switch.Thumb className="size-5 bg-muted data-[selected=true]:bg-[#262626]" />
           </Switch>
         </ControlField.Indicator>
       </ControlField>

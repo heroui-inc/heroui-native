@@ -6,16 +6,34 @@ import {
   useAnimatedStyle,
 } from 'react-native-reanimated';
 import { useAnimationSettings } from '../contexts/animation-settings-context';
+import { EASE_IN_OUT_QUAD } from '../motion/motion.utils';
+import type { MotionPresenceDefaults } from '../motion/use-motion-presence';
+import { useMotionPresence } from '../motion/use-motion-presence';
 import type { PopupOverlayAnimation } from '../types/animation';
-import {
-  getAnimationState,
-  getAnimationValueProperty,
-  getIsAnimationDisabledValue,
-} from '../utils/animation';
 
 /**
- * Animation hook for popup overlay components (Dialog, Select, Popover, Menu)
- * Handles both progress-based opacity animation and entering/exiting animations
+ * The overlay's fade in the popover presentation. v1 used the presets'
+ * durations with their default curve.
+ */
+const OVERLAY_PRESENCE: MotionPresenceDefaults = {
+  entering: {
+    create: () => FadeIn.createInstance(),
+    motion: { duration: 200, easing: EASE_IN_OUT_QUAD },
+  },
+  exiting: {
+    create: () => FadeOut.createInstance(),
+    motion: { duration: 150, easing: EASE_IN_OUT_QUAD },
+  },
+};
+
+/**
+ * Motion of popup overlays (Dialog, Select, Popover, Menu).
+ *
+ * - popover presentation: a fade as the overlay mounts and unmounts
+ *   (`entering` / `exiting`, timed by `animation`)
+ * - dialog and bottom-sheet presentations: the opacity follows `progress`
+ *   (0 idle, 1 open, 2 closing), which the content and its swipe drive; it
+ *   stays full while the content is dragged or springs back
  */
 export function usePopupOverlayAnimation(options: {
   /** Animation progress shared value (0=idle, 1=open, 2=close) */
@@ -32,18 +50,12 @@ export function usePopupOverlayAnimation(options: {
 
   const { isAllAnimationsDisabled } = useAnimationSettings();
 
-  const { animationConfig, isAnimationDisabled } = getAnimationState(animation);
+  const isOff = isAllAnimationsDisabled || animation === false;
 
-  const isAnimationDisabledValue = getIsAnimationDisabledValue({
-    isAnimationDisabled,
+  const { entering, exiting } = useMotionPresence({
+    animation,
+    defaults: OVERLAY_PRESENCE,
     isAllAnimationsDisabled,
-  });
-
-  // Opacity animation (progress-based, for bottom-sheet/dialog)
-  const opacityValue = getAnimationValueProperty({
-    animationValue: animationConfig?.opacity,
-    property: 'value',
-    defaultValue: [0, 1, 0] as [number, number, number],
   });
 
   const rContainerStyle = useAnimatedStyle(() => {
@@ -51,7 +63,7 @@ export function usePopupOverlayAnimation(options: {
       return {};
     }
 
-    if (isAnimationDisabledValue) {
+    if (isOff) {
       return {
         opacity: progress.get() > 0 ? 1 : 0,
       };
@@ -67,25 +79,16 @@ export function usePopupOverlayAnimation(options: {
     }
 
     return {
-      opacity: interpolate(progress.get(), [0, 1, 2], opacityValue),
+      opacity: interpolate(progress.get(), [0, 1, 2], [0, 1, 0]),
     };
   });
-
-  // Entering/exiting animations (for popover presentation)
-  const enteringValue =
-    animationConfig?.entering ??
-    (isAnimationDisabledValue ? undefined : FadeIn.duration(200));
-
-  const exitingValue =
-    animationConfig?.exiting ??
-    (isAnimationDisabledValue ? undefined : FadeOut.duration(150));
 
   return {
     /** Progress-based animated style (for bottom-sheet/dialog) */
     rContainerStyle,
     /** Entering animation (for popover presentation) */
-    entering: isAnimationDisabledValue ? undefined : enteringValue,
+    entering,
     /** Exiting animation (for popover presentation) */
-    exiting: isAnimationDisabledValue ? undefined : exitingValue,
+    exiting,
   };
 }

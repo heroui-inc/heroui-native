@@ -89,13 +89,10 @@ export function SuperTabContent() {
                         )}
                       >
                         <Checkbox.Indicator
-                          className="bg-purple-500"
+                          className="bg-purple-500 translate-x-0"
                           iconProps={{
                             size: 16,
                             color: 'white',
-                          }}
-                          animation={{
-                            translateX: { value: [0, 0] },
                           }}
                         />
                       </Checkbox>

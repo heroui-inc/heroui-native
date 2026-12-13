@@ -47,6 +47,19 @@
     justify-content: center;
   }
 
+  /*
+   * The indicator turns over when the select opens. Both states declare the
+   * rotation, so the transform keeps its shape.
+   */
+
+  .select__trigger-indicator[data-open='false'] {
+    @apply rotate-0;
+  }
+
+  .select__trigger-indicator[data-open='true'] {
+    @apply -rotate-180;
+  }
+
   .select__portal {
     position: absolute;
     inset: 0;
@@ -62,6 +75,23 @@
     padding: calc(var(--spacing) * 3);
     border-radius: var(--radius-3xl);
     box-shadow: var(--shadow-overlay);
+  }
+
+  /*
+   * Content (popover presentation) - the entrance. The content mounts hidden
+   * to be measured and placed (data-ready=false), then transitions to its
+   * placed look. The slide toward the trigger is the component's own
+   * transform, before this scale. Both states declare opacity and scale.
+   */
+
+  .select__content[data-ready='false'] {
+    opacity: 0;
+    @apply scale-97;
+  }
+
+  .select__content[data-ready='true'] {
+    opacity: 1;
+    @apply scale-100;
   }
 
   .select__content-background {

@@ -1,6 +1,6 @@
 import type { TextStyle } from 'react-native';
+import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
 import type {
-  AnimationRootDisableAll,
   ElementSlots,
   PressableRef,
   TextRef,
@@ -34,7 +34,7 @@ export interface LabelProps extends LabelPrimitivesTypes.RootProps {
    * - `"disable-all"`: Disable all animations including children
    * - `undefined`: Use default animations
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 }
 
 /**

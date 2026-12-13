@@ -1,6 +1,5 @@
 import type { PressableProps, ViewProps } from 'react-native';
-import type { SharedValue } from 'react-native-reanimated';
-import type { AnimationRootDisableAll } from '../../helpers/internal/types';
+import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
 
 /**
  * Render function props for control field children
@@ -38,7 +37,7 @@ export interface ControlFieldProps extends Omit<PressableProps, 'children'> {
   onSelectedChange?: (isSelected: boolean) => void;
 
   /** Animation configuration. Use `"disable-all"` to disable all animations including children */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 }
 
 /**
@@ -63,5 +62,6 @@ export interface ControlFieldContextValue
     ControlFieldProps,
     'isSelected' | 'onSelectedChange' | 'isDisabled' | 'isInvalid'
   > {
-  isPressed: SharedValue<boolean>;
+  /** Whether the field is being pressed. Indicators show it as their own pressed state */
+  isPressed: boolean;
 }

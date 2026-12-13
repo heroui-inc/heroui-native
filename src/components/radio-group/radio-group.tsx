@@ -1,15 +1,14 @@
 import { forwardRef, useCallback, useMemo } from 'react';
 
-import { useIsOnSurface } from '../../helpers/external/hooks';
 import {
   AnimationSettingsProvider,
   FormFieldProvider,
 } from '../../helpers/internal/contexts';
+import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import { childrenToString } from '../../helpers/internal/utils';
 import * as RadioGroupPrimitives from '../../primitives/radio-group';
 import Label from '../label/label';
 import Radio from '../radio/radio';
-import { useRadioGroupRootAnimation } from './radio-group.animation';
 import { DISPLAY_NAME } from './radio-group.constants';
 import { RadioGroupItemProvider } from './radio-group.context';
 import { radioGroupClassNames } from './radio-group.styles';
@@ -39,9 +38,7 @@ const RadioGroupRoot = forwardRef<
     className,
   });
 
-  const { isAllAnimationsDisabled } = useRadioGroupRootAnimation({
-    animation,
-  });
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
   const animationSettingsContextValue = useMemo(
     () => ({
@@ -113,16 +110,7 @@ const RadioGroupItem = forwardRef<
     groupOnValueChange(value);
   }, [groupOnValueChange, value]);
 
-  const isOnSurfaceAutoDetected = useIsOnSurface();
-
-  const finalVariant =
-    variant !== undefined
-      ? variant
-      : groupVariant !== undefined
-        ? groupVariant
-        : isOnSurfaceAutoDetected
-          ? 'secondary'
-          : 'primary';
+  const finalVariant = variant ?? groupVariant ?? 'primary';
 
   const itemClassName = radioGroupClassNames.item({
     className,

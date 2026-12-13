@@ -6,9 +6,9 @@ import {
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
 import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
+import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
 import * as Slot from '../../primitives/slot';
-import { useSurfaceRootAnimation } from './surface.animation';
 import { DISPLAY_NAME } from './surface.constants';
 import { SurfaceProvider, useSurface } from './surface.context';
 import { surfaceClassNames, surfaceStyleSheet } from './surface.styles';
@@ -85,9 +85,7 @@ const SurfaceRoot = forwardRef<ViewRef, SurfaceRootProps>(
 
     const rootClassName = surfaceClassNames.root({ variant, className });
 
-    const { isAllAnimationsDisabled } = useSurfaceRootAnimation({
-      animation,
-    });
+    const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
     const animationSettingsContextValue = useMemo(
       () => ({

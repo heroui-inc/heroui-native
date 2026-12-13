@@ -70,9 +70,7 @@ const MultipleErrorsContent = () => {
             <FieldError
               isInvalid={showMultipleErrors}
               animation={{
-                entering: {
-                  value: FadeInDown.delay(100),
-                },
+                entering: FadeInDown.delay(100),
               }}
               textProps={{ maxFontSizeMultiplier: 1 }}
             >
@@ -81,9 +79,7 @@ const MultipleErrorsContent = () => {
             <FieldError
               isInvalid={showMultipleErrors}
               animation={{
-                entering: {
-                  value: FadeInDown.delay(200),
-                },
+                entering: FadeInDown.delay(200),
               }}
               textProps={{ maxFontSizeMultiplier: 1 }}
             >
@@ -92,9 +88,7 @@ const MultipleErrorsContent = () => {
             <FieldError
               isInvalid={showMultipleErrors}
               animation={{
-                entering: {
-                  value: FadeInDown.delay(300),
-                },
+                entering: FadeInDown.delay(300),
               }}
               textProps={{ maxFontSizeMultiplier: 1 }}
             >

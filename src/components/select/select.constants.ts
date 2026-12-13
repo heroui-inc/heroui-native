@@ -1,3 +1,6 @@
+import type { MotionDefaults } from '../../helpers/internal/motion';
+import type { SelectTriggerIndicatorChannel } from './select.types';
+
 /**
  * Display names for the Select components
  */
@@ -26,13 +29,17 @@ export const DISPLAY_NAME = {
 export const DEFAULT_ICON_SIZE = 16;
 
 /**
- * Spring configuration for indicator animation
+ * Trigger indicator: the chevron's rotation. v1's spring (stiffness 1000,
+ * damping 140, mass 4) as a period and a bounce, rounded to 5 ms
+ * (397.4 → 395).
  */
-export const INDICATOR_SPRING_CONFIG = {
-  damping: 140,
-  stiffness: 1000,
-  mass: 4,
-};
+export const TRIGGER_INDICATOR_MOTION: MotionDefaults<SelectTriggerIndicatorChannel> =
+  {
+    transform: { duration: 395, bounce: -0.1 },
+  };
+
+/** Item: no tuned channel; every change runs on the base timing */
+export const ITEM_MOTION: MotionDefaults<never> = {};
 
 /**
  * Default offset from trigger element

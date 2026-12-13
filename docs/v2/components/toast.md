@@ -34,6 +34,16 @@ Changed behavior:
 - The props a custom component receives are optional on `Toast`. A `Toast` that does not get them reads the same values from the provider.
 - `fullWindow` replaces `disableFullWindowOverlay` and `unstable_accessibilityContainerViewIsModal`. See [Portal](../portal.md).
 
+Animation API ([v2 animation API](../animations.md)):
+
+- `animation` is `false`, `'disable-all'` or a timing for the stack's moves (default 300 ms) with three keys: `wiggle` (each half of a pulse, default 125 ms, or `false`), `entering` and `exiting`. `entering` / `exiting` take a timing for the default slide (a curve or a spring) or presets per placement (`{ top, bottom }`).
+- The stack's look is fixed: toasts behind the front one are offset by 10 and scaled to 0.97, and fade out past the visible ones. v1's `opacity`, `translateY` and `scale` values and timings, `wiggle.value` and `state` are gone.
+- `false` makes the moves instant; the toast can still be swiped away. `'disable-all'` also turns off motion for the parts inside (like the button in `Toast.Action`).
+- A dragged toast that isn't dismissed springs back from the finger's speed.
+- The default exit is a worklet timed by a `Motion` (150 ms), so `exiting` can be a spring.
+- The stack moves on wrapper views around the root, so `opacity` and `transform` classes on the root combine with them. A worklet in `style` that animates the root's `height` takes it over. `Toast.Progress`'s countdown scales a view around the indicator, so classes on the indicator apply.
+- `isAnimatedStyleActive` is removed.
+
 ## Why
 
 In v1 a toast was fixed once it was shown. That caused these problems:
@@ -74,10 +84,10 @@ v2: toast.promise(save(), { loading: "Saving...", success: "Saved", error: "Coul
 These stay the same:
 
 - `toast.show()` and `toast.hide()`, and what `show` returns.
-- The config object (`label`, `description`, `variant`, `icon`, `actionLabel`, `onActionPress`, `duration`, `placement`, `isSwipeable`, `animation`).
+- The config object (`label`, `description`, `variant`, `icon`, `actionLabel`, `onActionPress`, `duration`, `placement`, `isSwipeable`); `animation` keeps its key with the v2 shape.
 - `Toast`, `Toast.Title`, `Toast.Description`, `Toast.Action` and `Toast.Close`.
 - `maxVisibleToasts`, `maxToasts`, `insets`, `contentWrapper` and `defaultProps` on the provider.
-- The stack animation, and the default entering and exiting animations.
+- The stack's look, and the default entering and exiting animations.
 - `useToast()` returns a stable `toast` object. Showing or hiding a toast does not re-render the components that call the hook.
 
 ## How it affects your app
@@ -95,6 +105,8 @@ These stay the same:
 | `disableFullWindowOverlay`             | Replaced by `fullWindow`, with the default inverted. See [Portal](../portal.md#migration).                                                                                         |
 | `insets`                               | No change in behavior. The docs now say what the code always did: a value replaces the safe area inset of its edge, it is not added to it.                                         |
 | `onHide` type                          | `(reason: ToastHideReason) => void`. A handler without parameters still fits.                                                                                                      |
+| `animation`                            | v1's per-property `value` / `timingConfig` objects, `wiggle.value` and `state` are gone. Use one timing for the stack, `wiggle` for the pulse, and `entering` / `exiting`.         |
+| `isAnimatedStyleActive`                | Removed. Classes and `style` on the root are never overridden; `animation={false}` makes the moves instant.                                                                        |
 | Internal types exported by the package | `ToastItemRendererProps` and the stack types changed shape. They are not meant for app code.                                                                                       |
 
 ## Migration
@@ -196,3 +208,27 @@ These stay the same:
    ```
 
    See [Insets](../../../src/components/toast/toast.md#insets).
+
+10. Move `animation` to the v2 shape:
+
+    ```tsx
+    // v1
+    toast.show({
+      label,
+      animation: {
+        opacity: { value: [1, 0] },
+        translateY: { timingConfig: { duration: 400 } },
+        wiggle: { value: 1.08 },
+      },
+    });
+
+    // v2: one timing for the stack, a timing or `false` for the wiggle
+    toast.show({
+      label,
+      animation: {
+        duration: 400,
+        wiggle: { duration: 150 },
+        exiting: { duration: 250, bounce: 0.2 },
+      },
+    });
+    ```

@@ -18,6 +18,23 @@
     box-shadow: var(--shadow-overlay);
   }
 
+  /*
+   * Content (popover presentation) - the entrance. The content mounts hidden
+   * to be measured and placed (data-ready=false), then transitions to its
+   * placed look. The slide toward the trigger is the component's own
+   * transform, before this scale. Both states declare opacity and scale.
+   */
+
+  .popover__content[data-ready='false'] {
+    opacity: 0;
+    @apply scale-97;
+  }
+
+  .popover__content[data-ready='true'] {
+    opacity: 1;
+    @apply scale-100;
+  }
+
   .popover__content-background {
     position: absolute;
     inset: 0;

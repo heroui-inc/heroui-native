@@ -1,251 +1,164 @@
-import type { ViewStyle } from 'react-native';
-import {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
-import { useThemeColor } from '../../helpers/external/hooks';
-import { useAnimationSettings } from '../../helpers/internal/contexts';
-import {
-  useCombinedAnimationDisabledState,
-  useResolvedStyleProperty,
-} from '../../helpers/internal/hooks';
-import {
-  createContext,
-  getAnimationState,
-  getAnimationValueMergedConfig,
-  getAnimationValueProperty,
-  getIsAnimationDisabledValue,
-  getRootAnimationState,
-} from '../../helpers/internal/utils';
-import { useControlField } from '../control-field/control-field.context';
-import {
-  DEFAULT_SPRING_CONFIG,
-  DEFAULT_THUMB_LEFT,
-  DEFAULT_THUMB_WIDTH,
-  DEFAULT_TIMING_CONFIG,
-} from './switch.constants';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import type { LayoutChangeEvent, ViewStyle } from 'react-native';
 import type {
-  SwitchAnimationContextValue,
-  SwitchRootAnimation,
-  SwitchThumbAnimation,
-} from './switch.types';
+  MotionLayer,
+  MotionResolved,
+  MotionShared,
+} from '../../helpers/internal/motion';
+import { switchStyleSheet } from './switch.styles';
 
-const [SwitchAnimationProvider, useSwitchAnimation] =
-  createContext<SwitchAnimationContextValue>({
-    name: 'SwitchAnimationContext',
-  });
+function toNumber(value: unknown): number | undefined {
+  return typeof value === 'number' ? value : undefined;
+}
 
-export { SwitchAnimationProvider, useSwitchAnimation };
+const HIDDEN: ViewStyle = { opacity: 0 };
 
-// --------------------------------------------------
-
-/**
- * Animation hook for Switch root component
- * Handles scale and background color animations and provides context for child components
- */
-export function useSwitchRootAnimation(options: {
-  animation: SwitchRootAnimation | undefined;
-  isSelected: boolean | undefined;
-}) {
-  const { animation, isSelected } = options;
-
-  const [themeColorAccent, themeColorDefault] = useThemeColor([
-    'accent',
-    'default',
-  ]);
-
-  const controlFieldContext = useControlField();
-
-  const isSwitchPressed = useSharedValue(false);
-  const contentContainerWidth = useSharedValue(0);
-
-  const { animationConfig, isAnimationDisabled } =
-    getRootAnimationState(animation);
-
-  const isAllAnimationsDisabled = useCombinedAnimationDisabledState(animation);
-
-  const isAnimationDisabledValue = getIsAnimationDisabledValue({
-    isAnimationDisabled,
-    isAllAnimationsDisabled,
-  });
-
-  // Scale animation
-  const scaleValue = getAnimationValueProperty({
-    animationValue: animationConfig?.scale,
-    property: 'value',
-    defaultValue: [1, 0.96] as [number, number],
-  });
-
-  const scaleTimingConfig = getAnimationValueMergedConfig({
-    animationValue: animationConfig?.scale,
-    property: 'timingConfig',
-    defaultValue: { duration: 150 },
-  });
-
-  // Background color animation
-  const backgroundColorValue = getAnimationValueProperty({
-    animationValue: animationConfig?.backgroundColor,
-    property: 'value',
-    defaultValue: [themeColorDefault, themeColorAccent] as [string, string],
-  });
-
-  const backgroundColorTimingConfig = getAnimationValueMergedConfig({
-    animationValue: animationConfig?.backgroundColor,
-    property: 'timingConfig',
-    defaultValue: DEFAULT_TIMING_CONFIG,
-  });
-
-  const rContainerStyle = useAnimatedStyle(() => {
-    if (isAnimationDisabledValue) {
-      return {
-        backgroundColor: isSelected
-          ? backgroundColorValue[1]
-          : backgroundColorValue[0],
-      };
-    }
-
-    const pressed =
-      isSwitchPressed.get() || (controlFieldContext?.isPressed.get() ?? false);
-
-    return {
-      backgroundColor: withTiming(
-        isSelected ? backgroundColorValue[1] : backgroundColorValue[0],
-        backgroundColorTimingConfig
-      ),
-      transform: [
-        {
-          scale: withTiming(
-            pressed ? scaleValue[1] : scaleValue[0],
-            scaleTimingConfig
-          ),
-        },
-      ],
-    };
-  });
-
-  return {
-    rContainerStyle,
-    isSwitchPressed,
-    contentContainerWidth,
-    isAllAnimationsDisabled,
-  };
+/** What the root shares with the thumb */
+interface SwitchRootShared extends MotionShared {
+  /** Root width for the current state; measured when it is not a number */
+  width: number | undefined;
+  borderWidth: number;
 }
 
 // --------------------------------------------------
 
 /**
- * Animation hook for Switch thumb component
- * Handles thumb position and background color animations.
- * Animates the Yoga-logical `start` property so the thumb travels in the
- * correct direction in both LTR and RTL layouts.
+ * The root's library layer. It shares its width and border width for the
+ * current state with the thumb, so a class like `data-[pressed=true]:w-14`
+ * moves the thumb's end position with it.
+ *
+ * The width is measured only when it is not a plain number (e.g. `w-1/3`),
+ * which costs one extra render on mount.
  */
-export function useSwitchThumbAnimation(options: {
-  animation: SwitchThumbAnimation | undefined;
-  style: ViewStyle | undefined;
-  className: string;
-  isSelected: boolean | undefined;
+export function useSwitchRootLayer(options: {
+  transition: ViewStyle;
+  onLayout: ((event: LayoutChangeEvent) => void) | undefined;
 }) {
-  const { animation, style, className, isSelected } = options;
+  const { transition, onLayout } = options;
 
-  const themeColorAccentForeground = useThemeColor('accent-foreground');
+  const [measuredWidth, setMeasuredWidth] = useState<number>();
+  // Written while the bridge resolves the current style
+  const needsMeasurement = useRef(false);
 
-  const [width, start, left] = useResolvedStyleProperty({
-    className,
-    style,
-    propertyNames: ['width', 'start', 'left'] as const,
-  });
-
-  const computedWidth = typeof width === 'number' ? width : DEFAULT_THUMB_WIDTH;
-  // Prefer the logical `start` offset; keep `left` as a fallback for user overrides
-  const computedStart =
-    typeof start === 'number'
-      ? start
-      : typeof left === 'number'
-        ? left
-        : DEFAULT_THUMB_LEFT;
-
-  // Read from global animation context (always available in compound parts)
-  const { isAllAnimationsDisabled } = useAnimationSettings();
-
-  const { contentContainerWidth } = useSwitchAnimation();
-
-  const { animationConfig, isAnimationDisabled } = getAnimationState(animation);
-
-  const isAnimationDisabledValue = getIsAnimationDisabledValue({
-    isAnimationDisabled,
-    isAllAnimationsDisabled,
-  });
-
-  // Position animation (offset from the leading/trailing edges)
-  const offsetValue = getAnimationValueProperty({
-    animationValue: animationConfig?.left,
-    property: 'value',
-    defaultValue: computedStart,
-  });
-
-  const offsetSpringConfig = getAnimationValueMergedConfig({
-    animationValue: animationConfig?.left,
-    property: 'springConfig',
-    defaultValue: DEFAULT_SPRING_CONFIG,
-  });
-
-  // Background color animation
-  const backgroundColorValue = getAnimationValueProperty({
-    animationValue: animationConfig?.backgroundColor,
-    property: 'value',
-    defaultValue: ['white', themeColorAccentForeground] as [string, string],
-  });
-
-  const backgroundColorTimingConfig = getAnimationValueMergedConfig({
-    animationValue: animationConfig?.backgroundColor,
-    property: 'timingConfig',
-    defaultValue: DEFAULT_TIMING_CONFIG,
-  });
-
-  const rContainerStyle = useAnimatedStyle(() => {
-    const isMounted = contentContainerWidth.get() > 0;
-
-    // This is done to prevent the thumb from moving from the default position
-    // to the trailing edge when the component is mounted with `isSelected` set
-    // to `true`, and the user hasn't touched the switch yet.
-    if (!isMounted) {
-      if (isSelected) {
+  const motionLayer = useMemo<MotionLayer>(
+    () => ({
+      base: switchStyleSheet.borderCurve,
+      transition,
+      share: (current): SwitchRootShared => {
+        const width = toNumber(current.width);
+        needsMeasurement.current = width === undefined;
         return {
-          end: offsetValue,
-          backgroundColor: backgroundColorValue[1],
+          width: width ?? measuredWidth,
+          borderWidth: toNumber(current.borderWidth) ?? 0,
         };
+      },
+    }),
+    [transition, measuredWidth]
+  );
+
+  const handleLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      if (needsMeasurement.current) {
+        setMeasuredWidth(event.nativeEvent.layout.width);
       }
-      return {
-        start: offsetValue,
-        backgroundColor: backgroundColorValue[0],
-      };
-    }
+      onLayout?.(event);
+    },
+    [onLayout]
+  );
 
-    const targetStart = isSelected
-      ? contentContainerWidth.get() - computedWidth - offsetValue
-      : offsetValue;
+  return { motionLayer, handleLayout };
+}
 
-    if (isAnimationDisabledValue) {
-      return {
-        start: targetStart,
-        backgroundColor: isSelected
-          ? backgroundColorValue[1]
-          : backgroundColorValue[0],
-      };
-    }
+// --------------------------------------------------
 
-    return {
-      start: withSpring(targetStart, offsetSpringConfig),
-      backgroundColor: withTiming(
-        isSelected ? backgroundColorValue[1] : backgroundColorValue[0],
-        backgroundColorTimingConfig
-      ),
-    };
+/**
+ * The thumb's library layer: its travel, a `translateX` from the leading
+ * edge, placed before any transform from className.
+ *
+ * Travel = inner root width − thumb width − leading and trailing offsets,
+ * all read from the style resolved for the current state. A thumb or track
+ * that changes size by state (`data-[pressed=true]:w-9`) therefore keeps the
+ * thumb against the edge; give the size the same timing as the travel
+ * (`animation={{ duration: 250, bounce: 0, width: true }}`) and the edge
+ * stays pinned while both move.
+ *
+ * Sizes that are not plain numbers are measured. Until the travel is known
+ * a selected thumb is hidden rather than flashing at the start, and the
+ * bridge keeps transitions off, so the first placement does not animate.
+ */
+export function useSwitchThumbLayer(options: {
+  transition: ViewStyle;
+  isSelected: boolean;
+  isRTL: boolean;
+  onLayout: ((event: LayoutChangeEvent) => void) | undefined;
+}) {
+  const { transition, isSelected, isRTL, onLayout } = options;
+
+  const [measured, setMeasured] = useState<{ width: number; start: number }>();
+  // Written while the bridge resolves the current style
+  const needsMeasurement = useRef(false);
+  const root = useRef<{ width: number | undefined; borderWidth: number }>({
+    width: undefined,
+    borderWidth: 0,
   });
 
-  return {
-    rContainerStyle,
-  };
+  const motionLayer = useMemo<MotionLayer>(
+    () => ({
+      base: switchStyleSheet.borderCurve,
+      transition,
+      resolve: (current, shared): MotionResolved => {
+        const rootWidth = toNumber(shared.width);
+        const rootBorderWidth = toNumber(shared.borderWidth) ?? 0;
+        root.current = { width: rootWidth, borderWidth: rootBorderWidth };
+
+        const resolvedWidth = toNumber(current.width);
+        const resolvedStart =
+          toNumber(current.start) ?? toNumber(current.insetInlineStart);
+        needsMeasurement.current =
+          resolvedWidth === undefined || resolvedStart === undefined;
+
+        const width = resolvedWidth ?? measured?.width;
+        const start = resolvedStart ?? measured?.start;
+
+        const travel =
+          rootWidth !== undefined && width !== undefined && start !== undefined
+            ? Math.max(0, rootWidth - 2 * rootBorderWidth - width - 2 * start)
+            : undefined;
+
+        const offset = isSelected && travel !== undefined ? travel : 0;
+
+        return {
+          transform: [{ translateX: isRTL ? -offset : offset }],
+          style: isSelected && travel === undefined ? HIDDEN : undefined,
+          isReady: travel !== undefined,
+        };
+      },
+    }),
+    [transition, isSelected, isRTL, measured]
+  );
+
+  const handleLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      if (needsMeasurement.current) {
+        const { x, width } = event.nativeEvent.layout;
+        const { width: rootWidth, borderWidth } = root.current;
+        const innerRootWidth =
+          rootWidth !== undefined ? rootWidth - 2 * borderWidth : undefined;
+        // Yoga reports x from the parent's left edge, borders included
+        const start =
+          isRTL && innerRootWidth !== undefined
+            ? innerRootWidth - (x - borderWidth) - width
+            : x - borderWidth;
+        setMeasured((previous) =>
+          previous?.width === width && previous.start === start
+            ? previous
+            : { width, start }
+        );
+      }
+      onLayout?.(event);
+    },
+    [isRTL, onLayout]
+  );
+
+  return { motionLayer, handleLayout };
 }

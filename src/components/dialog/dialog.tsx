@@ -147,74 +147,64 @@ const DialogPortal = ({
 const DialogOverlay = forwardRef<
   DialogPrimitivesTypes.OverlayRef,
   DialogOverlayProps
->(
-  (
-    {
-      className,
-      style,
-      animation,
-      isAnimatedStyleActive,
-      variant,
-      blurViewProps,
-      ...props
-    },
-    ref
-  ) => {
-    const { isOpen } = useDialog();
+>(({ className, style, animation, variant, blurViewProps, ...props }, ref) => {
+  const { isOpen } = useDialog();
 
-    const { progress, isDragging, isGestureReleaseAnimationRunning } =
-      useDialogAnimation();
+  const { progress, isDragging, isGestureReleaseAnimationRunning } =
+    useDialogAnimation();
 
-    const { resolvedVariant, isBlurVariant } = usePopupOverlayVariant(variant);
+  const { resolvedVariant, isBlurVariant } = usePopupOverlayVariant(variant);
 
-    const overlayClassName = dialogClassNames.overlay({
-      variant: resolvedVariant,
-      className,
-    });
+  const overlayClassName = dialogClassNames.overlay({
+    variant: resolvedVariant,
+    className,
+  });
 
-    const { rContainerStyle, entering, exiting } = usePopupOverlayAnimation({
-      progress,
-      isDragging,
-      isGestureReleaseAnimationRunning,
-      animation,
-    });
+  const { rContainerStyle, entering, exiting } = usePopupOverlayAnimation({
+    progress,
+    isDragging,
+    isGestureReleaseAnimationRunning,
+    animation,
+  });
 
-    if (!isOpen) {
-      return null;
-    }
+  if (!isOpen) {
+    return null;
+  }
 
-    // The blur variant animates blur intensity instead of the overlay opacity
-    const isAnimatedStyleResolved = isAnimatedStyleActive ?? !isBlurVariant;
+  // The opacity worklet runs on a view of its own, so the overlay's
+  // className and `style` (an `opacity-*` class, the app's own worklet)
+  // are never overridden
+  // The blur variant animates blur intensity instead of the opacity
+  const motionStyle = isBlurVariant
+    ? StyleSheet.absoluteFill
+    : [StyleSheet.absoluteFill, rContainerStyle];
 
-    const overlayStyle = isAnimatedStyleResolved
-      ? [rContainerStyle, style]
-      : style;
-
-    return (
-      <Animated.View
-        entering={entering}
-        exiting={exiting}
-        style={StyleSheet.absoluteFill}
-      >
-        {/* Rendered behind the pressable overlay so presses still hit the overlay */}
-        {isBlurVariant ? (
-          <PopupOverlayBlurView
-            progress={progress}
-            isDragging={isDragging}
-            isGestureReleaseAnimationRunning={isGestureReleaseAnimationRunning}
-            blurViewProps={blurViewProps}
-          />
-        ) : null}
+  return (
+    <Animated.View
+      entering={entering}
+      exiting={exiting}
+      style={StyleSheet.absoluteFill}
+    >
+      {/* Rendered behind the pressable overlay so presses still hit the overlay */}
+      {isBlurVariant ? (
+        <PopupOverlayBlurView
+          progress={progress}
+          isDragging={isDragging}
+          isGestureReleaseAnimationRunning={isGestureReleaseAnimationRunning}
+          blurViewProps={blurViewProps}
+        />
+      ) : null}
+      <Animated.View style={motionStyle} pointerEvents="box-none">
         <AnimatedOverlay
           ref={ref}
           className={overlayClassName}
-          style={overlayStyle}
+          style={style}
           {...props}
         />
       </Animated.View>
-    );
-  }
-);
+    </Animated.View>
+  );
+});
 
 // --------------------------------------------------
 

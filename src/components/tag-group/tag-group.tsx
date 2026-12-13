@@ -1,6 +1,6 @@
 import { Children, forwardRef, useMemo } from 'react';
 import { type StyleProp, type ViewStyle } from 'react-native';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { withUniwind } from 'uniwind';
 import {
   HeroText,
   ThemeBackground,
@@ -11,6 +11,7 @@ import {
   AnimationSettingsProvider,
   FormFieldProvider,
 } from '../../helpers/internal/contexts';
+import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import type {
   PressableRef,
   TextRef,
@@ -22,7 +23,6 @@ import {
   useItemContext as usePrimitiveItemContext,
   useRootContext as usePrimitiveRootContext,
 } from '../../primitives/tag-group';
-import { useTagGroupRootAnimation } from './tag-group.animation';
 import { DISPLAY_NAME } from './tag-group.constants';
 import { tagGroupClassNames, tagGroupStyleSheet } from './tag-group.styles';
 import type {
@@ -50,6 +50,9 @@ const useTagGroup = usePrimitiveRootContext;
 /** Re-exports primitive useItemContext */
 const useTagGroupItem = usePrimitiveItemContext;
 
+/** The remove icon takes its color from a class (`colorClassName`) */
+const StyledCloseIcon = withUniwind(CloseIcon);
+
 // --------------------------------------------------
 
 const TagGroupRoot = forwardRef<ViewRef, TagGroupProps>((props, ref) => {
@@ -70,9 +73,7 @@ const TagGroupRoot = forwardRef<ViewRef, TagGroupProps>((props, ref) => {
     className,
   });
 
-  const { isAllAnimationsDisabled } = useTagGroupRootAnimation({
-    animation,
-  });
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
   const animationSettingsContextValue = useMemo(
     () => ({
@@ -298,22 +299,18 @@ const TagGroupItemRemoveButton = forwardRef<
 
   const { isSelected } = usePrimitiveItemContext();
 
-  const [themeColorFieldForeground, themeColorAccentForeground] = useThemeColor(
-    ['field-foreground', 'accent-soft-foreground']
-  );
-
   const removeButtonClassName = tagGroupClassNames.removeButton({
     className,
   });
 
-  const defaultIconColor = isSelected
-    ? themeColorAccentForeground
-    : themeColorFieldForeground;
-
   const defaultIcon = (
-    <CloseIcon
+    <StyledCloseIcon
       size={iconProps?.size ?? 12}
-      color={iconProps?.color ?? defaultIconColor}
+      color={iconProps?.color}
+      colorClassName={tagGroupClassNames.removeButtonIcon({
+        className: iconProps?.colorClassName,
+      })}
+      data-selected={isSelected}
     />
   );
 

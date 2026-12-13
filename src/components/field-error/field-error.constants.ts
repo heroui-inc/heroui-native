@@ -1,4 +1,5 @@
-import { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
+import { FadeIn, FadeOut } from 'react-native-reanimated';
+import type { MotionPresenceDefaults } from '../../helpers/internal/motion';
 
 /**
  * Display names for the FieldError component parts
@@ -8,24 +9,17 @@ export const DISPLAY_NAME = {
 };
 
 /**
- * Animation duration for focus/blur transitions
+ * Root: fades in as the error appears and out, faster, as it goes. v1's
+ * `Easing.out(Easing.ease)` is CSS `ease-out`; its exit took two thirds of
+ * the entrance (150 / 1.5 = 100 ms).
  */
-export const ANIMATION_DURATION = 150;
-
-/**
- * Animation easing function for focus/blur transitions
- */
-export const ANIMATION_EASING = Easing.out(Easing.ease);
-
-/**
- * Default entering animation configuration
- */
-export const ENTERING_ANIMATION_CONFIG =
-  FadeIn.duration(ANIMATION_DURATION).easing(ANIMATION_EASING);
-
-/**
- * Default exiting animation configuration
- */
-export const EXITING_ANIMATION_CONFIG = FadeOut.duration(
-  ANIMATION_DURATION / 1.5
-).easing(ANIMATION_EASING);
+export const ROOT_PRESENCE: MotionPresenceDefaults = {
+  entering: {
+    create: () => FadeIn.createInstance(),
+    motion: { duration: 150, easing: 'ease-out' },
+  },
+  exiting: {
+    create: () => FadeOut.createInstance(),
+    motion: { duration: 100, easing: 'ease-out' },
+  },
+};

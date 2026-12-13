@@ -310,15 +310,15 @@ Use `animation="disable-all"` to disable all animations including children. Omit
 
 ### TagGroup.Item
 
-| prop                | type                                                                    | default | description                                                                  |
-| ------------------- | ----------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------- |
-| `children`          | `React.ReactNode \| ((renderProps: TagRenderProps) => React.ReactNode)` | -       | Tag content: string, elements, or a render function receiving TagRenderProps |
-| `id`                | `TagKey`                                                                | -       | Unique identifier for this tag                                               |
-| `isDisabled`        | `boolean`                                                               | -       | Whether this specific tag is disabled                                        |
-| `className`         | `string`                                                                | -       | Additional CSS classes for the tag                                           |
-| `style`             | `StyleProp<ViewStyle>`                                                  | -       | Additional styles for the tag                                                |
-| `background` | `React.ReactNode` | - | Background layer behind the tag surface. `undefined` renders the theme-aware default while unselected (fallback color follows the variant); custom node replaces it; `null` removes it |
-| `...PressableProps` | `PressableProps`                                                        | -       | All standard React Native Pressable props are supported                      |
+| prop                | type                                                                    | default | description                                                                                                                                                                            |
+| ------------------- | ----------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`          | `React.ReactNode \| ((renderProps: TagRenderProps) => React.ReactNode)` | -       | Tag content: string, elements, or a render function receiving TagRenderProps                                                                                                           |
+| `id`                | `TagKey`                                                                | -       | Unique identifier for this tag                                                                                                                                                         |
+| `isDisabled`        | `boolean`                                                               | -       | Whether this specific tag is disabled                                                                                                                                                  |
+| `className`         | `string`                                                                | -       | Additional CSS classes for the tag                                                                                                                                                     |
+| `style`             | `StyleProp<ViewStyle>`                                                  | -       | Additional styles for the tag                                                                                                                                                          |
+| `background`        | `React.ReactNode`                                                       | -       | Background layer behind the tag surface. `undefined` renders the theme-aware default while unselected (fallback color follows the variant); custom node replaces it; `null` removes it |
+| `...PressableProps` | `PressableProps`                                                        | -       | All standard React Native Pressable props are supported                                                                                                                                |
 
 #### TagRenderProps
 
@@ -357,10 +357,11 @@ Absolute-fill container rendered behind the tag surface. With no children, the a
 
 #### TagRemoveButtonIconProps
 
-| prop    | type     | default | description       |
-| ------- | -------- | ------- | ----------------- |
-| `size`  | `number` | `12`    | Size of the icon  |
-| `color` | `string` | -       | Color of the icon |
+| prop             | type     | default                                                                        | description                                                                                                     |
+| ---------------- | -------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `size`           | `number` | `12`                                                                           | Size of the icon                                                                                                |
+| `color`          | `string` | -                                                                              | Color of the icon; wins over `colorClassName`                                                                   |
+| `colorClassName` | `string` | `'accent-field-foreground data-[selected=true]:accent-accent-soft-foreground'` | Classes for the icon's color: an `accent-*` class becomes its color. The icon carries the tag's `data-selected` |
 
 ## Hooks
 

@@ -78,6 +78,14 @@ const removeButton = tv({
   base: 'tag-group__remove-button',
 });
 
+/**
+ * The remove icon's color: an `accent-*` class becomes its `color`, matched
+ * against the tag's `data-selected`
+ */
+const removeButtonIcon = tv({
+  base: 'accent-field-foreground data-[selected=true]:accent-accent-soft-foreground',
+});
+
 export const tagGroupClassNames = combineStyles({
   root,
   list,
@@ -85,6 +93,7 @@ export const tagGroupClassNames = combineStyles({
   tagBackground,
   tagLabel,
   removeButton,
+  removeButtonIcon,
 });
 
 export const tagGroupStyleSheet = StyleSheet.create({

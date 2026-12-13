@@ -24,8 +24,8 @@ import { Slider } from 'heroui-native';
 - **Slider.Output**: Optional display of the current value(s). Supports render functions for custom formatting. Shows a formatted value label by default.
 - **Slider.Track**: Sizing container for Fill and Thumb elements. Reports its layout size for position calculations. Supports tap-to-position and render-function children for dynamic content (e.g. multiple thumbs for range sliders).
 - **Slider.TrackBackground**: Optional theme-aware background container rendered behind the track surface. Mounted automatically whenever the active theme registers default background content (e.g. `glass`) — the track background always uses the default color. Replace or remove it via the `background` prop on `Slider.Track`.
-- **Slider.Fill**: Responsive fill bar that stretches the full cross-axis of the Track. Only the main-axis position and size are computed.
-- **Slider.Thumb**: Draggable thumb element using react-native-gesture-handler. Centered on the cross-axis by the Track layout. Animates scale on press via react-native-reanimated. Each thumb gets `role="slider"` with full `accessibilityValue`.
+- **Slider.Fill**: Responsive fill bar that stretches the full cross-axis of the Track. Only the main-axis position and size are computed, on the UI thread, so the fill follows a drag frame by frame.
+- **Slider.Thumb**: Draggable thumb element using react-native-gesture-handler. The drag runs on the UI thread: the thumb follows the finger even while JavaScript is busy, and `onChange` fires once per step, not on every move. Centered on the cross-axis by the Track layout. Animates scale on press via react-native-reanimated. Each thumb gets `role="slider"` with full `accessibilityValue`.
 
 ## Usage
 
@@ -131,15 +131,15 @@ Apply custom styles using `className`, `classNames`, or `styles` on the thumb an
     <Slider.Thumb
       classNames={{
         thumbContainer: 'size-6 rounded-full bg-success',
-        thumbKnob: 'bg-success-foreground rounded-full',
-      }}
-      animation={{
-        scale: { value: [1, 0.7] },
+        thumbKnob:
+          'bg-success-foreground rounded-full data-[dragging=true]:scale-70',
       }}
     />
   </Slider.Track>
 </Slider>
 ```
+
+The knob squeezes to 0.9 while dragged with a 315 ms spring. It carries `data-dragging`, so a transform class replaces the squeeze, and `animation` times it (`animation={false}` makes it instant). The thumb container carries `data-dragging` too, for a custom thumb.
 
 ### Disabled
 
@@ -223,17 +223,15 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 | `orientation`   | `'horizontal' \| 'vertical'`          | `'horizontal'` | Orientation of the slider                                       |
 | `isDisabled`    | `boolean`                             | `false`        | Whether the slider is disabled                                  |
 | `className`     | `string`                              | -              | Additional CSS classes                                          |
-| `animation`     | `AnimationRootDisableAll`             | -              | Animation configuration for the slider                          |
+| `animation`     | `MotionDisableAllAnimation`           | -              | Animation configuration for the slider                          |
 | `onChange`      | `(value: number \| number[]) => void` | -              | Callback fired when the slider value changes during interaction |
 | `onChangeEnd`   | `(value: number \| number[]) => void` | -              | Callback fired when an interaction completes (drag end or tap)  |
 | `...ViewProps`  | `ViewProps`                           | -              | All standard React Native View props are supported              |
 
-#### AnimationRootDisableAll
+#### MotionDisableAllAnimation
 
-Animation configuration for the slider root component. Can be:
-
-- `"disable-all"`: Disable all animations including children
-- `undefined`: Use default animations
+- `"disable-all"`: no motion for the slider and every part inside it
+- `undefined`: default motion
 
 ### Slider.Output
 
@@ -260,13 +258,13 @@ Animation configuration for the slider root component. Can be:
 
 ### Slider.Track
 
-| prop           | type                                                                 | default | description                                                                   |
-| -------------- | -------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------- |
-| `children`     | `React.ReactNode \| ((props: SliderRenderProps) => React.ReactNode)` | -       | Content or render function receiving slider state for dynamic thumb rendering |
-| `className`    | `string`                                                             | -       | Additional CSS classes                                                        |
-| `hitSlop`      | `number`                                                             | `8`     | Extra touch area around the track                                             |
-| `background` | `React.ReactNode` | - | Background layer behind the track surface. `undefined` renders the theme-aware default whenever the active theme registers default background content; custom node replaces it; `null` removes it |
-| `...ViewProps` | `ViewProps`                                                          | -       | All standard React Native View props are supported                            |
+| prop           | type                                                                 | default | description                                                                                                                                                                                       |
+| -------------- | -------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`     | `React.ReactNode \| ((props: SliderRenderProps) => React.ReactNode)` | -       | Content or render function receiving slider state for dynamic thumb rendering                                                                                                                     |
+| `className`    | `string`                                                             | -       | Additional CSS classes                                                                                                                                                                            |
+| `hitSlop`      | `number`                                                             | `8`     | Extra touch area around the track                                                                                                                                                                 |
+| `background`   | `React.ReactNode`                                                    | -       | Background layer behind the track surface. `undefined` renders the theme-aware default whenever the active theme registers default background content; custom node replaces it; `null` removes it |
+| `...ViewProps` | `ViewProps`                                                          | -       | All standard React Native View props are supported                                                                                                                                                |
 
 ### Slider.TrackBackground
 
@@ -287,24 +285,24 @@ Absolute-fill container rendered behind the track surface. With no children, the
 
 ### Slider.Thumb
 
-| prop           | type                                     | default | description                                        |
-| -------------- | ---------------------------------------- | ------- | -------------------------------------------------- |
-| `children`     | `React.ReactNode`                        | -       | Custom thumb content. Defaults to an animated knob |
-| `index`        | `number`                                 | `0`     | Index of this thumb within the slider              |
-| `isDisabled`   | `boolean`                                | -       | Whether this individual thumb is disabled          |
-| `className`    | `string`                                 | -       | Additional CSS classes for the thumb container     |
-| `classNames`   | `ElementSlots<ThumbSlots>`               | -       | Additional CSS classes for thumb slots             |
-| `styles`       | `Partial<Record<ThumbSlots, ViewStyle>>` | -       | Inline styles for thumb slots                      |
-| `hitSlop`      | `number`                                 | `12`    | Extra touch area around the thumb                  |
-| `animation`    | `SliderThumbAnimation`                   | -       | Animation configuration for the thumb knob         |
-| `...ViewProps` | `ViewProps`                              | -       | All standard React Native View props are supported |
+| prop           | type                                                    | default | description                                                                     |
+| -------------- | ------------------------------------------------------- | ------- | ------------------------------------------------------------------------------- |
+| `children`     | `React.ReactNode`                                       | -       | Custom thumb content. Defaults to an animated knob                              |
+| `index`        | `number`                                                | `0`     | Index of this thumb within the slider                                           |
+| `isDisabled`   | `boolean`                                               | -       | Whether this individual thumb is disabled                                       |
+| `className`    | `string`                                                | -       | Classes for the thumb container. It carries `data-dragging` and `data-disabled` |
+| `classNames`   | `ElementSlots<ThumbSlots>`                              | -       | Classes for the thumb slots                                                     |
+| `styles`       | `{ thumbContainer?: ViewStyle; thumbKnob?: ViewStyle }` | -       | Inline styles for thumb slots: raw overrides                                    |
+| `hitSlop`      | `number`                                                | `12`    | Extra touch area around the thumb                                               |
+| `animation`    | `SliderThumbAnimation`                                  | -       | How the knob moves between states                                               |
+| `...ViewProps` | `ViewProps`                                             | -       | All standard React Native View props are supported                              |
 
 #### ElementSlots\<ThumbSlots\>
 
-| prop             | type     | description                                     |
-| ---------------- | -------- | ----------------------------------------------- |
-| `thumbContainer` | `string` | Custom class name for the outer thumb container |
-| `thumbKnob`      | `string` | Custom class name for the inner thumb knob      |
+| prop             | type     | description                                                                                                                                        |
+| ---------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `thumbContainer` | `string` | Custom class name for the outer thumb container                                                                                                    |
+| `thumbKnob`      | `string` | Custom class name for the inner thumb knob. It carries `data-dragging` and `data-disabled`; `data-[dragging=true]:scale-90` is its default squeeze |
 
 #### styles
 
@@ -315,16 +313,13 @@ Absolute-fill container rendered behind the track surface. With no children, the
 
 #### SliderThumbAnimation
 
-Animation configuration for the thumb knob scale effect. Can be:
+- `undefined`: default motion
+- `false`: the knob changes at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for every animated property, plus per-property timings
 
-- `false` or `"disabled"`: Disable thumb animation
-- `undefined`: Use default animations
-- `object`: Custom scale animation configuration
-
-| prop                 | type               | default                                      | description                                     |
-| -------------------- | ------------------ | -------------------------------------------- | ----------------------------------------------- |
-| `scale.value`        | `[number, number]` | `[1, 0.9]`                                   | Scale values [idle, dragging]                   |
-| `scale.springConfig` | `WithSpringConfig` | `{ damping: 15, stiffness: 200, mass: 0.5 }` | Spring animation configuration for scale effect |
+| property    | animates                  | default                           |
+| ----------- | ------------------------- | --------------------------------- |
+| `transform` | The squeeze while dragged | `{ duration: 315, bounce: 0.25 }` |
 
 ## Hooks
 

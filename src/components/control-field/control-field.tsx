@@ -1,17 +1,19 @@
-import React, { cloneElement, forwardRef, useCallback, useMemo } from 'react';
+import React, { cloneElement, forwardRef, useMemo } from 'react';
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
 import { hasProp } from '../../helpers/internal/utils';
 
-import { useSharedValue } from 'react-native-reanimated';
 import {
   AnimationSettingsProvider,
   FormFieldProvider,
 } from '../../helpers/internal/contexts';
+import {
+  useMotionRootDisabled,
+  usePressState,
+} from '../../helpers/internal/motion';
 import type { PressableRef, ViewRef } from '../../helpers/internal/types';
 import { Checkbox } from '../checkbox';
 import { Radio } from '../radio';
 import { Switch } from '../switch';
-import { useControlFieldRootAnimation } from './control-field.animation';
 import { DISPLAY_NAME } from './control-field.constants';
 import { ControlFieldProvider, useControlField } from './control-field.context';
 import { controlFieldClassNames } from './control-field.styles';
@@ -56,9 +58,7 @@ const ControlField = forwardRef<PressableRef, ControlFieldProps>(
       className,
     });
 
-    const { isAllAnimationsDisabled } = useControlFieldRootAnimation({
-      animation,
-    });
+    const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
     const animationSettingsContextValue = useMemo(
       () => ({
@@ -67,7 +67,12 @@ const ControlField = forwardRef<PressableRef, ControlFieldProps>(
       [isAllAnimationsDisabled]
     );
 
-    const isPressed = useSharedValue<boolean>(false);
+    // React state, so the indicator (Switch, Checkbox) styles and animates it
+    // through `data-pressed`
+    const { isPressed, handlePressIn, handlePressOut } = usePressState({
+      onPressIn,
+      onPressOut,
+    });
 
     const handlePress = (e: GestureResponderEvent) => {
       if (!isDisabled && onSelectedChange && isSelected !== undefined) {
@@ -78,26 +83,6 @@ const ControlField = forwardRef<PressableRef, ControlFieldProps>(
         }
       }
     };
-
-    const handlePressIn = useCallback(
-      (e: GestureResponderEvent) => {
-        isPressed.set(true);
-        if (onPressIn && typeof onPressIn === 'function') {
-          onPressIn(e);
-        }
-      },
-      [isPressed, onPressIn]
-    );
-
-    const handlePressOut = useCallback(
-      (e: GestureResponderEvent) => {
-        isPressed.set(false);
-        if (onPressOut && typeof onPressOut === 'function') {
-          onPressOut(e);
-        }
-      },
-      [isPressed, onPressOut]
-    );
 
     const contextValue: ControlFieldContextValue = useMemo(
       () => ({

@@ -12,12 +12,15 @@
     background-color: var(--color-surface);
   }
 
+  /* Secondary and tertiary are filled insets, so they skip the surface shadow */
   .surface__root--variant-secondary {
     background-color: var(--color-surface-secondary);
+    box-shadow: 0 0 #0000;
   }
 
   .surface__root--variant-tertiary {
     background-color: var(--color-surface-tertiary);
+    box-shadow: 0 0 #0000;
   }
 
   .surface__root--variant-transparent {

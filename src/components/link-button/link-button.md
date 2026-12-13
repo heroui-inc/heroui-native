@@ -1,6 +1,6 @@
 # LinkButton
 
-A ghost-variant button with no highlight feedback, designed for inline link-style interactions.
+A ghost-variant button with the press scale and no highlight, designed for inline link-style interactions.
 
 ## Import
 
@@ -16,7 +16,7 @@ import { LinkButton } from 'heroui-native';
 </LinkButton>
 ```
 
-- **LinkButton**: Root pressable container. Renders a `Button` with the `ghost` variant and disabled highlight feedback enforced internally. These cannot be overridden by consumers.
+- **LinkButton**: Root pressable container. Renders a `Button` with the `ghost` variant and `feedbackVariant="scale"` (no highlight). These cannot be overridden by consumers.
 - **LinkButton.Label**: Text content of the link button. Inherits size and variant styling from the parent context.
 
 ## Usage
@@ -139,15 +139,15 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### LinkButton
 
-Extends all [Button](./button/button.md) props except `variant` (enforced as `ghost` internally).
+Extends all [Button](./button/button.md) props except `variant`, `feedbackVariant` and `classNames`.
 
 **Behavioral overrides applied internally:**
 
-| override    | value        | description                                         |
-| ----------- | ------------ | --------------------------------------------------- |
-| `variant`   | `ghost`      | Always renders as a ghost button, cannot be changed |
-| `highlight` | `false`      | Highlight feedback is disabled, cannot be changed   |
-| `className` | `h-auto p-0` | Removes default button height and padding           |
+| override          | value        | description                                         |
+| ----------------- | ------------ | --------------------------------------------------- |
+| `variant`         | `ghost`      | Always renders as a ghost button, cannot be changed |
+| `feedbackVariant` | `scale`      | The press scale without a highlight                 |
+| `className`       | `h-auto p-0` | Removes default button height and padding           |
 
 ### LinkButton.Label
 

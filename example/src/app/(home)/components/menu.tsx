@@ -384,23 +384,13 @@ const PlacementsContent = () => {
           <Menu.Portal>
             <Menu.Overlay />
             <Menu.Content presentation="popover" placement="top" width={220}>
-              <Menu.Item
-                animation={{
-                  backgroundColor: {
-                    value: 'transparent',
-                  },
-                }}
-              >
+              <Menu.Item className="data-[pressed=true]:bg-transparent">
                 <Menu.ItemTitle>{t`Mark all as read`}</Menu.ItemTitle>
               </Menu.Item>
               <Separator variant="thick" className="-mx-[5px] opacity-25" />
               <Menu.Item
                 variant="danger"
-                animation={{
-                  backgroundColor: {
-                    value: 'transparent',
-                  },
-                }}
+                className="data-[pressed=true]:bg-transparent"
               >
                 <Menu.ItemTitle>{t`Clear all`}</Menu.ItemTitle>
               </Menu.Item>

@@ -39,23 +39,8 @@ const value = tv({
 });
 
 /**
- * Trigger Indicator style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following property is animated and cannot be overridden using Tailwind classes:
- * - `transform` (specifically `rotate`) - Animated for open/close rotation transitions
- *
- * To customize this property, use the `animation` prop on `Select.TriggerIndicator`:
- * ```tsx
- * <Select.TriggerIndicator
- *   animation={{
- *     rotation: { value: [0, -180], springConfig: { damping: 140, stiffness: 1000, mass: 4 } }
- *   }}
- * />
- * ```
- *
- * To completely disable animated styles and apply your own via className or style prop,
- * set `isAnimatedStyleActive={false}` on `Select.TriggerIndicator`.
+ * Trigger indicator. It carries `data-open`; `select.css` turns it over
+ * (`-rotate-180`) while open, and a rotate class replaces that.
  */
 const triggerIndicator = tv({
   base: 'select__trigger-indicator',
@@ -66,23 +51,10 @@ const portal = tv({
 });
 
 /**
- * Overlay style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following property is animated and cannot be overridden using Tailwind classes:
- * - `opacity` - Animated for overlay show/hide transitions (idle: 0, open: 1, close: 0)
- *
- * To customize this property, use the `animation` prop on `Select.Overlay`:
- * ```tsx
- * <Select.Overlay
- *   animation={{
- *     opacity: { value: [0, 1, 0] }
- *   }}
- * />
- * ```
- *
- * To completely disable animated styles and apply your own via className or style prop,
- * set `isAnimatedStyleActive={false}` on `Select.Overlay`.
+ * Overlay. Its strength is its color (`bg-black/40`). In the dialog and
+ * bottom-sheet presentations its opacity follows the content and the swipe
+ * on a view around the overlay, so `opacity-*` classes and `style` here
+ * still apply; `animation={false}` keeps it fully shown while open.
  */
 const overlay = tv({
   base: 'select__overlay',
@@ -145,6 +117,16 @@ const itemIndicator = tv({
   base: 'select__item-indicator',
 });
 
+/** The trigger indicator's chevron color: an `accent-*` class becomes its `color` */
+const triggerIndicatorIcon = tv({
+  base: 'accent-foreground',
+});
+
+/** The item indicator's check color: an `accent-*` class becomes its `color` */
+const itemIndicatorIcon = tv({
+  base: 'accent-accent-soft-foreground',
+});
+
 export const selectClassNames = combineStyles({
   trigger,
   triggerBackground,
@@ -161,6 +143,8 @@ export const selectClassNames = combineStyles({
   itemIndicator,
   listLabel,
   triggerIndicator,
+  triggerIndicatorIcon,
+  itemIndicatorIcon,
 });
 
 export const selectStyleSheet = StyleSheet.create({

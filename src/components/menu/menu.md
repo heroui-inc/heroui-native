@@ -245,6 +245,82 @@ Use `variant="danger"` on a menu item for destructive actions.
 </Menu>
 ```
 
+### Item Press Feedback
+
+An item fills with the `default` color (a 10% `danger` on the danger variant) and scales to 0.98 while pressed; items inside a sub-menu don't scale. Items carry `data-pressed` and `data-disabled`, so a class replaces either and animates:
+
+```tsx
+<Menu.Item className="data-[pressed=true]:bg-accent-soft">
+  <Menu.ItemTitle>Accent press</Menu.ItemTitle>
+</Menu.Item>
+
+<Menu.Item className="data-[pressed=true]:scale-100">
+  <Menu.ItemTitle>No press scale</Menu.ItemTitle>
+</Menu.Item>
+
+<Menu.Item animation={{ duration: 250 }}>
+  <Menu.ItemTitle>Slower press</Menu.ItemTitle>
+</Menu.Item>
+```
+
+### Content Motion
+
+The content mounts hidden while it is measured and placed, then enters: it fades in, grows from 0.97 and slides in from the trigger over 200 ms. It carries `data-ready` (`false` until placed), so the look it enters from is a class:
+
+```tsx
+<Menu.Content
+  presentation="popover"
+  className="data-[ready=false]:scale-90 data-[ready=false]:opacity-0"
+>
+  ...
+</Menu.Content>
+```
+
+`animation` times the entrance and the exit (a 150 ms fade and slide back). `entering` / `exiting` take a timing for one direction, or a preset that replaces it:
+
+```tsx
+import { ZoomIn, ZoomOut } from 'react-native-reanimated';
+
+{
+  /* A bouncier entrance and exit */
+}
+<Menu.Content presentation="popover" animation={{ duration: 300, bounce: 0.2 }}>
+  ...
+</Menu.Content>;
+
+{
+  /* A spring in, a quick curve out */
+}
+<Menu.Content
+  presentation="popover"
+  animation={{
+    entering: { duration: 300, bounce: 0.5 },
+    exiting: { duration: 100, easing: 'ease-in' },
+  }}
+>
+  ...
+</Menu.Content>;
+
+{
+  /* Presets */
+}
+<Menu.Content
+  presentation="popover"
+  animation={{ entering: ZoomIn, exiting: ZoomOut }}
+>
+  ...
+</Menu.Content>;
+
+{
+  /* No motion */
+}
+<Menu.Content presentation="popover" animation={false}>
+  ...
+</Menu.Content>;
+```
+
+While a sub-menu is open, the content carries `data-submenu-open` and scales to 0.98 behind it with a 420 ms spring; `data-[submenu-open=true]:*` restyles that look.
+
 ### Placements
 
 Control where the menu appears relative to the trigger.
@@ -412,10 +488,8 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 #### MenuRootAnimation
 
-Animation configuration for menu root component. Can be:
-
-- `"disable-all"`: Disable all animations including children
-- `true` or `undefined`: Use default animations
+- `"disable-all"`: no motion for the menu and every part inside it
+- `undefined`: default motion
 
 ### Menu.Trigger
 
@@ -429,70 +503,69 @@ Animation configuration for menu root component. Can be:
 
 ### Menu.Portal
 
-| prop                                         | type              | default | description                                                                                                                                                                                                      |
-| -------------------------------------------- | ----------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`                                   | `React.ReactNode` | -       | The portal content                                                                                                                                                                                               |
-| `className`                                  | `string`          | -       | Additional CSS class for the portal container                                                                                                                                                                    |
-| `hostName`                                   | `string`          | -       | Optional name of the host element for the portal                                                                                                                                                                 |
+| prop         | type                           | default | description                                                                                                                                                                                                     |
+| ------------ | ------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`   | `React.ReactNode`              | -       | The portal content                                                                                                                                                                                              |
+| `className`  | `string`                       | -       | Additional CSS class for the portal container                                                                                                                                                                   |
+| `hostName`   | `string`                       | -       | Optional name of the host element for the portal                                                                                                                                                                |
 | `fullWindow` | `boolean \| FullWindowOptions` | `false` | iOS: render in the full-window overlay, above native modals and their headers. Inside native modals prefer `PortalScope`: with `fullWindow` the menu is positioned relative to the window. No effect on Android |
-| `forceMount`                                 | `boolean`         | -       | Force mount the portal regardless of open state                                                                                                                                                                  |
+| `forceMount` | `boolean`                      | -       | Force mount the portal regardless of open state                                                                                                                                                                 |
 
 ### Menu.Overlay
 
-| prop                    | type                   | default | description                                                  |
-| ----------------------- | ---------------------- | ------- | ------------------------------------------------------------ |
-| `className`             | `string`               | -       | Additional CSS class for the overlay                         |
-| `closeOnPress`          | `boolean`              | `true`  | Whether to close the menu when the overlay is pressed        |
-| `animation`             | `MenuOverlayAnimation` | -       | Animation configuration for overlay                          |
-| `isAnimatedStyleActive` | `boolean`              | `true`  | Whether animated styles (react-native-reanimated) are active |
-| `forceMount`            | `boolean`              | -       | Force mount the overlay regardless of open state             |
-| `...PressableProps`     | `PressableProps`       | -       | All standard React Native Pressable props are supported      |
+| prop                | type                   | default | description                                             |
+| ------------------- | ---------------------- | ------- | ------------------------------------------------------- |
+| `className`         | `string`               | -       | Additional CSS class for the overlay                    |
+| `closeOnPress`      | `boolean`              | `true`  | Whether to close the menu when the overlay is pressed   |
+| `animation`         | `MenuOverlayAnimation` | -       | Animation configuration for overlay                     |
+| `forceMount`        | `boolean`              | -       | Force mount the overlay regardless of open state        |
+| `...PressableProps` | `PressableProps`       | -       | All standard React Native Pressable props are supported |
 
 #### MenuOverlayAnimation
 
-Animation configuration for menu overlay component. Can be:
+- `undefined`: default motion
+- `false`: the overlay appears and disappears at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for both fades, plus the keys below
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
+| property   | type                              | default                        | description                                                                          |
+| ---------- | --------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------ |
+| `entering` | `EntryOrExitLayoutType \| Motion` | `FadeIn`, `{ duration: 200 }`  | A timing for the default fade-in only, or your own preset (it keeps its own timing)  |
+| `exiting`  | `EntryOrExitLayoutType \| Motion` | `FadeOut`, `{ duration: 150 }` | A timing for the default fade-out only, or your own preset (it keeps its own timing) |
 
-| prop                     | type                    | default                 | description                                     |
-| ------------------------ | ----------------------- | ----------------------- | ----------------------------------------------- |
-| `state`                  | `'disabled' \| boolean` | -                       | Disable animations while customizing properties |
-| `opacity.entering.value` | `EntryOrExitLayoutType` | `FadeIn.duration(200)`  | Custom entering animation for overlay           |
-| `opacity.exiting.value`  | `EntryOrExitLayoutType` | `FadeOut.duration(150)` | Custom exiting animation for overlay            |
+The overlay's strength is its color: `className="bg-black/40"`. In the dialog and bottom-sheet presentations its opacity follows the content and the swipe, on a view around the overlay, so `opacity-*` classes and `style` on the overlay still apply. `animation={false}` keeps it fully shown while open, for a backdrop that animates itself.
 
 ### Menu.Content (Popover)
 
 Props when `presentation="popover"`.
 
-| prop              | type                                             | default         | description                                        |
-| ----------------- | ------------------------------------------------ | --------------- | -------------------------------------------------- |
-| `children`        | `React.ReactNode`                                | -               | The menu content                                   |
-| `presentation`    | `'popover'`                                      | -               | Presentation mode (must match Menu root)           |
-| `placement`       | `'top' \| 'bottom' \| 'left' \| 'right'`         | `'bottom'`      | Where the menu appears relative to the trigger     |
-| `align`           | `'start' \| 'center' \| 'end'`                   | `'center'`      | Alignment of the menu relative to the trigger      |
-| `avoidCollisions` | `boolean`                                        | `true`          | Whether to reposition to avoid screen edges        |
-| `offset`          | `number`                                         | `9`             | Distance from the trigger element in pixels        |
-| `alignOffset`     | `number`                                         | `0`             | Offset along the alignment axis in pixels          |
-| `width`           | `'content-fit' \| 'trigger' \| 'full' \| number` | `'content-fit'` | Content width sizing strategy                      |
-| `className`       | `string`                                         | -               | Additional CSS class for the content container     |
-| `animation`       | `MenuContentAnimation`                           | -               | Animation configuration for content                |
-| `...ViewProps`    | `ViewProps`                                      | -               | All standard React Native View props are supported |
+| prop              | type                                             | default         | description                                                                                                                  |
+| ----------------- | ------------------------------------------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `children`        | `React.ReactNode`                                | -               | The menu content                                                                                                             |
+| `presentation`    | `'popover'`                                      | -               | Presentation mode (must match Menu root)                                                                                     |
+| `placement`       | `'top' \| 'bottom' \| 'left' \| 'right'`         | `'bottom'`      | Where the menu appears relative to the trigger                                                                               |
+| `align`           | `'start' \| 'center' \| 'end'`                   | `'center'`      | Alignment of the menu relative to the trigger                                                                                |
+| `avoidCollisions` | `boolean`                                        | `true`          | Whether to reposition to avoid screen edges                                                                                  |
+| `offset`          | `number`                                         | `9`             | Distance from the trigger element in pixels                                                                                  |
+| `alignOffset`     | `number`                                         | `0`             | Offset along the alignment axis in pixels                                                                                    |
+| `width`           | `'content-fit' \| 'trigger' \| 'full' \| number` | `'content-fit'` | Content width sizing strategy                                                                                                |
+| `className`       | `string`                                         | -               | Classes for the content container. It carries `data-ready` (`false` while it is measured and placed) and `data-submenu-open` |
+| `animation`       | `MenuContentAnimation`                           | -               | How the content enters, exits and moves behind a sub-menu                                                                    |
+| `...ViewProps`    | `ViewProps`                                      | -               | All standard React Native View props are supported                                                                           |
 
 #### MenuContentAnimation
 
-Animation configuration for menu popover content component. Can be:
+How the content enters, exits and scales behind an open sub-menu (popover presentation).
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
+- `undefined`: default motion
+- `false`: the content appears and disappears at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the entrance and the exit, plus the keys below. `entering` / `exiting` take a timing for one direction or a preset
 
-| prop             | type                    | default                         | description                                     |
-| ---------------- | ----------------------- | ------------------------------- | ----------------------------------------------- |
-| `state`          | `'disabled' \| boolean` | -                               | Disable animations while customizing properties |
-| `entering.value` | `EntryOrExitLayoutType` | Scale + fade entering animation | Custom entering animation for content           |
-| `exiting.value`  | `EntryOrExitLayoutType` | Scale + fade exiting animation  | Custom exiting animation for content            |
+| property    | animates                                                                                                         | default                                 |
+| ----------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `opacity`   | The entrance's fade                                                                                              | `{ duration: 200, easing: 'ease-out' }` |
+| `transform` | The entrance's scale and slide; the scale behind a sub-menu (`{ duration: 420, bounce: 0 }` once one has opened) | `{ duration: 200, easing: 'ease-out' }` |
+| `entering`  | A timing for the entrance only, or a layout animation preset that replaces it (played once placed)               | -                                       |
+| `exiting`   | A timing for the exit only (a fade and slide back toward the trigger over 150 ms), or a preset that replaces it  | -                                       |
 
 ### Menu.Content (BottomSheet)
 
@@ -543,19 +616,19 @@ Extends `CloseButtonProps`. Automatically closes the menu when pressed.
 
 ### Menu.Item
 
-| prop                    | type                                                             | default     | description                                                  |
-| ----------------------- | ---------------------------------------------------------------- | ----------- | ------------------------------------------------------------ |
-| `children`              | `React.ReactNode \| ((props: MenuItemRenderProps) => ReactNode)` | -           | Child elements or a render function                          |
-| `id`                    | `MenuKey`                                                        | -           | Unique identifier, required when inside a Menu.Group         |
-| `variant`               | `'default' \| 'danger'`                                          | `'default'` | Visual variant of the menu item                              |
-| `isDisabled`            | `boolean`                                                        | `false`     | Whether the item is disabled                                 |
-| `isSelected`            | `boolean`                                                        | -           | Controlled selected state for standalone items               |
-| `shouldCloseOnSelect`   | `boolean`                                                        | `true`      | Whether pressing this item should close the menu             |
-| `className`             | `string`                                                         | -           | Additional CSS class for the item                            |
-| `animation`             | `MenuItemAnimation`                                              | -           | Animation configuration for press feedback                   |
-| `isAnimatedStyleActive` | `boolean`                                                        | `true`      | Whether animated styles (react-native-reanimated) are active |
-| `onSelectedChange`      | `(selected: boolean) => void`                                    | -           | Callback when standalone item's selected state changes       |
-| `...PressableProps`     | `PressableProps`                                                 | -           | All standard React Native Pressable props are supported      |
+| prop                  | type                                                             | default     | description                                                         |
+| --------------------- | ---------------------------------------------------------------- | ----------- | ------------------------------------------------------------------- |
+| `children`            | `React.ReactNode \| ((props: MenuItemRenderProps) => ReactNode)` | -           | Child elements or a render function                                 |
+| `id`                  | `MenuKey`                                                        | -           | Unique identifier, required when inside a Menu.Group                |
+| `variant`             | `'default' \| 'danger'`                                          | `'default'` | Visual variant of the menu item                                     |
+| `isDisabled`          | `boolean`                                                        | `false`     | Whether the item is disabled                                        |
+| `isSelected`          | `boolean`                                                        | -           | Controlled selected state for standalone items                      |
+| `shouldCloseOnSelect` | `boolean`                                                        | `true`      | Whether pressing this item should close the menu                    |
+| `className`           | `string`                                                         | -           | Classes for the item. It carries `data-pressed` and `data-disabled` |
+| `style`               | `ViewStyle \| ((state) => ViewStyle)`                            | -           | Raw override: wins over className and the item's own motion         |
+| `animation`           | `MenuItemAnimation`                                              | -           | How the item moves between states                                   |
+| `onSelectedChange`    | `(selected: boolean) => void`                                    | -           | Callback when standalone item's selected state changes              |
+| `...PressableProps`   | `PressableProps`                                                 | -           | All standard React Native Pressable props are supported             |
 
 #### MenuItemRenderProps
 
@@ -565,23 +638,19 @@ Props passed to the render function when `children` is a function.
 | ------------ | ----------------------- | --------------------------------------- |
 | `isSelected` | `boolean`               | Whether this item is currently selected |
 | `isDisabled` | `boolean`               | Whether the item is disabled            |
-| `isPressed`  | `SharedValue<boolean>`  | Whether the item is currently pressed   |
+| `isPressed`  | `boolean`               | Whether the item is currently pressed   |
 | `variant`    | `'default' \| 'danger'` | Visual variant of the item              |
 
 #### MenuItemAnimation
 
-Animation configuration for menu item press feedback. Can be:
+- `undefined`: default motion
+- `false`: changes apply at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for every animated property, plus per-property timings
 
-- `false` or `"disabled"`: Disable all item animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop                           | type               | default                    | description                              |
-| ------------------------------ | ------------------ | -------------------------- | ---------------------------------------- |
-| `scale.value`                  | `number`           | `0.98`                     | Scale value when pressed                 |
-| `scale.timingConfig`           | `WithTimingConfig` | `{ duration: 150 }`        | Spring animation configuration for scale |
-| `backgroundColor.value`        | `string`           | `useThemeColor('default')` | Background color shown while pressed     |
-| `backgroundColor.timingConfig` | `WithTimingConfig` | `{ duration: 150 }`        | Animation timing for background color    |
+| property          | animates               | default             |
+| ----------------- | ---------------------- | ------------------- |
+| `backgroundColor` | The pressed background | `{ duration: 150 }` |
+| `transform`       | The press scale        | `{ duration: 150 }` |
 
 ### Menu.ItemTitle
 
@@ -619,36 +688,39 @@ Animation configuration for menu item press feedback. Can be:
 
 ### SubMenu
 
-| prop            | type                      | default | description                                              |
-| --------------- | ------------------------- | ------- | -------------------------------------------------------- |
-| `children`      | `React.ReactNode`         | -       | The sub-menu content (trigger, content, and other items) |
-| `isOpen`        | `boolean`                 | -       | Controlled open state of the sub-menu                    |
-| `isDefaultOpen` | `boolean`                 | -       | Open state when initially rendered (uncontrolled)        |
-| `isDisabled`    | `boolean`                 | `false` | Whether the sub-menu is disabled                         |
-| `className`     | `string`                  | -       | Additional CSS class for the root container              |
-| `background`    | `React.ReactNode`         | -       | Background layer behind the open sub-menu surface        |
-| `animation`     | `SubMenuRootAnimation`    | -       | Animation configuration for the sub-menu                 |
-| `onOpenChange`  | `(open: boolean) => void` | -       | Callback fired when the sub-menu open state changes      |
-| `...ViewProps`  | `ViewProps`               | -       | All standard React Native View props are supported       |
+| prop            | type                      | default | description                                                                                                     |
+| --------------- | ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| `children`      | `React.ReactNode`         | -       | The sub-menu content (trigger, content, and other items)                                                        |
+| `isOpen`        | `boolean`                 | -       | Controlled open state of the sub-menu                                                                           |
+| `isDefaultOpen` | `boolean`                 | -       | Open state when initially rendered (uncontrolled)                                                               |
+| `isDisabled`    | `boolean`                 | `false` | Whether the sub-menu is disabled                                                                                |
+| `className`     | `string`                  | -       | Classes for the expanding container. It carries `data-open`; its open margins and padding are `data-open` rules |
+| `style`         | `ViewStyle`               | -       | Raw override: wins over className and the container's own motion                                                |
+| `background`    | `React.ReactNode`         | -       | Background layer behind the open sub-menu surface                                                               |
+| `animation`     | `SubMenuRootAnimation`    | -       | How the sub-menu expands and collapses                                                                          |
+| `onOpenChange`  | `(open: boolean) => void` | -       | Callback fired when the sub-menu open state changes                                                             |
+| `...ViewProps`  | `ViewProps`               | -       | All standard React Native View props are supported                                                              |
 
 ##### SubMenuRootAnimation
 
-Animation configuration for the SubMenu root component. Can be:
+The sub-menu expands over the menu when it opens: it grows from the trigger row to the trigger and its content, reaches past the menu's edges and pads around the content. That open look is a `data-open` rule on the container, so margin and padding classes restyle it and animate:
 
-- `"disable-all"`: Disable all animations including children
-- `false` or `"disabled"`: Disable only root animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
+```tsx
+<SubMenu className="data-[open=true]:px-3 data-[open=true]:pt-4">...</SubMenu>
+```
 
-| prop                            | type                    | default                                     | description                                     |
-| ------------------------------- | ----------------------- | ------------------------------------------- | ----------------------------------------------- |
-| `state`                         | `'disabled' \| boolean` | -                                           | Disable animations while customizing properties |
-| `rootContent.marginHorizontal`  | `number`                | `-16`                                       | Margin horizontal when sub-menu is open         |
-| `rootContent.marginVertical`    | `number`                | `-16`                                       | Margin vertical when sub-menu is open           |
-| `rootContent.paddingHorizontal` | `number`                | `6`                                         | Padding horizontal when sub-menu is open        |
-| `rootContent.paddingTop`        | `number`                | `12`                                        | Padding top when sub-menu is open               |
-| `rootContent.springConfig`      | `WithSpringConfig`      | `{ damping: 100, stiffness: 950, mass: 3 }` | Spring configuration for expand/collapse        |
-| `background.exiting`            | `EntryOrExitLayoutType` | `FadeOut.duration(200)`                     | Exit animation for the background layer         |
+- `undefined`: default motion
+- `false`: the sub-menu opens and closes at once
+- `"disable-all"`: no motion for the sub-menu and its parts
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for every animated property, plus per-property timings
+
+| property                                                    | animates                                        | default                           |
+| ----------------------------------------------------------- | ----------------------------------------------- | --------------------------------- |
+| `height`                                                    | The growth to the content                       | `{ duration: 355, bounce: 0.06 }` |
+| `marginTop` / `marginBottom` / `marginLeft` / `marginRight` | The reach past the menu's edges (`-16` open)    | `{ duration: 355, bounce: 0.06 }` |
+| `paddingLeft` / `paddingRight` / `paddingTop`               | The padding around the content (`6`, `12` open) | `{ duration: 355, bounce: 0.06 }` |
+
+The default background fades out over 200 ms as the sub-menu collapses.
 
 #### SubMenu.Background
 
@@ -694,16 +766,16 @@ Passing `background={null}` removes the layer entirely, leaving the open sub-men
 
 #### SubMenu.TriggerIndicator
 
-Animated indicator icon that rotates when the submenu opens/closes. Defaults to a chevron-right icon.
+Indicator icon that turns when the submenu opens. Defaults to a chevron-right icon, mirrored in RTL.
 
-| prop                    | type                               | default | description                                                  |
-| ----------------------- | ---------------------------------- | ------- | ------------------------------------------------------------ |
-| `children`              | `React.ReactNode`                  | -       | Custom indicator content (replaces default chevron)          |
-| `className`             | `string`                           | -       | Additional CSS class for the indicator                       |
-| `iconProps`             | `SubMenuTriggerIndicatorIconProps` | -       | Icon configuration for the default chevron                   |
-| `animation`             | `SubMenuTriggerIndicatorAnimation` | -       | Animation configuration for indicator rotation               |
-| `isAnimatedStyleActive` | `boolean`                          | `true`  | Whether animated styles (react-native-reanimated) are active |
-| `...ViewProps`          | `ViewProps`                        | -       | All standard React Native View props are supported           |
+| prop           | type                               | default | description                                                                                            |
+| -------------- | ---------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `children`     | `React.ReactNode`                  | -       | Custom indicator content (replaces default chevron); it doesn't turn unless a class does               |
+| `className`    | `string`                           | -       | Classes for the indicator. It carries `data-open`; the chevron turns with `data-[open=true]:rotate-90` |
+| `style`        | `ViewStyle`                        | -       | Raw override: wins over className and the indicator's own motion                                       |
+| `iconProps`    | `SubMenuTriggerIndicatorIconProps` | -       | Icon configuration for the default chevron                                                             |
+| `animation`    | `SubMenuTriggerIndicatorAnimation` | -       | How the indicator moves                                                                                |
+| `...ViewProps` | `ViewProps`                        | -       | All standard React Native View props are supported                                                     |
 
 ##### SubMenuTriggerIndicatorIconProps
 
@@ -714,25 +786,22 @@ Animated indicator icon that rotates when the submenu opens/closes. Defaults to 
 
 ##### SubMenuTriggerIndicatorAnimation
 
-Animation configuration for the trigger indicator rotation. Can be:
+- `undefined`: default motion
+- `false`: the indicator changes at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for every animated property, plus per-property timings
 
-- `false` or `"disabled"`: Disable all animations
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop                    | type                    | default                                      | description                                      |
-| ----------------------- | ----------------------- | -------------------------------------------- | ------------------------------------------------ |
-| `state`                 | `'disabled' \| boolean` | -                                            | Disable animations while customizing properties  |
-| `rotation.value`        | `[number, number]`      | `[0, 90]`                                    | Rotation values [collapsed, expanded] in degrees |
-| `rotation.springConfig` | `WithSpringConfig`      | `{ damping: 140, stiffness: 1000, mass: 4 }` | Spring configuration for rotation                |
+| property    | animates | default                           |
+| ----------- | -------- | --------------------------------- |
+| `transform` | The turn | `{ duration: 395, bounce: -0.1 }` |
 
 #### SubMenu.Content
 
-| prop                | type              | default | description                                             |
-| ------------------- | ----------------- | ------- | ------------------------------------------------------- |
-| `children`          | `React.ReactNode` | -       | The submenu items (Menu.Item, Menu.Group, etc.)         |
-| `className`         | `string`          | -       | Additional CSS class for the content container          |
-| `...PressableProps` | `PressableProps`  | -       | All standard React Native Pressable props are supported |
+| prop                | type                      | default | description                                                                               |
+| ------------------- | ------------------------- | ------- | ----------------------------------------------------------------------------------------- |
+| `children`          | `React.ReactNode`         | -       | The submenu items (Menu.Item, Menu.Group, etc.)                                           |
+| `className`         | `string`                  | -       | Classes for the content. It carries `data-open` and fades in on it                        |
+| `animation`         | `SubMenuContentAnimation` | -       | How the content fades: `{ duration: 150 }` by default; `false` shows and hides it at once |
+| `...PressableProps` | `PressableProps`          | -       | All standard React Native Pressable props are supported                                   |
 
 ## Hooks
 
@@ -830,4 +899,3 @@ export default function FormSheetScreen() {
 ```
 
 `fullWindow` on `Menu.Portal` (iOS) also renders above native modals, but positions the menu relative to the window while its trigger is measured relative to the modal, so it can open away from its trigger. Use `PortalScope` inside native modals.
-

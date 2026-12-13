@@ -1,5 +1,5 @@
 import { useSharedValue } from 'react-native-reanimated';
-import type { AnimationRootDisableAll } from '../types/animation';
+import type { MotionDisableAllAnimation } from '../motion/motion.types';
 import { useCombinedAnimationDisabledState } from './use-combined-animation-disabled-state';
 
 /**
@@ -7,7 +7,7 @@ import { useCombinedAnimationDisabledState } from './use-combined-animation-disa
  * Manages component state transitions and animation coordination
  */
 export function usePopupRootAnimation(options: {
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 }) {
   const isAllAnimationsDisabled = useCombinedAnimationDisabledState(
     options.animation

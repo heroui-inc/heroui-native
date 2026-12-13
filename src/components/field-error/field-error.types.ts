@@ -1,32 +1,30 @@
 import type { TextProps, TextStyle, ViewProps, ViewStyle } from 'react-native';
+import type { AnimatedProps } from 'react-native-reanimated';
 import type {
-  AnimatedProps,
-  EntryOrExitLayoutType,
-} from 'react-native-reanimated';
-import type {
-  AnimationRoot,
-  AnimationValue,
-  ElementSlots,
-} from '../../helpers/internal/types';
+  Motion,
+  MotionPresence,
+  WithDisableAll,
+} from '../../helpers/internal/motion';
+import type { ElementSlots } from '../../helpers/internal/types';
 import type { FieldErrorSlots } from './field-error.styles';
 
 /**
- * Animation configuration for FieldError root component
+ * Motion of the field error: how it fades in as it appears and out as it
+ * goes.
+ * - `undefined`: default motion: fades in over 150 ms and out over 100 ms
+ *   (`ease-out`)
+ * - `false`: appears and disappears at once
+ * - `'disable-all'`: no motion for the error and anything inside it
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for both fades, and `entering` / `exiting`: a timing for one
+ *   direction, or a preset that replaces it
+ *
+ * @example
+ * <FieldError animation={{ entering: { duration: 250 }, exiting: FadeOutUp }} />
  */
-export type FieldErrorRootAnimation = AnimationRoot<{
-  entering?: AnimationValue<{
-    /**
-     * Custom entering animation for field error
-     */
-    value?: EntryOrExitLayoutType;
-  }>;
-  exiting?: AnimationValue<{
-    /**
-     * Custom exiting animation for field error
-     */
-    value?: EntryOrExitLayoutType;
-  }>;
-}>;
+export type FieldErrorRootAnimation = WithDisableAll<
+  false | (Motion & Pick<MotionPresence, 'entering' | 'exiting'>)
+>;
 
 /**
  * Props for the FieldError root component
@@ -69,11 +67,6 @@ export interface FieldErrorRootProps
    */
   textProps?: TextProps;
 
-  /**
-   * Animation configuration for field error
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
-   */
+  /** How the error appears and goes, see {@link FieldErrorRootAnimation} */
   animation?: FieldErrorRootAnimation;
 }

@@ -15,7 +15,7 @@ import {
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, useSharedValue } from 'react-native-reanimated';
 import { useThemeColor } from '../../helpers/external/hooks';
-import { cn, colorKit } from '../../helpers/external/utils';
+import { cn } from '../../helpers/external/utils';
 import {
   CloseIcon,
   HeroText,
@@ -27,6 +27,7 @@ import {
   AnimationSettingsProvider,
   useAnimationSettings,
 } from '../../helpers/internal/contexts';
+import { useAppOwnedWorkletProperties } from '../../helpers/internal/motion/motion.ownership';
 import type { ViewRef } from '../../helpers/internal/types';
 import { createContext } from '../../helpers/internal/utils';
 import { composeRefs } from '../../primitives/slot/utils';
@@ -92,6 +93,9 @@ const TAP_SLOP = 10;
  */
 const INDICATOR_ICON_ENTERING = FadeIn.duration(200);
 
+/** The property the toast root's worklet animates: the stack's height */
+const TOAST_ROOT_PROPERTIES = ['height'] as const;
+
 // --------------------------------------------------
 
 /**
@@ -139,7 +143,6 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     animation: localAnimation,
     isSwipeable: localIsSwipeable,
     swipeDirection: localSwipeDirection,
-    isAnimatedStyleActive = true,
     hide: hideProp,
     onLayout: onLayoutProp,
     ...restProps
@@ -210,6 +213,13 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     style,
   });
 
+  // A `height` the app animates itself is the app's
+  const appOwnedRootProperties = useAppOwnedWorkletProperties(
+    style,
+    TOAST_ROOT_PROPERTIES,
+    'Toast'
+  );
+
   const {
     rContainerStyle,
     rPositionStyle,
@@ -242,8 +252,8 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     expansion,
     dismiss,
     isBehindStack,
-    isAnimatedStyleActive,
     isRowLayout,
+    isHeightAppOwned: appOwnedRootProperties.length > 0,
   });
 
   const rootRef = useRef<ViewRef>(null);
@@ -322,9 +332,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
     [expansion, getStack, placement]
   );
 
-  const rootStyle = isAnimatedStyleActive
-    ? [toastStyleSheet.root, rRootStyle, style, rootResetStyle]
-    : [toastStyleSheet.root, style, rootResetStyle];
+  const rootStyle = [toastStyleSheet.root, rRootStyle, style, rootResetStyle];
 
   const animationSettingsContextValue = useMemo(
     () => ({
@@ -393,7 +401,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
             'absolute left-0 right-0',
             placement === 'top' ? 'top-0' : 'bottom-0'
           )}
-          style={isAnimatedStyleActive ? rPositionStyle : undefined}
+          style={rPositionStyle}
           entering={isBehindStack ? undefined : entering}
           exiting={isBehindStack ? undefined : exiting}
         >
@@ -423,7 +431,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
                 collapsable={false}
                 accessible={false}
                 focusable={false}
-                disabled={!expansion || !isAnimatedStyleActive}
+                disabled={!expansion}
                 onPressIn={handlePressIn}
                 onPress={handlePress}
               >
@@ -433,17 +441,13 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
                   view against its unscaled bounds, so the root only animates
                   its height and clips its content unscaled.
                 */}
-                <Animated.View
-                  style={isAnimatedStyleActive ? rContainerStyle : undefined}
-                >
+                <Animated.View style={rContainerStyle}>
                   <AnimatedToastRoot
                     ref={composedRef}
                     className={rootClassName}
                     style={rootStyle}
                     onLayout={handleLayout}
-                    layout={
-                      isAnimatedStyleActive ? layoutTransition : undefined
-                    }
+                    layout={layoutTransition}
                     aria-busy={isLoading || undefined}
                     // Stacked behind the front toast: its content is not
                     // shown, so screen readers skip it as well
@@ -463,11 +467,7 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
                       color.
                     */}
                     <Animated.View
-                      style={
-                        isAnimatedStyleActive
-                          ? [contentStyle, rContentStyle]
-                          : contentStyle
-                      }
+                      style={[contentStyle, rContentStyle]}
                       onLayout={onContentLayout}
                     >
                       {children}
@@ -685,60 +685,25 @@ const ToastAction = forwardRef<ViewRef, ToastActionProps>((props, ref) => {
     children,
     variant,
     size = 'sm',
-    animation,
     className,
+    classNames,
     ...restProps
   } = props;
 
   const { variant: toastVariant } = useToast();
 
-  const hasDefaultThemeBackground = useHasDefaultThemeBackground();
+  const hasThemeBackground = useHasDefaultThemeBackground();
 
   const actionClassName = toastClassNames.action({
     variant: toastVariant,
     className,
   });
 
-  const [
-    themeColorDefaultHover,
-    themeColorAccentHover,
-    themeColorSuccessHover,
-    themeColorWarningHover,
-    themeColorDangerHover,
-  ] = useThemeColor([
-    'default-hover',
-    'accent-hover',
-    'success-hover',
-    'warning-hover',
-    'danger-hover',
-  ]);
-
-  const highlightColorMap = useMemo(() => {
-    switch (toastVariant) {
-      // Themes with default background content (e.g. glass) render a
-      // translucent surface, so the hover overlay uses a subtler alpha.
-      case 'default':
-        return hasDefaultThemeBackground
-          ? colorKit.setAlpha(themeColorDefaultHover, 0.1).hex()
-          : themeColorDefaultHover;
-      case 'accent':
-        return themeColorAccentHover;
-      case 'success':
-        return themeColorSuccessHover;
-      case 'warning':
-        return themeColorWarningHover;
-      case 'danger':
-        return themeColorDangerHover;
-    }
-  }, [
-    toastVariant,
-    hasDefaultThemeBackground,
-    themeColorDefaultHover,
-    themeColorAccentHover,
-    themeColorSuccessHover,
-    themeColorWarningHover,
-    themeColorDangerHover,
-  ]);
+  const highlightClassName = toastClassNames.actionHighlight({
+    variant: toastVariant,
+    hasThemeBackground,
+    className: classNames?.highlight,
+  });
 
   const buttonVariant = useMemo(() => {
     if (variant) return variant;
@@ -753,41 +718,17 @@ const ToastAction = forwardRef<ViewRef, ToastActionProps>((props, ref) => {
     }
   }, [toastVariant, variant]);
 
-  const defaultHighlightConfig = useMemo(
-    () => ({
-      backgroundColor: { value: highlightColorMap },
-      opacity: { value: [0, 1] as [number, number] },
-    }),
-    [highlightColorMap]
-  );
-
-  const resolvedAnimation =
-    typeof animation === 'object' && animation !== null ? animation : undefined;
-
-  const mergedAnimation = useMemo<ToastActionProps['animation']>(() => {
-    if (
-      animation === false ||
-      animation === 'disabled' ||
-      animation === 'disable-all'
-    ) {
-      return animation;
-    }
-
-    return {
-      scale: false,
-      ...resolvedAnimation,
-      highlight: resolvedAnimation?.highlight ?? defaultHighlightConfig,
-    };
-  }, [animation, resolvedAnimation, defaultHighlightConfig]);
-
+  /**
+   * The highlight is the action's press feedback, in the toast variant's
+   * color; `toast.css` turns the press scale off.
+   */
   return (
     <Button
       ref={ref}
       variant={buttonVariant}
       size={size}
       className={actionClassName}
-      feedbackVariant="scale-highlight"
-      animation={mergedAnimation}
+      classNames={{ highlight: highlightClassName }}
       {...restProps}
     >
       {children}
@@ -885,10 +826,13 @@ const ToastProgress = forwardRef<ViewRef, ToastProgressProps>((props, ref) => {
       className={trackClassName}
       {...restProps}
     >
+      {/* The countdown runs on a view of its own, so the indicator's
+          classes (`opacity-*`, transforms) apply on top of it */}
       <Animated.View
-        className={indicatorClassName}
         style={[toastStyleSheet.progressIndicator, rIndicatorStyle]}
-      />
+      >
+        <View className={indicatorClassName} />
+      </Animated.View>
     </View>
   );
 });

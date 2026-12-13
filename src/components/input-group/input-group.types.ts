@@ -1,5 +1,5 @@
 import type { ViewProps } from 'react-native';
-import type { AnimationRootDisableAll } from '../../helpers/internal/types';
+import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
 import type { InputProps } from '../input';
 
 /**
@@ -49,7 +49,7 @@ export interface InputGroupProps extends ViewProps {
    * - `"disable-all"`: Disable all animations including children (cascades down)
    * - `undefined`: Use default animations
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 }
 
 /**

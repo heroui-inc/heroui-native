@@ -6,12 +6,43 @@
     background-color: var(--color-overlay);
     border-radius: var(--radius-3xl);
     overflow: hidden;
+    /*
+     * The open outline's color at no width: the outline animates with the
+     * root, so without a color here it would fade in from black.
+     */
+    outline-style: solid;
+    outline-width: 0;
+    outline-color: color-mix(in oklab, var(--color-border) 20%, transparent);
+  }
+
+  /*
+   * Root - its open look: it reaches over the menu's edges and pads around
+   * the content. The height comes from the measured trigger and content.
+   * Both states declare every value, so each one transitions.
+   */
+
+  .sub-menu__root[data-open='false'] {
+    margin-top: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 0;
+    padding-right: 0;
+    padding-top: 0;
+  }
+
+  .sub-menu__root[data-open='true'] {
+    margin-top: -16px;
+    margin-bottom: -16px;
+    margin-left: -16px;
+    margin-right: -16px;
+    padding-left: 6px;
+    padding-right: 6px;
+    padding-top: 12px;
   }
 
   .sub-menu__root--is-open {
-    outline-style: solid;
     outline-width: 1px;
-    outline-color: color-mix(in oklab, var(--color-border) 20%, transparent);
     box-shadow: var(--shadow-overlay);
   }
 
@@ -57,10 +88,30 @@
     justify-content: center;
   }
 
+  /* The default chevron turns toward the content; both states declare it */
+
+  .sub-menu__trigger-indicator--chevron[data-open='false'] {
+    @apply rotate-0;
+  }
+
+  .sub-menu__trigger-indicator--chevron[data-open='true'] {
+    @apply rotate-90;
+  }
+
   .sub-menu__content {
     position: absolute;
     inset-inline: 0;
     padding-inline: calc(var(--spacing) * 1.5);
     padding-bottom: calc(var(--spacing) * 3);
+  }
+
+  /* Content - fades in as the sub-menu opens */
+
+  .sub-menu__content[data-open='false'] {
+    opacity: 0;
+  }
+
+  .sub-menu__content[data-open='true'] {
+    opacity: 1;
   }
 }

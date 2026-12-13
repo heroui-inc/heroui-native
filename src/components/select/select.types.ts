@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react';
 import type { TextProps, ViewProps, ViewStyle } from 'react-native';
-import type {
-  AnimatedProps,
-  SharedValue,
-  WithSpringConfig,
-} from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import type { FullWindowOptions } from '../../helpers/internal/components';
 import type {
-  Animation,
-  AnimationRootDisableAll,
-  AnimationValue,
+  Motion,
+  MotionAnimation,
+  MotionDisableAllAnimation,
+  MotionPressableStyle,
+  MotionStyle,
+} from '../../helpers/internal/motion';
+import type {
   BaseBottomSheetContentProps,
   ElementSlots,
   PopupDialogContentAnimation,
@@ -88,12 +88,9 @@ export type SelectRootProps<
    */
   isDefaultOpen?: boolean;
   /**
-   * Animation configuration for select root
-   * - `"disable-all"`: Disable all animations including children
-   * - `false` or `"disabled"`: Disable only root animations
-   * - `true` or `undefined`: Use default animations
+   * `'disable-all'`: no motion for the select and every part inside it
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 };
 
 /**
@@ -147,79 +144,64 @@ export interface SelectTriggerIndicatorIconProps {
    */
   size?: number;
   /**
-   * Color of the icon
-   * @default foreground
+   * Color of the icon; wins over `colorClassName`
    */
   color?: string;
+  /**
+   * Classes for the icon's color: an `accent-*` class becomes its color,
+   * and the icon carries `data-open`
+   * @default 'accent-foreground'
+   */
+  colorClassName?: string;
 }
 
 /**
- * Animation configuration for select trigger indicator component
+ * What the trigger indicator animates with tuned timing: its rotation
+ * (`transform`). Every other visual property animates on the base timing.
  */
-export type SelectTriggerIndicatorAnimation = Animation<{
-  rotation?: AnimationValue<{
-    /**
-     * Rotation values [closed, open] in degrees
-     * @default [0, -180]
-     */
-    value?: [number, number];
-    /**
-     * Spring animation configuration for rotation
-     * @default { damping: 140, stiffness: 1000, mass: 4 }
-     */
-    springConfig?: WithSpringConfig;
-  }>;
+export type SelectTriggerIndicatorChannel = 'transform';
+
+/**
+ * Motion of the trigger indicator: its rotation when the select opens and
+ * closes (`data-open`), and every other change you style on it.
+ * - `undefined`: default motion: a spring of 395 ms with a little damping
+ * - `false`: the indicator changes at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings
+ *
+ * @default { transform: { duration: 395, bounce: -0.1 } }
+ *
+ * @example
+ * <Select.TriggerIndicator animation={{ duration: 300, bounce: 0.3 }} />
+ */
+export type SelectTriggerIndicatorAnimation = MotionAnimation<{
+  /** Select.TriggerIndicator: the chevron turn */
+  transform?: Motion | false;
 }>;
 
 /**
  * Props for the Select.TriggerIndicator component
  */
 export interface SelectTriggerIndicatorProps
-  extends AnimatedProps<SelectPrimitivesTypes.TriggerIndicatorProps> {
+  extends Omit<SelectPrimitivesTypes.TriggerIndicatorProps, 'style'> {
   /**
-   * Custom trigger indicator content, if not provided defaults to animated chevron
+   * Custom trigger indicator content, if not provided defaults to the
+   * chevron
    */
   children?: ReactNode;
   /**
-   * Additional CSS classes
-   *
-   * @note The following style properties are occupied by animations and cannot be set via className:
-   * - `transform` (specifically `rotate`) - Animated for open/close rotation transitions
-   *
-   * To customize this property, use the `animation` prop:
-   * ```tsx
-   * <Select.TriggerIndicator
-   *   animation={{
-   *     rotation: { value: [0, -180], springConfig: { damping: 140, stiffness: 1000, mass: 4 } }
-   *   }}
-   * />
-   * ```
-   *
-   * To completely disable animated styles and use your own via className or style prop, set `isAnimatedStyleActive={false}`.
+   * Classes for the indicator. It carries `data-open`; the default rotation
+   * is `data-[open=true]:-rotate-180`, so a rotate class replaces it.
    */
   className?: string;
-  /**
-   * Custom styles for the trigger indicator
-   */
-  style?: ViewStyle;
+  /** Raw override: wins over className and the indicator's own motion */
+  style?: MotionStyle;
   /**
    * Icon configuration
    */
   iconProps?: SelectTriggerIndicatorIconProps;
-  /**
-   * Animation configuration for trigger indicator
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default animations
-   * - `object`: Custom animation configuration
-   */
+  /** How the indicator moves, see {@link SelectTriggerIndicatorAnimation} */
   animation?: SelectTriggerIndicatorAnimation;
-  /**
-   * Whether animated styles (react-native-reanimated) are active
-   * When `false`, the animated style is removed and you can implement custom logic
-   * This prop should only be used when you want to write custom styling logic instead of the default animated styles
-   * @default true
-   */
-  isAnimatedStyleActive?: boolean;
 }
 
 /**
@@ -258,9 +240,7 @@ export interface SelectPortalProps
   children: ReactNode;
 }
 
-/**
- * Animation configuration for Select Overlay component
- */
+/** Motion of the Select overlay, see {@link PopupOverlayAnimation} */
 export type SelectOverlayAnimation = PopupOverlayAnimation;
 
 /**
@@ -271,28 +251,11 @@ export interface SelectOverlayProps extends SelectPrimitivesTypes.OverlayProps {
    * Additional CSS class for the overlay
    */
   className?: string;
-  /**
-   * Animation configuration for overlay
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default animations (progress-based opacity for bottom-sheet/dialog, Keyframe animations for popover)
-   * - `object`: Custom animation configuration
-   *   - For bottom-sheet/dialog: `opacity` with progress-based values
-   *   - For popover: `entering` and/or `exiting` Keyframe animations
-   */
+  /** How the overlay appears and goes, see {@link SelectOverlayAnimation} */
   animation?: SelectOverlayAnimation;
-  /**
-   * Whether animated styles (react-native-reanimated) are active
-   * When `false`, the animated style is removed and you can implement custom logic
-   * This prop should only be used when you want to write custom styling logic instead of the default animated styles
-   * @default true
-   */
-  isAnimatedStyleActive?: boolean;
 }
 
-/**
- * Animation configuration for Select Content Popover component
- * Reuses PopupPopoverContentAnimation since they share the same animation behavior
- */
+/** Motion of the Select content (popover presentation), see {@link PopupPopoverContentAnimation} */
 export type SelectContentPopoverAnimation = PopupPopoverContentAnimation;
 
 /**
@@ -321,12 +284,7 @@ export interface SelectContentPopoverProps
    * Presentation mode for the select
    */
   presentation: 'popover';
-  /**
-   * Animation configuration for content
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default Keyframe animations (translateY/translateX, scale, opacity based on placement)
-   * - `object`: Custom animation configuration with `entering` and/or `exiting` Keyframe animations
-   */
+  /** How the content appears and goes, see {@link SelectContentPopoverAnimation} */
   animation?: SelectContentPopoverAnimation;
 }
 
@@ -341,10 +299,7 @@ export interface SelectContentBottomSheetProps
   presentation: 'bottom-sheet';
 }
 
-/**
- * Animation configuration for Select Content component (dialog presentation)
- * Reuses PopupDialogContentAnimation since they share the same animation behavior
- */
+/** Motion of the Select content (dialog presentation), see {@link PopupDialogContentAnimation} */
 export type SelectContentAnimation = PopupDialogContentAnimation;
 
 /**
@@ -377,12 +332,7 @@ export interface SelectContentDialogProps
    * Presentation mode for the select
    */
   presentation: 'dialog';
-  /**
-   * Animation configuration for content
-   * - `false` or `"disabled"`: Disable all animations
-   * - `true` or `undefined`: Use default Keyframe animations (scale and opacity transitions)
-   * - `object`: Custom animation configuration with `entering` and/or `exiting` Keyframe animations
-   */
+  /** How the content appears and goes, see {@link SelectContentAnimation} */
   animation?: SelectContentAnimation;
   /**
    * Whether the dialog content can be swiped to dismiss
@@ -437,17 +387,39 @@ export interface SelectItemRenderProps {
   value: string;
   /** Whether the item is disabled */
   isDisabled: boolean;
+  /** Whether the item is pressed */
+  isPressed: boolean;
 }
+
+/**
+ * Motion of an item: every change you style on `data-pressed`,
+ * `data-selected` or `data-disabled`. The item has no pressed look by
+ * default.
+ * - `undefined`: default motion: 200 ms (`ease-out`)
+ * - `false`: changes apply at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings
+ */
+export type SelectItemAnimation = MotionAnimation;
 
 /**
  * Select Item component props
  */
 export interface SelectItemProps
-  extends Omit<SelectPrimitivesTypes.ItemProps, 'children'> {
+  extends Omit<SelectPrimitivesTypes.ItemProps, 'children' | 'style'> {
   /**
-   * Additional CSS class for the item
+   * Classes for the item. It carries `data-pressed`, `data-selected` and
+   * `data-disabled`, so `data-[pressed=true]:bg-*` styles the pressed state
+   * and animates.
    */
   className?: string;
+  /**
+   * Raw override: wins over className and the item's own motion. A function
+   * of the pressed state is supported.
+   */
+  style?: MotionPressableStyle;
+  /** How the item moves between states, see {@link SelectItemAnimation} */
+  animation?: SelectItemAnimation;
   /**
    * Child elements to render inside the item, or a render function
    */
@@ -484,10 +456,15 @@ export interface SelectItemIndicatorIconProps {
    */
   size?: number;
   /**
-   * Color of the check icon
-   * @default theme accent-soft-foreground color
+   * Color of the check icon; wins over `colorClassName`
    */
   color?: string;
+  /**
+   * Classes for the check icon's color: an `accent-*` class becomes its
+   * color
+   * @default 'accent-accent-soft-foreground'
+   */
+  colorClassName?: string;
 }
 
 /**

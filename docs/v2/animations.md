@@ -1,10 +1,6 @@
 # Animations: className decides the look, `animation` decides the motion
 
-> Work in progress. This page describes the current state of the branch; details will change before release. Platforms: iOS and Android (web is out of scope).
-
 In v2, `className` decides what each state of a component looks like, and the `animation` prop only decides how it moves between states. State changes and loops run as Reanimated CSS transitions and keyframes. Worklets stay only for motion that follows a finger, a scroll position or a timer.
-
-Component pages: [Switch](./components/switch.md) · [Checkbox](./components/checkbox.md) · [Radio](./components/radio.md) · [Button, LinkButton, CloseButton](./components/button.md) · [PressableFeedback](./components/pressable-feedback.md) · [Tabs](./components/tabs.md) · [Accordion](./components/accordion.md) · [Avatar](./components/avatar.md) · [Slider](./components/slider.md) · [Select](./components/select.md) · [Menu](./components/menu.md) · [SubMenu](./components/sub-menu.md) · [Popover](./components/popover.md) · [Dialog](./components/dialog.md) · [BottomSheet](./components/bottom-sheet.md) · [Toast](./components/toast.md) · [Spinner](./components/spinner.md) · [Skeleton](./components/skeleton.md) · [InputOTP](./components/input-otp.md) · [Description](./components/description.md) · [FieldError](./components/field-error.md) · [ScrollShadow](./components/scroll-shadow.md)
 
 ## What changed
 

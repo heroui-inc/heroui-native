@@ -3624,6 +3624,21 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@heroui-native/store-core@portal:./packages/store-core::locator=heroui-native%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@heroui-native/store-core@portal:./packages/store-core::locator=heroui-native%40workspace%3A."
+  languageName: node
+  linkType: soft
+
+"@heroui-native/store-react@portal:./packages/store-react::locator=heroui-native%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@heroui-native/store-react@portal:./packages/store-react::locator=heroui-native%40workspace%3A."
+  peerDependencies:
+    "@heroui-native/store-core": 0.0.0
+    react: ">=19.0.0"
+  languageName: node
+  linkType: soft
+
 "@humanfs/core@npm:^0.19.1":
   version: 0.19.1
   resolution: "@humanfs/core@npm:0.19.1"
@@ -10505,6 +10520,8 @@ __metadata:
     "@eslint/eslintrc": ^3.3.0
     "@eslint/js": ^9.22.0
     "@evilmartians/lefthook": ^1.5.0
+    "@heroui-native/store-core": "portal:./packages/store-core"
+    "@heroui-native/store-react": "portal:./packages/store-react"
     "@lodev09/react-native-true-sheet": ^4.1.0
     "@react-native-community/cli": latest
     "@react-native/babel-preset": 0.88.0

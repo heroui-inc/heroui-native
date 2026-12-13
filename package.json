@@ -37,6 +37,9 @@
   "scripts": {
     "example": "yarn workspace heroui-native-example",
     "test": "jest",
+    "test:store-core": "jest --runInBand --config packages/store-core/package.json",
+    "test:store-react": "jest --runInBand --config packages/store-react/package.json",
+    "typecheck:stores": "tsc -p packages/store-core && tsc -p packages/store-react",
     "typecheck": "bash ./scripts/typecheck.sh",
     "lint": "eslint \"src/**/*.{ts,tsx}\" \"example/src/**/*.{ts,tsx}\" \"test-utils/**/*.{ts,tsx}\"",
     "clean": "del-cli lib",
@@ -73,6 +76,8 @@
     "@eslint/eslintrc": "^3.3.0",
     "@eslint/js": "^9.22.0",
     "@evilmartians/lefthook": "^1.5.0",
+    "@heroui-native/store-core": "portal:./packages/store-core",
+    "@heroui-native/store-react": "portal:./packages/store-react",
     "@lodev09/react-native-true-sheet": "^4.1.0",
     "@react-native-community/cli": "latest",
     "@react-native/babel-preset": "0.88.0",

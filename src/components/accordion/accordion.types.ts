@@ -253,7 +253,10 @@ export type AccordionIndicatorChannel = 'transform';
  * @example
  * <Accordion.Indicator animation={{ duration: 360, bounce: 0.4 }} />
  */
-export type AccordionIndicatorAnimation = MotionAnimation;
+export type AccordionIndicatorAnimation = MotionAnimation<{
+  /** Accordion.Indicator: the chevron turn */
+  transform?: Motion | false;
+}>;
 
 /**
  * Props for the Accordion.Indicator component

@@ -120,7 +120,10 @@ export type AvatarImageChannel = 'opacity';
  * @example
  * <Avatar.Image animation={{ duration: 400 }} />
  */
-export type AvatarImageAnimation = MotionAnimation;
+export type AvatarImageAnimation = MotionAnimation<{
+  /** Avatar.Image: the fade-in once the image has loaded */
+  opacity?: Motion | false;
+}>;
 
 /**
  * Props for the Avatar image component

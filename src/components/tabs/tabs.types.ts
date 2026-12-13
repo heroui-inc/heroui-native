@@ -1,6 +1,7 @@
 import type { ScrollViewProps, ViewProps } from 'react-native';
 import type { AnimatedProps } from 'react-native-reanimated';
 import type {
+  Motion,
   MotionAnimation,
   MotionDisableAllAnimation,
   MotionStyle,
@@ -165,7 +166,14 @@ export type TabsIndicatorChannel = 'width' | 'height' | 'transform';
  * <Tabs.Indicator animation={{ duration: 300, bounce: 0.2 }} />
  * <Tabs.Indicator animation={{ width: false, height: false }} />
  */
-export type TabsIndicatorAnimation = MotionAnimation;
+export type TabsIndicatorAnimation = MotionAnimation<{
+  /** Tabs.Indicator: resizing to the selected tab (horizontal list) */
+  width?: Motion | boolean;
+  /** Tabs.Indicator: resizing to the selected tab (vertical list) */
+  height?: Motion | boolean;
+  /** Tabs.Indicator: the slide to the selected tab */
+  transform?: Motion | false;
+}>;
 
 /**
  * Props for the TabsIndicator component
@@ -203,7 +211,10 @@ export type TabsSeparatorChannel = 'opacity';
  *
  * @default { opacity: { duration: 200 } }
  */
-export type TabsSeparatorAnimation = MotionAnimation;
+export type TabsSeparatorAnimation = MotionAnimation<{
+  /** Tabs.Separator: hiding next to the selected tab */
+  opacity?: Motion | false;
+}>;
 
 /**
  * Props for the TabsSeparator component

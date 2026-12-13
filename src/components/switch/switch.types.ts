@@ -1,5 +1,6 @@
 import type { ViewProps } from 'react-native';
 import type {
+  Motion,
   MotionAnimation,
   MotionPressableStyle,
   MotionRootAnimation,
@@ -40,7 +41,12 @@ export type SwitchRootChannel = 'backgroundColor' | 'transform';
  * <Switch animation={{ duration: 200, transform: false }} />
  * <Switch animation={{ borderColor: { duration: 400 } }} />
  */
-export type SwitchRootAnimation = MotionRootAnimation;
+export type SwitchRootAnimation = MotionRootAnimation<{
+  /** Switch: the track color when selected */
+  backgroundColor?: Motion | false;
+  /** Switch: the press squeeze */
+  transform?: Motion | false;
+}>;
 
 /**
  * Props for the main Switch component
@@ -118,7 +124,12 @@ export type SwitchThumbChannel = 'backgroundColor' | 'transform';
  * <Switch.Thumb animation={{ transform: { duration: 300, bounce: 0.3 } }} />
  * <Switch.Thumb animation={{ width: true }} /> // a layout property, opted in
  */
-export type SwitchThumbAnimation = MotionAnimation;
+export type SwitchThumbAnimation = MotionAnimation<{
+  /** Switch.Thumb: the thumb color when selected */
+  backgroundColor?: Motion | false;
+  /** Switch.Thumb: the travel to the other side, with transform classes on top */
+  transform?: Motion | false;
+}>;
 
 /**
  * Props for the SwitchThumb component

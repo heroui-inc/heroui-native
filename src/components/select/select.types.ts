@@ -3,6 +3,7 @@ import type { TextProps, ViewProps, ViewStyle } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import type { FullWindowOptions } from '../../helpers/internal/components';
 import type {
+  Motion,
   MotionAnimation,
   MotionDisableAllAnimation,
   MotionPressableStyle,
@@ -173,7 +174,10 @@ export type SelectTriggerIndicatorChannel = 'transform';
  * @example
  * <Select.TriggerIndicator animation={{ duration: 300, bounce: 0.3 }} />
  */
-export type SelectTriggerIndicatorAnimation = MotionAnimation;
+export type SelectTriggerIndicatorAnimation = MotionAnimation<{
+  /** Select.TriggerIndicator: the chevron turn */
+  transform?: Motion | false;
+}>;
 
 /**
  * Props for the Select.TriggerIndicator component

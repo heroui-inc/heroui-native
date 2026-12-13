@@ -12,6 +12,7 @@ import type {
 } from 'react-native-reanimated';
 import type {
   MotionLayoutProperty,
+  MotionPropertyTimings,
   MotionVisualProperty,
 } from './motion.properties';
 
@@ -71,11 +72,7 @@ export type MotionProperty = MotionVisualProperty | MotionLayoutProperty;
  *   Layout properties (`width`, margins, `borderWidth`…) re-lay out on every
  *   frame, so they animate only when named.
  */
-export type MotionProperties = {
-  [K in MotionVisualProperty]?: Motion | false;
-} & {
-  [K in MotionLayoutProperty]?: Motion | boolean;
-};
+export type MotionProperties = MotionPropertyTimings;
 
 /**
  * The `animation` prop of a part, by the kind of motion it runs. Each part

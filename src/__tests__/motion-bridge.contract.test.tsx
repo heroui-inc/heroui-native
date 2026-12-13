@@ -86,6 +86,13 @@ function rule(
 }
 
 const stylesheet = {
+  ...rule('border-transparent', { borderColor: 'transparent' }, always, 10),
+  ...rule(
+    'border-x-red',
+    { borderLeftColor: 'red', borderRightColor: 'red' },
+    always,
+    11
+  ),
   ...rule('opacity-50', { opacity: 0.5 }, always, 0),
   ...rule('w-10', { width: 40 }, always, 1),
   ...rule(
@@ -262,5 +269,83 @@ describe('createMotionComponent over withUniwind', () => {
     await render(<Part ref={ref} className="opacity-50" isOn={false} />);
 
     expect(ref.current).not.toBeNull();
+  });
+});
+
+describe('timings for properties the part never sets', () => {
+  let warn: jest.SpyInstance;
+  beforeEach(() => {
+    warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    warn.mockRestore();
+  });
+
+  const timingWarnings = () =>
+    warn.mock.calls.filter(([message]) =>
+      String(message).includes('has no effect on this part')
+    );
+
+  it('warns when animation times a property with no value', async () => {
+    await render(
+      <Harness
+        className="opacity-50 w-10"
+        animation={{ borderColor: { duration: 200 } }}
+      />
+    );
+
+    expect(timingWarnings()).toHaveLength(1);
+    expect(timingWarnings()[0]?.[0]).toContain('animation.borderColor');
+  });
+
+  it('accepts a longhand of the property (border-x-* for borderColor)', async () => {
+    await render(
+      <Harness
+        className="border-x-red"
+        animation={{ borderColor: { duration: 200 } }}
+      />
+    );
+
+    expect(timingWarnings()).toHaveLength(0);
+  });
+
+  it('stays quiet for transform and opacity, which start from the identity', async () => {
+    await render(
+      <Harness
+        className="w-10"
+        animation={{ transform: { duration: 200 }, opacity: { duration: 200 } }}
+      />
+    );
+
+    expect(timingWarnings()).toHaveLength(0);
+  });
+
+  it('stays quiet for a value className sets, and for false', async () => {
+    await render(
+      <Harness
+        className="border-transparent w-10"
+        animation={{ borderColor: { duration: 200 }, opacity: false }}
+      />
+    );
+
+    expect(timingWarnings()).toHaveLength(0);
+  });
+
+  it('counts values the part sets itself and values it resolves', async () => {
+    await render(
+      <Harness
+        className="opacity-50 data-[on=true]:w-20"
+        animation={{
+          backgroundColor: { duration: 200 },
+          height: { duration: 200 },
+        }}
+        layer={{
+          base: { backgroundColor: 'white' },
+          resolve: () => ({ style: { height: 10 } }),
+        }}
+      />
+    );
+
+    expect(timingWarnings()).toHaveLength(0);
   });
 });

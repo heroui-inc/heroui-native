@@ -19,8 +19,46 @@ import {
   transitionWithout,
 } from './motion.ownership';
 import type { MotionLayer, MotionShared, MotionStyle } from './motion.types';
-import { warnAboutIneffectiveClasses } from './motion.warnings';
+import {
+  hasNamedProperties,
+  warnAboutIneffectiveClasses,
+  warnAboutIneffectiveTimings,
+} from './motion.warnings';
 import { NO_TRANSITION } from './use-motion-transition';
+
+/**
+ * Development only: warns when `animation` times a property the part's
+ * style never sets. Checked once the part is placed (so a measured value,
+ * the Tabs indicator's width, counts) and again only when the timing
+ * changes. The style is flattened only for a timing that names properties.
+ * In production this is a no-op, not even a hook.
+ */
+const useTimingCheck: (
+  transition: object | undefined,
+  isPlaced: boolean,
+  read: () => {
+    style: Record<string, unknown>;
+    appWorkletProperties: readonly string[];
+    className: unknown;
+  }
+) => void = __DEV__
+  ? (transition, isPlaced, read) => {
+      const readRef = useRef(read);
+      readRef.current = read;
+      useEffect(() => {
+        if (!isPlaced || !hasNamedProperties(transition)) {
+          return;
+        }
+        const { style, appWorkletProperties, className } = readRef.current();
+        warnAboutIneffectiveTimings(
+          transition,
+          style,
+          appWorkletProperties,
+          className
+        );
+      }, [transition, isPlaced]);
+    }
+  : () => {};
 
 const NO_SHARED: MotionShared = Object.freeze({});
 
@@ -148,6 +186,22 @@ export function createMotionComponent<TProps extends object>(
         keyframesWithout(animated, owned),
       ];
     }, [transition, animated, workletProperties]);
+
+    // Development: a timing in `animation` for a property this part's style
+    // never sets has nothing to time (see `useTimingCheck`)
+    useTimingCheck(motionLayer?.transition, isReady && isSettled, () => ({
+      style: (StyleSheet.flatten([
+        motionLayer?.base,
+        classStyle,
+        resolved?.style,
+        ownedTransform,
+        appStyle,
+      ]) ?? {}) as Record<string, unknown>,
+      appWorkletProperties: workletProperties
+        ? workletProperties.split(',')
+        : [],
+      className,
+    }));
 
     const sharedValue = useShallowStable(
       current ? motionLayer?.share?.(current) : undefined

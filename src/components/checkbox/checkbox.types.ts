@@ -62,7 +62,10 @@ export type CheckboxRootChannel = 'transform';
  * @example
  * <Checkbox animation={{ transform: { duration: 300, bounce: 0.4 } }} />
  */
-export type CheckboxRootAnimation = MotionRootAnimation;
+export type CheckboxRootAnimation = MotionRootAnimation<{
+  /** Checkbox: the press squeeze */
+  transform?: Motion | false;
+}>;
 
 /**
  * Props for the main Checkbox component
@@ -144,6 +147,12 @@ export type CheckboxIndicatorChannel = 'opacity' | 'borderRadius' | 'transform';
  * <Checkbox.Indicator animation={{ transform: { duration: 300, bounce: 0.4 }, check: { duration: 350 } }} />
  */
 export type CheckboxIndicatorAnimation = MotionAnimation<{
+  /** Checkbox.Indicator: the fill fading in when selected */
+  opacity?: Motion | false;
+  /** Checkbox.Indicator: the fill's corners squaring off when selected */
+  borderRadius?: Motion | false;
+  /** Checkbox.Indicator: the fill scaling and sliding in when selected */
+  transform?: Motion | false;
   /** The default check icon's stroke drawing in and out; `false` draws it at once */
   check?: Motion | false;
 }>;

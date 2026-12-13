@@ -1,6 +1,7 @@
 import type { ViewProps, ViewStyle } from 'react-native';
 import type { HeroTextProps } from '../../helpers/internal/components/hero-text';
 import type {
+  Motion,
   MotionAnimation,
   MotionDisableAllAnimation,
   MotionStyle,
@@ -109,7 +110,10 @@ type SliderThumbChannel = 'transform';
  * @example
  * <Slider.Thumb animation={{ duration: 200, bounce: 0.5 }} />
  */
-type SliderThumbAnimation = MotionAnimation;
+type SliderThumbAnimation = MotionAnimation<{
+  /** Slider.Thumb: the knob squeeze while dragged */
+  transform?: Motion | false;
+}>;
 
 /**
  * Props for the Slider.Thumb sub-component.

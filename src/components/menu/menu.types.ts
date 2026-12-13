@@ -3,6 +3,7 @@ import type { TextProps, ViewProps } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import type { FullWindowOptions } from '../../helpers/internal/components';
 import type {
+  Motion,
   MotionAnimation,
   MotionDisableAllAnimation,
   MotionPressableStyle,
@@ -272,7 +273,12 @@ export type MenuItemChannel = 'backgroundColor' | 'transform';
  * @example
  * <Menu.Item animation={{ transform: false }} />
  */
-export type MenuItemAnimation = MotionAnimation;
+export type MenuItemAnimation = MotionAnimation<{
+  /** Menu.Item: the pressed color */
+  backgroundColor?: Motion | false;
+  /** Menu.Item: the press scale */
+  transform?: Motion | false;
+}>;
 
 /**
  * Render function props for MenuItem children

@@ -1,5 +1,6 @@
 import type { ViewProps } from 'react-native';
 import type {
+  Motion,
   MotionAnimation,
   MotionPressableStyle,
   MotionRootAnimation,
@@ -155,7 +156,12 @@ export type RadioIndicatorThumbChannel = 'transform' | 'opacity';
  * // A bouncy scale in, fading in instead of appearing at once
  * <Radio.IndicatorThumb animation={{ transform: { duration: 400, bounce: 0.4 }, opacity: { duration: 200 } }} />
  */
-export type RadioIndicatorThumbAnimation = MotionAnimation;
+export type RadioIndicatorThumbAnimation = MotionAnimation<{
+  /** Radio.IndicatorThumb: the dot growing in when selected */
+  transform?: Motion | false;
+  /** Radio.IndicatorThumb: instant by default; a timing here fades the dot */
+  opacity?: Motion | false;
+}>;
 
 /**
  * Props for Radio.IndicatorThumb component

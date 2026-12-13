@@ -1,12 +1,20 @@
 import { useMemo } from 'react';
 import type { ViewStyle } from 'react-native';
 import { useCombinedAnimationDisabledState } from '../hooks/use-combined-animation-disabled-state';
+import { LAYOUT_PROPERTIES, VISUAL_PROPERTIES } from './motion.properties';
 import type {
   MotionDefaults,
   MotionProperty,
   MotionRootAnimation,
 } from './motion.types';
 import { resolveChannelTimings, type ChannelTiming } from './motion.utils';
+import { recordNamedProperties } from './motion.warnings';
+
+/** Every property key `animation` can name */
+const MOTION_PROPERTIES: ReadonlySet<string> = new Set([
+  ...VISUAL_PROPERTIES,
+  ...LAYOUT_PROPERTIES,
+]);
 
 // The explicit duration keeps Reanimated from warning about a transition
 // with no duration
@@ -86,9 +94,19 @@ export function useMotionTransition<TChannel extends MotionProperty>(options: {
     if (isOff) {
       return NO_TRANSITION;
     }
-    return custom
-      ? toTransitionStyle(custom)
-      : getDefaultTransitionStyle(defaults);
+    if (!custom) {
+      return getDefaultTransitionStyle(defaults);
+    }
+    const style = toTransitionStyle(custom);
+    if (__DEV__ && typeof animation === 'object') {
+      // For the part's check that every named property has a value
+      recordNamedProperties(
+        style,
+        animation as Record<string, unknown>,
+        MOTION_PROPERTIES
+      );
+    }
+    return style;
     // `key` captures every value of `custom` and `isOff`
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, defaults]);

@@ -1,6 +1,7 @@
 import type { PressableProps, ViewProps, ViewStyle } from 'react-native';
 import type { AnimatedProps } from 'react-native-reanimated';
 import type {
+  Motion,
   MotionAnimation,
   MotionPressableStyle,
   MotionRootAnimation,
@@ -45,7 +46,10 @@ export type PressableFeedbackRootAnimation = MotionRootAnimation;
  * Motion of PressableFeedback.Scale: the same press scale as the root's,
  * on a child.
  */
-export type PressableFeedbackScaleAnimation = MotionAnimation;
+export type PressableFeedbackScaleAnimation = MotionAnimation<{
+  /** PressableFeedback.Scale: the press scale */
+  transform?: Motion | false;
+}>;
 
 /**
  * Motion of the highlight: its fade from transparent to its color while
@@ -56,7 +60,10 @@ export type PressableFeedbackScaleAnimation = MotionAnimation;
  *
  * @default { opacity: { duration: 200 } }
  */
-export type PressableFeedbackHighlightAnimation = MotionAnimation;
+export type PressableFeedbackHighlightAnimation = MotionAnimation<{
+  /** PressableFeedback.Highlight: the highlight fading in and out */
+  opacity?: Motion | false;
+}>;
 
 /**
  * Motion of the ripple: one wave from the touch point.

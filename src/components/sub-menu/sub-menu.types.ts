@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ViewProps } from 'react-native';
 import type {
+  Motion,
   MotionAnimation,
   MotionPressableStyle,
   MotionRootAnimation,
@@ -53,7 +54,10 @@ export type SubMenuRootChannel =
  * @example
  * <SubMenu animation={{ duration: 300, bounce: 0.2 }} />
  */
-export type SubMenuRootAnimation = MotionRootAnimation;
+export type SubMenuRootAnimation = MotionRootAnimation<{
+  /** SubMenu: the expansion to the content height; the margins and paddings around it move with it */
+  height?: Motion | boolean;
+}>;
 
 export interface SubMenuRootProps
   extends Omit<SubMenuPrimitivesTypes.RootProps, 'style'> {
@@ -130,7 +134,10 @@ export type SubMenuTriggerIndicatorChannel = 'transform';
  *
  * @default { transform: { duration: 395, bounce: -0.1 } }
  */
-export type SubMenuTriggerIndicatorAnimation = MotionAnimation;
+export type SubMenuTriggerIndicatorAnimation = MotionAnimation<{
+  /** SubMenu.TriggerIndicator: the chevron turn */
+  transform?: Motion | false;
+}>;
 
 /**
  * Props for the SubMenu.TriggerIndicator component.
@@ -191,7 +198,10 @@ export type SubMenuContentChannel = 'opacity';
  *
  * @default { opacity: { duration: 150 } }
  */
-export type SubMenuContentAnimation = MotionAnimation;
+export type SubMenuContentAnimation = MotionAnimation<{
+  /** SubMenu.Content: the rows fading in and out */
+  opacity?: Motion | false;
+}>;
 
 /**
  * Context value for the sub-menu's measurements: the heights the root

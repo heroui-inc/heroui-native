@@ -90,7 +90,11 @@ export interface MenuTriggerProps extends MenuPrimitivesTypes.TriggerProps {
    */
   children?: ReactNode;
   /**
-   * Additional CSS class for the trigger
+   * Classes for the trigger. It carries `data-open` and `data-disabled`
+   * (the trigger's own `isDisabled` or the root's).
+   *
+   * @example
+   * <Menu.Trigger className="data-[open=true]:opacity-70" />
    */
   className?: string;
 }
@@ -146,7 +150,7 @@ export interface MenuOverlayProps extends MenuPrimitivesTypes.OverlayProps {
 /**
  * Motion of the menu content in the popover presentation: the entrance and
  * exit of {@link PopupPopoverContentAnimation}, and the scale behind an open
- * sub-menu (`data-submenu-open`), a 420 ms spring without bounce by
+ * sub-menu (`data-sub-menu-open`), a 420 ms spring without bounce by
  * default. A `transform` timing applies to both.
  */
 export type MenuContentAnimation = PopupPopoverContentAnimation;
@@ -162,10 +166,10 @@ export interface MenuContentPopoverProps
   presentation: 'popover';
   /**
    * Classes for the content container. It carries `data-ready` (`false`
-   * while it is measured and placed) and `data-submenu-open`, so
+   * while it is measured and placed) and `data-sub-menu-open`, so
    * `data-[ready=false]:*` restyles the look the entrance starts from and
-   * `data-[submenu-open=true]:*` the look behind an open sub-menu (scaled to
-   * 0.98 by default).
+   * `data-[sub-menu-open=true]:*` the look behind an open sub-menu (scaled
+   * to 0.98 and without its shadow by default).
    */
   className?: string;
   /**
@@ -261,8 +265,8 @@ export type MenuItemChannel = 'backgroundColor' | 'transform';
 
 /**
  * Motion of an item: its pressed background and press scale (none inside a
- * sub-menu), and every other change you style on `data-pressed` /
- * `data-disabled`.
+ * sub-menu), and every other change you style on `data-pressed`,
+ * `data-selected` or `data-disabled`.
  * - `undefined`: default motion: 150 ms
  * - `false`: changes apply at once
  * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
@@ -300,10 +304,16 @@ export interface MenuItemRenderProps {
 export interface MenuItemProps
   extends Omit<MenuPrimitivesTypes.ItemProps, 'children' | 'style'> {
   /**
-   * Classes for the item. It carries `data-pressed` and `data-disabled`;
-   * its pressed background (the `default` color, a 10% `danger` on the
-   * danger variant) and press scale (`scale-98`) are `data-pressed` rules,
-   * so a `data-[pressed=true]:bg-*` or transform class replaces them.
+   * Classes for the item. It carries `data-pressed`, `data-selected` and
+   * `data-disabled` (the effective state: the group's `isDisabled`,
+   * `disabledKeys` and `selectedKeys` count); its title, description and
+   * indicator carry them too. Its pressed background (the `default` color,
+   * a 10% `danger` on the danger variant) and press scale (`scale-98`) are
+   * `data-pressed` rules, so a `data-[pressed=true]:bg-*` or transform class
+   * replaces them.
+   *
+   * @example
+   * <Menu.Item className="data-[selected=true]:bg-accent-soft" />
    */
   className?: string;
   /**
@@ -324,7 +334,11 @@ export interface MenuItemProps
  */
 export interface MenuItemTitleProps extends TextProps {
   /**
-   * Additional CSS class for the item title
+   * Classes for the item title. It carries its item's `data-pressed`,
+   * `data-selected` and `data-disabled`.
+   *
+   * @example
+   * <Menu.ItemTitle className="data-[selected=true]:text-accent" />
    */
   className?: string;
 }
@@ -334,7 +348,8 @@ export interface MenuItemTitleProps extends TextProps {
  */
 export interface MenuItemDescriptionProps extends TextProps {
   /**
-   * Additional CSS class for the item description
+   * Classes for the item description. It carries its item's
+   * `data-pressed`, `data-selected` and `data-disabled`.
    */
   className?: string;
 }
@@ -347,18 +362,27 @@ export interface MenuItemDescriptionProps extends TextProps {
 export type MenuItemIndicatorVariant = 'checkmark' | 'dot';
 
 /**
- * Menu Item Indicator Icon props (applies to the `'checkmark'` variant)
+ * Menu Item Indicator icon props (the check icon, or the dot of the `'dot'`
+ * variant)
  */
 export interface MenuItemIndicatorIconProps {
   /**
-   * Size of the check icon
-   * @default 16
+   * Size of the icon
+   * @default 16 (checkmark), 8 (dot)
    */
   size?: number;
   /**
-   * Color of the check icon
+   * Color of the icon; wins over `colorClassName`
    */
   color?: string;
+  /**
+   * Classes for the icon's color: an `accent-*` class becomes its color
+   * (`accent-accent`). The icon carries its item's `data-pressed`,
+   * `data-selected` and `data-disabled`, so a state class works too:
+   * `data-[disabled=true]:accent-muted`.
+   * @default 'accent-muted'
+   */
+  colorClassName?: string;
 }
 
 /**
@@ -367,7 +391,8 @@ export interface MenuItemIndicatorIconProps {
 export interface MenuItemIndicatorProps
   extends MenuPrimitivesTypes.ItemIndicatorProps {
   /**
-   * Additional CSS class for the item indicator
+   * Classes for the item indicator. It carries its item's `data-pressed`,
+   * `data-selected` and `data-disabled`.
    */
   className?: string;
   /**
@@ -378,7 +403,8 @@ export interface MenuItemIndicatorProps
    */
   variant?: MenuItemIndicatorVariant;
   /**
-   * Check icon props (only used when `variant` is `'checkmark'`)
+   * Props for the default icon: the check icon, or the dot of the `'dot'`
+   * variant
    */
   iconProps?: MenuItemIndicatorIconProps;
 }

@@ -54,6 +54,7 @@ describe('public motion API', () => {
       'resolvePressableStyle',
       'scaleFadeLayoutAnimation',
       'springToCurve',
+      'toDataAttributes',
       'toSpringPhysics',
       'toWorkletEasing',
       'toWorkletMotion',

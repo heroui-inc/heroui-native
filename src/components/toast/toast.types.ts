@@ -42,7 +42,9 @@ export interface ToastRootProps
     ToastBaseConfig,
     Partial<Omit<ToastComponentProps, 'id'>> {
   /**
-   * Additional CSS class for the toast container
+   * Classes for the toast container. Each state is a data attribute:
+   * `data-loading` (`isLoading`), `data-stacked` (behind the front toast
+   * of a collapsed stack).
    *
    * The stack moves the toast on wrapper views around the root (opacity,
    * offset, scale, and its place in the expanded list), so an `opacity` or
@@ -54,7 +56,11 @@ export interface ToastRootProps
    * fades out while the toast is stacked behind the front one. Padding and
    * flex container classes set here (`p-*`, `flex-row`, `gap-*`, `items-*`,
    * `justify-*`) are applied to that view, so the children lay out as if
-   * they were direct children of the root.
+   * they were direct children of the root. Those are read from the plain
+   * classes: a `data-*` variant of them stays on the root.
+   *
+   * @example
+   * <Toast className="data-[loading=true]:bg-surface" />
    */
   className?: string;
   /**
@@ -90,12 +96,17 @@ export interface ToastIndicatorProps extends ViewProps {
    */
   children?: React.ReactNode;
   /**
-   * Additional CSS class for the indicator container
+   * Classes for the indicator container. It carries `data-loading` (the
+   * toast's `isLoading`).
+   *
+   * @example
+   * <Toast.Indicator className="data-[loading=true]:h-5" />
    */
   className?: string;
   /**
    * Props for the spinner shown while the toast is loading. Its color
-   * follows the toast variant by default.
+   * follows the toast variant by default (an `accent-*` class on the
+   * spinner icon); a `color` here replaces it.
    */
   spinnerProps?: SpinnerProps;
 }
@@ -144,8 +155,22 @@ export type ToastCloseProps = ButtonRootProps & {
    * Custom icon props for the close button icon
    */
   iconProps?: {
+    /**
+     * Size of the icon
+     * @default 16
+     */
     size?: number;
+    /**
+     * Color of the icon; wins over `colorClassName`
+     */
     color?: string;
+    /**
+     * Classes for the icon's color: an `accent-*` class becomes its color
+     * (`accent-danger`). The icon carries the button's states, so a state
+     * class works too: `data-[pressed=true]:accent-foreground`.
+     * @default 'accent-muted'
+     */
+    colorClassName?: string;
   };
 };
 

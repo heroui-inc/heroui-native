@@ -2,13 +2,38 @@ import { forwardRef } from 'react';
 import { withUniwind } from 'uniwind';
 import { CloseIcon } from '../../helpers/internal/components';
 import type { PressableRef } from '../../helpers/internal/types';
+import { toDataAttributes } from '../../helpers/internal/utils';
 import { Button } from '../button';
+import { usePressableFeedback } from '../pressable-feedback';
 import { DISPLAY_NAME } from './close-button.constants';
 import closeButtonClassNames from './close-button.styles';
 import type { CloseButtonProps } from './close-button.types';
 
 /** The icon takes its color from a class (`colorClassName="accent-*"`) */
 const StyledCloseIcon = withUniwind(CloseIcon);
+
+/**
+ * The default icon. It carries the button's states, so its `colorClassName`
+ * can change on press: `data-[pressed=true]:accent-foreground`.
+ */
+function CloseButtonIcon({
+  iconProps,
+}: {
+  iconProps: CloseButtonProps['iconProps'];
+}) {
+  const { isPressed, isDisabled } = usePressableFeedback();
+
+  return (
+    <StyledCloseIcon
+      size={iconProps?.size ?? 18}
+      color={iconProps?.color}
+      colorClassName={closeButtonClassNames.icon({
+        className: iconProps?.colorClassName,
+      })}
+      {...toDataAttributes({ pressed: isPressed, disabled: isDisabled })}
+    />
+  );
+}
 
 // --------------------------------------------------
 
@@ -30,15 +55,7 @@ const CloseButtonRoot = forwardRef<PressableRef, CloseButtonProps>(
         hitSlop={12}
         {...restProps}
       >
-        {children ?? (
-          <StyledCloseIcon
-            size={iconProps?.size ?? 18}
-            color={iconProps?.color}
-            colorClassName={closeButtonClassNames.icon({
-              className: iconProps?.colorClassName,
-            })}
-          />
-        )}
+        {children ?? <CloseButtonIcon iconProps={iconProps} />}
       </Button>
     );
   }

@@ -17,21 +17,9 @@ const slot = tv({
       primary: 'input-otp__slot--variant-primary',
       secondary: 'input-otp__slot--variant-secondary',
     },
-    isActive: {
-      true: 'input-otp__slot--is-active',
-    },
-    isInvalid: {
-      true: 'input-otp__slot--is-invalid',
-    },
-    isDisabled: {
-      true: 'input-otp__slot--is-disabled',
-    },
   },
   defaultVariants: {
     variant: 'primary',
-    isActive: false,
-    isInvalid: false,
-    isDisabled: false,
   },
 });
 

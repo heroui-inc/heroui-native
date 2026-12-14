@@ -88,6 +88,21 @@ Add an arrow pointing to the trigger element for better visual connection.
 
 > **Note:** When using `<Popover.Arrow />`, you need to apply a border to `Popover.Content`, for instance using the `border border-border` class. This ensures the arrow visually connects properly with the content border.
 
+The arrow's colors are classes. If you change the content's background or border, match them with `fillClassName` and `strokeClassName`:
+
+```tsx
+<Popover.Content
+  presentation="popover"
+  className="bg-surface border border-accent"
+>
+  <Popover.Arrow
+    fillClassName="accent-surface"
+    strokeClassName="accent-accent"
+  />
+  ...
+</Popover.Content>
+```
+
 ### Width Control
 
 Control the width of the popover content using the `width` prop.
@@ -326,6 +341,22 @@ export default function PopoverExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/popover.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+| Attribute       | `true` when                                               | Parts             |
+| --------------- | --------------------------------------------------------- | ----------------- |
+| `data-open`     | The popover is open                                       | `Popover.Trigger` |
+| `data-disabled` | The trigger or the root is disabled                       | `Popover.Trigger` |
+| `data-ready`    | The content is measured and placed (popover presentation) | `Popover.Content` |
+
+```tsx
+<Popover.Trigger className="data-[open=true]:opacity-70">...</Popover.Trigger>
+```
+
+With `asChild`, the child element receives the trigger's attributes.
+
 ## API Reference
 
 ### Popover
@@ -348,12 +379,12 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### Popover.Trigger
 
-| prop                | type             | default | description                                             |
-| ------------------- | ---------------- | ------- | ------------------------------------------------------- |
-| `children`          | `ReactNode`      | -       | The trigger element content                             |
-| `className`         | `string`         | -       | Additional CSS classes for the trigger                  |
-| `asChild`           | `boolean`        | `true`  | Whether to render as a child element                    |
-| `...PressableProps` | `PressableProps` | -       | All standard React Native Pressable props are supported |
+| prop                | type             | default | description                                                         |
+| ------------------- | ---------------- | ------- | ------------------------------------------------------------------- |
+| `children`          | `ReactNode`      | -       | The trigger element content                                         |
+| `className`         | `string`         | -       | Classes for the trigger. It carries `data-open` and `data-disabled` |
+| `asChild`           | `boolean`        | `true`  | Whether to render as a child element                                |
+| `...PressableProps` | `PressableProps` | -       | All standard React Native Pressable props are supported             |
 
 ### Popover.Portal
 
@@ -440,19 +471,21 @@ How the content enters and exits (popover presentation).
 
 ### Popover.Arrow
 
-| prop                  | type                                     | default | description                                                           |
-| --------------------- | ---------------------------------------- | ------- | --------------------------------------------------------------------- |
-| `className`           | `string`                                 | -       | Additional CSS classes for the arrow                                  |
-| `height`              | `number`                                 | `12`    | Height of the arrow in pixels                                         |
-| `width`               | `number`                                 | `20`    | Width of the arrow in pixels                                          |
-| `fill`                | `string`                                 | -       | Fill color of the arrow (defaults to content background)              |
-| `stroke`              | `string`                                 | -       | Stroke (border) color of the arrow (defaults to content border color) |
-| `strokeWidth`         | `number`                                 | `1`     | Stroke width of the arrow border in pixels                            |
-| `strokeBaselineInset` | `number`                                 | `1`     | Baseline inset in pixels for stroke alignment                         |
-| `placement`           | `'top' \| 'bottom' \| 'left' \| 'right'` | -       | Placement of the popover (inherited from content)                     |
-| `children`            | `ReactNode`                              | -       | Custom arrow content (replaces default SVG arrow)                     |
-| `style`               | `StyleProp<ViewStyle>`                   | -       | Additional styles for the arrow container                             |
-| `...ViewProps`        | `ViewProps`                              | -       | All standard React Native View props are supported                    |
+| prop                  | type                                     | default            | description                                                                                       |
+| --------------------- | ---------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------- |
+| `className`           | `string`                                 | -                  | Additional CSS classes for the arrow                                                              |
+| `height`              | `number`                                 | `12`               | Height of the arrow in pixels                                                                     |
+| `width`               | `number`                                 | `20`               | Width of the arrow in pixels                                                                      |
+| `fill`                | `string`                                 | -                  | Fill color of the arrow; wins over `fillClassName`                                                |
+| `stroke`              | `string`                                 | -                  | Stroke (border) color of the arrow; wins over `strokeClassName`                                   |
+| `fillClassName`       | `string`                                 | `'accent-overlay'` | Classes for the fill: an `accent-*` class becomes its color. Match it to the content's background |
+| `strokeClassName`     | `string`                                 | `'accent-border'`  | Classes for the stroke: an `accent-*` class becomes its color. Match it to the content's border   |
+| `strokeWidth`         | `number`                                 | `1`                | Stroke width of the arrow border in pixels                                                        |
+| `strokeBaselineInset` | `number`                                 | `1`                | Baseline inset in pixels for stroke alignment                                                     |
+| `placement`           | `'top' \| 'bottom' \| 'left' \| 'right'` | -                  | Placement of the popover (inherited from content)                                                 |
+| `children`            | `ReactNode`                              | -                  | Custom arrow content (replaces default SVG arrow)                                                 |
+| `style`               | `StyleProp<ViewStyle>`                   | -                  | Additional styles for the arrow container                                                         |
+| `...ViewProps`        | `ViewProps`                              | -                  | All standard React Native View props are supported                                                |
 
 ### Popover.Close
 

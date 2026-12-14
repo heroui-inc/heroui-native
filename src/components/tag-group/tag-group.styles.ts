@@ -22,18 +22,10 @@ const tag = tv({
       md: 'tag-group__tag--size-md',
       lg: 'tag-group__tag--size-lg',
     },
-    isSelected: {
-      true: 'tag-group__tag--is-selected',
-    },
-    isDisabled: {
-      true: 'disabled:element-disabled',
-    },
   },
   defaultVariants: {
     variant: 'default',
     size: 'md',
-    isSelected: false,
-    isDisabled: false,
   },
 });
 
@@ -64,13 +56,9 @@ const tagLabel = tv({
       md: 'tag-group__tag-label--size-md',
       lg: 'tag-group__tag-label--size-lg',
     },
-    isSelected: {
-      true: 'tag-group__tag-label--is-selected',
-    },
   },
   defaultVariants: {
     size: 'md',
-    isSelected: false,
   },
 });
 
@@ -80,7 +68,7 @@ const removeButton = tv({
 
 /**
  * The remove icon's color: an `accent-*` class becomes its `color`, matched
- * against the tag's `data-selected`
+ * against the tag's data attributes
  */
 const removeButtonIcon = tv({
   base: 'accent-field-foreground data-[selected=true]:accent-accent-soft-foreground',

@@ -75,7 +75,12 @@ export interface PopoverTriggerProps
    */
   children?: ReactNode;
   /**
-   * Additional CSS class for the trigger
+   * Classes for the trigger. Each state is a data attribute: `data-open`,
+   * `data-disabled` (the trigger's `isDisabled` or the root's). With
+   * `asChild` the child element receives them.
+   *
+   * @example
+   * <Popover.Trigger className="data-[open=true]:opacity-70" />
    */
   className?: string;
 }
@@ -254,13 +259,25 @@ export interface PopoverArrowProps {
    */
   width?: number;
   /**
-   * Fill color of the arrow (defaults to content background)
+   * Fill color of the arrow; wins over `fillClassName`
    */
   fill?: string;
   /**
-   * Stroke (border) color of the arrow (defaults to content border color)
+   * Stroke (border) color of the arrow; wins over `strokeClassName`
    */
   stroke?: string;
+  /**
+   * Classes for the arrow's fill: an `accent-*` class becomes its color.
+   * Match it to the content's background.
+   * @default 'accent-overlay'
+   */
+  fillClassName?: string;
+  /**
+   * Classes for the arrow's stroke: an `accent-*` class becomes its color.
+   * Match it to the content's border.
+   * @default 'accent-border'
+   */
+  strokeClassName?: string;
   /**
    * Stroke width of the arrow border in pixels
    * @default 1

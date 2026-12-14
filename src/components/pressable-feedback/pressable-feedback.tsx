@@ -38,7 +38,7 @@ import {
 } from '../../helpers/internal/motion';
 import { useAppOwnedWorkletProperties } from '../../helpers/internal/motion/motion.ownership';
 import type { PressableRef, ViewRef } from '../../helpers/internal/types';
-import { createContext } from '../../helpers/internal/utils';
+import { createContext, toDataAttributes } from '../../helpers/internal/utils';
 import * as Slot from '../../primitives/slot';
 import {
   DISPLAY_NAME,
@@ -66,8 +66,19 @@ import type {
  * change of class between states (through `data-pressed` / `data-disabled`)
  * runs as a CSS transition.
  */
-const MotionPressable = createMotionComponent(Pressable);
-const MotionSlotPressable = createMotionComponent(Slot.Pressable);
+const PressableHost = forwardRef<
+  PressableRef,
+  ComponentProps<typeof Pressable> & { asChild?: boolean }
+>(({ asChild, ...props }, ref) =>
+  asChild ? (
+    <Slot.Pressable ref={ref} {...props} />
+  ) : (
+    <Pressable ref={ref} {...props} />
+  )
+);
+
+/** `asChild` reaches the Motion part, which then hands the child to `Slot` */
+const MotionPressable = createMotionComponent(PressableHost);
 const MotionView = createMotionComponent(View);
 
 const [PressableFeedbackProvider, usePressableFeedback] =
@@ -115,7 +126,7 @@ function usePressScaleLayer(options: {
 const PressableFeedbackRoot = forwardRef<PressableRef, PressableFeedbackProps>(
   (props, ref) => {
     const {
-      isDisabled = false,
+      isDisabled: isDisabledProp = false,
       className,
       style,
       animation,
@@ -126,6 +137,13 @@ const PressableFeedbackRoot = forwardRef<PressableRef, PressableFeedbackProps>(
       asChild = false,
       ...restProps
     } = props;
+
+    // A slotting parent (`Select.Trigger asChild`, `Popover.Trigger asChild`)
+    // passes its merged state as `disabled`: the pressable is disabled too, so
+    // its `data-disabled` and press handling follow the trigger
+    const { disabled: slotDisabled, ...pressableProps } =
+      restProps as typeof restProps & { disabled?: boolean | null };
+    const isDisabled = isDisabledProp || slotDisabled === true;
 
     const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
@@ -173,28 +191,24 @@ const PressableFeedbackRoot = forwardRef<PressableRef, PressableFeedbackProps>(
       [isAllAnimationsDisabled]
     );
 
-    const Root = (
-      asChild ? MotionSlotPressable : MotionPressable
-    ) as typeof MotionPressable;
-
     return (
       <AnimationSettingsProvider value={animationSettingsContextValue}>
         <PressableFeedbackProvider value={contextValue}>
-          <Root
+          <MotionPressable
             ref={ref}
+            asChild={asChild}
             disabled={isDisabled}
             className={rootClassName}
             style={resolvePressableStyle(style, isPressed)}
             motionLayer={motionLayer}
-            data-pressed={isPressed}
-            data-disabled={isDisabled}
             onLayout={handleLayout}
             onPressIn={handlePressIn}
             onPressOut={handlePressOut}
-            {...(restProps as ComponentProps<typeof MotionPressable>)}
+            {...(pressableProps as ComponentProps<typeof MotionPressable>)}
+            {...toDataAttributes({ pressed: isPressed, disabled: isDisabled })}
           >
             {children}
-          </Root>
+          </MotionPressable>
         </PressableFeedbackProvider>
       </AnimationSettingsProvider>
     );
@@ -224,9 +238,8 @@ const PressableFeedbackScale = forwardRef<ViewRef, PressableFeedbackScaleProps>(
         className={className}
         style={style}
         motionLayer={motionLayer}
-        data-pressed={isPressed}
-        data-disabled={isDisabled}
         {...restProps}
+        {...toDataAttributes({ pressed: isPressed, disabled: isDisabled })}
       >
         {children}
       </MotionView>
@@ -268,9 +281,8 @@ const PressableFeedbackHighlight = forwardRef<
       className={highlightClassName}
       style={style}
       motionLayer={motionLayer}
-      data-pressed={isPressed}
-      data-disabled={isDisabled}
       {...restProps}
+      {...toDataAttributes({ pressed: isPressed, disabled: isDisabled })}
     />
   );
 });

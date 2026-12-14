@@ -15,7 +15,8 @@ export interface CloseButtonIconProps {
   color?: string;
   /**
    * Classes for the icon's color: an `accent-*` class becomes its color
-   * (`accent-danger`)
+   * (`accent-danger`). The icon carries the button's states, so a state
+   * class works too: `data-[pressed=true]:accent-foreground`.
    * @default 'accent-muted'
    */
   colorClassName?: string;

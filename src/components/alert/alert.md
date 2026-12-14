@@ -205,19 +205,20 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### Alert.Indicator
 
-| prop           | type              | default | description                                                        |
-| -------------- | ----------------- | ------- | ------------------------------------------------------------------ |
-| `children`     | `React.ReactNode` | -       | Custom children to render instead of the default status icon       |
-| `className`    | `string`          | -       | Additional CSS classes                                             |
-| `iconProps`    | `AlertIconProps`  | -       | Props passed to the default status icon (size and color overrides) |
-| `...ViewProps` | `ViewProps`       | -       | All standard React Native View props are supported                 |
+| prop           | type              | default | description                                                                          |
+| -------------- | ----------------- | ------- | ------------------------------------------------------------------------------------ |
+| `children`     | `React.ReactNode` | -       | Custom children to render instead of the default status icon                         |
+| `className`    | `string`          | -       | Additional CSS classes                                                               |
+| `iconProps`    | `AlertIconProps`  | -       | Props passed to the default status icon (size, color and `colorClassName` overrides) |
+| `...ViewProps` | `ViewProps`       | -       | All standard React Native View props are supported                                   |
 
 #### AlertIconProps
 
-| prop    | type     | default      | description            |
-| ------- | -------- | ------------ | ---------------------- |
-| `size`  | `number` | `18`         | Icon size in pixels    |
-| `color` | `string` | status color | Icon color as a string |
+| prop             | type     | default                       | description                                                                                                   |
+| ---------------- | -------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `size`           | `number` | `18`                          | Icon size in pixels                                                                                           |
+| `color`          | `string` | -                             | Icon color as a string; wins over `colorClassName`                                                            |
+| `colorClassName` | `string` | the status's `accent-*` class | Classes for the icon's color (`accent-foreground` for `default`, `accent-<status>-soft-foreground` otherwise) |
 
 ### Alert.Content
 

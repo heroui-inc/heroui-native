@@ -20,6 +20,7 @@ import {
   type MotionLayer,
 } from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
+import { toDataAttributes } from '../../helpers/internal/utils';
 import * as CheckboxPrimitives from '../../primitives/checkbox';
 import * as CheckboxPrimitivesTypes from '../../primitives/checkbox/checkbox.types';
 import { useControlField } from '../control-field/control-field.context';
@@ -51,8 +52,15 @@ const MotionCheckboxIndicator = createMotionComponent(
 
 const useCheckbox = CheckboxPrimitives.useCheckboxContext;
 
-/** The pressed state, shared with the indicator for `data-pressed` */
-const CheckboxPressedContext = createContext(false);
+/** The root's state as data attributes, shared with the indicator and icon */
+const CheckboxDataContext = createContext(
+  toDataAttributes({
+    selected: false,
+    pressed: false,
+    disabled: false,
+    invalid: false,
+  })
+);
 
 /** The check icons take their color from a class (`colorClassName`) */
 const StyledAnimatedCheckIcon = withUniwind(AnimatedCheckIcon);
@@ -122,10 +130,19 @@ const CheckboxRoot = forwardRef<CheckboxPrimitivesTypes.RootRef, CheckboxProps>(
 
     const rootClassName = checkboxClassNames.root({
       variant: finalVariant,
-      isSelected: isSelected ?? false,
-      isInvalid,
       className,
     });
+
+    const dataAttributes = useMemo(
+      () =>
+        toDataAttributes({
+          selected: isSelected,
+          pressed: isPressed,
+          disabled: isDisabled,
+          invalid: isInvalid,
+        }),
+      [isSelected, isPressed, isDisabled, isInvalid]
+    );
 
     const transition = useMotionTransition({
       animation,
@@ -175,16 +192,12 @@ const CheckboxRoot = forwardRef<CheckboxPrimitivesTypes.RootRef, CheckboxProps>(
 
     return (
       <AnimationSettingsProvider value={animationSettingsContextValue}>
-        <CheckboxPressedContext.Provider value={isPressed}>
+        <CheckboxDataContext.Provider value={dataAttributes}>
           <MotionCheckboxRoot
             ref={ref}
             className={rootClassName}
             style={resolvePressableStyle(style, isPressed)}
             motionLayer={motionLayer}
-            data-selected={isSelected ?? false}
-            data-pressed={isPressed}
-            data-disabled={isDisabled}
-            data-invalid={isInvalid}
             isSelected={isSelected}
             onSelectedChange={onSelectedChange}
             isDisabled={isDisabled}
@@ -193,11 +206,12 @@ const CheckboxRoot = forwardRef<CheckboxPrimitivesTypes.RootRef, CheckboxProps>(
             onPressIn={handlePressIn}
             onPressOut={handlePressOut}
             {...restProps}
+            {...dataAttributes}
           >
             {backgroundElement}
             {content}
           </MotionCheckboxRoot>
-        </CheckboxPressedContext.Provider>
+        </CheckboxDataContext.Provider>
       </AnimationSettingsProvider>
     );
   }
@@ -213,7 +227,8 @@ const CheckboxIndicator = forwardRef<
     props;
 
   const { isSelected, isDisabled, isInvalid } = useCheckbox();
-  const isPressed = useContext(CheckboxPressedContext);
+  const dataAttributes = useContext(CheckboxDataContext);
+  const isPressed = dataAttributes['data-pressed'];
 
   const isAllAnimationsDisabled =
     useAnimationSettings()?.isAllAnimationsDisabled ?? false;
@@ -242,14 +257,11 @@ const CheckboxIndicator = forwardRef<
 
   // The icon's color comes from a class, matched against the same state
   const iconColorProps = {
-    'color': iconProps?.color,
-    'colorClassName': checkboxClassNames.icon({
+    color: iconProps?.color,
+    colorClassName: checkboxClassNames.icon({
       className: iconProps?.colorClassName,
     }),
-    'data-selected': isSelected ?? false,
-    'data-pressed': isPressed,
-    'data-disabled': isDisabled ?? false,
-    'data-invalid': isInvalid ?? false,
+    ...dataAttributes,
   };
 
   const content =
@@ -276,11 +288,8 @@ const CheckboxIndicator = forwardRef<
       className={indicatorClassName}
       style={style}
       motionLayer={motionLayer}
-      data-selected={isSelected ?? false}
-      data-pressed={isPressed}
-      data-disabled={isDisabled ?? false}
-      data-invalid={isInvalid ?? false}
       {...restProps}
+      {...dataAttributes}
     >
       {content}
     </MotionCheckboxIndicator>

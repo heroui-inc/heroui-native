@@ -247,7 +247,7 @@ Use `variant="danger"` on a menu item for destructive actions.
 
 ### Item Press Feedback
 
-An item fills with the `default` color (a 10% `danger` on the danger variant) and scales to 0.98 while pressed; items inside a sub-menu don't scale. Items carry `data-pressed` and `data-disabled`, so a class replaces either and animates:
+An item fills with the `default` color (a 10% `danger` on the danger variant) and scales to 0.98 while pressed; items inside a sub-menu don't scale. A `data-[pressed=true]:` class replaces either look and animates (see [Data attributes](#data-attributes)):
 
 ```tsx
 <Menu.Item className="data-[pressed=true]:bg-accent-soft">
@@ -319,7 +319,7 @@ import { ZoomIn, ZoomOut } from 'react-native-reanimated';
 </Menu.Content>;
 ```
 
-While a sub-menu is open, the content carries `data-submenu-open` and scales to 0.98 behind it with a 420 ms spring; `data-[submenu-open=true]:*` restyles that look.
+While a sub-menu is open, the content carries `data-sub-menu-open`, drops its shadow and scales to 0.98 behind it with a 420 ms spring; `data-[sub-menu-open=true]:*` restyles that look.
 
 ### Placements
 
@@ -471,6 +471,28 @@ export default function MenuExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/menu.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+| Attribute            | `true` when                                               | Parts                                                |
+| -------------------- | --------------------------------------------------------- | ---------------------------------------------------- |
+| `data-open`          | The menu is open                                          | `Menu.Trigger`                                       |
+| `data-open`          | The sub-menu is open                                      | `SubMenu`, `SubMenu.Content`, sub-menu trigger parts |
+| `data-ready`         | The content is measured and placed (popover presentation) | `Menu.Content`                                       |
+| `data-sub-menu-open` | A sub-menu inside is open (popover presentation)          | `Menu.Content`                                       |
+| `data-pressed`       | The item or the sub-menu trigger is pressed               | item parts, sub-menu trigger parts                   |
+| `data-selected`      | The item is selected                                      | item parts                                           |
+| `data-disabled`      | The trigger, the item or the sub-menu trigger is disabled | `Menu.Trigger`, item parts, sub-menu trigger parts   |
+
+The item parts are `Menu.Item`, `Menu.ItemTitle`, `Menu.ItemDescription`, `Menu.ItemIndicator` and its default icon. The sub-menu trigger parts are `SubMenu.Trigger`, `SubMenu.TriggerIndicator` and its default chevron.
+
+```tsx
+<Menu.Item className="data-[selected=true]:bg-accent-soft">...</Menu.Item>
+```
+
+`data-disabled` is the effective state: on `Menu.Trigger` the trigger's or the root's `isDisabled`; on `Menu.Item` the item's prop or its group's `isDisabled` and `disabledKeys`; on `SubMenu.Trigger` the trigger's or the sub-menu's `isDisabled`. `data-selected` on an item in a `Menu.Group` follows the group's `selectedKeys`. `Menu.Item` and `SubMenu.Trigger` are animated: a state class you add transitions, timed by their `animation` prop.
+
 ## API Reference
 
 ### Menu
@@ -493,13 +515,13 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### Menu.Trigger
 
-| prop                | type              | default | description                                             |
-| ------------------- | ----------------- | ------- | ------------------------------------------------------- |
-| `children`          | `React.ReactNode` | -       | The trigger element content                             |
-| `className`         | `string`          | -       | Additional CSS class for the trigger                    |
-| `isDisabled`        | `boolean`         | `false` | Whether the trigger is disabled                         |
-| `asChild`           | `boolean`         | -       | Render as child element using Slot pattern              |
-| `...PressableProps` | `PressableProps`  | -       | All standard React Native Pressable props are supported |
+| prop                | type              | default | description                                                         |
+| ------------------- | ----------------- | ------- | ------------------------------------------------------------------- |
+| `children`          | `React.ReactNode` | -       | The trigger element content                                         |
+| `className`         | `string`          | -       | Classes for the trigger. It carries `data-open` and `data-disabled` |
+| `isDisabled`        | `boolean`         | `false` | Whether the trigger is disabled                                     |
+| `asChild`           | `boolean`         | -       | Render as child element using Slot pattern                          |
+| `...PressableProps` | `PressableProps`  | -       | All standard React Native Pressable props are supported             |
 
 ### Menu.Portal
 
@@ -538,19 +560,19 @@ The overlay's strength is its color: `className="bg-black/40"`. In the dialog an
 
 Props when `presentation="popover"`.
 
-| prop              | type                                             | default         | description                                                                                                                  |
-| ----------------- | ------------------------------------------------ | --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `children`        | `React.ReactNode`                                | -               | The menu content                                                                                                             |
-| `presentation`    | `'popover'`                                      | -               | Presentation mode (must match Menu root)                                                                                     |
-| `placement`       | `'top' \| 'bottom' \| 'left' \| 'right'`         | `'bottom'`      | Where the menu appears relative to the trigger                                                                               |
-| `align`           | `'start' \| 'center' \| 'end'`                   | `'center'`      | Alignment of the menu relative to the trigger                                                                                |
-| `avoidCollisions` | `boolean`                                        | `true`          | Whether to reposition to avoid screen edges                                                                                  |
-| `offset`          | `number`                                         | `9`             | Distance from the trigger element in pixels                                                                                  |
-| `alignOffset`     | `number`                                         | `0`             | Offset along the alignment axis in pixels                                                                                    |
-| `width`           | `'content-fit' \| 'trigger' \| 'full' \| number` | `'content-fit'` | Content width sizing strategy                                                                                                |
-| `className`       | `string`                                         | -               | Classes for the content container. It carries `data-ready` (`false` while it is measured and placed) and `data-submenu-open` |
-| `animation`       | `MenuContentAnimation`                           | -               | How the content enters, exits and moves behind a sub-menu                                                                    |
-| `...ViewProps`    | `ViewProps`                                      | -               | All standard React Native View props are supported                                                                           |
+| prop              | type                                             | default         | description                                                                                                                   |
+| ----------------- | ------------------------------------------------ | --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `children`        | `React.ReactNode`                                | -               | The menu content                                                                                                              |
+| `presentation`    | `'popover'`                                      | -               | Presentation mode (must match Menu root)                                                                                      |
+| `placement`       | `'top' \| 'bottom' \| 'left' \| 'right'`         | `'bottom'`      | Where the menu appears relative to the trigger                                                                                |
+| `align`           | `'start' \| 'center' \| 'end'`                   | `'center'`      | Alignment of the menu relative to the trigger                                                                                 |
+| `avoidCollisions` | `boolean`                                        | `true`          | Whether to reposition to avoid screen edges                                                                                   |
+| `offset`          | `number`                                         | `9`             | Distance from the trigger element in pixels                                                                                   |
+| `alignOffset`     | `number`                                         | `0`             | Offset along the alignment axis in pixels                                                                                     |
+| `width`           | `'content-fit' \| 'trigger' \| 'full' \| number` | `'content-fit'` | Content width sizing strategy                                                                                                 |
+| `className`       | `string`                                         | -               | Classes for the content container. It carries `data-ready` (`false` while it is measured and placed) and `data-sub-menu-open` |
+| `animation`       | `MenuContentAnimation`                           | -               | How the content enters, exits and moves behind a sub-menu                                                                     |
+| `...ViewProps`    | `ViewProps`                                      | -               | All standard React Native View props are supported                                                                            |
 
 #### MenuContentAnimation
 
@@ -616,19 +638,19 @@ Extends `CloseButtonProps`. Automatically closes the menu when pressed.
 
 ### Menu.Item
 
-| prop                  | type                                                             | default     | description                                                         |
-| --------------------- | ---------------------------------------------------------------- | ----------- | ------------------------------------------------------------------- |
-| `children`            | `React.ReactNode \| ((props: MenuItemRenderProps) => ReactNode)` | -           | Child elements or a render function                                 |
-| `id`                  | `MenuKey`                                                        | -           | Unique identifier, required when inside a Menu.Group                |
-| `variant`             | `'default' \| 'danger'`                                          | `'default'` | Visual variant of the menu item                                     |
-| `isDisabled`          | `boolean`                                                        | `false`     | Whether the item is disabled                                        |
-| `isSelected`          | `boolean`                                                        | -           | Controlled selected state for standalone items                      |
-| `shouldCloseOnSelect` | `boolean`                                                        | `true`      | Whether pressing this item should close the menu                    |
-| `className`           | `string`                                                         | -           | Classes for the item. It carries `data-pressed` and `data-disabled` |
-| `style`               | `ViewStyle \| ((state) => ViewStyle)`                            | -           | Raw override: wins over className and the item's own motion         |
-| `animation`           | `MenuItemAnimation`                                              | -           | How the item moves between states                                   |
-| `onSelectedChange`    | `(selected: boolean) => void`                                    | -           | Callback when standalone item's selected state changes              |
-| `...PressableProps`   | `PressableProps`                                                 | -           | All standard React Native Pressable props are supported             |
+| prop                  | type                                                             | default     | description                                                                          |
+| --------------------- | ---------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------ |
+| `children`            | `React.ReactNode \| ((props: MenuItemRenderProps) => ReactNode)` | -           | Child elements or a render function                                                  |
+| `id`                  | `MenuKey`                                                        | -           | Unique identifier, required when inside a Menu.Group                                 |
+| `variant`             | `'default' \| 'danger'`                                          | `'default'` | Visual variant of the menu item                                                      |
+| `isDisabled`          | `boolean`                                                        | `false`     | Whether the item is disabled                                                         |
+| `isSelected`          | `boolean`                                                        | -           | Controlled selected state for standalone items                                       |
+| `shouldCloseOnSelect` | `boolean`                                                        | `true`      | Whether pressing this item should close the menu                                     |
+| `className`           | `string`                                                         | -           | Classes for the item. It carries `data-pressed`, `data-selected` and `data-disabled` |
+| `style`               | `ViewStyle \| ((state) => ViewStyle)`                            | -           | Raw override: wins over className and the item's own motion                          |
+| `animation`           | `MenuItemAnimation`                                              | -           | How the item moves between states                                                    |
+| `onSelectedChange`    | `(selected: boolean) => void`                                    | -           | Callback when standalone item's selected state changes                               |
+| `...PressableProps`   | `PressableProps`                                                 | -           | All standard React Native Pressable props are supported                              |
 
 #### MenuItemRenderProps
 
@@ -654,52 +676,53 @@ Props passed to the render function when `children` is a function.
 
 ### Menu.ItemTitle
 
-| prop           | type              | default | description                                        |
-| -------------- | ----------------- | ------- | -------------------------------------------------- |
-| `children`     | `React.ReactNode` | -       | The title text content                             |
-| `className`    | `string`          | -       | Additional CSS class for the item title            |
-| `...TextProps` | `TextProps`       | -       | All standard React Native Text props are supported |
+| prop           | type              | default | description                                                                                           |
+| -------------- | ----------------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `children`     | `React.ReactNode` | -       | The title text content                                                                                |
+| `className`    | `string`          | -       | Classes for the item title. It carries its item's `data-pressed`, `data-selected` and `data-disabled` |
+| `...TextProps` | `TextProps`       | -       | All standard React Native Text props are supported                                                    |
 
 ### Menu.ItemDescription
 
-| prop           | type              | default | description                                        |
-| -------------- | ----------------- | ------- | -------------------------------------------------- |
-| `children`     | `React.ReactNode` | -       | The description text content                       |
-| `className`    | `string`          | -       | Additional CSS class for the item description      |
-| `...TextProps` | `TextProps`       | -       | All standard React Native Text props are supported |
+| prop           | type              | default | description                                                                                                 |
+| -------------- | ----------------- | ------- | ----------------------------------------------------------------------------------------------------------- |
+| `children`     | `React.ReactNode` | -       | The description text content                                                                                |
+| `className`    | `string`          | -       | Classes for the item description. It carries its item's `data-pressed`, `data-selected` and `data-disabled` |
+| `...TextProps` | `TextProps`       | -       | All standard React Native Text props are supported                                                          |
 
 ### Menu.ItemIndicator
 
-| prop           | type                         | default       | description                                            |
-| -------------- | ---------------------------- | ------------- | ------------------------------------------------------ |
-| `children`     | `React.ReactNode`            | -             | Custom indicator content, defaults to checkmark or dot |
-| `variant`      | `'checkmark' \| 'dot'`       | `'checkmark'` | Visual variant of the indicator                        |
-| `iconProps`    | `MenuItemIndicatorIconProps` | -             | Icon configuration (checkmark variant)                 |
-| `forceMount`   | `boolean`                    | `true`        | Force mount the indicator regardless of selected state |
-| `className`    | `string`                     | -             | Additional CSS class for the item indicator            |
-| `...ViewProps` | `ViewProps`                  | -             | All standard React Native View props are supported     |
+| prop           | type                         | default       | description                                                                                               |
+| -------------- | ---------------------------- | ------------- | --------------------------------------------------------------------------------------------------------- |
+| `children`     | `React.ReactNode`            | -             | Custom indicator content, defaults to checkmark or dot                                                    |
+| `variant`      | `'checkmark' \| 'dot'`       | `'checkmark'` | Visual variant of the indicator                                                                           |
+| `iconProps`    | `MenuItemIndicatorIconProps` | -             | Configuration for the default icon (check or dot)                                                         |
+| `forceMount`   | `boolean`                    | `true`        | Force mount the indicator regardless of selected state                                                    |
+| `className`    | `string`                     | -             | Classes for the item indicator. It carries its item's `data-pressed`, `data-selected` and `data-disabled` |
+| `...ViewProps` | `ViewProps`                  | -             | All standard React Native View props are supported                                                        |
 
 #### MenuItemIndicatorIconProps
 
-| prop    | type     | default | description                                    |
-| ------- | -------- | ------- | ---------------------------------------------- |
-| `size`  | `number` | `16`    | Size of the indicator icon (8 for dot variant) |
-| `color` | `string` | `muted` | Color of the indicator icon                    |
+| prop             | type     | default          | description                                                                                                                  |
+| ---------------- | -------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `size`           | `number` | `16`             | Size of the indicator icon (8 for dot variant)                                                                               |
+| `color`          | `string` | -                | Color of the indicator icon; wins over `colorClassName`                                                                      |
+| `colorClassName` | `string` | `'accent-muted'` | Classes for the icon's color (`accent-*`). The icon carries its item's data attributes: `data-[selected=true]:accent-accent` |
 
 ### SubMenu
 
-| prop            | type                      | default | description                                                                                                     |
-| --------------- | ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
-| `children`      | `React.ReactNode`         | -       | The sub-menu content (trigger, content, and other items)                                                        |
-| `isOpen`        | `boolean`                 | -       | Controlled open state of the sub-menu                                                                           |
-| `isDefaultOpen` | `boolean`                 | -       | Open state when initially rendered (uncontrolled)                                                               |
-| `isDisabled`    | `boolean`                 | `false` | Whether the sub-menu is disabled                                                                                |
-| `className`     | `string`                  | -       | Classes for the expanding container. It carries `data-open`; its open margins and padding are `data-open` rules |
-| `style`         | `ViewStyle`               | -       | Raw override: wins over className and the container's own motion                                                |
-| `background`    | `React.ReactNode`         | -       | Background layer behind the open sub-menu surface                                                               |
-| `animation`     | `SubMenuRootAnimation`    | -       | How the sub-menu expands and collapses                                                                          |
-| `onOpenChange`  | `(open: boolean) => void` | -       | Callback fired when the sub-menu open state changes                                                             |
-| `...ViewProps`  | `ViewProps`               | -       | All standard React Native View props are supported                                                              |
+| prop            | type                      | default | description                                                                                                                      |
+| --------------- | ------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `children`      | `React.ReactNode`         | -       | The sub-menu content (trigger, content, and other items)                                                                         |
+| `isOpen`        | `boolean`                 | -       | Controlled open state of the sub-menu                                                                                            |
+| `isDefaultOpen` | `boolean`                 | -       | Open state when initially rendered (uncontrolled)                                                                                |
+| `isDisabled`    | `boolean`                 | `false` | Whether the sub-menu is disabled                                                                                                 |
+| `className`     | `string`                  | -       | Classes for the expanding container. It carries `data-open`; its open margins, padding, outline and shadow are `data-open` rules |
+| `style`         | `ViewStyle`               | -       | Raw override: wins over className and the container's own motion                                                                 |
+| `background`    | `React.ReactNode`         | -       | Background layer behind the open sub-menu surface                                                                                |
+| `animation`     | `SubMenuRootAnimation`    | -       | How the sub-menu expands and collapses                                                                                           |
+| `onOpenChange`  | `(open: boolean) => void` | -       | Callback fired when the sub-menu open state changes                                                                              |
+| `...ViewProps`  | `ViewProps`               | -       | All standard React Native View props are supported                                                                               |
 
 ##### SubMenuRootAnimation
 
@@ -755,34 +778,37 @@ Passing `background={null}` removes the layer entirely, leaving the open sub-men
 
 #### SubMenu.Trigger
 
-| prop                | type              | default | description                                             |
-| ------------------- | ----------------- | ------- | ------------------------------------------------------- |
-| `children`          | `React.ReactNode` | -       | The trigger content (title, icons, indicator, etc.)     |
-| `textValue`         | `string`          | -       | Accessible text value announced by screen readers       |
-| `className`         | `string`          | -       | Additional CSS class for the trigger                    |
-| `isDisabled`        | `boolean`         | `false` | Whether the trigger is disabled                         |
-| `asChild`           | `boolean`         | -       | Render as child element using Slot pattern              |
-| `...PressableProps` | `PressableProps`  | -       | All standard React Native Pressable props are supported |
+| prop                | type                                  | default | description                                                                                                                                                                    |
+| ------------------- | ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `children`          | `React.ReactNode`                     | -       | The trigger content (title, icons, indicator, etc.)                                                                                                                            |
+| `textValue`         | `string`                              | -       | Accessible text value announced by screen readers                                                                                                                              |
+| `className`         | `string`                              | -       | Classes for the trigger. It carries `data-open`, `data-pressed` and `data-disabled`; the disabled look is a `data-disabled` rule                                               |
+| `style`             | `ViewStyle \| ((state) => ViewStyle)` | -       | Raw override: wins over className and the trigger's own motion                                                                                                                 |
+| `isDisabled`        | `boolean`                             | `false` | Whether the trigger is disabled                                                                                                                                                |
+| `animation`         | `SubMenuTriggerAnimation`             | -       | How the trigger moves between states: its dim while another sub-menu is open, and any state class you add, on the base timing (200 ms, `ease-out`); `false` changes it at once |
+| `asChild`           | `boolean`                             | -       | Render as child element using Slot pattern                                                                                                                                     |
+| `...PressableProps` | `PressableProps`                      | -       | All standard React Native Pressable props are supported                                                                                                                        |
 
 #### SubMenu.TriggerIndicator
 
 Indicator icon that turns when the submenu opens. Defaults to a chevron-right icon, mirrored in RTL.
 
-| prop           | type                               | default | description                                                                                            |
-| -------------- | ---------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
-| `children`     | `React.ReactNode`                  | -       | Custom indicator content (replaces default chevron); it doesn't turn unless a class does               |
-| `className`    | `string`                           | -       | Classes for the indicator. It carries `data-open`; the chevron turns with `data-[open=true]:rotate-90` |
-| `style`        | `ViewStyle`                        | -       | Raw override: wins over className and the indicator's own motion                                       |
-| `iconProps`    | `SubMenuTriggerIndicatorIconProps` | -       | Icon configuration for the default chevron                                                             |
-| `animation`    | `SubMenuTriggerIndicatorAnimation` | -       | How the indicator moves                                                                                |
-| `...ViewProps` | `ViewProps`                        | -       | All standard React Native View props are supported                                                     |
+| prop           | type                               | default | description                                                                                                                                              |
+| -------------- | ---------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`     | `React.ReactNode`                  | -       | Custom indicator content (replaces default chevron); it doesn't turn unless a class does                                                                 |
+| `className`    | `string`                           | -       | Classes for the indicator. It carries its trigger's `data-open`, `data-pressed` and `data-disabled`; the chevron turns with `data-[open=true]:rotate-90` |
+| `style`        | `ViewStyle`                        | -       | Raw override: wins over className and the indicator's own motion                                                                                         |
+| `iconProps`    | `SubMenuTriggerIndicatorIconProps` | -       | Icon configuration for the default chevron                                                                                                               |
+| `animation`    | `SubMenuTriggerIndicatorAnimation` | -       | How the indicator moves                                                                                                                                  |
+| `...ViewProps` | `ViewProps`                        | -       | All standard React Native View props are supported                                                                                                       |
 
 ##### SubMenuTriggerIndicatorIconProps
 
-| prop    | type     | default | description                 |
-| ------- | -------- | ------- | --------------------------- |
-| `size`  | `number` | `16`    | Size of the indicator icon  |
-| `color` | `string` | `muted` | Color of the indicator icon |
+| prop             | type     | default          | description                                                                                                                     |
+| ---------------- | -------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `size`           | `number` | `16`             | Size of the indicator icon                                                                                                      |
+| `color`          | `string` | -                | Color of the indicator icon; wins over `colorClassName`                                                                         |
+| `colorClassName` | `string` | `'accent-muted'` | Classes for the icon's color (`accent-*`). The icon carries its trigger's data attributes: `data-[open=true]:accent-foreground` |
 
 ##### SubMenuTriggerIndicatorAnimation
 

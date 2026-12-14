@@ -23,9 +23,17 @@ export interface AlertIconProps {
    */
   size?: number;
   /**
-   * Icon color as a CSS color string
+   * Icon color as a CSS color string; wins over `colorClassName`
    */
   color?: string;
+  /**
+   * Classes for the icon's color: an `accent-*` class becomes its color
+   * (`accent-danger`)
+   * @default the status color: 'accent-foreground' (default),
+   * 'accent-accent-soft-foreground', 'accent-success-soft-foreground',
+   * 'accent-warning-soft-foreground', 'accent-danger-soft-foreground'
+   */
+  colorClassName?: string;
 }
 
 /**
@@ -68,7 +76,8 @@ export interface AlertIndicatorProps
    */
   className?: string;
   /**
-   * Props passed to the default status icon (size and color overrides)
+   * Props passed to the default status icon (size, color and
+   * `colorClassName` overrides)
    */
   iconProps?: AlertIconProps;
 }

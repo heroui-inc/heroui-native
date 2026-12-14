@@ -319,7 +319,7 @@ Add a visual indicator to show the open/close state of the select. The indicator
 
 ### Pressed Items
 
-Items carry `data-pressed`, `data-selected` and `data-disabled`. They have no pressed look by default; a class adds one and animates:
+A disabled item is dimmed. Items have no pressed look by default; a `data-[pressed=true]:` class adds one and animates (see [Data attributes](#data-attributes)):
 
 ```tsx
 <Select.Item
@@ -484,6 +484,29 @@ export default function SelectExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/select.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+| Attribute          | `true` when                                               | Parts                                                        |
+| ------------------ | --------------------------------------------------------- | ------------------------------------------------------------ |
+| `data-open`        | The select is open                                        | `Select.Trigger`, `Select.TriggerIndicator`, default chevron |
+| `data-pressed`     | The trigger is pressed                                    | `Select.Trigger`                                             |
+| `data-disabled`    | The trigger or the root is disabled                       | `Select.Trigger`                                             |
+| `data-placeholder` | No value is selected                                      | `Select.Value`                                               |
+| `data-ready`       | The content is measured and placed (popover presentation) | `Select.Content`                                             |
+| `data-selected`    | The item is selected                                      | item parts                                                   |
+| `data-pressed`     | The item is pressed                                       | item parts                                                   |
+| `data-disabled`    | The item is disabled                                      | item parts                                                   |
+
+The item parts are `Select.Item`, `Select.ItemLabel`, `Select.ItemDescription`, `Select.ItemIndicator` and its default check icon.
+
+```tsx
+<Select.Trigger className="data-[open=true]:border-accent">...</Select.Trigger>
+```
+
+With `asChild`, the child element receives the trigger's attributes.
+
 ## API Reference
 
 ### Select
@@ -514,23 +537,25 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 | ------------------- | ------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------- |
 | `variant`           | `'default' \| 'unstyled'` | `'default'` | The variant of the trigger. `'default'` applies pre-styled container styles, `'unstyled'` removes default styling |
 | `children`          | `ReactNode`               | -           | The trigger element content                                                                                       |
-| `className`         | `string`                  | -           | Additional CSS classes for the trigger                                                                            |
+| `className`         | `string`                  | -           | Classes for the trigger. It carries `data-open`, `data-disabled` and `data-pressed`                               |
 | `asChild`           | `boolean`                 | `true`      | Whether to render as a child element                                                                              |
-| `isDisabled`        | `boolean`                 | -           | Whether the trigger is disabled                                                                                   |
+| `isDisabled`        | `boolean`                 | -           | Whether the trigger is disabled. The root's `isDisabled` disables it too                                          |
 | `...PressableProps` | `PressableProps`          | -           | All standard React Native Pressable props are supported                                                           |
 
 ### Select.Value
 
-| prop           | type        | default | description                                        |
-| -------------- | ----------- | ------- | -------------------------------------------------- |
-| `placeholder`  | `string`    | -       | Placeholder text when no value is selected         |
-| `className`    | `string`    | -       | Additional CSS classes for the value               |
-| `...TextProps` | `TextProps` | -       | All standard React Native Text props are supported |
+| prop           | type        | default | description                                          |
+| -------------- | ----------- | ------- | ---------------------------------------------------- |
+| `placeholder`  | `string`    | -       | Placeholder text when no value is selected           |
+| `className`    | `string`    | -       | Classes for the value. It carries `data-placeholder` |
+| `...TextProps` | `TextProps` | -       | All standard React Native Text props are supported   |
 
-**Note:** The value component automatically applies different text colors based on selection state:
+**Note:** The value carries `data-placeholder`, `true` while no value is selected. Its text color depends on it:
 
-- When a value is selected: `text-foreground`
-- When no value is selected (placeholder): `text-field-placeholder`
+- When a value is selected (`data-placeholder=false`): `text-foreground`
+- When no value is selected (`data-placeholder=true`): `text-field-placeholder`
+
+Change the placeholder color with `data-[placeholder=true]:text-muted`.
 
 ### Select.TriggerIndicator
 
@@ -696,7 +721,7 @@ Select.Close extends [CloseButton](../close-button/close-button.md) and automati
 | `children`          | `ReactNode \| ((props: SelectItemRenderProps) => ReactNode)` | -       | Custom item content. Defaults to label and indicator, or a render function           |
 | `value`             | `any`                                                        | -       | The value associated with this item (required)                                       |
 | `label`             | `string`                                                     | -       | The label text for this item (required)                                              |
-| `isDisabled`        | `boolean`                                                    | `false` | Whether this item is disabled                                                        |
+| `disabled`          | `boolean`                                                    | `false` | Whether this item is disabled. A disabled item is dimmed                             |
 | `className`         | `string`                                                     | -       | Classes for the item. It carries `data-pressed`, `data-selected` and `data-disabled` |
 | `style`             | `ViewStyle \| ((state) => ViewStyle)`                        | -       | Raw override: wins over className and the item's own motion                          |
 | `animation`         | `SelectItemAnimation`                                        | -       | How the item moves between states (200 ms by default; `false` for none)              |
@@ -715,35 +740,35 @@ When using a render function for `children`, the following props are provided:
 
 ### Select.ItemLabel
 
-| prop           | type        | default | description                                        |
-| -------------- | ----------- | ------- | -------------------------------------------------- |
-| `className`    | `string`    | -       | Additional CSS classes for the item label          |
-| `...TextProps` | `TextProps` | -       | All standard React Native Text props are supported |
+| prop           | type        | default | description                                                                                           |
+| -------------- | ----------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| `className`    | `string`    | -       | Classes for the item label. It carries the item's `data-selected`, `data-pressed` and `data-disabled` |
+| `...TextProps` | `TextProps` | -       | All standard React Native Text props are supported                                                    |
 
 ### Select.ItemDescription
 
-| prop           | type        | default | description                                        |
-| -------------- | ----------- | ------- | -------------------------------------------------- |
-| `children`     | `ReactNode` | -       | The description text content                       |
-| `className`    | `string`    | -       | Additional CSS classes for the item description    |
-| `...TextProps` | `TextProps` | -       | All standard React Native Text props are supported |
+| prop           | type        | default | description                                                                                                 |
+| -------------- | ----------- | ------- | ----------------------------------------------------------------------------------------------------------- |
+| `children`     | `ReactNode` | -       | The description text content                                                                                |
+| `className`    | `string`    | -       | Classes for the item description. It carries the item's `data-selected`, `data-pressed` and `data-disabled` |
+| `...TextProps` | `TextProps` | -       | All standard React Native Text props are supported                                                          |
 
 ### Select.ItemIndicator
 
-| prop           | type                           | default | description                                        |
-| -------------- | ------------------------------ | ------- | -------------------------------------------------- |
-| `children`     | `ReactNode`                    | -       | Custom indicator content. Defaults to check icon   |
-| `className`    | `string`                       | -       | Additional CSS classes for the item indicator      |
-| `iconProps`    | `SelectItemIndicatorIconProps` | -       | Check icon configuration                           |
-| `...ViewProps` | `ViewProps`                    | -       | All standard React Native View props are supported |
+| prop           | type                           | default | description                                                                                               |
+| -------------- | ------------------------------ | ------- | --------------------------------------------------------------------------------------------------------- |
+| `children`     | `ReactNode`                    | -       | Custom indicator content. Defaults to check icon                                                          |
+| `className`    | `string`                       | -       | Classes for the item indicator. It carries the item's `data-selected`, `data-pressed` and `data-disabled` |
+| `iconProps`    | `SelectItemIndicatorIconProps` | -       | Check icon configuration                                                                                  |
+| `...ViewProps` | `ViewProps`                    | -       | All standard React Native View props are supported                                                        |
 
 #### SelectItemIndicatorIconProps
 
-| prop             | type     | default                           | description                                                         |
-| ---------------- | -------- | --------------------------------- | ------------------------------------------------------------------- |
-| `size`           | `number` | `16`                              | Size of the icon                                                    |
-| `color`          | `string` | -                                 | Color of the icon; wins over `colorClassName`                       |
-| `colorClassName` | `string` | `'accent-accent-soft-foreground'` | Classes for the icon's color: an `accent-*` class becomes its color |
+| prop             | type     | default                           | description                                                                                                                                          |
+| ---------------- | -------- | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `size`           | `number` | `16`                              | Size of the icon                                                                                                                                     |
+| `color`          | `string` | -                                 | Color of the icon; wins over `colorClassName`                                                                                                        |
+| `colorClassName` | `string` | `'accent-accent-soft-foreground'` | Classes for the icon's color: an `accent-*` class becomes its color. The icon carries the item's `data-selected`, `data-pressed` and `data-disabled` |
 
 ## Hooks
 

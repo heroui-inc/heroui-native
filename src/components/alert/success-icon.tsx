@@ -6,7 +6,10 @@ import type { AlertIconProps } from './alert.types';
  * Success check circle icon for the Alert indicator.
  * Used for the "success" status value.
  */
-export const SuccessIcon: React.FC<AlertIconProps> = ({ size = 20, color }) => {
+export const SuccessIcon: React.FC<Pick<AlertIconProps, 'size' | 'color'>> = ({
+  size = 20,
+  color,
+}) => {
   return (
     <Svg
       width={size}

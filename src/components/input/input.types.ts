@@ -10,7 +10,11 @@ import type { TextInputRef } from '../../helpers/internal/types';
  * frosted-glass blur layer when the theme is `glass`).
  */
 export type InputBackgroundProps = ViewProps & {
-  /** Additional CSS classes */
+  /**
+   * Classes for the background. Inside an Input it carries the input's
+   * state: `data-focused`, `data-invalid`, `data-disabled`,
+   * `data-readonly`.
+   */
   className?: string;
   /**
    * Theme color token forwarded to the theme content as the opaque fallback
@@ -40,7 +44,13 @@ export interface InputProps extends TextInputProps {
    */
   variant?: 'primary' | 'secondary';
   /**
-   * Additional CSS classes for the text input element
+   * Classes for the text input. Each state is a data attribute:
+   * `data-focused`, `data-invalid`, `data-disabled`, `data-readonly`
+   * (not editable while enabled); the container and the background carry
+   * them too.
+   *
+   * @example
+   * <Input className="data-[focused=true]:border-success" />
    */
   className?: string;
   /**
@@ -48,7 +58,8 @@ export interface InputProps extends TextInputProps {
    * background layer and the text input (e.g. `flex-1` in row layouts).
    * When no background layer is present the text input is the root element,
    * so these classes are merged onto it instead — root-level layout stays
-   * consistent across themes either way.
+   * consistent across themes either way. Carries the same data attributes
+   * as the text input.
    */
   containerClassName?: string;
   /**
@@ -64,8 +75,9 @@ export interface InputProps extends TextInputProps {
    */
   background?: ReactNode;
   /**
-   * Custom className for the selection color
-   * @default "accent-accent"
+   * Custom className for the selection color. Matched against the text
+   * input's data attributes.
+   * @default "accent-accent data-[invalid=true]:accent-danger"
    */
   selectionColorClassName?: string;
   /**

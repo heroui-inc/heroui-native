@@ -158,6 +158,24 @@ export default function InputGroupExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/input-group.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `InputGroup.Prefix` and `InputGroup.Suffix`:
+
+| Attribute       | `true` when           |
+| --------------- | --------------------- |
+| `data-disabled` | The group is disabled |
+
+```tsx
+<InputGroup.Prefix className="data-[disabled=true]:opacity-30">
+  ...
+</InputGroup.Prefix>
+```
+
+`InputGroup.Input` is an `Input` and carries its attributes (`data-focused`, `data-invalid`, `data-disabled`, `data-readonly`): see [Input](../input/input.md#data-attributes).
+
 ## API Reference
 
 ### InputGroup

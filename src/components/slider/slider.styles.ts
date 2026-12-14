@@ -9,13 +9,9 @@ const root = tv({
       horizontal: 'slider__root--orientation-horizontal',
       vertical: 'slider__root--orientation-vertical',
     },
-    isDisabled: {
-      true: 'slider__root--is-disabled',
-    },
   },
   defaultVariants: {
     orientation: 'horizontal',
-    isDisabled: false,
   },
 });
 

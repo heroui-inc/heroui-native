@@ -51,23 +51,7 @@ PressableFeedback shrinks while pressed out of the box: by the same few points a
 </PressableFeedback>
 ```
 
-### Styling States
-
-The root and its parts carry `data-pressed` and `data-disabled`, so the pressed look is a class and animates:
-
-```tsx
-<PressableFeedback className="rounded-2xl bg-surface data-[pressed=true]:bg-surface-secondary">
-  ...
-</PressableFeedback>
-```
-
-A transform class replaces the default press scale with a fixed one:
-
-```tsx
-<PressableFeedback className="data-[pressed=true]:scale-95">
-  ...
-</PressableFeedback>
-```
+### Custom Highlight and Ripple
 
 The highlight's background color is its color at full press, so the color's alpha is its strength. The same goes for the ripple, through the `ripple` slot:
 
@@ -180,6 +164,35 @@ export default function PressableFeedbackExample() {
 ```
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/pressable-feedback.tsx>).
+
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `PressableFeedback`, `PressableFeedback.Scale` and `PressableFeedback.Highlight`:
+
+| Attribute       | `true` when               |
+| --------------- | ------------------------- |
+| `data-pressed`  | The pressable is pressed  |
+| `data-disabled` | The pressable is disabled |
+
+```tsx
+<PressableFeedback className="rounded-2xl bg-surface data-[pressed=true]:bg-surface-secondary">
+  ...
+</PressableFeedback>
+```
+
+With `asChild` the attributes, handlers and resolved style reach the child. Inside a trigger with `asChild` (`<Select.Trigger asChild><Button /></Select.Trigger>`), the trigger's disabled state counts: the button carries `data-disabled="true"` and can't be pressed.
+
+### Default state styles
+
+A transform class replaces the default press scale with a fixed one:
+
+```tsx
+<PressableFeedback className="data-[pressed=true]:scale-95">
+  ...
+</PressableFeedback>
+```
 
 ## API Reference
 

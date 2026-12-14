@@ -41,19 +41,28 @@
     background-color: var(--color-fill);
   }
 
-  /* Slot - booleans (invalid declared after active so it wins the cascade) */
+  /*
+   * Slot - state (data attributes on the slot: `data-active`,
+   * `data-filled`, `data-invalid`, `data-disabled`). Utilities sit in a
+   * later layer, so `data-[active=true]:outline-success` always wins.
+   */
 
-  .input-otp__slot--is-active {
+  .input-otp__slot[data-active='true'] {
     outline-width: 2px;
     outline-color: var(--color-accent);
   }
 
-  .input-otp__slot--is-invalid {
+  .input-otp__slot[data-invalid='true'] {
     outline-width: 2px;
     outline-color: var(--color-danger);
   }
 
-  .input-otp__slot--is-disabled {
+  /* Invalid wins over active: more specific, not later in the file */
+  .input-otp__slot[data-active='true'][data-invalid='true'] {
+    outline-color: var(--color-danger);
+  }
+
+  .input-otp__slot[data-disabled='true'] {
     opacity: var(--opacity-disabled);
     pointer-events: none;
   }

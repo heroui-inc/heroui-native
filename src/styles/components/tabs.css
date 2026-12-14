@@ -63,18 +63,19 @@
     gap: calc(var(--spacing) * 1.5);
   }
 
+  .tabs__trigger[data-disabled='true'] {
+    @apply element-disabled;
+  }
+
   .tabs__label {
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);
+    color: var(--color-muted);
     @apply font-medium;
   }
 
-  .tabs__label--is-selected {
+  .tabs__label[data-selected='true'] {
     color: var(--color-segment-foreground);
-  }
-
-  .tabs__label--is-selected-false {
-    color: var(--color-muted);
   }
 
   /*

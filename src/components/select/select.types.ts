@@ -119,7 +119,12 @@ export interface SelectTriggerProps extends SelectPrimitivesTypes.TriggerProps {
    */
   children?: ReactNode;
   /**
-   * Additional CSS class for the trigger
+   * Classes for the trigger. Each state is a data attribute: `data-open`,
+   * `data-disabled` (the trigger's `isDisabled` or the root's),
+   * `data-pressed`. With `asChild` the child element receives them.
+   *
+   * @example
+   * <Select.Trigger className="data-[open=true]:border-accent" />
    */
   className?: string;
   /**
@@ -148,8 +153,8 @@ export interface SelectTriggerIndicatorIconProps {
    */
   color?: string;
   /**
-   * Classes for the icon's color: an `accent-*` class becomes its color,
-   * and the icon carries `data-open`
+   * Classes for the icon's color: an `accent-*` class becomes its color.
+   * The icon carries `data-open`, so `data-[open=true]:accent-accent` works.
    * @default 'accent-foreground'
    */
   colorClassName?: string;
@@ -362,7 +367,11 @@ export type SelectCloseProps = CloseButtonProps;
  */
 export interface SelectValueProps extends SelectPrimitivesTypes.ValueProps {
   /**
-   * Additional CSS class for the value
+   * Classes for the value text. It carries `data-placeholder`: `true` while
+   * no value is selected and the placeholder shows.
+   *
+   * @example
+   * <Select.Value className="data-[placeholder=true]:text-muted" />
    */
   className?: string;
 }
@@ -408,9 +417,13 @@ export type SelectItemAnimation = MotionAnimation;
 export interface SelectItemProps
   extends Omit<SelectPrimitivesTypes.ItemProps, 'children' | 'style'> {
   /**
-   * Classes for the item. It carries `data-pressed`, `data-selected` and
-   * `data-disabled`, so `data-[pressed=true]:bg-*` styles the pressed state
-   * and animates.
+   * Classes for the item. Each state is a data attribute: `data-selected`,
+   * `data-pressed`, `data-disabled`; its label, description, indicator and
+   * check icon carry them too. `data-[pressed=true]:bg-*` styles the pressed
+   * state and animates.
+   *
+   * @example
+   * <Select.Item className="rounded-xl data-[pressed=true]:bg-default" />
    */
   className?: string;
   /**
@@ -431,7 +444,11 @@ export interface SelectItemProps
  */
 export interface SelectItemLabelProps extends Omit<TextProps, 'children'> {
   /**
-   * Additional CSS class for the item label
+   * Classes for the item label. It carries the item's `data-selected`,
+   * `data-pressed` and `data-disabled`.
+   *
+   * @example
+   * <Select.ItemLabel className="data-[selected=true]:text-accent" />
    */
   className?: string;
 }
@@ -441,7 +458,8 @@ export interface SelectItemLabelProps extends Omit<TextProps, 'children'> {
  */
 export interface SelectItemDescriptionProps extends TextProps {
   /**
-   * Additional CSS class for the item description
+   * Classes for the item description. It carries the item's
+   * `data-selected`, `data-pressed` and `data-disabled`.
    */
   className?: string;
 }
@@ -461,7 +479,8 @@ export interface SelectItemIndicatorIconProps {
   color?: string;
   /**
    * Classes for the check icon's color: an `accent-*` class becomes its
-   * color
+   * color. The icon carries the item's `data-selected`, `data-pressed` and
+   * `data-disabled`, so `data-[pressed=true]:accent-foreground` works.
    * @default 'accent-accent-soft-foreground'
    */
   colorClassName?: string;
@@ -473,7 +492,8 @@ export interface SelectItemIndicatorIconProps {
 export interface SelectItemIndicatorProps
   extends SelectPrimitivesTypes.ItemIndicatorProps {
   /**
-   * Additional CSS class for the item indicator
+   * Classes for the item indicator. It carries the item's `data-selected`,
+   * `data-pressed` and `data-disabled`.
    */
   className?: string;
   /**

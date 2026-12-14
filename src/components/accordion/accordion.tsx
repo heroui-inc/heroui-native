@@ -1,7 +1,7 @@
 import { useMemo, type ComponentProps, type RefObject } from 'react';
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { withUniwind } from 'uniwind';
 import {
   ChevronDownIcon,
   ThemeBackground,
@@ -16,9 +16,11 @@ import {
   useMotionPresence,
   useMotionRootDisabled,
   useMotionTransition,
+  usePressState,
   type MotionLayer,
 } from '../../helpers/internal/motion';
 import { useSubscription } from '../../helpers/internal/store';
+import { toDataAttributes } from '../../helpers/internal/utils';
 import * as AccordionPrimitive from '../../primitives/accordion';
 import {
   CONTENT_PRESENCE,
@@ -57,6 +59,9 @@ const AnimatedItemView = Animated.createAnimatedComponent(
  */
 const MotionIndicator = createMotionComponent(AccordionPrimitive.Indicator);
 
+/** The default chevron takes its color from a class (`colorClassName`) */
+const StyledChevronDownIcon = withUniwind(ChevronDownIcon);
+
 // ------------------------------------------------------------------------------
 
 const useAccordion = AccordionPrimitive.useRootContext;
@@ -68,6 +73,12 @@ const useAccordionItem = AccordionPrimitive.useItemContext;
  */
 function useStyleConfig(): AccordionStyleConfig {
   return useAccordionItem().config.extra as AccordionStyleConfig;
+}
+
+/** The item's effective disabled state: the item's own or the root's */
+function useIsItemDisabled(): boolean {
+  const { isDisabled, config } = useAccordionItem();
+  return Boolean(isDisabled || config.isDisabled);
 }
 
 // ------------------------------------------------------------------------------
@@ -222,6 +233,7 @@ const Item = ({ ref, ...props }: AccordionItemProps) => {
     isDisabledProp as boolean | undefined
   );
   const { isExpanded } = state;
+  const isDisabled = Boolean(isDisabledProp || state.config.isDisabled);
   const {
     layoutTransition,
     hideSeparator,
@@ -257,6 +269,7 @@ const Item = ({ ref, ...props }: AccordionItemProps) => {
         ComponentProps<typeof AnimatedItemView>,
         'state' | 'ref'
       >)}
+      {...toDataAttributes({ expanded: isExpanded, disabled: isDisabled })}
     >
       {content}
       {hasSeparator && (
@@ -269,9 +282,23 @@ const Item = ({ ref, ...props }: AccordionItemProps) => {
 // ------------------------------------------------------------------------------
 
 const Trigger = ({ ref, ...props }: AccordionTriggerProps) => {
-  const { children, className, ...restProps } = props;
+  const {
+    children,
+    className,
+    isDisabled: isDisabledProp,
+    onPressIn,
+    onPressOut,
+    ...restProps
+  } = props;
 
+  const { isExpanded } = useAccordionItem();
   const { variant } = useStyleConfig();
+  const isItemDisabled = useIsItemDisabled();
+
+  const { isPressed, handlePressIn, handlePressOut } = usePressState({
+    onPressIn,
+    onPressOut,
+  });
 
   const triggerClassName = accordionClassNames.trigger({
     variant,
@@ -283,7 +310,15 @@ const Trigger = ({ ref, ...props }: AccordionTriggerProps) => {
       <AccordionPrimitive.Trigger
         ref={ref}
         className={triggerClassName}
+        isDisabled={isDisabledProp}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
         {...restProps}
+        {...toDataAttributes({
+          expanded: isExpanded,
+          disabled: Boolean(isDisabledProp) || isItemDisabled,
+          pressed: isPressed,
+        })}
       >
         {children}
       </AccordionPrimitive.Trigger>
@@ -297,12 +332,11 @@ const Indicator = ({ ref, ...props }: AccordionIndicatorProps) => {
   const { children, className, iconProps, animation, style, ...restProps } =
     props;
 
-  const { isExpanded, isDisabled } = useAccordionItem();
+  const { isExpanded } = useAccordionItem();
+  const isDisabled = useIsItemDisabled();
 
   const isAllAnimationsDisabled =
     useAnimationSettings()?.isAllAnimationsDisabled ?? false;
-
-  const themeColorForeground = useThemeColor('foreground');
 
   // Only the default chevron rotates: custom children (an icon that swaps
   // between states) are left alone, as in v1
@@ -322,20 +356,28 @@ const Indicator = ({ ref, ...props }: AccordionIndicatorProps) => {
     [transition]
   );
 
+  const dataAttributes = toDataAttributes({
+    expanded: isExpanded,
+    disabled: isDisabled,
+  });
+
   return (
     <MotionIndicator
       ref={ref}
       className={indicatorClassName}
       style={style}
       motionLayer={motionLayer}
-      data-expanded={isExpanded}
-      data-disabled={isDisabled ?? false}
       {...restProps}
+      {...dataAttributes}
     >
       {children ?? (
-        <ChevronDownIcon
+        <StyledChevronDownIcon
           size={iconProps?.size ?? DEFAULT_ICON_SIZE}
-          color={iconProps?.color ?? themeColorForeground}
+          color={iconProps?.color}
+          colorClassName={accordionClassNames.indicatorIcon({
+            className: iconProps?.colorClassName,
+          })}
+          {...dataAttributes}
         />
       )}
     </MotionIndicator>
@@ -431,10 +473,12 @@ Content.displayName = DISPLAY_NAME.CONTENT;
  *
  * @component Accordion.Item - Container for individual accordion items.
  * Wraps the trigger and content, managing the expanded state for each item.
- * Supports render function children that receive expansion state.
+ * Supports render function children that receive expansion state. Carries
+ * `data-expanded` and `data-disabled` (the item's or the root's).
  *
  * @component Accordion.Trigger - Interactive element that toggles item expansion.
- * Built on Header and Trigger primitives.
+ * Built on Header and Trigger primitives. Carries `data-expanded`,
+ * `data-disabled` (its own, the item's or the root's) and `data-pressed`.
  *
  * @component Accordion.Indicator - Optional visual indicator showing expansion state.
  * Defaults to a chevron that turns over when the item expands. Its states

@@ -3,7 +3,7 @@ import type { GestureResponderEvent, StyleProp, ViewStyle } from 'react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { withUniwind } from 'uniwind';
 import { cn } from '../../helpers/external/utils';
 import {
   HeroText,
@@ -24,6 +24,7 @@ import type {
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
+import { toDataAttributes } from '../../helpers/internal/utils';
 import * as PopoverPrimitives from '../../primitives/popover';
 import * as PopoverPrimitivesTypes from '../../primitives/popover/popover.types';
 import { useIsInPortalScope } from '../../primitives/portal/portal';
@@ -72,7 +73,23 @@ const AnimatedContent = Animated.createAnimatedComponent(
  */
 const MotionContent = createMotionComponent(PopoverPrimitives.Content);
 
+/**
+ * A custom `entering` plays on mount, once the content is placed (the hidden
+ * probe measures the placed look too)
+ */
+const PLACED = toDataAttributes({ ready: true });
+
 const usePopover = PopoverPrimitives.useRootContext;
+
+/**
+ * The arrow takes its fill and stroke from classes (`fillClassName`,
+ * `strokeClassName`): an `accent-*` class becomes the color. An explicit
+ * `fill` / `stroke` wins.
+ */
+const StyledArrowSvg = withUniwind(ArrowSvg, {
+  fill: { fromClassName: 'fillClassName', styleProperty: 'accentColor' },
+  stroke: { fromClassName: 'strokeClassName', styleProperty: 'accentColor' },
+});
 
 const PopoverContentContext = createContext<PopoverContentContextValue>({
   placement: undefined,
@@ -141,7 +158,19 @@ const PopoverTrigger = forwardRef<
   PopoverPrimitivesTypes.TriggerRef,
   PopoverTriggerProps
 >((props, ref) => {
-  return <PopoverPrimitives.Trigger ref={ref} {...props} />;
+  const { isOpen, isDisabled: isRootDisabled } = usePopover();
+
+  return (
+    <PopoverPrimitives.Trigger
+      ref={ref}
+      {...props}
+      {...toDataAttributes({
+        open: isOpen,
+        // The root disables every trigger; a trigger can only add to it
+        disabled: Boolean(props.isDisabled || isRootDisabled),
+      })}
+    />
+  );
 });
 
 // --------------------------------------------------
@@ -347,8 +376,8 @@ const PopoverContentPopover = forwardRef<
               className={contentClassName}
               style={style}
               motionLayer={motionLayer}
-              data-ready={isReady}
               {...props}
+              {...toDataAttributes({ ready: isReady })}
             >
               {contentChildren}
             </MotionContent>
@@ -376,6 +405,7 @@ const PopoverContentPopover = forwardRef<
             className={contentClassName}
             style={[popoverStyleSheet.contentContainer, style]}
             {...props}
+            {...PLACED}
           >
             {contentChildren}
           </AnimatedContent>
@@ -395,6 +425,7 @@ const PopoverContentPopover = forwardRef<
           className={cn(contentClassName, 'absolute opacity-0')}
           style={[popoverStyleSheet.contentContainer, style]}
           {...props}
+          {...PLACED}
         >
           {children}
         </AnimatedContent>
@@ -527,16 +558,14 @@ const PopoverArrow = forwardRef<ViewRef, PopoverArrowProps>(
       width = 20,
       fill,
       stroke,
+      fillClassName,
+      strokeClassName,
       strokeWidth = 1,
       placement: placementLocal,
       strokeBaselineInset = 1,
     },
     ref
   ) => {
-    const [themeColorOverlay, themeColorBorder] = useThemeColor([
-      'overlay',
-      'border',
-    ]);
     const { triggerPosition, contentLayout } = usePopover();
     const { placement: placementContext } = use(PopoverContentContext);
 
@@ -553,9 +582,6 @@ const PopoverArrow = forwardRef<ViewRef, PopoverArrowProps>(
     ) {
       return null;
     }
-
-    const arrowFill = fill || themeColorOverlay;
-    const arrowStroke = stroke || themeColorBorder;
 
     const getArrowPosition = (): StyleProp<ViewStyle> => {
       const triggerCenterX = triggerPosition.pageX + triggerPosition.width / 2;
@@ -621,12 +647,19 @@ const PopoverArrow = forwardRef<ViewRef, PopoverArrowProps>(
         {children ? (
           children
         ) : (
-          <ArrowSvg
+          <StyledArrowSvg
             width={width}
             height={height}
             placement={placement}
-            fill={arrowFill}
-            stroke={arrowStroke}
+            // An empty color falls back to the class, as before
+            fill={fill || undefined}
+            stroke={stroke || undefined}
+            fillClassName={popoverClassNames.arrowFill({
+              className: fillClassName,
+            })}
+            strokeClassName={popoverClassNames.arrowStroke({
+              className: strokeClassName,
+            })}
             strokeWidth={strokeWidth}
           />
         )}
@@ -655,7 +688,8 @@ PopoverArrow.displayName = DISPLAY_NAME.ARROW;
  * and provides context to child components. Handles placement, alignment, and collision detection.
  *
  * @component Popover.Trigger - Clickable element that toggles the popover visibility.
- * Wraps any child element with press handlers.
+ * Wraps any child element with press handlers. Carries `data-open` and
+ * `data-disabled`.
  *
  * @component Popover.Portal - Renders popover content in a portal layer above other content.
  * Ensures proper stacking and positioning.
@@ -674,7 +708,8 @@ PopoverArrow.displayName = DISPLAY_NAME.ARROW;
  * via the `background` prop on Popover.Content.
  *
  * @component Popover.Arrow - Optional arrow indicator pointing to the trigger element.
- * Automatically positions itself based on popover placement.
+ * Automatically positions itself based on popover placement. Its fill and
+ * stroke colors come from `accent-*` classes (`fillClassName`, `strokeClassName`).
  *
  * @component Popover.Close - Close button for the popover.
  * Can accept custom children or uses default close icon.

@@ -16,7 +16,7 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { withUniwind } from 'uniwind';
 import {
   ChevronRightIcon,
   ThemeBackground,
@@ -32,11 +32,16 @@ import {
   useMotionPresence,
   useMotionRootDisabled,
   useMotionTransition,
+  usePressState,
   type MotionLayer,
   type MotionStyle,
 } from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
-import { createContext } from '../../helpers/internal/utils';
+import {
+  createContext,
+  toDataAttributes,
+  type DataAttributes,
+} from '../../helpers/internal/utils';
 import { useRootContext as useMenu } from '../../primitives/menu';
 import * as SubMenuPrimitives from '../../primitives/sub-menu';
 import type * as SubMenuPrimitivesTypes from '../../primitives/sub-menu/sub-menu.types';
@@ -48,6 +53,7 @@ import {
   DISPLAY_NAME,
   ROOT_MOTION,
   TRIGGER_INDICATOR_MOTION,
+  TRIGGER_MOTION,
 } from './sub-menu.constants';
 import { subMenuClassNames, subMenuStyleSheet } from './sub-menu.styles';
 import type {
@@ -64,17 +70,35 @@ import type {
 
 /**
  * These parts resolve `className` before Reanimated sees the style, so a
- * change of class between states (`data-open`) runs as a CSS transition.
- * The root also owns its height, computed from the measured trigger and
- * content, and shares where the content sits.
+ * change of class between states (`data-open`, `data-pressed`) runs as a
+ * CSS transition. The root also owns its height, computed from the measured
+ * trigger and content, and shares where the content sits.
  */
 const MotionRootContent = createMotionComponent(View);
+
+const MotionTrigger = createMotionComponent(SubMenuPrimitives.Trigger);
 
 const MotionTriggerIndicator = createMotionComponent(View);
 
 const MotionContent = createMotionComponent(SubMenuPrimitives.Content);
 
 const useSubMenu = SubMenuPrimitives.useSubMenuContext;
+
+/** The chevron takes its color from a class (`colorClassName`) */
+const StyledChevronRightIcon = withUniwind(ChevronRightIcon);
+
+type TriggerDataAttributes = DataAttributes<{
+  open: boolean;
+  pressed: boolean;
+  disabled: boolean;
+}>;
+
+/** The trigger's state as data attributes, shared with its indicator */
+const [TriggerDataProvider, useTriggerData] =
+  createContext<TriggerDataAttributes>({
+    name: 'SubMenuTriggerDataContext',
+    strict: false,
+  });
 
 /** The measured heights the root expands to, set by the trigger and content */
 const [SubMenuMeasurementsProvider, useSubMenuMeasurements] =
@@ -215,7 +239,7 @@ const RootContentContainer: FC<
   const isAllAnimationsDisabled =
     useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
-  const rootClassName = subMenuClassNames.root({ isOpen, className });
+  const rootClassName = subMenuClassNames.root({ className });
 
   const transition = useMotionTransition({
     animation,
@@ -325,7 +349,7 @@ const RootContentContainer: FC<
           className={rootClassName}
           style={style}
           motionLayer={motionLayer}
-          data-open={isOpen}
+          {...toDataAttributes({ open: isOpen })}
         >
           {backgroundElement}
           {children}
@@ -348,7 +372,10 @@ const SubMenuTrigger = forwardRef<
       children,
       className,
       style,
+      animation,
       onLayout: onLayoutProp,
+      onPressIn,
+      onPressOut,
       isDisabled = false,
       ...props
     },
@@ -358,14 +385,45 @@ const SubMenuTrigger = forwardRef<
     const { openSubMenuId } = useMenu();
     const subMenuContext = useSubMenu();
 
+    const isAllAnimationsDisabled =
+      useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
+    const { isPressed, handlePressIn, handlePressOut } = usePressState({
+      onPressIn,
+      onPressOut,
+    });
+
     const isOtherSubMenuOpen =
       openSubMenuId !== null && openSubMenuId !== subMenuContext.nativeID;
 
+    // The sub-menu's own `isDisabled` disables its trigger too
+    const isTriggerDisabled = isDisabled || subMenuContext.isDisabled;
+
+    const dataAttributes = useMemo(
+      () =>
+        toDataAttributes({
+          open: subMenuContext.isOpen,
+          pressed: isPressed,
+          disabled: isTriggerDisabled,
+        }),
+      [subMenuContext.isOpen, isPressed, isTriggerDisabled]
+    );
+
     const triggerClassName = subMenuClassNames.trigger({
       className,
-      isDisabled,
       isOtherSubMenuOpen,
     });
+
+    const transition = useMotionTransition({
+      animation,
+      defaults: TRIGGER_MOTION,
+      isAllAnimationsDisabled,
+    });
+
+    const motionLayer = useMemo<MotionLayer>(
+      () => ({ base: subMenuStyleSheet.borderCurve, transition }),
+      [transition]
+    );
 
     const handleLayout = useCallback(
       (event: LayoutChangeEvent) => {
@@ -376,20 +434,22 @@ const SubMenuTrigger = forwardRef<
     );
 
     return (
-      <SubMenuPrimitives.Trigger
-        ref={ref}
-        className={triggerClassName}
-        style={
-          typeof style === 'function'
-            ? (state) => [subMenuStyleSheet.borderCurve, style(state)]
-            : [subMenuStyleSheet.borderCurve, style]
-        }
-        isDisabled={isDisabled || isOtherSubMenuOpen}
-        onLayout={handleLayout}
-        {...props}
-      >
-        {children}
-      </SubMenuPrimitives.Trigger>
+      <TriggerDataProvider value={dataAttributes}>
+        <MotionTrigger
+          ref={ref}
+          className={triggerClassName}
+          style={resolvePressableStyle(style, isPressed)}
+          motionLayer={motionLayer}
+          isDisabled={isDisabled || isOtherSubMenuOpen}
+          onLayout={handleLayout}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          {...props}
+          {...dataAttributes}
+        >
+          {children}
+        </MotionTrigger>
+      </TriggerDataProvider>
     );
   }
 );
@@ -400,12 +460,16 @@ const SubMenuTriggerIndicator = forwardRef<
   ViewRef,
   SubMenuTriggerIndicatorProps
 >(({ children, className, iconProps, animation, style, ...restProps }, ref) => {
-  const { isOpen } = useSubMenu();
+  const { isOpen, isDisabled } = useSubMenu();
+
+  // The trigger's state; outside a trigger, the sub-menu's own
+  const triggerData = useTriggerData();
+  const dataAttributes =
+    triggerData ??
+    toDataAttributes({ open: isOpen, pressed: false, disabled: isDisabled });
 
   const isAllAnimationsDisabled =
     useAnimationSettings()?.isAllAnimationsDisabled ?? false;
-
-  const themeColorMuted = useThemeColor('muted');
 
   // Only the default chevron turns: custom children (an icon that swaps
   // between states) are left alone, as in v1
@@ -442,13 +506,17 @@ const SubMenuTriggerIndicator = forwardRef<
       className={indicatorClassName}
       style={style}
       motionLayer={motionLayer}
-      data-open={isOpen}
       {...restProps}
+      {...dataAttributes}
     >
       {children ?? (
-        <ChevronRightIcon
+        <StyledChevronRightIcon
           size={iconProps?.size ?? DEFAULT_INDICATOR_ICON_SIZE}
-          color={iconProps?.color ?? themeColorMuted}
+          color={iconProps?.color}
+          colorClassName={subMenuClassNames.triggerIndicatorIcon({
+            className: iconProps?.colorClassName,
+          })}
+          {...dataAttributes}
         />
       )}
     </MotionTriggerIndicator>
@@ -504,11 +572,11 @@ const SubMenuContent = forwardRef<
         className={contentClassName}
         style={resolvePressableStyle(style, false)}
         motionLayer={motionLayer}
-        data-open={isOpen}
         pointerEvents={isOpen ? 'auto' : 'none'}
         onLayout={handleLayout}
         forceMount
         {...props}
+        {...toDataAttributes({ open: isOpen })}
       >
         {children}
       </MotionContent>
@@ -540,7 +608,8 @@ SubMenuContent.displayName = DISPLAY_NAME.CONTENT;
  * `background` prop on SubMenu.
  *
  * @component SubMenu.Trigger - Pressable item that toggles the submenu,
- * styled like a menu item.
+ * styled like a menu item. It carries `data-open`, `data-pressed` and
+ * `data-disabled`; its indicator carries them too.
  *
  * @component SubMenu.TriggerIndicator - Animated indicator (default: chevron-right)
  * that rotates when the submenu opens/closes. Place inside SubMenu.Trigger.

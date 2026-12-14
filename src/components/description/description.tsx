@@ -7,6 +7,7 @@ import {
   useMotionRootDisabled,
 } from '../../helpers/internal/motion';
 import type { TextRef } from '../../helpers/internal/types';
+import { toDataAttributes } from '../../helpers/internal/utils';
 import {
   DISPLAY_NAME,
   NO_PRESENCE,
@@ -46,8 +47,6 @@ const Description = forwardRef<TextRef, DescriptionProps>((props, ref) => {
   const isInsideField = formField?.hasFieldPadding ?? false;
 
   const rootClassName = descriptionClassNames.root({
-    isInvalid,
-    isDisabled,
     isInsideField,
     className,
   });
@@ -71,6 +70,7 @@ const Description = forwardRef<TextRef, DescriptionProps>((props, ref) => {
       className={rootClassName}
       nativeID={nativeID}
       {...restProps}
+      {...toDataAttributes({ invalid: isInvalid, disabled: isDisabled })}
     >
       {children}
     </AnimatedText>
@@ -85,7 +85,8 @@ Description.displayName = DISPLAY_NAME.DESCRIPTION;
  * Description component for form fields and other UI elements.
  *
  * Provides accessible description text with proper styling. Can be linked to
- * form fields via the nativeID prop for accessibility support.
+ * form fields via the nativeID prop for accessibility support. Carries
+ * `data-invalid` and `data-disabled`, so each state's look is a class.
  *
  * @see Full documentation: https://heroui.com/docs/native/components/description
  */

@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, useSharedValue } from 'react-native-reanimated';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { withUniwind } from 'uniwind';
 import { cn } from '../../helpers/external/utils';
 import {
   CloseIcon,
@@ -29,13 +29,14 @@ import {
 } from '../../helpers/internal/contexts';
 import { useAppOwnedWorkletProperties } from '../../helpers/internal/motion/motion.ownership';
 import type { ViewRef } from '../../helpers/internal/types';
-import { createContext } from '../../helpers/internal/utils';
+import { createContext, toDataAttributes } from '../../helpers/internal/utils';
 import { composeRefs } from '../../primitives/slot/utils';
 import * as ToastPrimitive from '../../primitives/toast';
 import { useToastConfig } from '../../providers/toast/toast-config.context';
 import { useToastItem } from '../../providers/toast/toast-item.context';
 import type { ToastComponentProps } from '../../providers/toast/types';
 import { Button } from '../button';
+import { usePressableFeedback } from '../pressable-feedback';
 import { Spinner } from '../spinner';
 import {
   useToastPartTransition,
@@ -66,6 +67,9 @@ import { getAnnouncementText } from './toast.utils';
 const AnimatedToastRoot = Animated.createAnimatedComponent(ToastPrimitive.Root);
 
 const AnimatedHeroText = Animated.createAnimatedComponent(HeroText);
+
+/** The close icon takes its color from a class (`colorClassName`) */
+const StyledCloseIcon = withUniwind(CloseIcon);
 
 /**
  * Layout getters of a host element ref (`ReactNativeElement`, React Native
@@ -455,6 +459,10 @@ const ToastRoot = forwardRef<ViewRef, ToastRootProps>((props, ref) => {
                     {...restProps}
                     role={role}
                     aria-live={ariaLive}
+                    {...toDataAttributes({
+                      loading: isLoading,
+                      stacked: isStacked,
+                    })}
                   >
                     {backgroundElement}
                     {/*
@@ -493,20 +501,6 @@ const ToastIndicator = forwardRef<ViewRef, ToastIndicatorProps>(
 
     const { isAllAnimationsDisabled } = useAnimationSettings();
 
-    const [
-      themeColorMuted,
-      themeColorAccentSoftForeground,
-      themeColorSuccessSoftForeground,
-      themeColorWarningSoftForeground,
-      themeColorDangerSoftForeground,
-    ] = useThemeColor([
-      'muted',
-      'accent-soft-foreground',
-      'success-soft-foreground',
-      'warning-soft-foreground',
-      'danger-soft-foreground',
-    ]);
-
     /**
      * Whether the indicator has shown the spinner. The icon only fades in
      * when it takes the spinner's place, not when the toast mounts with it.
@@ -520,18 +514,16 @@ const ToastIndicator = forwardRef<ViewRef, ToastIndicatorProps>(
       return null;
     }
 
-    const spinnerColorMap: Record<ToastContextValue['variant'], string> = {
-      default: themeColorMuted,
-      accent: themeColorAccentSoftForeground,
-      success: themeColorSuccessSoftForeground,
-      warning: themeColorWarningSoftForeground,
-      danger: themeColorDangerSoftForeground,
-    };
+    const indicatorClassName = toastClassNames.indicator({ className });
 
-    const indicatorClassName = toastClassNames.indicator({
-      isLoading,
-      className,
-    });
+    /**
+     * The spinner's color follows the toast variant through a class on its
+     * icon (`accent-*`), unless the app gives the spinner a `color`.
+     */
+    const spinnerIconClassName =
+      spinnerProps?.color === undefined
+        ? toastClassNames.spinnerIcon({ variant })
+        : undefined;
 
     const iconElement =
       hasBeenLoadingRef.current && !isAllAnimationsDisabled ? (
@@ -543,14 +535,20 @@ const ToastIndicator = forwardRef<ViewRef, ToastIndicatorProps>(
       );
 
     return (
-      <View ref={ref} className={indicatorClassName} {...restProps}>
+      <View
+        ref={ref}
+        className={indicatorClassName}
+        {...restProps}
+        {...toDataAttributes({ loading: isLoading })}
+      >
         {isLoading ? (
-          <Spinner
-            key="spinner"
-            size="sm"
-            color={spinnerColorMap[variant]}
-            {...spinnerProps}
-          />
+          <Spinner key="spinner" size="sm" {...spinnerProps}>
+            {spinnerProps?.children ?? (
+              <Spinner.Indicator
+                iconProps={{ colorClassName: spinnerIconClassName }}
+              />
+            )}
+          </Spinner>
         ) : (
           iconElement
         )}
@@ -738,6 +736,29 @@ const ToastAction = forwardRef<ViewRef, ToastActionProps>((props, ref) => {
 
 // --------------------------------------------------
 
+/**
+ * The default close icon. It carries the button's states, so its
+ * `colorClassName` can change on press: `data-[pressed=true]:accent-foreground`.
+ */
+function ToastCloseIcon({
+  iconProps,
+}: {
+  iconProps: ToastCloseProps['iconProps'];
+}) {
+  const { isPressed, isDisabled } = usePressableFeedback();
+
+  return (
+    <StyledCloseIcon
+      size={iconProps?.size ?? 16}
+      color={iconProps?.color}
+      colorClassName={toastClassNames.closeIcon({
+        className: iconProps?.colorClassName,
+      })}
+      {...toDataAttributes({ pressed: isPressed, disabled: isDisabled })}
+    />
+  );
+}
+
 const ToastClose = forwardRef<ViewRef, ToastCloseProps>((props, ref) => {
   const {
     children,
@@ -748,8 +769,6 @@ const ToastClose = forwardRef<ViewRef, ToastCloseProps>((props, ref) => {
     ...restProps
   } = props;
   const { hide, dismiss, id } = useToast();
-
-  const themeColorMuted = useThemeColor('muted');
 
   /**
    * Handle close button press
@@ -779,12 +798,7 @@ const ToastClose = forwardRef<ViewRef, ToastCloseProps>((props, ref) => {
       onPress={handlePress}
       {...restProps}
     >
-      {children ?? (
-        <CloseIcon
-          size={iconProps?.size ?? 16}
-          color={iconProps?.color ?? themeColorMuted}
-        />
-      )}
+      {children ?? <ToastCloseIcon iconProps={iconProps} />}
     </Button>
   );
 });

@@ -18,7 +18,14 @@ export interface ControlFieldProps extends Omit<PressableProps, 'children'> {
     | React.ReactNode
     | ((props: ControlFieldRenderProps) => React.ReactNode);
 
-  /** Custom class name for the root element */
+  /**
+   * Classes for the root. Each state is a data attribute: `data-selected`,
+   * `data-pressed`, `data-disabled`, `data-invalid`; the indicator carries
+   * them too.
+   *
+   * @example
+   * <ControlField className="data-[pressed=true]:opacity-80" />
+   */
   className?: string;
 
   /** Whether the control is selected/checked @default undefined */
@@ -47,7 +54,10 @@ export interface ControlFieldIndicatorProps extends ViewProps {
   /** Control component to render (Switch, Checkbox) */
   children?: React.ReactNode;
 
-  /** Custom class name for the indicator element */
+  /**
+   * Classes for the indicator container. It carries the field's
+   * `data-selected`, `data-pressed`, `data-disabled`, `data-invalid`.
+   */
   className?: string;
 
   /** Variant of the control to render when no children provided @default 'switch' */

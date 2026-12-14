@@ -32,7 +32,13 @@ export interface ChipProps extends PressableProps {
   /** Color theme of the chip @default 'accent' */
   color?: ChipColor;
 
-  /** Custom class name for the chip */
+  /**
+   * Classes for the chip. Each state is a data attribute: `data-pressed`,
+   * `data-disabled` (the `disabled` prop); the label carries them too.
+   *
+   * @example
+   * <Chip className="data-[pressed=true]:opacity-70" />
+   */
   className?: string;
 
   /**
@@ -74,7 +80,10 @@ export interface ChipLabelProps extends TextProps {
   /** Child elements to render as the label. If string, will be wrapped in Text component */
   children?: React.ReactNode;
 
-  /** Custom class name for the label */
+  /**
+   * Classes for the label. It carries the chip's `data-pressed` and
+   * `data-disabled`.
+   */
   className?: string;
 }
 

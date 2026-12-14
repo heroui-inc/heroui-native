@@ -1,3 +1,11 @@
+import type { MotionDefaults } from '../../helpers/internal/motion';
+
+/**
+ * A tag and its label have no tuned channels: the selected colors fade on
+ * the base timing (200 ms, `ease-out`).
+ */
+export const ITEM_MOTION: MotionDefaults<never> = {};
+
 /**
  * Display names for TagGroup components
  */

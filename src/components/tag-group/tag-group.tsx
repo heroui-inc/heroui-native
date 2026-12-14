@@ -1,4 +1,10 @@
-import { Children, forwardRef, useMemo } from 'react';
+import {
+  Children,
+  createContext as createReactContext,
+  forwardRef,
+  useContext,
+  useMemo,
+} from 'react';
 import { type StyleProp, type ViewStyle } from 'react-native';
 import { withUniwind } from 'uniwind';
 import {
@@ -10,20 +16,32 @@ import { CloseIcon } from '../../helpers/internal/components/close-icon';
 import {
   AnimationSettingsProvider,
   FormFieldProvider,
+  useAnimationSettings,
 } from '../../helpers/internal/contexts';
-import { useMotionRootDisabled } from '../../helpers/internal/motion';
+import {
+  createMotionComponent,
+  resolvePressableStyle,
+  useMotionRootDisabled,
+  useMotionTransition,
+  usePressState,
+  type MotionLayer,
+} from '../../helpers/internal/motion';
 import type {
   PressableRef,
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
-import { childrenToString, createContext } from '../../helpers/internal/utils';
+import {
+  childrenToString,
+  createContext,
+  toDataAttributes,
+} from '../../helpers/internal/utils';
 import * as TagGroupPrimitives from '../../primitives/tag-group';
 import {
   useItemContext as usePrimitiveItemContext,
   useRootContext as usePrimitiveRootContext,
 } from '../../primitives/tag-group';
-import { DISPLAY_NAME } from './tag-group.constants';
+import { DISPLAY_NAME, ITEM_MOTION } from './tag-group.constants';
 import { tagGroupClassNames, tagGroupStyleSheet } from './tag-group.styles';
 import type {
   TagGroupContextValue,
@@ -33,7 +51,6 @@ import type {
   TagGroupItemRemoveButtonProps,
   TagGroupListProps,
   TagGroupProps,
-  TagRenderProps,
 } from './tag-group.types';
 
 /**
@@ -52,6 +69,36 @@ const useTagGroupItem = usePrimitiveItemContext;
 
 /** The remove icon takes its color from a class (`colorClassName`) */
 const StyledCloseIcon = withUniwind(CloseIcon);
+
+/**
+ * The tag and its label resolve `className` before Reanimated sees the
+ * style, so a change of class between states (`data-selected`) runs as a CSS
+ * transition.
+ */
+const MotionItem = createMotionComponent(TagGroupPrimitives.Item);
+const MotionText = createMotionComponent(HeroText);
+
+/** The tag's state as data attributes, carried by every part inside it */
+const TagDataContext = createReactContext(
+  toDataAttributes({ selected: false, pressed: false, disabled: false })
+);
+
+/** The transition of a tag part, from its own `animation` */
+function usePartMotionLayer(
+  animation: TagGroupItemProps['animation'],
+  base?: MotionLayer['base']
+): MotionLayer {
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
+  const transition = useMotionTransition({
+    animation,
+    defaults: ITEM_MOTION,
+    isAllAnimationsDisabled,
+  });
+
+  return useMemo(() => ({ base, transition }), [base, transition]);
+}
 
 // --------------------------------------------------
 
@@ -183,6 +230,9 @@ const TagGroupItem = forwardRef<PressableRef, TagGroupItemProps>(
       id,
       isDisabled: isDisabledProp,
       background,
+      animation,
+      onPressIn,
+      onPressOut,
       ...restProps
     } = props;
 
@@ -199,13 +249,28 @@ const TagGroupItem = forwardRef<PressableRef, TagGroupItemProps>(
     const isDisabled =
       isRootDisabled || disabledKeys.has(id) || (isDisabledProp ?? false);
 
+    const { isPressed, handlePressIn, handlePressOut } = usePressState({
+      onPressIn,
+      onPressOut,
+    });
+
+    const dataAttributes = useMemo(
+      () =>
+        toDataAttributes({
+          selected: isSelected,
+          pressed: isPressed,
+          disabled: isDisabled,
+        }),
+      [isSelected, isPressed, isDisabled]
+    );
+
     const tagClassName = tagGroupClassNames.tag({
       variant,
       size,
-      isSelected,
-      isDisabled,
       className,
     });
+
+    const motionLayer = usePartMotionLayer(animation, tagGroupStyleSheet.tag);
 
     /**
      * Background layer rendered behind the tag surface.
@@ -222,45 +287,36 @@ const TagGroupItem = forwardRef<PressableRef, TagGroupItemProps>(
         <TagGroupItemBackground />
       ) : null;
 
+    let content: React.ReactNode;
     if (typeof children === 'function') {
-      const renderProps: TagRenderProps = {
-        isSelected,
-        isDisabled,
-      };
+      content = children({ isSelected, isDisabled, isPressed });
+    } else {
+      const stringifiedChildren = childrenToString(children);
+      content = stringifiedChildren ? (
+        <TagGroupItemLabel>{stringifiedChildren}</TagGroupItemLabel>
+      ) : (
+        children
+      );
+    }
 
-      return (
-        <TagGroupPrimitives.Item
+    return (
+      <TagDataContext.Provider value={dataAttributes}>
+        <MotionItem
           ref={ref}
           id={id}
           isDisabled={isDisabledProp}
           className={tagClassName}
-          style={[tagGroupStyleSheet.tag, style] as StyleProp<ViewStyle>}
+          style={resolvePressableStyle(style, isPressed)}
+          motionLayer={motionLayer}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
           {...restProps}
+          {...dataAttributes}
         >
           {backgroundElement}
-          {children(renderProps)}
-        </TagGroupPrimitives.Item>
-      );
-    }
-
-    const stringifiedChildren = childrenToString(children);
-
-    return (
-      <TagGroupPrimitives.Item
-        ref={ref}
-        id={id}
-        isDisabled={isDisabledProp}
-        className={tagClassName}
-        style={[tagGroupStyleSheet.tag, style] as StyleProp<ViewStyle>}
-        {...restProps}
-      >
-        {backgroundElement}
-        {stringifiedChildren ? (
-          <TagGroupItemLabel>{stringifiedChildren}</TagGroupItemLabel>
-        ) : (
-          children
-        )}
-      </TagGroupPrimitives.Item>
+          {content}
+        </MotionItem>
+      </TagDataContext.Provider>
     );
   }
 );
@@ -269,22 +325,29 @@ const TagGroupItem = forwardRef<PressableRef, TagGroupItemProps>(
 
 const TagGroupItemLabel = forwardRef<TextRef, TagGroupItemLabelProps>(
   (props, ref) => {
-    const { children, className, ...restProps } = props;
+    const { children, className, animation, ...restProps } = props;
 
-    const { isSelected } = usePrimitiveItemContext();
+    const dataAttributes = useContext(TagDataContext);
     const { size } = useInnerTagGroupContext();
 
     const tagLabelClassName = tagGroupClassNames.tagLabel({
       size,
-      isSelected,
       className,
     });
 
+    const motionLayer = usePartMotionLayer(animation);
+
     return (
       <TagGroupPrimitives.ItemLabel asChild>
-        <HeroText ref={ref} className={tagLabelClassName} {...restProps}>
+        <MotionText
+          ref={ref}
+          className={tagLabelClassName}
+          motionLayer={motionLayer}
+          {...restProps}
+          {...dataAttributes}
+        >
           {children}
-        </HeroText>
+        </MotionText>
       </TagGroupPrimitives.ItemLabel>
     );
   }
@@ -297,7 +360,7 @@ const TagGroupItemRemoveButton = forwardRef<
 >((props, ref) => {
   const { children, className, iconProps, hitSlop = 8, ...restProps } = props;
 
-  const { isSelected } = usePrimitiveItemContext();
+  const dataAttributes = useContext(TagDataContext);
 
   const removeButtonClassName = tagGroupClassNames.removeButton({
     className,
@@ -310,7 +373,7 @@ const TagGroupItemRemoveButton = forwardRef<
       colorClassName={tagGroupClassNames.removeButtonIcon({
         className: iconProps?.colorClassName,
       })}
-      data-selected={isSelected}
+      {...dataAttributes}
     />
   );
 
@@ -320,6 +383,7 @@ const TagGroupItemRemoveButton = forwardRef<
       className={removeButtonClassName}
       hitSlop={hitSlop}
       {...restProps}
+      {...dataAttributes}
     >
       {children ?? defaultIcon}
     </TagGroupPrimitives.RemoveButton>

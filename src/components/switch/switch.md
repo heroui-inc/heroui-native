@@ -72,28 +72,6 @@ Use render functions for dynamic content based on switch state.
 </Switch>
 ```
 
-### Styling States
-
-Every state is a data attribute on the root and on the thumb, so you style each state with a class. Changes between states animate.
-
-| Data attribute  | When                                                    |
-| --------------- | ------------------------------------------------------- |
-| `data-selected` | The switch is on                                        |
-| `data-pressed`  | The switch, or the `ControlField` around it, is pressed |
-| `data-disabled` | The switch is disabled                                  |
-
-```tsx
-<Switch
-  isSelected={isSelected}
-  onSelectedChange={setIsSelected}
-  className="bg-default data-[selected=true]:bg-success data-[pressed=true]:scale-90"
->
-  <Switch.Thumb className="start-1 bg-white data-[selected=true]:bg-black" />
-</Switch>
-```
-
-The thumb's distance from the edges is `start-*`: it sits that far from the leading edge when off and from the trailing edge when on. Its travel is computed from the track and thumb sizes of the current state, so `w-16` on the switch, `w-8` on the thumb, or a size that changes by state (`data-[pressed=true]:w-9`) needs no extra classes. Transform classes on the thumb (`data-[pressed=true]:scale-110`) apply on top of the travel.
-
 ### Customizing Motion
 
 Values and timing live in different places: `className` (or `style`) sets what each state looks like, `animation` sets how the switch moves between states.
@@ -215,6 +193,34 @@ export default function SwitchExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/switch.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `Switch`, `Switch.Thumb`, `Switch.StartContent` and `Switch.EndContent`:
+
+| Attribute       | `true` when                                             |
+| --------------- | ------------------------------------------------------- |
+| `data-selected` | The switch is on                                        |
+| `data-pressed`  | The switch, or the `ControlField` around it, is pressed |
+| `data-disabled` | The switch is disabled                                  |
+
+```tsx
+<Switch
+  isSelected={isSelected}
+  onSelectedChange={setIsSelected}
+  className="bg-default data-[selected=true]:bg-success data-[pressed=true]:scale-90"
+>
+  <Switch.Thumb className="start-1 bg-white data-[selected=true]:bg-black" />
+</Switch>
+```
+
+### Default state styles
+
+The thumb's distance from the edges is `start-*`: it sits that far from the leading edge when off and from the trailing edge when on. Its travel is computed from the track and thumb sizes of the current state, so `w-16` on the switch, `w-8` on the thumb, or a size that changes by state (`data-[pressed=true]:w-9`) needs no extra classes. Transform classes on the thumb (`data-[pressed=true]:scale-110`) apply on top of the travel.
+
+`Switch.StartContent` and `Switch.EndContent` are animated, so an icon shown on one side is a class: `opacity-0 data-[selected=true]:opacity-100`.
+
 ## API Reference
 
 ### Switch
@@ -286,11 +292,12 @@ Tuned timings:
 
 ### Switch.StartContent
 
-| prop           | type              | default     | description                                        |
-| -------------- | ----------------- | ----------- | -------------------------------------------------- |
-| `children`     | `React.ReactNode` | `undefined` | Content to render inside the switch content        |
-| `className`    | `string`          | `undefined` | Custom class name for the content element          |
-| `...ViewProps` | `ViewProps`       | -           | All standard React Native View props are supported |
+| prop           | type                     | default     | description                                                   |
+| -------------- | ------------------------ | ----------- | ------------------------------------------------------------- |
+| `children`     | `React.ReactNode`        | `undefined` | Content to render inside the switch content                   |
+| `className`    | `string`                 | `undefined` | Classes for the content; carries the switch's data attributes |
+| `animation`    | `SwitchContentAnimation` | `undefined` | How the content moves between states                          |
+| `...ViewProps` | `ViewProps`              | -           | All standard React Native View props are supported            |
 
 ### Switch.EndContent
 

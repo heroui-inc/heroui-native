@@ -9,6 +9,8 @@ API reference: [Popover](../../../src/components/popover/popover.md). Shared rul
 - `Popover.Content` (popover presentation) carries `data-ready` and appears with a CSS transition once placed, then slides toward the trigger, like [Select.Content](./select.md). `className` restyles the hidden and shown looks; `animation` takes a top-level timing, property keys and `entering` / `exiting` as a timing or a preset. The default exit is a slide-fade worklet.
 - `Popover.Overlay`: its strength is its color class; `animation` times its fade (`entering` / `exiting`). Classes and `style` on it are never overridden.
 - The root takes `'disable-all'`.
+- `Popover.Trigger` carries `data-open` and `data-disabled` (the trigger's `isDisabled` or the root's); with `asChild` the child gets them.
+- `Popover.Arrow` takes its colors from classes: `fillClassName` (default `accent-overlay`) and `strokeClassName` (default `accent-border`). `fill` and `stroke` still win.
 - Removed: `isAnimatedStyleActive` (overlay), v1's `state` key, the overlay's `opacity.value`.
 
 ## Migration

@@ -75,7 +75,16 @@ const description = tv({
   base: 'bottom-sheet__description',
 });
 
+/**
+ * The sheet's color, from a class: TrueSheet takes a color value, so the
+ * class's `backgroundColor` is resolved and passed as `backgroundColor`
+ */
+const background = tv({
+  base: 'bg-overlay',
+});
+
 export const bottomSheetClassNames = combineStyles({
+  background,
   content,
   header,
   body,

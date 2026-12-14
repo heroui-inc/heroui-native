@@ -6,7 +6,10 @@ import type { AlertIconProps } from './alert.types';
  * Default info circle icon for the Alert indicator.
  * Used for "default", "accent", and "danger" status values.
  */
-export const DefaultIcon: React.FC<AlertIconProps> = ({ size = 20, color }) => {
+export const DefaultIcon: React.FC<Pick<AlertIconProps, 'size' | 'color'>> = ({
+  size = 20,
+  color,
+}) => {
   return (
     <Svg
       width={size}

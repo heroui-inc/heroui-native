@@ -1,4 +1,11 @@
-import { forwardRef, useLayoutEffect, useMemo, useRef } from 'react';
+import {
+  createContext,
+  forwardRef,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import type { GestureResponderEvent } from 'react-native';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
@@ -39,6 +46,7 @@ import type {
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
+import { toDataAttributes } from '../../helpers/internal/utils';
 import { useIsInPortalScope } from '../../primitives/portal/portal';
 import * as SelectPrimitives from '../../primitives/select';
 import * as SelectPrimitivesTypes from '../../primitives/select/select.types';
@@ -103,9 +111,20 @@ const MotionTriggerIndicator = createMotionComponent(
 
 const MotionItem = createMotionComponent(SelectPrimitives.Item);
 
+/**
+ * A custom `entering` plays on mount, once the content is placed (the hidden
+ * probe measures the placed look too)
+ */
+const PLACED = toDataAttributes({ ready: true });
+
 const useSelect = SelectPrimitives.useRootContext;
 
 const useSelectItem = SelectPrimitives.useItemContext;
+
+/** An item's state as data attributes, carried by its label, description and indicator */
+const ItemDataContext = createContext(
+  toDataAttributes({ selected: false, pressed: false, disabled: false })
+);
 
 /** The icons take their color from a class (`colorClassName`) */
 const StyledChevronDownIcon = withUniwind(ChevronDownIcon);
@@ -206,16 +225,25 @@ const SelectTrigger = forwardRef<
       className,
       children,
       background,
+      onPressIn,
+      onPressOut,
       ...props
     },
     ref
   ) => {
-    const { isDisabled } = useSelect();
+    const { isOpen, isDisabled: isRootDisabled } = useSelect();
     const hasDefaultThemeBackground = useHasDefaultThemeBackground();
+
+    // The root disables every trigger; a trigger can only add to it
+    const isDisabled = Boolean(isDisabledProp || isRootDisabled);
+
+    const { isPressed, handlePressIn, handlePressOut } = usePressState({
+      onPressIn,
+      onPressOut,
+    });
 
     const triggerClassName = selectClassNames.trigger({
       variant,
-      isDisabled: isDisabledProp || isDisabled,
       className,
     });
 
@@ -239,7 +267,15 @@ const SelectTrigger = forwardRef<
       <SelectPrimitives.Trigger
         ref={ref}
         className={triggerClassName}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
         {...props}
+        isDisabled={isDisabled}
+        {...toDataAttributes({
+          open: isOpen,
+          disabled: isDisabled,
+          pressed: isPressed,
+        })}
       >
         {backgroundElement == null ? (
           children
@@ -262,17 +298,20 @@ const SelectValue = forwardRef<
 >(({ className, ...props }, ref) => {
   const { value } = useSelect();
 
-  const isSelected = Array.isArray(value)
+  // The placeholder shows while no value is selected
+  const hasValue = Array.isArray(value)
     ? value.length > 0
     : Boolean(value?.value);
 
-  const valueClassName = selectClassNames.value({
-    isSelected,
-    className,
-  });
+  const valueClassName = selectClassNames.value({ className });
 
   return (
-    <SelectPrimitives.Value ref={ref} className={valueClassName} {...props} />
+    <SelectPrimitives.Value
+      ref={ref}
+      className={valueClassName}
+      {...props}
+      {...toDataAttributes({ placeholder: !hasValue })}
+    />
   );
 });
 
@@ -303,14 +342,16 @@ const SelectTriggerIndicator = forwardRef<ViewRef, SelectTriggerIndicatorProps>(
       [transition]
     );
 
+    const dataAttributes = toDataAttributes({ open: isOpen });
+
     return (
       <MotionTriggerIndicator
         ref={ref}
         className={triggerIndicatorClassName}
         style={style}
         motionLayer={motionLayer}
-        data-open={isOpen}
         {...restProps}
+        {...dataAttributes}
       >
         {children ?? (
           <StyledChevronDownIcon
@@ -319,7 +360,7 @@ const SelectTriggerIndicator = forwardRef<ViewRef, SelectTriggerIndicatorProps>(
             colorClassName={selectClassNames.triggerIndicatorIcon({
               className: iconProps?.colorClassName,
             })}
-            data-open={isOpen}
+            {...dataAttributes}
           />
         )}
       </MotionTriggerIndicator>
@@ -538,8 +579,8 @@ const SelectContentPopover = forwardRef<
             className={contentClassName}
             style={style}
             motionLayer={motionLayer}
-            data-ready={isReady}
             {...props}
+            {...toDataAttributes({ ready: isReady })}
           >
             {contentChildren}
           </MotionPopoverContent>
@@ -566,6 +607,7 @@ const SelectContentPopover = forwardRef<
             className={contentClassName}
             style={[selectStyleSheet.contentContainer, style]}
             {...props}
+            {...PLACED}
           >
             {contentChildren}
           </AnimatedPopoverContent>
@@ -585,6 +627,7 @@ const SelectContentPopover = forwardRef<
           className={cn(contentClassName, 'absolute opacity-0')}
           style={[selectStyleSheet.contentContainer, style]}
           {...props}
+          {...PLACED}
         >
           {children}
         </AnimatedPopoverContent>
@@ -824,6 +867,16 @@ const SelectItem = forwardRef<SelectPrimitivesTypes.ItemRef, SelectItemProps>(
       [transition]
     );
 
+    const dataAttributes = useMemo(
+      () =>
+        toDataAttributes({
+          selected: isSelected,
+          pressed: isPressed,
+          disabled: isDisabled,
+        }),
+      [isSelected, isPressed, isDisabled]
+    );
+
     const renderProps: SelectItemRenderProps = {
       isSelected,
       value: itemValue,
@@ -842,23 +895,23 @@ const SelectItem = forwardRef<SelectPrimitivesTypes.ItemRef, SelectItemProps>(
           ));
 
     return (
-      <MotionItem
-        ref={ref}
-        className={itemClassName}
-        style={resolvePressableStyle(style, isPressed)}
-        motionLayer={motionLayer}
-        data-pressed={isPressed}
-        data-selected={isSelected}
-        data-disabled={isDisabled}
-        disabled={disabled}
-        value={itemValue}
-        label={label}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        {...props}
-      >
-        {content}
-      </MotionItem>
+      <ItemDataContext.Provider value={dataAttributes}>
+        <MotionItem
+          ref={ref}
+          className={itemClassName}
+          style={resolvePressableStyle(style, isPressed)}
+          motionLayer={motionLayer}
+          disabled={disabled}
+          value={itemValue}
+          label={label}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          {...props}
+          {...dataAttributes}
+        >
+          {content}
+        </MotionItem>
+      </ItemDataContext.Provider>
     );
   }
 );
@@ -870,6 +923,7 @@ const SelectItemLabel = forwardRef<
   SelectItemLabelProps
 >(({ className, ...props }, ref) => {
   const { label } = useSelectItem();
+  const dataAttributes = useContext(ItemDataContext);
 
   const itemLabelClassName = selectClassNames.itemLabel({ className });
 
@@ -879,6 +933,7 @@ const SelectItemLabel = forwardRef<
       accessibilityRole="text"
       className={itemLabelClassName}
       {...props}
+      {...dataAttributes}
     >
       {label}
     </HeroText>
@@ -889,6 +944,8 @@ const SelectItemLabel = forwardRef<
 
 const SelectItemDescription = forwardRef<TextRef, SelectItemDescriptionProps>(
   ({ className, ...props }, ref) => {
+    const dataAttributes = useContext(ItemDataContext);
+
     const itemDescriptionClassName = selectClassNames.itemDescription({
       className,
     });
@@ -899,6 +956,7 @@ const SelectItemDescription = forwardRef<TextRef, SelectItemDescriptionProps>(
         accessibilityRole="summary"
         className={itemDescriptionClassName}
         {...props}
+        {...dataAttributes}
       />
     );
   }
@@ -911,6 +969,7 @@ const SelectItemIndicator = forwardRef<
   SelectItemIndicatorProps
 >(({ className, children, iconProps, ...props }, ref) => {
   const iconSize = iconProps?.size ?? 16;
+  const dataAttributes = useContext(ItemDataContext);
 
   const itemIndicatorClassName = selectClassNames.itemIndicator({ className });
 
@@ -919,6 +978,7 @@ const SelectItemIndicator = forwardRef<
       ref={ref}
       className={itemIndicatorClassName}
       {...props}
+      {...dataAttributes}
     >
       {children || (
         <StyledCheckIcon
@@ -927,6 +987,7 @@ const SelectItemIndicator = forwardRef<
           colorClassName={selectClassNames.itemIndicatorIcon({
             className: iconProps?.colorClassName,
           })}
+          {...dataAttributes}
         />
       )}
     </SelectPrimitives.ItemIndicator>
@@ -978,7 +1039,8 @@ SelectListLabel.displayName = DISPLAY_NAME.LIST_LABEL;
  * value selection and provides context to child components. Handles placement, alignment, and collision detection.
  *
  * @component Select.Trigger - Clickable element that toggles the select visibility.
- * Wraps any child element with press handlers.
+ * Wraps any child element with press handlers. Carries `data-open`,
+ * `data-disabled` and `data-pressed`.
  *
  * @component Select.TriggerBackground - Absolute-fill background container
  * behind the default variant's trigger surface. With no children, the active
@@ -992,7 +1054,7 @@ SelectListLabel.displayName = DISPLAY_NAME.LIST_LABEL;
  * Supports custom animation configuration.
  *
  * @component Select.Value - Displays the selected value or placeholder text.
- * Automatically updates when selection changes.
+ * Automatically updates when selection changes. Carries `data-placeholder`.
  *
  * @component Select.Portal - Renders select content in a portal layer above other content.
  * Ensures proper stacking and positioning.
@@ -1012,6 +1074,8 @@ SelectListLabel.displayName = DISPLAY_NAME.LIST_LABEL;
  * Select.Content.
  *
  * @component Select.Item - Selectable option item. Handles selection state and press events.
+ * Carries `data-selected`, `data-pressed` and `data-disabled`, and shares them
+ * with its label, description and indicator.
  *
  * @component Select.ItemLabel - Displays the label text for an item.
  *

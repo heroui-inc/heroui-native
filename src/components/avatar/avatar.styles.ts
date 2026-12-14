@@ -122,11 +122,31 @@ const fallback = tv({
   },
 });
 
+/**
+ * The fallback's default person icon color: an `accent-*` class becomes its
+ * `color`
+ */
+const fallbackIcon = tv({
+  variants: {
+    color: {
+      default: 'accent-default-soft-foreground',
+      accent: 'accent-accent-soft-foreground',
+      success: 'accent-success-soft-foreground',
+      warning: 'accent-warning-soft-foreground',
+      danger: 'accent-danger-soft-foreground',
+    },
+  },
+  defaultVariants: {
+    color: 'default',
+  },
+});
+
 export const avatarClassNames = combineStyles({
   root,
   background,
   image,
   fallback,
+  fallbackIcon,
 });
 
 export const avatarStyleSheet = StyleSheet.create({

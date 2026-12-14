@@ -3,13 +3,24 @@ import { forwardRef, useCallback, useMemo } from 'react';
 import {
   AnimationSettingsProvider,
   FormFieldProvider,
+  useAnimationSettings,
 } from '../../helpers/internal/contexts';
-import { useMotionRootDisabled } from '../../helpers/internal/motion';
-import { childrenToString } from '../../helpers/internal/utils';
+import {
+  createMotionComponent,
+  resolvePressableStyle,
+  useMotionRootDisabled,
+  useMotionTransition,
+  usePressState,
+  type MotionLayer,
+} from '../../helpers/internal/motion';
+import {
+  childrenToString,
+  toDataAttributes,
+} from '../../helpers/internal/utils';
 import * as RadioGroupPrimitives from '../../primitives/radio-group';
 import Label from '../label/label';
 import Radio from '../radio/radio';
-import { DISPLAY_NAME } from './radio-group.constants';
+import { DISPLAY_NAME, ITEM_MOTION } from './radio-group.constants';
 import { RadioGroupItemProvider } from './radio-group.context';
 import { radioGroupClassNames } from './radio-group.styles';
 import type {
@@ -19,6 +30,12 @@ import type {
 } from './radio-group.types';
 
 const useRadioGroup = RadioGroupPrimitives.useRadioGroupContext;
+
+/**
+ * The item resolves `className` before Reanimated sees the style, so a state
+ * class (`data-[selected=true]:bg-*`) runs as a CSS transition.
+ */
+const MotionItem = createMotionComponent(RadioGroupPrimitives.Item);
 
 // --------------------------------------------------
 
@@ -85,8 +102,20 @@ const RadioGroupItem = forwardRef<
     isInvalid,
     variant,
     className,
+    style,
+    animation,
+    onPressIn,
+    onPressOut,
     ...restProps
   } = props;
+
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
+  const { isPressed, handlePressIn, handlePressOut } = usePressState({
+    onPressIn,
+    onPressOut,
+  });
 
   const stringifiedChildren =
     typeof children === 'function'
@@ -116,10 +145,22 @@ const RadioGroupItem = forwardRef<
     className,
   });
 
+  const transition = useMotionTransition({
+    animation,
+    defaults: ITEM_MOTION,
+    isAllAnimationsDisabled,
+  });
+
+  const motionLayer = useMemo<MotionLayer>(
+    () => ({ transition }),
+    [transition]
+  );
+
   const renderProps: RadioGroupItemRenderProps = {
     isSelected,
     isDisabled: isDisabledValue,
     isInvalid: isInvalidValue,
+    isPressed,
   };
 
   const content = stringifiedChildren ? (
@@ -140,6 +181,7 @@ const RadioGroupItem = forwardRef<
       isInvalid: isInvalidValue,
       variant: finalVariant,
       onSelectedChange: handleSelectedChange,
+      isPressed,
     }),
     [
       isSelected,
@@ -147,6 +189,7 @@ const RadioGroupItem = forwardRef<
       isInvalidValue,
       finalVariant,
       handleSelectedChange,
+      isPressed,
     ]
   );
 
@@ -163,15 +206,25 @@ const RadioGroupItem = forwardRef<
   return (
     <FormFieldProvider value={formFieldContextValue}>
       <RadioGroupItemProvider value={contextValue}>
-        <RadioGroupPrimitives.Item
+        <MotionItem
           ref={ref}
           value={value}
           className={itemClassName}
+          style={resolvePressableStyle(style, isPressed)}
+          motionLayer={motionLayer}
           isDisabled={isDisabledValue}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
           {...restProps}
+          {...toDataAttributes({
+            selected: isSelected,
+            pressed: isPressed,
+            disabled: isDisabledValue,
+            invalid: isInvalidValue,
+          })}
         >
           {content}
-        </RadioGroupPrimitives.Item>
+        </MotionItem>
       </RadioGroupItemProvider>
     </FormFieldProvider>
   );

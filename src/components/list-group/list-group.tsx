@@ -1,17 +1,18 @@
-import { forwardRef } from 'react';
+import { createContext, forwardRef, useContext, useMemo } from 'react';
 import { Pressable, View } from 'react-native';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { withUniwind } from 'uniwind';
 import { ChevronRightIcon, HeroText } from '../../helpers/internal/components';
+import { usePressState } from '../../helpers/internal/motion';
 import type {
   PressableRef,
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
+import { toDataAttributes } from '../../helpers/internal/utils';
 import Surface from '../surface/surface';
 import { DEFAULT_ICON_SIZE, DISPLAY_NAME } from './list-group.constants';
 import listGroupClassNames, { styleSheet } from './list-group.styles';
 import type {
-  ListGroupIconProps,
   ListGroupItemContentProps,
   ListGroupItemDescriptionProps,
   ListGroupItemPrefixProps,
@@ -20,6 +21,17 @@ import type {
   ListGroupItemTitleProps,
   ListGroupRootProps,
 } from './list-group.types';
+
+/**
+ * The item's state as data attributes, shared with its title, description
+ * and suffix (and the suffix's default icon)
+ */
+const ItemDataContext = createContext(
+  toDataAttributes({ pressed: false, disabled: false })
+);
+
+/** The default chevron takes its color from a class (`colorClassName`) */
+const StyledChevronRightIcon = withUniwind(ChevronRightIcon);
 
 // --------------------------------------------------
 
@@ -51,14 +63,35 @@ const ListGroupRoot = forwardRef<ViewRef, ListGroupRootProps>((props, ref) => {
 
 const ListGroupItem = forwardRef<PressableRef, ListGroupItemProps>(
   (props, ref) => {
-    const { children, className, ...restProps } = props;
+    const { children, className, onPressIn, onPressOut, ...restProps } = props;
+
+    const isDisabled = restProps.disabled === true;
+
+    const { isPressed, handlePressIn, handlePressOut } = usePressState({
+      onPressIn,
+      onPressOut,
+    });
+
+    const dataAttributes = useMemo(
+      () => toDataAttributes({ pressed: isPressed, disabled: isDisabled }),
+      [isPressed, isDisabled]
+    );
 
     const itemClassName = listGroupClassNames.item({ className });
 
     return (
-      <Pressable ref={ref} className={itemClassName} {...restProps}>
-        {children}
-      </Pressable>
+      <ItemDataContext.Provider value={dataAttributes}>
+        <Pressable
+          ref={ref}
+          className={itemClassName}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          {...restProps}
+          {...dataAttributes}
+        >
+          {children}
+        </Pressable>
+      </ItemDataContext.Provider>
     );
   }
 );
@@ -100,9 +133,15 @@ const ListGroupItemTitle = forwardRef<TextRef, ListGroupItemTitleProps>(
     const { children, className, ...restProps } = props;
 
     const titleClassName = listGroupClassNames.itemTitle({ className });
+    const dataAttributes = useContext(ItemDataContext);
 
     return (
-      <HeroText ref={ref} className={titleClassName} {...restProps}>
+      <HeroText
+        ref={ref}
+        className={titleClassName}
+        {...restProps}
+        {...dataAttributes}
+      >
         {children}
       </HeroText>
     );
@@ -120,9 +159,15 @@ const ListGroupItemDescription = forwardRef<
   const descriptionClassName = listGroupClassNames.itemDescription({
     className,
   });
+  const dataAttributes = useContext(ItemDataContext);
 
   return (
-    <HeroText ref={ref} className={descriptionClassName} {...restProps}>
+    <HeroText
+      ref={ref}
+      className={descriptionClassName}
+      {...restProps}
+      {...dataAttributes}
+    >
       {children}
     </HeroText>
   );
@@ -134,22 +179,21 @@ const ListGroupItemSuffix = forwardRef<ViewRef, ListGroupItemSuffixProps>(
   (props, ref) => {
     const { children, iconProps, ...restProps } = props;
 
-    const themeColorMuted = useThemeColor('muted');
-
-    const resolvedIconProps: ListGroupIconProps = {
-      size: iconProps?.size ?? DEFAULT_ICON_SIZE,
-      color: iconProps?.color ?? themeColorMuted,
-    };
+    const dataAttributes = useContext(ItemDataContext);
 
     const suffixIconClassName = listGroupClassNames.itemSuffixIcon();
 
     return (
-      <View ref={ref} {...restProps}>
+      <View ref={ref} {...restProps} {...dataAttributes}>
         {children ?? (
           <View className={suffixIconClassName}>
-            <ChevronRightIcon
-              size={resolvedIconProps.size}
-              color={resolvedIconProps.color}
+            <StyledChevronRightIcon
+              size={iconProps?.size ?? DEFAULT_ICON_SIZE}
+              color={iconProps?.color}
+              colorClassName={listGroupClassNames.itemSuffixIconColor({
+                className: iconProps?.colorClassName,
+              })}
+              {...dataAttributes}
             />
           </View>
         )}
@@ -175,7 +219,8 @@ ListGroupItemSuffix.displayName = DISPLAY_NAME.ITEM_SUFFIX;
  * Supports all Surface variants (default, secondary, tertiary, transparent).
  *
  * @component ListGroup.Item - Horizontal flex-row container for a single item,
- * providing consistent spacing and alignment.
+ * providing consistent spacing and alignment. Carries `data-pressed` and
+ * `data-disabled`, shared with ItemTitle, ItemDescription and ItemSuffix.
  *
  * @component ListGroup.ItemPrefix - Optional leading content slot for icons,
  * avatars, or other visual elements.
@@ -191,7 +236,8 @@ ListGroupItemSuffix.displayName = DISPLAY_NAME.ITEM_SUFFIX;
  *
  * @component ListGroup.ItemSuffix - Optional trailing content slot. Renders a
  * chevron-right icon by default; accepts children to override the default icon.
- * Supports iconProps (size, color) for customising the default chevron.
+ * Supports iconProps (size, color, colorClassName) for customising the
+ * default chevron.
  *
  * @see Full documentation: https://heroui.com/docs/native/components/list-group
  */

@@ -16,7 +16,7 @@
 
   /* Indicator - loading: as tall as one line of the label, spinner centered */
 
-  .toast__indicator--loading {
+  .toast__indicator[data-loading='true'] {
     height: calc(var(--spacing) * 6);
     align-items: center;
     justify-content: center;

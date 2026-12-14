@@ -57,6 +57,16 @@ const arrow = tv({
   base: 'popover__arrow',
 });
 
+/** The arrow's fill: an `accent-*` class becomes its color (the content's background) */
+const arrowFill = tv({
+  base: 'accent-overlay',
+});
+
+/** The arrow's stroke: an `accent-*` class becomes its color (the border color) */
+const arrowStroke = tv({
+  base: 'accent-border',
+});
+
 export const popoverClassNames = combineStyles({
   portal,
   overlay,
@@ -66,6 +76,8 @@ export const popoverClassNames = combineStyles({
   label,
   description,
   arrow,
+  arrowFill,
+  arrowStroke,
 });
 
 export const popoverStyleSheet = StyleSheet.create({

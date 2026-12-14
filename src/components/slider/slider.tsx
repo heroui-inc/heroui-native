@@ -34,6 +34,7 @@ import {
   type MotionLayer,
 } from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
+import { toDataAttributes } from '../../helpers/internal/utils';
 import * as SliderPrimitives from '../../primitives/slider';
 import { useSlider } from '../../primitives/slider';
 import type { SliderRenderProps } from '../../primitives/slider/slider.types';
@@ -90,6 +91,18 @@ const SliderLiveContext = createContext<SliderLive | null>(null);
  * back a step; after it, they take the committed value again, which also
  * undoes a change a controlled `value` didn't accept.
  */
+/**
+ * The slider's state as data attributes for the parts that don't belong to
+ * one thumb (track, fill, output): dragging while any thumb is dragged
+ */
+function useSliderDataAttributes() {
+  const { values, isDisabled, isThumbDragging } = useSlider();
+  return toDataAttributes({
+    dragging: values.some((_, index) => isThumbDragging(index)),
+    disabled: isDisabled,
+  });
+}
+
 function useSliderLive(values: number[]): SliderLive {
   const live = useContext(SliderLiveContext);
   if (!live) {
@@ -161,7 +174,6 @@ const SliderRoot = forwardRef<ViewRef, SliderProps>((props, ref) => {
 
   const rootClassName = sliderClassNames.root({
     orientation,
-    isDisabled,
     className,
   });
 
@@ -175,6 +187,7 @@ const SliderRoot = forwardRef<ViewRef, SliderProps>((props, ref) => {
           className={rootClassName}
           style={style}
           {...primitiveProps}
+          {...toDataAttributes({ disabled: isDisabled })}
         >
           {children}
         </SliderPrimitives.Root>
@@ -192,6 +205,7 @@ const SliderOutput = forwardRef<ViewRef, SliderOutputProps>((props, ref) => {
   const { className: textClassNameProps, ...restTextProps } = textProps ?? {};
 
   const { values, orientation, isDisabled, getThumbValueLabel } = useSlider();
+  const dataAttributes = useSliderDataAttributes();
 
   const { container: containerSlot, text: textSlot } =
     sliderClassNames.output();
@@ -222,9 +236,14 @@ const SliderOutput = forwardRef<ViewRef, SliderOutputProps>((props, ref) => {
       className={containerClassName}
       style={style}
       {...restProps}
+      {...dataAttributes}
     >
       {resolvedChildren ?? (
-        <HeroText className={textClassName} {...restTextProps}>
+        <HeroText
+          className={textClassName}
+          {...restTextProps}
+          {...dataAttributes}
+        >
           {defaultContent}
         </HeroText>
       )}
@@ -281,6 +300,7 @@ const SliderTrack = forwardRef<ViewRef, SliderTrackProps>((props, ref) => {
     trackSize,
     thumbSize,
   } = useSlider();
+  const dataAttributes = useSliderDataAttributes();
 
   const trackClassName = sliderClassNames.track({
     orientation,
@@ -347,6 +367,7 @@ const SliderTrack = forwardRef<ViewRef, SliderTrackProps>((props, ref) => {
         style={[styleSheet.borderCurve, style]}
         hitSlop={hitSlop}
         {...restProps}
+        {...dataAttributes}
       >
         {typeof children === 'function' ? (
           (renderProps: SliderRenderProps) => (
@@ -374,6 +395,7 @@ const SliderFill = forwardRef<ViewRef, SliderFillProps>((props, ref) => {
   const { values, minValue, maxValue, orientation, trackSize, thumbSize } =
     useSlider();
   const { values: liveValues } = useSliderLive(values);
+  const dataAttributes = useSliderDataAttributes();
 
   const fillClassName = sliderClassNames.fill({ orientation, className });
 
@@ -416,6 +438,7 @@ const SliderFill = forwardRef<ViewRef, SliderFillProps>((props, ref) => {
       style={style}
       motionLayer={fillMotionLayer}
       {...restProps}
+      {...dataAttributes}
     />
   );
 });
@@ -454,6 +477,10 @@ const SliderThumb = forwardRef<ViewRef, SliderThumbProps>((props, ref) => {
 
   const disabled = thumbDisabled ?? sliderDisabled;
   const isDragging = isThumbDragging(index);
+  const thumbDataAttributes = toDataAttributes({
+    dragging: isDragging,
+    disabled,
+  });
   const isRTL = useIsRTL();
 
   const isAllAnimationsDisabled =
@@ -609,17 +636,15 @@ const SliderThumb = forwardRef<ViewRef, SliderThumbProps>((props, ref) => {
         motionLayer={thumbMotionLayer}
         onTouchEnd={handleTouchEnd}
         hitSlop={hitSlop}
-        data-dragging={isDragging}
-        data-disabled={disabled}
         {...restProps}
+        {...thumbDataAttributes}
       >
         {children ?? (
           <MotionKnob
             className={thumbKnobClassName}
             style={stylesProp?.thumbKnob}
             motionLayer={knobMotionLayer}
-            data-dragging={isDragging}
-            data-disabled={disabled}
+            {...thumbDataAttributes}
           />
         )}
       </MotionThumb>

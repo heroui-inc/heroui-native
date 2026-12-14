@@ -11,6 +11,7 @@ API reference: [Tabs](../../../src/components/tabs/tabs.md). Shared rules: [Anim
 - The Tabs root takes `'disable-all'`.
 - A tab selected before it was measured, or a list whose width drops to 0, places the indicator without animating.
 - Removed: `isAnimatedStyleActive` on the indicator and the separator.
+- `Tabs.Trigger` and `Tabs.Label` carry `data-selected`, `data-pressed`, `data-disabled` and are animated (`animation` prop): the label's selected color now fades instead of switching at once. The `tabs__label--is-selected` classes and the trigger's `disabled:` class are gone; both looks are `data-*` rules. `Tabs.Indicator` carries `data-ready` (the selected tab is measured), `Tabs.Content` carries `data-selected`. Trigger render props hold `isPressed`.
 
 ## Migration
 

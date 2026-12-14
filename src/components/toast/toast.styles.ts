@@ -43,20 +43,35 @@ const background = tv({
 
 /**
  * Indicator style definition: the slot in front of the title that holds the
- * icon, or the spinner while the toast is loading. The spinner is centered
- * on the first line of the title.
+ * icon, or the spinner while the toast is loading (`data-loading`). The
+ * spinner is centered on the first line of the title (`toast.css`).
  */
 const indicator = tv({
   base: 'toast__indicator',
+});
+
+/**
+ * The indicator's spinner color per toast variant: an `accent-*` class
+ * becomes the spinner icon's `color`
+ */
+const spinnerIcon = tv({
   variants: {
-    isLoading: {
-      true: 'toast__indicator--loading',
-      false: '',
+    variant: {
+      default: 'accent-muted',
+      accent: 'accent-accent-soft-foreground',
+      success: 'accent-success-soft-foreground',
+      warning: 'accent-warning-soft-foreground',
+      danger: 'accent-danger-soft-foreground',
     },
   },
   defaultVariants: {
-    isLoading: false,
+    variant: 'default',
   },
+});
+
+/** Toast.Close's default icon color: an `accent-*` class becomes its `color` */
+const closeIcon = tv({
+  base: 'accent-muted',
 });
 
 const label = tv({
@@ -157,11 +172,13 @@ export const toastClassNames = combineStyles({
   root,
   background,
   indicator,
+  spinnerIcon,
   label,
   description,
   action,
   actionHighlight,
   progress,
+  closeIcon,
 });
 
 export type ToastProgressSlots = keyof ReturnType<typeof progress>;

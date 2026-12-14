@@ -10,6 +10,7 @@ export type {
   SubMenuRootChannel,
   SubMenuRootProps,
   SubMenuRootRef,
+  SubMenuTriggerAnimation,
   SubMenuTriggerIndicatorAnimation,
   SubMenuTriggerIndicatorChannel,
   SubMenuTriggerIndicatorProps,

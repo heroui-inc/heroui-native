@@ -6,7 +6,9 @@ export interface ArrowSvgProps {
   width: number;
   height: number;
   placement: 'top' | 'bottom' | 'left' | 'right';
-  fill: string;
+  /** Fill color; `Popover.Arrow` resolves it from `fillClassName` */
+  fill?: string;
+  /** Stroke color; `Popover.Arrow` resolves it from `strokeClassName` */
   stroke?: string;
   strokeWidth?: number;
   style?: ViewStyle;

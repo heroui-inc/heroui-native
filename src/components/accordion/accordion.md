@@ -213,21 +213,6 @@ Apply custom styles using className, classNames, or styles props.
 </Accordion>
 ```
 
-### Styling States
-
-`Accordion.Indicator` carries its item's state as data attributes, so each state's look is a class:
-
-| attribute       | set when             |
-| --------------- | -------------------- |
-| `data-expanded` | The item is expanded |
-| `data-disabled` | The item is disabled |
-
-The default chevron is `rotate-0` while collapsed and `-rotate-180` while expanded. Override either state; the change animates:
-
-```tsx
-<Accordion.Indicator className="data-[expanded=true]:rotate-90" />
-```
-
 ### Customizing Motion
 
 Each part takes its own `animation`:
@@ -377,6 +362,32 @@ export default function AccordionExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/accordion.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+| Attribute       | `true` when                                                                | Parts                                                                         |
+| --------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `data-expanded` | The item is expanded                                                       | `Accordion.Item`, `Accordion.Trigger`, `Accordion.Indicator`, default chevron |
+| `data-disabled` | The item or the root is disabled (on the trigger, also the trigger itself) | `Accordion.Item`, `Accordion.Trigger`, `Accordion.Indicator`, default chevron |
+| `data-pressed`  | The trigger is pressed                                                     | `Accordion.Trigger`                                                           |
+
+```tsx
+<Accordion.Trigger className="data-[expanded=true]:bg-surface-secondary">
+  ...
+  <Accordion.Indicator
+    className="data-[expanded=true]:rotate-90"
+    iconProps={{
+      colorClassName: 'accent-foreground data-[expanded=true]:accent-accent',
+    }}
+  />
+</Accordion.Trigger>
+```
+
+### Default state styles
+
+The default chevron is `rotate-0` while collapsed and `-rotate-180` while expanded. A `rotate-*` class on either state replaces it, as in the example above.
+
 ## API Reference
 
 ### Accordion
@@ -440,13 +451,13 @@ In controlled mode, `subscribe` reports the accepted `value` prop, not the reque
 
 ### Accordion.Item
 
-| prop                    | type                                                                        | default | description                                                                      |
-| ----------------------- | --------------------------------------------------------------------------- | ------- | -------------------------------------------------------------------------------- |
-| `children`              | `React.ReactNode \| ((props: AccordionItemRenderProps) => React.ReactNode)` | -       | Children elements to be rendered inside the accordion item, or a render function |
-| `value`                 | `string`                                                                    | -       | Unique value to identify this item                                               |
-| `isDisabled`            | `boolean`                                                                   | -       | Whether this specific item is disabled                                           |
-| `className`             | `string`                                                                    | -       | Additional CSS classes                                                           |
-| `...Animated.ViewProps` | `Animated.ViewProps`                                                        | -       | All Reanimated Animated.View props are supported                                 |
+| prop                    | type                                                                        | default | description                                                                         |
+| ----------------------- | --------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------- |
+| `children`              | `React.ReactNode \| ((props: AccordionItemRenderProps) => React.ReactNode)` | -       | Children elements to be rendered inside the accordion item, or a render function    |
+| `value`                 | `string`                                                                    | -       | Unique value to identify this item                                                  |
+| `isDisabled`            | `boolean`                                                                   | -       | Whether this specific item is disabled                                              |
+| `className`             | `string`                                                                    | -       | Classes for the item; states are data attributes (`data-expanded`, `data-disabled`) |
+| `...Animated.ViewProps` | `Animated.ViewProps`                                                        | -       | All Reanimated Animated.View props are supported                                    |
 
 #### AccordionItemRenderProps
 
@@ -457,12 +468,12 @@ In controlled mode, `subscribe` reports the accepted `value` prop, not the reque
 
 ### Accordion.Trigger
 
-| prop                | type              | default | description                                             |
-| ------------------- | ----------------- | ------- | ------------------------------------------------------- |
-| `children`          | `React.ReactNode` | -       | Children elements to be rendered inside the trigger     |
-| `className`         | `string`          | -       | Additional CSS classes                                  |
-| `isDisabled`        | `boolean`         | -       | Whether the trigger is disabled                         |
-| `...PressableProps` | `PressableProps`  | -       | All standard React Native Pressable props are supported |
+| prop                | type              | default | description                                                                                            |
+| ------------------- | ----------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `children`          | `React.ReactNode` | -       | Children elements to be rendered inside the trigger                                                    |
+| `className`         | `string`          | -       | Classes for the trigger; states are data attributes (`data-expanded`, `data-disabled`, `data-pressed`) |
+| `isDisabled`        | `boolean`         | -       | Whether the trigger is disabled                                                                        |
+| `...PressableProps` | `PressableProps`  | -       | All standard React Native Pressable props are supported                                                |
 
 ### Accordion.Indicator
 
@@ -477,10 +488,11 @@ In controlled mode, `subscribe` reports the accepted `value` prop, not the reque
 
 #### AccordionIndicatorIconProps
 
-| prop    | type     | default      | description       |
-| ------- | -------- | ------------ | ----------------- |
-| `size`  | `number` | `16`         | Size of the icon  |
-| `color` | `string` | `foreground` | Color of the icon |
+| prop             | type     | default               | description                                                                             |
+| ---------------- | -------- | --------------------- | --------------------------------------------------------------------------------------- |
+| `size`           | `number` | `16`                  | Size of the icon                                                                        |
+| `color`          | `string` | -                     | Color of the icon; wins over `colorClassName`                                           |
+| `colorClassName` | `string` | `'accent-foreground'` | Classes for the icon's color (`accent-*`); state classes work (`data-[expanded=true]:`) |
 
 #### AccordionIndicatorAnimation
 

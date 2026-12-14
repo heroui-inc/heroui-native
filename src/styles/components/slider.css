@@ -12,7 +12,7 @@
     align-items: center;
   }
 
-  .slider__root--is-disabled {
+  .slider__root[data-disabled='true'] {
     opacity: var(--opacity-disabled);
   }
 

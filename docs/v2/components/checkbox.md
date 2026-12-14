@@ -10,6 +10,7 @@ API reference: [Checkbox](../../../src/components/checkbox/checkbox.md). Shared 
 - `animation` on the root times the press (`transform`) and takes `'disable-all'`. On the indicator it times the fill (`opacity`, `borderRadius`, `transform`) and the check icon's stroke through the `check` key (`Motion` or `false`).
 - `iconProps.colorClassName`: the default check icon takes its color from an `accent-*` class (default `accent-accent-foreground`). The icon carries the indicator's `data-*`, so `data-[invalid=true]:accent-danger-foreground` works. `iconProps.color` still wins.
 - Removed: `isAnimatedStyleActive`, `CheckboxAnimationContextValue`, `iconProps.enterDuration` / `exitDuration`. Render props hold `isPressed` as a boolean.
+- Every part's attributes come from the root and are always `true` or `false`. The danger look while invalid and unselected is a `[data-invalid='true'][data-selected='false']` rule; the `checkbox__root--is-selected-false--is-invalid` class is gone.
 
 ## Migration
 

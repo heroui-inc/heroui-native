@@ -51,7 +51,13 @@ export interface SpinnerProps extends AnimatedProps<ViewProps> {
   /** Whether the spinner is loading @default true */
   isLoading?: boolean;
 
-  /** Custom class name for the spinner */
+  /**
+   * Classes for the spinner. It carries `data-loading` (`isLoading`); the
+   * root stays mounted while it is `false` and only the indicator unmounts.
+   *
+   * @example
+   * <Spinner className="data-[loading=false]:hidden" />
+   */
   className?: string;
 
   /** How the spinner fades in and out, see {@link SpinnerRootAnimation} */

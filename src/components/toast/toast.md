@@ -594,21 +594,40 @@ The list shows the newest toasts as rows, as many as the collapsed stack shows (
 </HeroUINativeProvider>
 ```
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+| Attribute       | `true` when                                              | Parts                      |
+| --------------- | -------------------------------------------------------- | -------------------------- |
+| `data-loading`  | The toast is loading                                     | `Toast`, `Toast.Indicator` |
+| `data-stacked`  | The toast is behind the front toast of a collapsed stack | `Toast`                    |
+| `data-pressed`  | The close button is pressed                              | `Toast.Close` icon         |
+| `data-disabled` | The close button is disabled                             | `Toast.Close` icon         |
+
+```tsx
+<Toast {...props} className="data-[loading=true]:bg-surface">
+  ...
+</Toast>
+```
+
+Padding and flex container classes on `Toast` are moved to its content view only from plain classes, not from `data-*` variants.
+
 ## API Reference
 
 ### Toast
 
-| prop             | type                                                          | default      | description                                                                 |
-| ---------------- | ------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------- |
-| `variant`        | `'default' \| 'accent' \| 'success' \| 'warning' \| 'danger'` | `'default'`  | Visual variant of the toast                                                 |
-| `placement`      | `'top' \| 'bottom'`                                           | `'top'`      | Placement of the toast on screen                                            |
-| `isSwipeable`    | `boolean`                                                     | `true`       | Whether the toast can be swiped to dismiss and dragged with rubber effect   |
-| `swipeDirection` | `'vertical' \| 'horizontal' \| 'both'`                        | `'vertical'` | Direction the toast is swiped in to dismiss it while the stack is collapsed |
-| `animation`      | `ToastRootAnimation`                                          | -            | How the toast moves                                                         |
-| `background`     | `React.ReactNode`                                             | -            | Layer rendered behind the content; `null` removes the default layer         |
-| `isLoading`      | `boolean`                                                     | `false`      | Whether the toast is loading; `Toast.Indicator` shows a spinner             |
-| `className`      | `string`                                                      | -            | Additional CSS class for the toast container                                |
-| `...ViewProps`   | `ViewProps`                                                   | -            | All standard React Native View props are supported                          |
+| prop             | type                                                          | default      | description                                                                                  |
+| ---------------- | ------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------- |
+| `variant`        | `'default' \| 'accent' \| 'success' \| 'warning' \| 'danger'` | `'default'`  | Visual variant of the toast                                                                  |
+| `placement`      | `'top' \| 'bottom'`                                           | `'top'`      | Placement of the toast on screen                                                             |
+| `isSwipeable`    | `boolean`                                                     | `true`       | Whether the toast can be swiped to dismiss and dragged with rubber effect                    |
+| `swipeDirection` | `'vertical' \| 'horizontal' \| 'both'`                        | `'vertical'` | Direction the toast is swiped in to dismiss it while the stack is collapsed                  |
+| `animation`      | `ToastRootAnimation`                                          | -            | How the toast moves                                                                          |
+| `background`     | `React.ReactNode`                                             | -            | Layer rendered behind the content; `null` removes the default layer                          |
+| `isLoading`      | `boolean`                                                     | `false`      | Whether the toast is loading; `Toast.Indicator` shows a spinner                              |
+| `className`      | `string`                                                      | -            | Classes for the toast container; states are data attributes (`data-loading`, `data-stacked`) |
+| `...ViewProps`   | `ViewProps`                                                   | -            | All standard React Native View props are supported                                           |
 
 #### ToastRootAnimation
 
@@ -646,13 +665,13 @@ Absolute-fill container behind the toast content, clipped to the toast shape. Wi
 
 ### Toast.Indicator
 
-Slot for the icon of the toast. While the toast is loading it shows a spinner, colored to match the toast variant. With no children and no loading state it renders nothing.
+Slot for the icon of the toast. While the toast is loading it shows a spinner, colored to match the toast variant (an `accent-*` class on the spinner icon; `spinnerProps.color` replaces it). With no children and no loading state it renders nothing.
 
 | prop           | type              | default | description                                                        |
 | -------------- | ----------------- | ------- | ------------------------------------------------------------------ |
 | `children`     | `React.ReactNode` | -       | Icon shown while the toast is not loading                          |
 | `spinnerProps` | `SpinnerProps`    | -       | Props for the [Spinner](../spinner/spinner.md) shown while loading |
-| `className`    | `string`          | -       | Additional CSS class for the indicator container                   |
+| `className`    | `string`          | -       | Classes for the indicator container; carries `data-loading`        |
 | `...ViewProps` | `ViewProps`       | -       | All standard React Native View props are supported                 |
 
 ### Toast.Title
@@ -688,13 +707,13 @@ For inherited props including `onPress`, `isDisabled`, and all Button props, see
 
 Toast.Close extends all props from [Button](../button/button.md) component.
 
-| prop        | type                                | default | description                                   |
-| ----------- | ----------------------------------- | ------- | --------------------------------------------- |
-| `children`  | `React.ReactNode`                   | -       | Custom close icon. Defaults to CloseIcon      |
-| `iconProps` | `{ size?: number; color?: string }` | -       | Props for the default close icon              |
-| `size`      | `'sm' \| 'md' \| 'lg'`              | `'sm'`  | Size of the close button                      |
-| `className` | `string`                            | -       | Additional CSS classes                        |
-| `onPress`   | `(event: any) => void`              | -       | Called after the toast is hidden by the press |
+| prop        | type                                                         | default | description                                                                                           |
+| ----------- | ------------------------------------------------------------ | ------- | ----------------------------------------------------------------------------------------------------- |
+| `children`  | `React.ReactNode`                                            | -       | Custom close icon. Defaults to CloseIcon                                                              |
+| `iconProps` | `{ size?: number; color?: string; colorClassName?: string }` | -       | Props for the default close icon (default size `16`, `colorClassName` `'accent-muted'`; `color` wins) |
+| `size`      | `'sm' \| 'md' \| 'lg'`                                       | `'sm'`  | Size of the close button                                                                              |
+| `className` | `string`                                                     | -       | Additional CSS classes                                                                                |
+| `onPress`   | `(event: any) => void`                                       | -       | Called after the toast is hidden by the press                                                         |
 
 For inherited props including `isDisabled` and all Button props, see [Button API Reference](../button/button.md#api-reference).
 

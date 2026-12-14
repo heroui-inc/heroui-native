@@ -92,10 +92,16 @@ export interface AccordionIndicatorIconProps {
    */
   size?: number;
   /**
-   * Color of the icon
-   * @default foreground
+   * Color of the icon; wins over `colorClassName`
    */
   color?: string;
+  /**
+   * Classes for the icon's color: an `accent-*` class becomes its color
+   * (`accent-muted`). The icon carries the indicator's states, so a state
+   * class works too: `data-[expanded=true]:accent-accent`.
+   * @default 'accent-foreground'
+   */
+  colorClassName?: string;
 }
 
 /**
@@ -216,7 +222,11 @@ export interface AccordionItemProps
     | React.ReactNode
     | ((props: AccordionItemRenderProps) => React.ReactNode);
   /**
-   * Additional CSS classes
+   * Classes for the item. Each state is a data attribute:
+   * `data-expanded`, `data-disabled` (the item's or the root's).
+   *
+   * @example
+   * <Accordion.Item className="data-[expanded=true]:bg-surface-secondary" />
    */
   className?: string;
 }
@@ -230,7 +240,12 @@ export interface AccordionTriggerProps extends PrimitiveTriggerProps {
    */
   children?: React.ReactNode;
   /**
-   * Additional CSS classes
+   * Classes for the trigger. Each state is a data attribute:
+   * `data-expanded`, `data-disabled` (the trigger's, the item's or the
+   * root's), `data-pressed`.
+   *
+   * @example
+   * <Accordion.Trigger className="data-[pressed=true]:bg-default" />
    */
   className?: string;
 }
@@ -272,7 +287,8 @@ export interface AccordionIndicatorProps
   children?: React.ReactNode;
   /**
    * Classes for the indicator. Each state is a data attribute:
-   * `data-expanded`, `data-disabled`. Changes between states animate.
+   * `data-expanded`, `data-disabled` (the item's or the root's); the
+   * default icon carries them too. Changes between states animate.
    *
    * @example
    * <Accordion.Indicator className="data-[expanded=true]:rotate-90" />

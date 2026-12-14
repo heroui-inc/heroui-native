@@ -13,6 +13,7 @@ API reference: [PressableFeedback](../../../src/components/pressable-feedback/pr
 - `PressableFeedback.Scale` times its `transform`; the root's `animation` times the root and takes `'disable-all'`.
 - `style` on the root accepts a function of the pressed state. With `asChild`, the data attributes and the resolved style reach the child.
 - Removed: `isAnimatedStyleActive`, `PressableFeedbackRootAnimationContextValue`, the shared values `isPressed`, `containerWidth`, `containerHeight` (the context now holds `isPressed`, `isDisabled`, `width`, `height` as plain values).
+- `asChild` works again: the child gets the handlers, the resolved style and the data attributes (in earlier v2 builds the child got none of them).
 
 ## Migration
 

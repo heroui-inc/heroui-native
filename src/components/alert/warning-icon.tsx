@@ -6,7 +6,10 @@ import type { AlertIconProps } from './alert.types';
  * Warning triangle icon for the Alert indicator.
  * Used for the "warning" status value.
  */
-export const WarningIcon: React.FC<AlertIconProps> = ({ size = 20, color }) => {
+export const WarningIcon: React.FC<Pick<AlertIconProps, 'size' | 'color'>> = ({
+  size = 20,
+  color,
+}) => {
   return (
     <Svg
       width={size}

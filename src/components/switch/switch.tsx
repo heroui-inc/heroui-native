@@ -1,4 +1,4 @@
-import { forwardRef, useMemo } from 'react';
+import { forwardRef, useMemo, type Ref } from 'react';
 import { View } from 'react-native';
 import {
   ThemeBackground,
@@ -15,14 +15,20 @@ import {
   useMotionRootDisabled,
   useMotionTransition,
   usePressState,
+  type MotionLayer,
 } from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
-import { createContext } from '../../helpers/internal/utils';
+import { createContext, toDataAttributes } from '../../helpers/internal/utils';
 import * as SwitchPrimitives from '../../primitives/switch';
 import * as SwitchPrimitivesTypes from '../../primitives/switch/switch.types';
 import { useControlField } from '../control-field/control-field.context';
 import { useSwitchRootLayer, useSwitchThumbLayer } from './switch.animation';
-import { DISPLAY_NAME, ROOT_MOTION, THUMB_MOTION } from './switch.constants';
+import {
+  CONTENT_MOTION,
+  DISPLAY_NAME,
+  ROOT_MOTION,
+  THUMB_MOTION,
+} from './switch.constants';
 import { switchClassNames } from './switch.styles';
 import type {
   SwitchBackgroundProps,
@@ -41,10 +47,21 @@ import type {
  */
 const MotionSwitchRoot = createMotionComponent(SwitchPrimitives.Root);
 const MotionSwitchThumb = createMotionComponent(SwitchPrimitives.Thumb);
+const MotionView = createMotionComponent(View);
 
 const [SwitchProvider, useSwitch] = createContext<SwitchContextValue>({
   name: 'SwitchContext',
 });
+
+/** The switch's state as data attributes, carried by every part */
+function useSwitchDataAttributes() {
+  const { isSelected, isDisabled, isPressed } = useSwitch();
+  return toDataAttributes({
+    selected: isSelected,
+    pressed: isPressed,
+    disabled: isDisabled,
+  });
+}
 
 // --------------------------------------------------
 
@@ -164,9 +181,6 @@ const Switch = forwardRef<SwitchPrimitivesTypes.RootRef, SwitchProps>(
             className={rootClassName}
             style={resolvedStyle}
             motionLayer={motionLayer}
-            data-selected={isSelected}
-            data-pressed={isPressed}
-            data-disabled={isDisabled}
             isSelected={isSelected}
             isDisabled={isDisabled}
             onSelectedChange={onSelectedChange}
@@ -174,6 +188,11 @@ const Switch = forwardRef<SwitchPrimitivesTypes.RootRef, SwitchProps>(
             onPressOut={handlePressOut}
             onLayout={handleLayout}
             {...restProps}
+            {...toDataAttributes({
+              selected: isSelected,
+              pressed: isPressed,
+              disabled: isDisabled,
+            })}
           >
             {backgroundElement}
             {content}
@@ -194,6 +213,7 @@ const SwitchThumb = forwardRef<
     props;
 
   const { isSelected, isDisabled, isPressed } = useSwitch();
+  const dataAttributes = useSwitchDataAttributes();
 
   const isAllAnimationsDisabled =
     useAnimationSettings()?.isAllAnimationsDisabled ?? false;
@@ -230,11 +250,9 @@ const SwitchThumb = forwardRef<
       className={thumbClassName}
       style={style}
       motionLayer={motionLayer}
-      data-selected={isSelected}
-      data-pressed={isPressed}
-      data-disabled={isDisabled}
       onLayout={handleLayout}
       {...restProps}
+      {...dataAttributes}
     >
       {content}
     </MotionSwitchThumb>
@@ -243,38 +261,57 @@ const SwitchThumb = forwardRef<
 
 // --------------------------------------------------
 
+/** Start or end content: a Motion view carrying the switch's states */
+function SwitchContent({
+  ref,
+  side,
+  children,
+  className,
+  animation,
+  ...restProps
+}: SwitchContentProps & { ref?: Ref<ViewRef>; side: 'start' | 'end' }) {
+  const dataAttributes = useSwitchDataAttributes();
+
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
+  const contentClassName =
+    side === 'start'
+      ? switchClassNames.startContent({ className })
+      : switchClassNames.endContent({ className });
+
+  const transition = useMotionTransition({
+    animation,
+    defaults: CONTENT_MOTION,
+    isAllAnimationsDisabled,
+  });
+
+  const motionLayer = useMemo<MotionLayer>(
+    () => ({ transition }),
+    [transition]
+  );
+
+  return (
+    <MotionView
+      ref={ref}
+      className={contentClassName}
+      motionLayer={motionLayer}
+      {...restProps}
+      {...dataAttributes}
+    >
+      {children}
+    </MotionView>
+  );
+}
+
 const SwitchStartContent = forwardRef<ViewRef, SwitchContentProps>(
-  (props, ref) => {
-    const { children, className, ...restProps } = props;
-
-    const startContentClassName = switchClassNames.startContent({
-      className,
-    });
-
-    return (
-      <View ref={ref} className={startContentClassName} {...restProps}>
-        {children}
-      </View>
-    );
-  }
+  (props, ref) => <SwitchContent ref={ref} side="start" {...props} />
 );
 
 // --------------------------------------------------
 
 const SwitchEndContent = forwardRef<ViewRef, SwitchContentProps>(
-  (props, ref) => {
-    const { children, className, ...restProps } = props;
-
-    const endContentClassName = switchClassNames.endContent({
-      className,
-    });
-
-    return (
-      <View ref={ref} className={endContentClassName} {...restProps}>
-        {children}
-      </View>
-    );
-  }
+  (props, ref) => <SwitchContent ref={ref} side="end" {...props} />
 );
 
 // --------------------------------------------------

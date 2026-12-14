@@ -1,4 +1,9 @@
-import { forwardRef, useMemo } from 'react';
+import {
+  createContext as createReactContext,
+  forwardRef,
+  useContext,
+  useMemo,
+} from 'react';
 import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
 import {
   HeroText,
@@ -6,9 +11,16 @@ import {
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
 import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
-import { useMotionRootDisabled } from '../../helpers/internal/motion';
+import {
+  useMotionRootDisabled,
+  usePressState,
+} from '../../helpers/internal/motion';
 import type { PressableRef, ViewRef } from '../../helpers/internal/types';
-import { childrenToString, createContext } from '../../helpers/internal/utils';
+import {
+  childrenToString,
+  createContext,
+  toDataAttributes,
+} from '../../helpers/internal/utils';
 import { DISPLAY_NAME } from './chip.constants';
 import { chipClassNames, chipStyleSheet } from './chip.styles';
 import type {
@@ -21,6 +33,11 @@ import type {
 const [ChipProvider, useChip] = createContext<ChipContextValue>({
   name: 'ChipContext',
 });
+
+/** The chip's state as data attributes, shared with its label */
+const ChipDataContext = createReactContext(
+  toDataAttributes({ pressed: false, disabled: false })
+);
 
 // --------------------------------------------------
 
@@ -59,12 +76,26 @@ const Chip = forwardRef<PressableRef, ChipProps>((props, ref) => {
     style,
     animation,
     background,
+    onPressIn,
+    onPressOut,
     ...restProps
   } = props;
 
   const hasDefaultThemeBackground = useHasDefaultThemeBackground();
 
   const stringifiedChildren = childrenToString(children);
+
+  const isDisabled = restProps.disabled === true;
+
+  const { isPressed, handlePressIn, handlePressOut } = usePressState({
+    onPressIn,
+    onPressOut,
+  });
+
+  const dataAttributes = useMemo(
+    () => toDataAttributes({ pressed: isPressed, disabled: isDisabled }),
+    [isPressed, isDisabled]
+  );
 
   const rootClassName = chipClassNames.root({
     size,
@@ -117,19 +148,24 @@ const Chip = forwardRef<PressableRef, ChipProps>((props, ref) => {
   return (
     <AnimationSettingsProvider value={animationSettingsContextValue}>
       <ChipProvider value={contextValue}>
-        <Pressable
-          ref={ref}
-          className={rootClassName}
-          style={[chipStyleSheet.root, style] as StyleProp<ViewStyle>}
-          {...restProps}
-        >
-          {backgroundElement}
-          {stringifiedChildren ? (
-            <ChipLabel>{stringifiedChildren}</ChipLabel>
-          ) : (
-            children
-          )}
-        </Pressable>
+        <ChipDataContext.Provider value={dataAttributes}>
+          <Pressable
+            ref={ref}
+            className={rootClassName}
+            style={[chipStyleSheet.root, style] as StyleProp<ViewStyle>}
+            onPressIn={handlePressIn}
+            onPressOut={handlePressOut}
+            {...restProps}
+            {...dataAttributes}
+          >
+            {backgroundElement}
+            {stringifiedChildren ? (
+              <ChipLabel>{stringifiedChildren}</ChipLabel>
+            ) : (
+              children
+            )}
+          </Pressable>
+        </ChipDataContext.Provider>
       </ChipProvider>
     </AnimationSettingsProvider>
   );
@@ -141,6 +177,7 @@ const ChipLabel = forwardRef<ViewRef, ChipLabelProps>((props, ref) => {
   const { children, className, ...restProps } = props;
 
   const { size, variant, color } = useChip();
+  const dataAttributes = useContext(ChipDataContext);
 
   const labelClassName = chipClassNames.label({
     size,
@@ -150,7 +187,12 @@ const ChipLabel = forwardRef<ViewRef, ChipLabelProps>((props, ref) => {
   });
 
   return (
-    <HeroText ref={ref} className={labelClassName} {...restProps}>
+    <HeroText
+      ref={ref}
+      className={labelClassName}
+      {...restProps}
+      {...dataAttributes}
+    >
       {children}
     </HeroText>
   );
@@ -167,6 +209,7 @@ ChipBackground.displayName = DISPLAY_NAME.CHIP_BACKGROUND;
  *
  * @component Chip - Main container that displays a compact element. Renders with
  * string children as label or accepts compound components for custom layouts.
+ * Carries `data-pressed` and `data-disabled`, shared with Chip.Label.
  *
  * @component Chip.Label - Text content of the chip. When string is provided,
  * it renders as Text. Otherwise renders children as-is.

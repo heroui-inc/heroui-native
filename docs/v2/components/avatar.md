@@ -9,6 +9,8 @@ API reference: [Avatar](../../../src/components/avatar/avatar.md). Shared rules:
 - `Avatar.Image` carries `data-loaded`; its hidden and loaded looks are classes. `animation` times the fade (`opacity`, default 200 ms `ease-in`).
 - `Avatar.Fallback` `animation` takes a timing or a preset for `entering` (default fade, 200 ms after `delayMs`). `delayMs` is unchanged.
 - The Avatar root takes `'disable-all'`.
+- `Avatar.Fallback`'s default icon color is a class: `iconProps.colorClassName` (default: the color's soft foreground, `accent-accent-soft-foreground`…). `iconProps.color` still wins. The colors are the same. `iconProps` is typed `AvatarFallbackIconProps`.
+- `data-loaded` on `Avatar.Image` is set after the app's props, so a `data-loaded` prop can't override it.
 
 ## Migration
 

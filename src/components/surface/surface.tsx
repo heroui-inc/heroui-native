@@ -8,7 +8,7 @@ import {
 import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
-import * as Slot from '../../primitives/slot';
+import * as Render from '../../primitives/render';
 import { DISPLAY_NAME } from './surface.constants';
 import { SurfaceProvider, useSurface } from './surface.context';
 import { surfaceClassNames, surfaceStyleSheet } from './surface.styles';
@@ -74,13 +74,12 @@ const SurfaceRoot = forwardRef<ViewRef, SurfaceRootProps>(
       className,
       style,
       animation,
-      asChild = false,
       background,
       ...props
     },
     ref
   ) => {
-    const RootComponent = asChild ? Slot.View : View;
+    const RootComponent = props.render ? Render.View : View;
     const hasDefaultThemeBackground = useHasDefaultThemeBackground();
 
     const rootClassName = surfaceClassNames.root({ variant, className });
@@ -102,14 +101,15 @@ const SurfaceRoot = forwardRef<ViewRef, SurfaceRootProps>(
      *   the active theme registers default background content
      * - custom node: replaces the default layer
      * - `null`: removes the layer
-     * Skipped entirely when `asChild` is set — the Slot pattern requires a
-     * single child element.
+     * With `render` the layer stays: it is part of the children the
+     * rendered element receives.
      */
-    const backgroundElement = asChild ? null : background !== undefined ? (
-      background
-    ) : hasDefaultThemeBackground && variant !== 'transparent' ? (
-      <SurfaceBackground />
-    ) : null;
+    const backgroundElement =
+      background !== undefined ? (
+        background
+      ) : hasDefaultThemeBackground && variant !== 'transparent' ? (
+        <SurfaceBackground />
+      ) : null;
 
     return (
       <AnimationSettingsProvider value={animationSettingsContextValue}>
@@ -144,7 +144,8 @@ SurfaceBackground.displayName = DISPLAY_NAME.BACKGROUND;
  * @component Surface - Container component that provides elevation and background styling.
  * Used as a base for other components like Card. Supports different visual variants
  * for various elevation levels and styling needs.
- * - Polymorphic via `asChild` prop (Slot.View merges surface styling onto the child)
+ * - `render` replaces the root View with your own element; the surface's
+ *   styling, children and background layer go to it
  *
  * @component Surface.Background - Absolute-fill background container behind the
  * surface content. With no children, the active library theme decides the content

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ViewProps } from 'react-native';
 import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
+import type { RenderableViewProps } from '../../helpers/internal/types';
 
 /**
  * Variant options for the Surface component
@@ -46,11 +47,14 @@ export interface SurfaceRootProps extends ViewProps {
    */
   animation?: MotionDisableAllAnimation;
   /**
-   * When `true`, merges surface styling onto the single child element (Slot pattern).
-   * The child must be one React element. Uses `Slot.View` internally.
-   * @default false
+   * Replaces the root View: an element the surface's props are merged into,
+   * or a function that gets the props and returns the element. The children
+   * and the background layer stay on the surface.
+   *
+   * @example
+   * <Surface render={<Animated.View entering={FadeIn} />}>…</Surface>
    */
-  asChild?: boolean;
+  render?: RenderableViewProps['render'];
   /**
    * Background layer rendered behind the surface content.
    * - `undefined` (default): renders `Surface.Background` for non-transparent
@@ -59,9 +63,6 @@ export interface SurfaceRootProps extends ViewProps {
    * - custom node: replaces the default layer entirely (wrap content in
    *   `Surface.Background` to keep the absolute-fill and clipping)
    * - `null`: removes the background layer
-   *
-   * Not injected when `asChild` is `true` — the Slot pattern requires a
-   * single child; render `Surface.Background` inside your child instead.
    */
   background?: ReactNode;
 }

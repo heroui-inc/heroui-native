@@ -1,8 +1,8 @@
 import type {
   ForceMountable,
   PressableRef,
-  SlottablePressableProps,
-  SlottableViewProps,
+  RenderablePressableProps,
+  RenderableViewProps,
   ViewRef,
 } from '../../helpers/internal/types';
 
@@ -34,9 +34,9 @@ interface ISubMenuContext {
  * Props for the SubMenu Root component.
  * Wraps trigger and content, providing shared open-state context.
  *
- * @extends SlottableViewProps Inherits view props with asChild support
+ * @extends RenderableViewProps Inherits view props with the `render` prop
  */
-type RootProps = SlottableViewProps & {
+type RootProps = RenderableViewProps & {
   /**
    * The controlled open state of the sub-menu
    */
@@ -62,9 +62,9 @@ type RootProps = SlottableViewProps & {
  * Props for the SubMenu Trigger component.
  * Renders a pressable element that toggles the sub-menu content.
  *
- * @extends SlottablePressableProps Inherits pressable props except 'disabled'
+ * @extends RenderablePressableProps Inherits pressable props except 'disabled'
  */
-type TriggerProps = Omit<SlottablePressableProps, 'disabled'> & {
+type TriggerProps = Omit<RenderablePressableProps, 'disabled'> & {
   /**
    * Accessible text value describing the sub-menu trigger.
    * Announced by screen readers when the element receives focus.
@@ -82,10 +82,10 @@ type TriggerProps = Omit<SlottablePressableProps, 'disabled'> & {
  * Props for the SubMenu Content component.
  * Conditionally renders the sub-menu body when the parent sub-menu is open.
  *
- * @extends SlottablePressableProps Inherits pressable props with asChild support
+ * @extends RenderablePressableProps Inherits pressable props with the `render` prop
  * @extends ForceMountable Supports forced mounting for animation purposes
  */
-type ContentProps = SlottablePressableProps & ForceMountable;
+type ContentProps = RenderablePressableProps & ForceMountable;
 
 /** Ref type for the SubMenu Root component */
 type RootRef = ViewRef;

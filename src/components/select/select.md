@@ -394,11 +394,9 @@ Use the `unstyled` variant when composing a custom trigger with other components
 
 ```tsx
 <Select>
-  <Select.Trigger variant="unstyled" asChild>
-    <Button variant="secondary">
-      <Select.Value placeholder="Select..." />
-      <Select.TriggerIndicator />
-    </Button>
+  <Select.Trigger variant="unstyled" render={<Button variant="secondary" />}>
+    <Select.Value placeholder="Select..." />
+    <Select.TriggerIndicator />
   </Select.Trigger>
   <Select.Portal>
     <Select.Overlay />
@@ -505,26 +503,26 @@ The item parts are `Select.Item`, `Select.ItemLabel`, `Select.ItemDescription`, 
 <Select.Trigger className="data-[open=true]:border-accent">...</Select.Trigger>
 ```
 
-With `asChild`, the child element receives the trigger's attributes.
+With `render`, the rendered element receives the trigger's attributes, and a render function gets them as state (`isOpen`, `isDisabled`, `isPressed`).
 
 ## API Reference
 
 ### Select
 
-| prop            | type                                              | default     | description                                                            |
-| --------------- | ------------------------------------------------- | ----------- | ---------------------------------------------------------------------- |
-| `children`      | `ReactNode`                                       | -           | The content of the select                                              |
-| `value`         | `SelectOption \| SelectOption[]`                  | -           | The selected value(s) (controlled mode)                                |
-| `onValueChange` | `(value: SelectOption \| SelectOption[]) => void` | -           | Callback when the value changes                                        |
-| `defaultValue`  | `SelectOption \| SelectOption[]`                  | -           | The default selected value(s) (uncontrolled mode)                      |
-| `isOpen`        | `boolean`                                         | -           | Whether the select is open (controlled mode)                           |
-| `isDefaultOpen` | `boolean`                                         | -           | Whether the select is open when initially rendered (uncontrolled mode) |
-| `onOpenChange`  | `(isOpen: boolean) => void`                       | -           | Callback when the select open state changes                            |
-| `isDisabled`    | `boolean`                                         | `false`     | Whether the select is disabled                                         |
-| `presentation`  | `'popover' \| 'bottom-sheet' \| 'dialog'`         | `'popover'` | Presentation mode for the select content                               |
-| `animation`     | `SelectRootAnimation`                             | -           | Animation configuration                                                |
-| `asChild`       | `boolean`                                         | `false`     | Whether to render as a child element                                   |
-| `...ViewProps`  | `ViewProps`                                       | -           | All standard React Native View props are supported                     |
+| prop            | type                                               | default     | description                                                            |
+| --------------- | -------------------------------------------------- | ----------- | ---------------------------------------------------------------------- |
+| `children`      | `ReactNode`                                        | -           | The content of the select                                              |
+| `value`         | `SelectOption \| SelectOption[]`                   | -           | The selected value(s) (controlled mode)                                |
+| `onValueChange` | `(value: SelectOption \| SelectOption[]) => void`  | -           | Callback when the value changes                                        |
+| `defaultValue`  | `SelectOption \| SelectOption[]`                   | -           | The default selected value(s) (uncontrolled mode)                      |
+| `isOpen`        | `boolean`                                          | -           | Whether the select is open (controlled mode)                           |
+| `isDefaultOpen` | `boolean`                                          | -           | Whether the select is open when initially rendered (uncontrolled mode) |
+| `onOpenChange`  | `(isOpen: boolean) => void`                        | -           | Callback when the select open state changes                            |
+| `isDisabled`    | `boolean`                                          | `false`     | Whether the select is disabled                                         |
+| `presentation`  | `'popover' \| 'bottom-sheet' \| 'dialog'`          | `'popover'` | Presentation mode for the select content                               |
+| `animation`     | `SelectRootAnimation`                              | -           | Animation configuration                                                |
+| `render`        | `ReactElement \| ((props, state) => ReactElement)` | -           | Replaces the element this part renders; its children stay on the part  |
+| `...ViewProps`  | `ViewProps`                                        | -           | All standard React Native View props are supported                     |
 
 #### SelectRootAnimation
 
@@ -533,14 +531,14 @@ With `asChild`, the child element receives the trigger's attributes.
 
 ### Select.Trigger
 
-| prop                | type                      | default     | description                                                                                                       |
-| ------------------- | ------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------- |
-| `variant`           | `'default' \| 'unstyled'` | `'default'` | The variant of the trigger. `'default'` applies pre-styled container styles, `'unstyled'` removes default styling |
-| `children`          | `ReactNode`               | -           | The trigger element content                                                                                       |
-| `className`         | `string`                  | -           | Classes for the trigger. It carries `data-open`, `data-disabled` and `data-pressed`                               |
-| `asChild`           | `boolean`                 | `true`      | Whether to render as a child element                                                                              |
-| `isDisabled`        | `boolean`                 | -           | Whether the trigger is disabled. The root's `isDisabled` disables it too                                          |
-| `...PressableProps` | `PressableProps`          | -           | All standard React Native Pressable props are supported                                                           |
+| prop                | type                                               | default     | description                                                                                                       |
+| ------------------- | -------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| `variant`           | `'default' \| 'unstyled'`                          | `'default'` | The variant of the trigger. `'default'` applies pre-styled container styles, `'unstyled'` removes default styling |
+| `children`          | `ReactNode`                                        | -           | The trigger element content                                                                                       |
+| `className`         | `string`                                           | -           | Classes for the trigger. It carries `data-open`, `data-disabled` and `data-pressed`                               |
+| `render`            | `ReactElement \| ((props, state) => ReactElement)` | -           | Replaces the element this part renders; its children stay on the part                                             |
+| `isDisabled`        | `boolean`                                          | -           | Whether the trigger is disabled. The root's `isDisabled` disables it too                                          |
+| `...PressableProps` | `PressableProps`                                   | -           | All standard React Native Pressable props are supported                                                           |
 
 ### Select.Value
 
@@ -600,14 +598,14 @@ Change the placeholder color with `data-[placeholder=true]:text-muted`.
 
 ### Select.Overlay
 
-| prop                    | type                     | default | description                                         |
-| ----------------------- | ------------------------ | ------- | --------------------------------------------------- |
-| `className`             | `string`                 | -       | Additional CSS classes for the overlay              |
-| `animation`             | `SelectOverlayAnimation` | -       | Animation configuration                             |
-| `closeOnPress`          | `boolean`                | `true`  | Whether to close the select when overlay is pressed |
-| `forceMount`            | `boolean`                | -       | Whether to force mount the component in the DOM     |
-| `asChild`               | `boolean`                | `false` | Whether to render as a child element                |
-| `...Animated.ViewProps` | `Animated.ViewProps`     | -       | All Reanimated Animated.View props are supported    |
+| prop                    | type                                               | default | description                                                           |
+| ----------------------- | -------------------------------------------------- | ------- | --------------------------------------------------------------------- |
+| `className`             | `string`                                           | -       | Additional CSS classes for the overlay                                |
+| `animation`             | `SelectOverlayAnimation`                           | -       | Animation configuration                                               |
+| `closeOnPress`          | `boolean`                                          | `true`  | Whether to close the select when overlay is pressed                   |
+| `forceMount`            | `boolean`                                          | -       | Whether to force mount the component in the DOM                       |
+| `render`                | `ReactElement \| ((props, state) => ReactElement)` | -       | Replaces the element this part renders; its children stay on the part |
+| `...Animated.ViewProps` | `Animated.ViewProps`                               | -       | All Reanimated Animated.View props are supported                      |
 
 #### SelectOverlayAnimation
 
@@ -624,22 +622,22 @@ The overlay's strength is its color: `className="bg-black/40"`. In the dialog an
 
 ### Select.Content (Popover Presentation)
 
-| prop                    | type                                             | default         | description                                                                                          |
-| ----------------------- | ------------------------------------------------ | --------------- | ---------------------------------------------------------------------------------------------------- |
-| `children`              | `ReactNode`                                      | -               | The select content                                                                                   |
-| `width`                 | `number \| 'trigger' \| 'content-fit' \| 'full'` | `'content-fit'` | Width sizing strategy for the content                                                                |
-| `presentation`          | `'popover'`                                      | `'popover'`     | Presentation mode for the select                                                                     |
-| `placement`             | `'top' \| 'bottom' \| 'left' \| 'right'`         | `'bottom'`      | Placement of the content relative to trigger                                                         |
-| `align`                 | `'start' \| 'center' \| 'end'`                   | `'center'`      | Alignment along the placement axis                                                                   |
-| `avoidCollisions`       | `boolean`                                        | `true`          | Whether to flip placement when close to viewport edges                                               |
-| `offset`                | `number`                                         | `8`             | Distance from trigger element in pixels                                                              |
-| `alignOffset`           | `number`                                         | `0`             | Offset along the alignment axis in pixels                                                            |
-| `className`             | `string`                                         | -               | Classes for the content container. It carries `data-ready` (`false` while it is measured and placed) |
-| `animation`             | `SelectContentPopoverAnimation`                  | -               | How the content enters and exits                                                                     |
-| `forceMount`            | `boolean`                                        | -               | Whether to force mount the component in the DOM                                                      |
-| `insets`                | `Insets`                                         | -               | Screen edge insets to respect when positioning                                                       |
-| `asChild`               | `boolean`                                        | `false`         | Whether to render as a child element                                                                 |
-| `...Animated.ViewProps` | `Animated.ViewProps`                             | -               | All Reanimated Animated.View props are supported                                                     |
+| prop                    | type                                               | default         | description                                                                                          |
+| ----------------------- | -------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------- |
+| `children`              | `ReactNode`                                        | -               | The select content                                                                                   |
+| `width`                 | `number \| 'trigger' \| 'content-fit' \| 'full'`   | `'content-fit'` | Width sizing strategy for the content                                                                |
+| `presentation`          | `'popover'`                                        | `'popover'`     | Presentation mode for the select                                                                     |
+| `placement`             | `'top' \| 'bottom' \| 'left' \| 'right'`           | `'bottom'`      | Placement of the content relative to trigger                                                         |
+| `align`                 | `'start' \| 'center' \| 'end'`                     | `'center'`      | Alignment along the placement axis                                                                   |
+| `avoidCollisions`       | `boolean`                                          | `true`          | Whether to flip placement when close to viewport edges                                               |
+| `offset`                | `number`                                           | `8`             | Distance from trigger element in pixels                                                              |
+| `alignOffset`           | `number`                                           | `0`             | Offset along the alignment axis in pixels                                                            |
+| `className`             | `string`                                           | -               | Classes for the content container. It carries `data-ready` (`false` while it is measured and placed) |
+| `animation`             | `SelectContentPopoverAnimation`                    | -               | How the content enters and exits                                                                     |
+| `forceMount`            | `boolean`                                          | -               | Whether to force mount the component in the DOM                                                      |
+| `insets`                | `Insets`                                           | -               | Screen edge insets to respect when positioning                                                       |
+| `render`                | `ReactElement \| ((props, state) => ReactElement)` | -               | Replaces the element this part renders; its children stay on the part                                |
+| `...Animated.ViewProps` | `Animated.ViewProps`                               | -               | All Reanimated Animated.View props are supported                                                     |
 
 #### SelectContentPopoverAnimation
 
@@ -672,18 +670,18 @@ The sheet is presented when the Select opens and dismissed when it closes. Dismi
 
 ### Select.Content (Dialog Presentation)
 
-| prop           | type                                                     | default | description                                                       |
-| -------------- | -------------------------------------------------------- | ------- | ----------------------------------------------------------------- |
-| `children`     | `ReactNode`                                              | -       | The dialog content                                                |
-| `presentation` | `'dialog'`                                               | -       | Presentation mode for the select                                  |
-| `className`    | `string`                                                 | -       | Additional CSS classes for the content, like `classNames.content` |
-| `classNames`   | `{ wrapper?: string; content?: string }`                 | -       | Additional CSS classes for wrapper and content                    |
-| `styles`       | `Partial<Record<DialogContentFallbackSlots, ViewStyle>>` | -       | Styles for different parts of the dialog content                  |
-| `animation`    | `SelectContentAnimation`                                 | -       | Animation configuration                                           |
-| `isSwipeable`  | `boolean`                                                | `true`  | Whether the dialog content can be swiped to dismiss               |
-| `forceMount`   | `boolean`                                                | -       | Whether to force mount the component in the DOM                   |
-| `asChild`      | `boolean`                                                | `false` | Whether to render as a child element                              |
-| `...ViewProps` | `ViewProps`                                              | -       | All standard React Native View props are supported                |
+| prop           | type                                                     | default | description                                                           |
+| -------------- | -------------------------------------------------------- | ------- | --------------------------------------------------------------------- |
+| `children`     | `ReactNode`                                              | -       | The dialog content                                                    |
+| `presentation` | `'dialog'`                                               | -       | Presentation mode for the select                                      |
+| `className`    | `string`                                                 | -       | Additional CSS classes for the content, like `classNames.content`     |
+| `classNames`   | `{ wrapper?: string; content?: string }`                 | -       | Additional CSS classes for wrapper and content                        |
+| `styles`       | `Partial<Record<DialogContentFallbackSlots, ViewStyle>>` | -       | Styles for different parts of the dialog content                      |
+| `animation`    | `SelectContentAnimation`                                 | -       | Animation configuration                                               |
+| `isSwipeable`  | `boolean`                                                | `true`  | Whether the dialog content can be swiped to dismiss                   |
+| `forceMount`   | `boolean`                                                | -       | Whether to force mount the component in the DOM                       |
+| `render`       | `ReactElement \| ((props, state) => ReactElement)`       | -       | Replaces the element this part renders; its children stay on the part |
+| `...ViewProps` | `ViewProps`                                              | -       | All standard React Native View props are supported                    |
 
 #### `styles`
 

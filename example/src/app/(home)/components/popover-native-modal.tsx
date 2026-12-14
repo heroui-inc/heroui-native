@@ -14,10 +14,10 @@ export default function PopoverNativeModalScreen() {
     <PortalScope>
       <View className="pt-24 px-5">
         <Popover>
-          <Popover.Trigger asChild>
-            <Button variant="secondary" className="self-center">
-              {t`Did you know?`}
-            </Button>
+          <Popover.Trigger
+            render={<Button variant="secondary" className="self-center" />}
+          >
+            {t`Did you know?`}
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Overlay />

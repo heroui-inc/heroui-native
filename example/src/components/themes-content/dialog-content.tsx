@@ -11,8 +11,8 @@ export const DialogContent = () => {
 
   return (
     <Dialog isOpen={dialogOpen} onOpenChange={setDialogOpen}>
-      <Dialog.Trigger asChild>
-        <Button variant="danger-soft">{t`Delete Account`}</Button>
+      <Dialog.Trigger render={<Button variant="danger-soft" />}>
+        {t`Delete Account`}
       </Dialog.Trigger>
       <Dialog.Portal>
         <DialogBlurBackdrop />

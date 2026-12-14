@@ -138,15 +138,16 @@ Show fallback after a delay to prevent flashing during image load.
 
 ### Custom Image Component
 
-Use a custom image component with the asChild prop.
+Give `Avatar.Image` an image component of your own through `render`. It gets the image's size, its `data-loaded` attribute and the fade.
 
 ```tsx
 import { Image } from 'expo-image';
 
 <Avatar>
-  <Avatar.Image source={{ uri: imageUrl }} asChild>
-    <Image style={{ width: '100%', height: '100%' }} contentFit="cover" />
-  </Avatar.Image>
+  <Avatar.Image
+    source={{ uri: imageUrl }}
+    render={<Image contentFit="cover" />}
+  />
   <Avatar.Fallback>EI</Avatar.Fallback>
 </Avatar>;
 ```
@@ -191,7 +192,7 @@ import { ZoomIn } from 'react-native-reanimated';
 </Avatar>;
 ```
 
-An image passed with `asChild` renders as is: it carries no `data-loaded` and does not fade.
+An image given to `render` carries `data-loaded` and fades the same way.
 
 ## Example
 
@@ -278,20 +279,15 @@ Absolute-fill container rendered behind the avatar content. With no children, th
 
 ### Avatar.Image
 
-Props extend different base types depending on the `asChild` prop value:
+Extends `ImageProps` from React Native.
 
-- When `asChild={false}` (default): extends `ImageProps` from React Native
-- When `asChild={true}`: extends primitive image props for custom image components
-
-**Note:** When using `asChild={true}` with custom image components, the `className` prop may not be applied in some cases depending on the custom component's implementation. Ensure your custom component properly handles style props.
-
-| prop        | type                            | default | description                                                     |
-| ----------- | ------------------------------- | ------- | --------------------------------------------------------------- |
-| `source`    | `ImageSourcePropType`           | -       | Image source (required when `asChild={false}`)                  |
-| `asChild`   | `boolean`                       | `false` | Whether to use a custom image component as child                |
-| `className` | `string`                        | -       | Classes for the image; `data-loaded` is true once it has loaded |
-| `animation` | `AvatarImageAnimation`          | -       | How the image appears once loaded (not with `asChild`)          |
-| `...props`  | `ImageProps` or primitive props | -       | Additional props based on `asChild` value                       |
+| prop        | type                                               | default | description                                                             |
+| ----------- | -------------------------------------------------- | ------- | ----------------------------------------------------------------------- |
+| `source`    | `ImageSourcePropType`                              | -       | Image source                                                            |
+| `render`    | `ReactElement \| ((props, state) => ReactElement)` | -       | Replaces the Image with your own (expo-image…); the state is `isLoaded` |
+| `className` | `string`                                           | -       | Classes for the image; `data-loaded` is true once it has loaded         |
+| `animation` | `AvatarImageAnimation`                             | -       | How the image appears once loaded                                       |
+| `...props`  | `ImageProps`                                       | -       | All standard Image props are supported                                  |
 
 #### AvatarImageAnimation
 

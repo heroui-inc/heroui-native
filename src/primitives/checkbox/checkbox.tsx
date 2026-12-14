@@ -2,9 +2,9 @@ import { createContext, forwardRef, useContext } from 'react';
 import { type GestureResponderEvent, Pressable, View } from 'react-native';
 import type {
   PressableRef,
-  SlottablePressableProps,
+  RenderablePressableProps,
 } from '../../helpers/internal/types';
-import * as Slot from '../slot';
+import * as Render from '../render';
 import type {
   IndicatorProps,
   IndicatorRef,
@@ -60,8 +60,8 @@ function useCheckboxContext() {
 
 // --------------------------------------------------
 
-const Trigger = forwardRef<PressableRef, SlottablePressableProps>(
-  ({ asChild, onPress: onPressProp, ...props }, ref) => {
+const Trigger = forwardRef<PressableRef, RenderablePressableProps>(
+  ({ onPress: onPressProp, ...props }, ref) => {
     const { isDisabled, isSelected, onSelectedChange, nativeID } =
       useCheckboxContext();
 
@@ -72,7 +72,7 @@ const Trigger = forwardRef<PressableRef, SlottablePressableProps>(
       onPressProp?.(ev);
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
 
     return (
       <Component
@@ -97,22 +97,20 @@ Trigger.displayName = 'HeroUINative.Primitive.Checkbox.Trigger';
 
 // --------------------------------------------------
 
-const Indicator = forwardRef<IndicatorRef, IndicatorProps>(
-  ({ asChild, ...props }, ref) => {
-    const { isSelected, isDisabled } = useCheckboxContext();
+const Indicator = forwardRef<IndicatorRef, IndicatorProps>((props, ref) => {
+  const { isSelected, isDisabled } = useCheckboxContext();
 
-    const Component = asChild ? Slot.View : View;
-    return (
-      <Component
-        ref={ref}
-        aria-disabled={isDisabled}
-        aria-hidden={!isSelected}
-        role={'presentation'}
-        {...props}
-      />
-    );
-  }
-);
+  const Component = props.render ? Render.View : View;
+  return (
+    <Component
+      ref={ref}
+      aria-disabled={isDisabled}
+      aria-hidden={!isSelected}
+      role={'presentation'}
+      {...props}
+    />
+  );
+});
 
 Indicator.displayName = 'HeroUINative.Primitive.Checkbox.Indicator';
 

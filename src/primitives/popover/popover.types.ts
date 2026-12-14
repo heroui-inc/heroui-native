@@ -4,8 +4,8 @@ import type {
   ForceMountable,
   PositionedContentProps,
   PressableRef,
-  SlottablePressableProps,
-  SlottableViewProps,
+  RenderablePressableProps,
+  RenderableViewProps,
   ViewRef,
 } from '../../helpers/internal/types';
 
@@ -70,7 +70,7 @@ interface IRootContext {
 /**
  * Props for the Popover Root component
  */
-type RootProps = SlottableViewProps & {
+type RootProps = RenderableViewProps & {
   /**
    * Presentation mode for the popover content
    * - 'popover': Default floating popover with positioning
@@ -121,7 +121,7 @@ interface PortalProps extends ForceMountable {
  * Props for the Popover Overlay component
  */
 type OverlayProps = ForceMountable &
-  SlottablePressableProps & {
+  RenderablePressableProps & {
     /**
      * Whether to close the popover when the overlay is pressed
      * @default true
@@ -132,14 +132,14 @@ type OverlayProps = ForceMountable &
 /**
  * Props for the Popover Trigger component
  */
-type TriggerProps = Omit<SlottablePressableProps, 'disabled'> & {
+type TriggerProps = Omit<RenderablePressableProps, 'disabled'> & {
   isDisabled?: boolean;
 };
 
 /**
  * Props for the Popover Content component
  */
-type ContentProps = SlottableViewProps &
+type ContentProps = RenderableViewProps &
   PositionedContentProps & {
     /**
      * Content width sizing strategy
@@ -155,7 +155,7 @@ type ContentProps = SlottableViewProps &
 /**
  * Props for the Popover Close component
  */
-type CloseProps = SlottablePressableProps;
+type CloseProps = RenderablePressableProps;
 
 /**
  * Ref type for the Popover Close component

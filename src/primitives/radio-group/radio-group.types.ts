@@ -1,17 +1,17 @@
 import {
   type ForceMountable,
   type PressableRef,
-  type SlottablePressableProps,
-  type SlottableViewProps,
+  type RenderablePressableProps,
+  type RenderableViewProps,
   type ViewRef,
 } from '../../helpers/internal/types';
 
 /**
  * Props for the radio group root component.
  *
- * @extends SlottableViewProps Inherits view props except 'disabled'
+ * @extends RenderableViewProps Inherits view props except 'disabled'
  */
-type RootProps = Omit<SlottableViewProps, 'disabled'> & {
+type RootProps = Omit<RenderableViewProps, 'disabled'> & {
   /** The currently selected value of the radio group */
   value: string | undefined;
   /** Callback fired when the selected value changes */
@@ -27,9 +27,9 @@ type RootProps = Omit<SlottableViewProps, 'disabled'> & {
 /**
  * Props for the radio group item component.
  *
- * @extends SlottablePressableProps Inherits pressable props except 'disabled'
+ * @extends RenderablePressableProps Inherits pressable props except 'disabled'
  */
-type ItemProps = Omit<SlottablePressableProps, 'disabled'> & {
+type ItemProps = Omit<RenderablePressableProps, 'disabled'> & {
   /** Whether this specific radio item is disabled */
   'isDisabled'?: boolean;
   /** The value associated with this radio item */
@@ -41,10 +41,10 @@ type ItemProps = Omit<SlottablePressableProps, 'disabled'> & {
 /**
  * Props for the radio group indicator component.
  *
- * @extends SlottableViewProps Inherits view props
+ * @extends RenderableViewProps Inherits view props
  * @extends ForceMountable Supports forced mounting behavior
  */
-type IndicatorProps = SlottableViewProps & ForceMountable;
+type IndicatorProps = RenderableViewProps & ForceMountable;
 
 /** Reference type for the radio group root component */
 type RootRef = ViewRef;

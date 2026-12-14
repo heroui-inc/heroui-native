@@ -76,8 +76,8 @@
   }
 
   /*
-   * Hidden until it loads, then it fades in. Keyed on both values: an
-   * `asChild` image carries no `data-loaded` and stays as it is.
+   * Hidden until it loads, then it fades in. An image given to `render`
+   * carries `data-loaded` too.
    */
   .avatar__image[data-loaded='false'] {
     opacity: 0;

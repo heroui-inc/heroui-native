@@ -1,6 +1,6 @@
 import { createContext, forwardRef, useContext, useId } from 'react';
 import { Text as RNText, View } from 'react-native';
-import * as Slot from '../slot';
+import * as Render from '../render';
 import type {
   ContentProps,
   ContentRef,
@@ -36,11 +36,11 @@ function useRootContext(): RootContext & { nativeID: string } {
 // --------------------------------------------------
 
 const Root = forwardRef<RootRef, RootProps>(
-  ({ asChild, id, status = 'default', ...viewProps }, ref) => {
+  ({ id, status = 'default', ...viewProps }, ref) => {
     const generatedId = useId();
     const nativeID = id != null ? String(id) : generatedId;
 
-    const Component = asChild ? Slot.View : View;
+    const Component = viewProps.render ? Render.View : View;
 
     return (
       <AlertContext.Provider value={{ nativeID, status }}>
@@ -61,36 +61,32 @@ Root.displayName = 'HeroUINative.Primitive.Alert.Root';
 
 // --------------------------------------------------
 
-const Indicator = forwardRef<IndicatorRef, IndicatorProps>(
-  ({ asChild, ...props }, ref) => {
-    const Component = asChild ? Slot.View : View;
+const Indicator = forwardRef<IndicatorRef, IndicatorProps>((props, ref) => {
+  const Component = props.render ? Render.View : View;
 
-    return (
-      <Component ref={ref} role="presentation" aria-hidden={true} {...props} />
-    );
-  }
-);
+  return (
+    <Component ref={ref} role="presentation" aria-hidden={true} {...props} />
+  );
+});
 
 Indicator.displayName = 'HeroUINative.Primitive.Alert.Indicator';
 
 // --------------------------------------------------
 
-const Content = forwardRef<ContentRef, ContentProps>(
-  ({ asChild, ...props }, ref) => {
-    const Component = asChild ? Slot.View : View;
+const Content = forwardRef<ContentRef, ContentProps>((props, ref) => {
+  const Component = props.render ? Render.View : View;
 
-    return <Component ref={ref} {...props} />;
-  }
-);
+  return <Component ref={ref} {...props} />;
+});
 
 Content.displayName = 'HeroUINative.Primitive.Alert.Content';
 
 // --------------------------------------------------
 
-const Title = forwardRef<TitleRef, TitleProps>(({ asChild, ...props }, ref) => {
+const Title = forwardRef<TitleRef, TitleProps>((props, ref) => {
   const { nativeID } = useRootContext();
 
-  const Component = asChild ? Slot.Text : RNText;
+  const Component = props.render ? Render.Text : RNText;
 
   return (
     <Component
@@ -108,10 +104,10 @@ Title.displayName = 'HeroUINative.Primitive.Alert.Title';
 // --------------------------------------------------
 
 const Description = forwardRef<DescriptionRef, DescriptionProps>(
-  ({ asChild, ...props }, ref) => {
+  (props, ref) => {
     const { nativeID } = useRootContext();
 
-    const Component = asChild ? Slot.Text : RNText;
+    const Component = props.render ? Render.Text : RNText;
 
     return <Component ref={ref} nativeID={`${nativeID}_desc`} {...props} />;
   }

@@ -64,8 +64,8 @@ export interface DialogTriggerProps extends DialogPrimitivesTypes.TriggerProps {
   children?: ReactNode;
   /**
    * Classes for the trigger. Each state is a data attribute: `data-open`,
-   * `data-disabled` (the `disabled` prop). With `asChild` the child element
-   * receives them.
+   * `data-disabled` (the `disabled` prop). With `render` the rendered
+   * element receives them.
    *
    * @example
    * <Dialog.Trigger className="data-[disabled=true]:opacity-50" />
@@ -124,8 +124,7 @@ export type DialogOverlayBlurViewProps = PopupOverlayBlurViewProps;
 /**
  * Dialog Overlay component props
  */
-export interface DialogOverlayProps
-  extends Omit<DialogPrimitivesTypes.OverlayProps, 'asChild'> {
+export interface DialogOverlayProps extends DialogPrimitivesTypes.OverlayProps {
   /**
    * Classes for the overlay. Its strength is its color (`bg-black/40`).
    * In the dialog and bottom-sheet presentations its opacity follows the
@@ -156,8 +155,7 @@ export type DialogContentAnimation = PopupDialogContentAnimation;
 /**
  * Dialog Content component props
  */
-export interface DialogContentProps
-  extends Omit<DialogPrimitivesTypes.ContentProps, 'asChild'> {
+export interface DialogContentProps extends DialogPrimitivesTypes.ContentProps {
   /**
    * Additional CSS class for the content container
    */

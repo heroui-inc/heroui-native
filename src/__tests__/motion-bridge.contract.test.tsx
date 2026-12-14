@@ -8,9 +8,16 @@
  * These tests run the real `withUniwind` and Uniwind store; only Reanimated is
  * replaced, by a recorder of the props its animated component receives.
  */
-import { act, render } from '@testing-library/react-native';
-import { createRef, forwardRef, useState, type ComponentType } from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { act, render, screen } from '@testing-library/react-native';
+import {
+  createRef,
+  forwardRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { Uniwind } from 'uniwind';
 import { createMotionComponent } from '../helpers/internal/motion/create-motion-component';
 import type {
@@ -19,7 +26,7 @@ import type {
 } from '../helpers/internal/motion/motion.types';
 import { useMotionTransition } from '../helpers/internal/motion/use-motion-transition';
 import type { ViewRef } from '../helpers/internal/types';
-import * as Slot from '../primitives/slot';
+import * as Render from '../primitives/render';
 
 /** Every set of props Reanimated's animated component received */
 const mockReceived: Array<Record<string, any>> = [];
@@ -273,37 +280,54 @@ describe('createMotionComponent over withUniwind', () => {
   });
 });
 
-describe('createMotionComponent over a Slot (asChild)', () => {
-  /** Records the props its slotted child receives */
-  const slotChildProps: Array<Record<string, unknown>> = [];
-  function Child(props: Record<string, unknown>) {
-    slotChildProps.push(props);
-    return <View />;
+describe('createMotionComponent over a host with `render`', () => {
+  /** Records the props the rendered element receives */
+  const renderedProps: Array<Record<string, unknown>> = [];
+  function Target({ ref, ...props }: Record<string, unknown>) {
+    renderedProps.push(props);
+    return <View ref={ref as Ref<ViewRef>}>{props.children as ReactNode}</View>;
   }
 
+  const RenderHost = forwardRef<ViewRef, { render?: unknown }>((props, ref) => (
+    <Render.View ref={ref} {...(props as object)} />
+  ));
+  const RenderPart = createMotionComponent(RenderHost) as ComponentType<any>;
+
   beforeEach(() => {
-    slotChildProps.length = 0;
+    renderedProps.length = 0;
   });
 
-  it('gives the slotted child the part props when asChild is set', async () => {
-    const SlotHost = forwardRef<ViewRef, { asChild?: boolean }>(
-      ({ asChild: _asChild, ...props }, ref) => (
-        <Slot.View ref={ref} {...props} />
-      )
-    );
-    const SlotPart = createMotionComponent(SlotHost) as ComponentType<any>;
+  it('gives the rendered element the part props and children', async () => {
     const onLayout = jest.fn();
 
     await render(
-      <SlotPart asChild data-on={true} onLayout={onLayout} nativeID="part">
-        <Child />
-      </SlotPart>
+      <RenderPart
+        render={<Target />}
+        data-on={true}
+        onLayout={onLayout}
+        nativeID="part"
+      >
+        <Text>content</Text>
+      </RenderPart>
     );
 
-    const props = slotChildProps[slotChildProps.length - 1]!;
+    const props = renderedProps[renderedProps.length - 1]!;
     expect(props['data-on']).toBe(true);
     expect(props.nativeID).toBe('part');
     expect(typeof props.onLayout).toBe('function');
+    expect(screen.getByText('content')).toBeTruthy();
+  });
+
+  it('renders again when the render function changes', async () => {
+    const view = await render(
+      <RenderPart render={(props: object) => <Target {...props} label="a" />} />
+    );
+    expect(renderedProps[renderedProps.length - 1]!.label).toBe('a');
+
+    await view.rerender(
+      <RenderPart render={(props: object) => <Target {...props} label="b" />} />
+    );
+    expect(renderedProps[renderedProps.length - 1]!.label).toBe('b');
   });
 });
 

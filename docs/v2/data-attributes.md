@@ -14,7 +14,7 @@ In v2, each part carries its runtime state as `data-*` attributes, so the look o
 2. **The value is always `true` or `false`.** An attribute is never missing, so `data-[x=false]:` matches as reliably as `data-[x=true]:`.
 3. **The value is the effective state.** A part reports what it actually is: an item disabled by its group, a trigger disabled by its root, a tag disabled through `disabledKeys` all carry `data-disabled="true"`.
 4. **Every part that can style on a state carries it.** React Native has no `group-*` or descendant selectors (Uniwind supports only `[data-x]` and `[data-x="v"]` on the element itself), so the root's state is repeated on its labels, icons and indicators: `Button.Label` carries the button's `data-pressed`, a tag's remove icon carries the tag's `data-selected`.
-5. **Names follow the render props.** `isSelected` in a render function is `data-selected` on the part.
+5. **Names follow the render props.** `isSelected` in a render function is `data-selected` on the part. The state a [`render` function](./render-prop.md#state) gets is read from these attributes.
 6. **The library's attributes win over the app's.** A `data-selected` prop you pass is overwritten, so the attribute always matches the state.
 
 ## Writing state classes

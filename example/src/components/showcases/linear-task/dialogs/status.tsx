@@ -156,23 +156,25 @@ export const Status: FC = () => {
 
   return (
     <Dialog>
-      <Dialog.Trigger asChild>
-        <Chip
-          className={cn(
-            'h-7 px-2',
-            isDark ? 'bg-neutral-900/50' : 'bg-neutral-300/50'
-          )}
-          onPress={() => {
-            if (Platform.OS === 'ios') {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            }
-          }}
-        >
-          {items.find((item) => item.value === value)?.indicator}
-          <Chip.Label className="text-foreground font-medium">
-            {items.find((item) => item.value === value)?.label}
-          </Chip.Label>
-        </Chip>
+      <Dialog.Trigger
+        render={
+          <Chip
+            className={cn(
+              'h-7 px-2',
+              isDark ? 'bg-neutral-900/50' : 'bg-neutral-300/50'
+            )}
+            onPress={() => {
+              if (Platform.OS === 'ios') {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              }
+            }}
+          />
+        }
+      >
+        {items.find((item) => item.value === value)?.indicator}
+        <Chip.Label className="text-foreground font-medium">
+          {items.find((item) => item.value === value)?.label}
+        </Chip.Label>
       </Dialog.Trigger>
       <Dialog.Portal hostName={SHOWCASE_PORTAL_HOST}>
         <DialogBlurBackdrop />

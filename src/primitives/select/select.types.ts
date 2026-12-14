@@ -4,9 +4,9 @@ import type {
   ForceMountable,
   PositionedContentProps,
   PressableRef,
-  SlottablePressableProps,
-  SlottableTextProps,
-  SlottableViewProps,
+  RenderablePressableProps,
+  RenderableTextProps,
+  RenderableViewProps,
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
@@ -140,7 +140,7 @@ interface IRootContext {
  * <Root selectionMode="multiple" value={options} onValueChange={setOptions} />
  * ```
  */
-type RootProps<M extends SelectionMode = 'single'> = SlottableViewProps & {
+type RootProps<M extends SelectionMode = 'single'> = RenderableViewProps & {
   /**
    * Whether single or multiple selection is enabled.
    * @default 'single'
@@ -215,7 +215,7 @@ interface PortalProps extends ForceMountable {
  * Props for the Select Overlay component
  */
 type OverlayProps = ForceMountable &
-  SlottablePressableProps & {
+  RenderablePressableProps & {
     /**
      * Whether to close the select when the overlay is pressed
      * @default true
@@ -226,19 +226,19 @@ type OverlayProps = ForceMountable &
 /**
  * Props for the Select Trigger component
  */
-type TriggerProps = Omit<SlottablePressableProps, 'disabled'> & {
+type TriggerProps = Omit<RenderablePressableProps, 'disabled'> & {
   isDisabled?: boolean;
 };
 
 /**
  * Props for the Select Trigger Indicator component
  */
-type TriggerIndicatorProps = SlottableViewProps;
+type TriggerIndicatorProps = RenderableViewProps;
 
 /**
  * Props for the Select Content component
  */
-type PopoverContentProps = SlottableViewProps &
+type PopoverContentProps = RenderableViewProps &
   PositionedContentProps & {
     /**
      * Content width sizing strategy
@@ -254,17 +254,17 @@ type PopoverContentProps = SlottableViewProps &
 /**
  * Props for the dialog content component
  */
-type DialogContentProps = ForceMountable & SlottableViewProps;
+type DialogContentProps = ForceMountable & RenderableViewProps;
 
 /**
  * Props for the Select Close component
  */
-type CloseProps = SlottablePressableProps;
+type CloseProps = RenderablePressableProps;
 
 /**
  * Props for the Select Value component
  */
-type ValueProps = SlottableTextProps & {
+type ValueProps = RenderableTextProps & {
   /**
    * Placeholder text to show when no value is selected
    */
@@ -274,7 +274,7 @@ type ValueProps = SlottableTextProps & {
 /**
  * Props for the Select Item component
  */
-type ItemProps = SlottablePressableProps & {
+type ItemProps = RenderablePressableProps & {
   /**
    * The value of this item
    */
@@ -293,22 +293,22 @@ type ItemProps = SlottablePressableProps & {
 /**
  * Props for the Select Item Label component
  */
-type ItemLabelProps = Omit<SlottableTextProps, 'children'>;
+type ItemLabelProps = Omit<RenderableTextProps, 'children'>;
 
 /**
  * Props for the Select Item Indicator component
  */
-type ItemIndicatorProps = SlottableViewProps & ForceMountable;
+type ItemIndicatorProps = RenderableViewProps & ForceMountable;
 
 /**
  * Props for the Select Group component
  */
-type GroupProps = SlottableViewProps;
+type GroupProps = RenderableViewProps;
 
 /**
  * Props for the Select Group Label component
  */
-type GroupLabelProps = SlottableTextProps;
+type GroupLabelProps = RenderableTextProps;
 
 /**
  * Ref type for the Select Close component

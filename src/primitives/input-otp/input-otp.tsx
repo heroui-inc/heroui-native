@@ -24,7 +24,7 @@ import {
 import { HeroTextInput } from '../../helpers/internal/components';
 import { useControllableState } from '../../helpers/internal/hooks';
 import { toDataAttributes } from '../../helpers/internal/utils';
-import * as SlotPrimitive from '../slot';
+import * as Render from '../render';
 import type {
   GroupProps,
   GroupRef,
@@ -354,13 +354,10 @@ Root.displayName = 'HeroUINative.Primitive.InputOTP.Root';
 // --------------------------------------------------
 
 const Group = forwardRef<GroupRef, GroupProps>(
-  (
-    { asChild, accessible = false, accessibilityRole = 'none', ...props },
-    ref
-  ) => {
+  ({ accessible = false, accessibilityRole = 'none', ...props }, ref) => {
     useInputOTPContext(); // Ensure we're inside InputOTP
 
-    const Component = asChild ? SlotPrimitive.View : View;
+    const Component = props.render ? Render.View : View;
 
     return (
       <Component
@@ -380,7 +377,6 @@ Group.displayName = 'HeroUINative.Primitive.InputOTP.Group';
 const Slot = forwardRef<SlotRef, SlotProps>(
   (
     {
-      asChild,
       index,
       accessible = false,
       accessibilityRole = 'none',
@@ -404,7 +400,7 @@ const Slot = forwardRef<SlotRef, SlotProps>(
         ? `Digit ${index + 1} of ${maxLength}${slot.char ? `, value ${slot.char}` : ', empty'}`
         : undefined);
 
-    const Component = asChild ? SlotPrimitive.View : View;
+    const Component = props.render ? Render.View : View;
 
     return (
       <Component
@@ -423,13 +419,10 @@ Slot.displayName = 'HeroUINative.Primitive.InputOTP.Slot';
 // --------------------------------------------------
 
 const Separator = forwardRef<SeparatorRef, SeparatorProps>(
-  (
-    { asChild, accessible = false, accessibilityRole = 'none', ...props },
-    ref
-  ) => {
+  ({ accessible = false, accessibilityRole = 'none', ...props }, ref) => {
     useInputOTPContext(); // Ensure we're inside InputOTP
 
-    const Component = asChild ? SlotPrimitive.View : View;
+    const Component = props.render ? Render.View : View;
 
     return (
       <Component

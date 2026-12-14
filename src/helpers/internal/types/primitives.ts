@@ -11,11 +11,88 @@ import type {
 // Base utility types
 
 /**
- * Component props with optional asChild prop for polymorphic components
- * Allows components to render as different elements when asChild is true
+ * A part's state, as a `render` function gets it. It is read from the part's
+ * `data-*` attributes, so it holds the flags that part carries (`data-open`
+ * is `isOpen`) and nothing else: a flag the part doesn't have is `undefined`.
+ * The attributes of each part are listed in the data attributes guide.
  */
-type ComponentPropsWithAsChild<T extends React.ElementType<any>> =
-  React.ComponentPropsWithoutRef<T> & { asChild?: boolean };
+interface RenderState {
+  readonly isPressed?: boolean;
+  readonly isFocused?: boolean;
+  readonly isDragging?: boolean;
+  readonly isSelected?: boolean;
+  readonly isOpen?: boolean;
+  readonly isSubMenuOpen?: boolean;
+  readonly isExpanded?: boolean;
+  readonly isDisabled?: boolean;
+  readonly isInvalid?: boolean;
+  readonly isReadonly?: boolean;
+  readonly isRequired?: boolean;
+  readonly isLoading?: boolean;
+  readonly isFilled?: boolean;
+  readonly isActive?: boolean;
+  readonly isComplete?: boolean;
+  readonly isPlaceholder?: boolean;
+  readonly isVisible?: boolean;
+  readonly isStacked?: boolean;
+  readonly isReady?: boolean;
+  readonly isLoaded?: boolean;
+  /** Attributes of your own: `data-side="top"` is `side: 'top'` */
+  readonly [key: string]: boolean | string | undefined;
+}
+
+/**
+ * A function for the `render` prop: it gets the props the part would give
+ * its own element (the ref included) and the part's state, and returns the
+ * element to render instead. Spread the props on it.
+ */
+type RenderFunction<Props, State = RenderState> = (
+  props: Props,
+  state: State
+) => React.ReactElement;
+
+/**
+ * Replaces the element a part renders.
+ * - an element: the part's props are merged into it (handlers both run,
+ *   `className` and `style` are combined, anything else the element wins)
+ * - a function: you get the props and the state and spread them yourself
+ *
+ * The part's children stay on the part.
+ */
+type RenderProp<Props, State = RenderState> =
+  | React.ReactElement
+  | RenderFunction<Props, State>;
+
+/**
+ * The props a part hands to `render`: those of the element it would render
+ * itself (the ref included). `children` are the part's own, so they are
+ * plain nodes and the props spread onto any component, a Button included.
+ */
+type RenderProps<T extends React.ElementType<any>> = Omit<
+  React.ComponentPropsWithRef<T>,
+  'children'
+> & { children?: React.ReactNode };
+
+/**
+ * Component props with the optional `render` prop, which replaces the
+ * element the component renders
+ */
+type ComponentPropsWithRender<T extends React.ElementType<any>> =
+  React.ComponentPropsWithoutRef<T> & {
+    /**
+     * Replaces the element this part renders: an element to merge the part's
+     * props into, or a function that gets the props and the part's state.
+     * The children stay on the part.
+     *
+     * @example
+     * <Dialog.Trigger render={<Button variant="secondary" />}>Open</Dialog.Trigger>
+     * @example
+     * <Dialog.Trigger render={(props, { isOpen }) => <MyPressable {...props} />}>
+     *   Open
+     * </Dialog.Trigger>
+     */
+    render?: RenderProp<RenderProps<T>>;
+  };
 
 // Ref types
 
@@ -66,26 +143,17 @@ type TextInputComponent<Props> = React.ForwardRefExoticComponent<
   React.PropsWithoutRef<Props> & React.RefAttributes<TextInputRef>
 >;
 
-// Slottable component props
+// Component props with `render`
 
-/**
- * View component props with asChild support for slot composition
- * Enables View components to be used with the Slot pattern
- */
-interface SlottableViewProps extends ComponentPropsWithAsChild<typeof View> {}
+/** View props, and `render` to replace the View */
+interface RenderableViewProps extends ComponentPropsWithRender<typeof View> {}
 
-/**
- * Pressable component props with asChild support for slot composition
- * Enables Pressable components to be used with the Slot pattern
- */
-interface SlottablePressableProps
-  extends ComponentPropsWithAsChild<typeof Pressable> {}
+/** Pressable props, and `render` to replace the Pressable */
+interface RenderablePressableProps
+  extends ComponentPropsWithRender<typeof Pressable> {}
 
-/**
- * Text component props with asChild support for slot composition
- * Enables Text components to be used with the Slot pattern
- */
-interface SlottableTextProps extends ComponentPropsWithAsChild<typeof Text> {}
+/** Text props, and `render` to replace the Text */
+interface RenderableTextProps extends ComponentPropsWithRender<typeof Text> {}
 
 /**
  * Interface for components that can be force mounted even when normally hidden
@@ -171,16 +239,20 @@ interface PositionedContentProps {
 }
 
 export type {
-  ComponentPropsWithAsChild,
+  ComponentPropsWithRender,
   ForceMountable,
   ImageRef,
   Insets,
   PositionedContentProps,
   PressableRef,
+  RenderablePressableProps,
+  RenderableTextProps,
+  RenderableViewProps,
+  RenderFunction,
+  RenderProp,
+  RenderProps,
+  RenderState,
   ScrollViewRef,
-  SlottablePressableProps,
-  SlottableTextProps,
-  SlottableViewProps,
   TextInputComponent,
   TextInputRef,
   TextRef,

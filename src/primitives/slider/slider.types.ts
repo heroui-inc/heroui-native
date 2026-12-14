@@ -1,4 +1,7 @@
-import type { SlottableViewProps, ViewRef } from '../../helpers/internal/types';
+import type {
+  RenderableViewProps,
+  ViewRef,
+} from '../../helpers/internal/types';
 
 /**
  * Value type for slider - single number or array for range sliders
@@ -95,7 +98,7 @@ interface SliderContextValue {
  * Props for the primitive Slider Root component.
  * Manages value state, provides context, and handles accessibility.
  */
-interface RootProps extends Omit<SlottableViewProps, 'children'> {
+interface RootProps extends Omit<RenderableViewProps, 'children'> {
   /** Children content */
   children?: React.ReactNode;
 
@@ -149,7 +152,7 @@ interface RootProps extends Omit<SlottableViewProps, 'children'> {
  * Props for the primitive Slider Track component.
  * Supports render-function children that receive slider state.
  */
-interface TrackProps extends Omit<SlottableViewProps, 'children'> {
+interface TrackProps extends Omit<RenderableViewProps, 'children'> {
   /** Children content or render function receiving slider state */
   children?: React.ReactNode | ((props: SliderRenderProps) => React.ReactNode);
 }
@@ -157,12 +160,12 @@ interface TrackProps extends Omit<SlottableViewProps, 'children'> {
 /**
  * Props for the primitive Slider Fill component
  */
-type FillProps = SlottableViewProps;
+type FillProps = RenderableViewProps;
 
 /**
  * Props for the primitive Slider Thumb component
  */
-interface ThumbProps extends SlottableViewProps {
+interface ThumbProps extends RenderableViewProps {
   /**
    * Index of this thumb within the slider (for range sliders)
    * @default 0
@@ -174,7 +177,7 @@ interface ThumbProps extends SlottableViewProps {
  * Props for the primitive Slider Output component.
  * Supports render-function children that receive slider state.
  */
-interface OutputProps extends Omit<SlottableViewProps, 'children'> {
+interface OutputProps extends Omit<RenderableViewProps, 'children'> {
   /** Children content or render function receiving slider state */
   children?: React.ReactNode | ((props: SliderRenderProps) => React.ReactNode);
 }

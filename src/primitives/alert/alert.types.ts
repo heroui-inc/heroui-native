@@ -1,6 +1,6 @@
 import type {
-  SlottableTextProps,
-  SlottableViewProps,
+  RenderableTextProps,
+  RenderableViewProps,
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
@@ -28,11 +28,11 @@ export type RootContext = {
 
 /**
  * Props for the Alert root component.
- * Extends SlottableViewProps to support the asChild pattern.
+ * Extends RenderableViewProps to support the `render` prop.
  *
- * @extends SlottableViewProps Inherits view props for slot-based composition
+ * @extends RenderableViewProps Inherits view props with the `render` prop
  */
-export type RootProps = SlottableViewProps & {
+export type RootProps = RenderableViewProps & {
   /** Unique identifier for the alert. Auto-generated when not provided. */
   id?: string | number;
   /**
@@ -47,33 +47,33 @@ export type RootProps = SlottableViewProps & {
  * Props for the Alert indicator component.
  * Visual indicator (e.g., icon, status dot) - decorative, hidden from assistive tech.
  *
- * @extends SlottableViewProps Inherits view props for slot-based composition
+ * @extends RenderableViewProps Inherits view props with the `render` prop
  */
-export type IndicatorProps = SlottableViewProps;
+export type IndicatorProps = RenderableViewProps;
 
 /**
  * Props for the Alert content wrapper component.
  * Container for title and description, provides layout structure.
  *
- * @extends SlottableViewProps Inherits view props for slot-based composition
+ * @extends RenderableViewProps Inherits view props with the `render` prop
  */
-export type ContentProps = SlottableViewProps;
+export type ContentProps = RenderableViewProps;
 
 /**
  * Props for the Alert title component.
  * Primary heading of the alert, used for aria-labelledby association.
  *
- * @extends SlottableTextProps Inherits text props for slot-based composition
+ * @extends RenderableTextProps Inherits text props with the `render` prop
  */
-export type TitleProps = SlottableTextProps;
+export type TitleProps = RenderableTextProps;
 
 /**
  * Props for the Alert description component.
  * Secondary text of the alert, used for aria-describedby association.
  *
- * @extends SlottableTextProps Inherits text props for slot-based composition
+ * @extends RenderableTextProps Inherits text props with the `render` prop
  */
-export type DescriptionProps = SlottableTextProps;
+export type DescriptionProps = RenderableTextProps;
 
 /** Reference type for the Alert root component */
 export type RootRef = ViewRef;

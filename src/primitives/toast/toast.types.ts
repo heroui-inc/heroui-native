@@ -1,8 +1,8 @@
 import type {
   PressableRef,
-  SlottablePressableProps,
-  SlottableTextProps,
-  SlottableViewProps,
+  RenderablePressableProps,
+  RenderableTextProps,
+  RenderableViewProps,
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
@@ -18,7 +18,7 @@ type RootContext = {
 /**
  * Props for the toast root component
  */
-type RootProps = SlottableViewProps & {
+type RootProps = RenderableViewProps & {
   /** Unique identifier for the toast */
   id?: string | number;
 };
@@ -26,17 +26,17 @@ type RootProps = SlottableViewProps & {
 /**
  * Props for the toast title component
  */
-type TitleProps = SlottableTextProps;
+type TitleProps = RenderableTextProps;
 
 /**
  * Props for the toast description component
  */
-type DescriptionProps = SlottableTextProps;
+type DescriptionProps = RenderableTextProps;
 
 /**
  * Props for the toast action component
  */
-type ActionProps = SlottablePressableProps & {
+type ActionProps = RenderablePressableProps & {
   /** Alternative label for the action button for accessibility */
   altText?: string;
 };
@@ -44,7 +44,7 @@ type ActionProps = SlottablePressableProps & {
 /**
  * Props for the toast close button component
  */
-type CloseProps = SlottablePressableProps;
+type CloseProps = RenderablePressableProps;
 
 /**
  * Ref type for the toast root

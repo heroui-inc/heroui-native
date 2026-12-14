@@ -279,7 +279,7 @@ With Reduce Motion on, every part changes at once, as with `animation="disable-a
 
 ### With PressableFeedback
 
-Use `Accordion.Trigger` with `asChild` prop and wrap content with `PressableFeedback` to add custom press feedback animations.
+Give `Accordion.Trigger` a `PressableFeedback` through `render` to add custom press feedback. The trigger's content stays inside the trigger.
 
 ```tsx
 import { Accordion, PressableFeedback } from 'heroui-native';
@@ -287,14 +287,10 @@ import { View } from 'react-native';
 
 <Accordion>
   <Accordion.Item value="1">
-    <Accordion.Trigger asChild>
-      <PressableFeedback animation={false}>
-        <PressableFeedback.Scale className="flex-row items-center flex-1 gap-3">
-          <Text>Item Title</Text>
-        </PressableFeedback.Scale>
-        <Accordion.Indicator />
-        <PressableFeedback.Highlight className="data-[pressed=true]:opacity-50" />
-      </PressableFeedback>
+    <Accordion.Trigger render={<PressableFeedback />}>
+      <Text>Item Title</Text>
+      <Accordion.Indicator />
+      <PressableFeedback.Highlight className="data-[pressed=true]:opacity-50" />
     </Accordion.Trigger>
     <Accordion.Content>...</Accordion.Content>
   </Accordion.Item>

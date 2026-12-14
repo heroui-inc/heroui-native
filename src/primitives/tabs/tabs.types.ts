@@ -1,9 +1,9 @@
 import type {
   ForceMountable,
   PressableRef,
-  SlottablePressableProps,
-  SlottableTextProps,
-  SlottableViewProps,
+  RenderablePressableProps,
+  RenderableTextProps,
+  RenderableViewProps,
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
@@ -11,7 +11,7 @@ import type {
 /**
  * Props for the Tabs root component
  */
-type RootProps = SlottableViewProps & {
+type RootProps = RenderableViewProps & {
   /** Currently active tab value */
   value: string;
   /** Callback when the active tab changes */
@@ -22,14 +22,14 @@ type RootProps = SlottableViewProps & {
 type RootRef = ViewRef;
 
 /** Props for the Tabs list container */
-type ListProps = SlottableViewProps;
+type ListProps = RenderableViewProps;
 /** Ref type for Tabs list */
 type ListRef = ViewRef;
 
 /**
  * Props for individual tab triggers
  */
-type TriggerProps = SlottablePressableProps & {
+type TriggerProps = RenderablePressableProps & {
   /** Unique value to identify this tab */
   value: string;
 };
@@ -39,21 +39,21 @@ type TriggerRef = PressableRef;
 /**
  * Props for tab trigger labels
  */
-type LabelProps = SlottableTextProps;
+type LabelProps = RenderableTextProps;
 /** Ref type for tab label */
 type LabelRef = TextRef;
 
 /**
  * Props for tab indicator
  */
-type IndicatorProps = SlottableViewProps;
+type IndicatorProps = RenderableViewProps;
 /** Ref type for tab indicator */
 type IndicatorRef = ViewRef;
 
 /**
  * Props for tab content panels
  */
-type ContentProps = SlottableViewProps &
+type ContentProps = RenderableViewProps &
   ForceMountable & {
     /** Value of the tab this content belongs to */
     value: string;

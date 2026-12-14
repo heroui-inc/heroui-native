@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
-import * as Slot from '../slot';
+import * as Render from '../render';
 import type { RootProps, RootRef, ThumbProps, ThumbRef } from './switch.types';
 
 // --------------------------------------------------
@@ -8,7 +8,6 @@ import type { RootProps, RootRef, ThumbProps, ThumbRef } from './switch.types';
 const Root = forwardRef<RootRef, RootProps>(
   (
     {
-      asChild,
       isSelected,
       onSelectedChange,
       isDisabled,
@@ -25,7 +24,7 @@ const Root = forwardRef<RootRef, RootProps>(
       onPressProp?.(ev);
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
 
     return (
       <Component
@@ -50,8 +49,8 @@ Root.displayName = 'HeroUINative.Primitive.Switch.Root';
 
 // --------------------------------------------------
 
-const Thumb = forwardRef<ThumbRef, ThumbProps>(({ asChild, ...props }, ref) => {
-  const Component = asChild ? Slot.View : View;
+const Thumb = forwardRef<ThumbRef, ThumbProps>((props, ref) => {
+  const Component = props.render ? Render.View : View;
 
   return <Component ref={ref} role="presentation" {...props} />;
 });

@@ -118,26 +118,27 @@ const PresentationContent = () => {
           }}
           className="flex-1"
         >
-          <Select.Trigger variant="unstyled" asChild>
-            <Button variant="secondary">
-              {popoverValue ? (
-                <View className="flex-row items-center gap-2">
-                  <AppText className="text-base" maxFontSizeMultiplier={1}>
-                    {popoverValue.flag}
-                  </AppText>
-                  <AppText
-                    className="text-sm text-accent font-medium"
-                    maxFontSizeMultiplier={1.2}
-                  >
-                    {popoverValue.code}
-                  </AppText>
-                </View>
-              ) : (
-                <AppText className="text-accent" maxFontSizeMultiplier={1}>
-                  {t`Popover`}
+          <Select.Trigger
+            variant="unstyled"
+            render={<Button variant="secondary" />}
+          >
+            {popoverValue ? (
+              <View className="flex-row items-center gap-2">
+                <AppText className="text-base" maxFontSizeMultiplier={1}>
+                  {popoverValue.flag}
                 </AppText>
-              )}
-            </Button>
+                <AppText
+                  className="text-sm text-accent font-medium"
+                  maxFontSizeMultiplier={1.2}
+                >
+                  {popoverValue.code}
+                </AppText>
+              </View>
+            ) : (
+              <AppText className="text-accent" maxFontSizeMultiplier={1}>
+                {t`Popover`}
+              </AppText>
+            )}
           </Select.Trigger>
           <Select.Portal>
             <Select.Overlay />
@@ -194,26 +195,27 @@ const PresentationContent = () => {
           }}
           className="flex-1"
         >
-          <Select.Trigger variant="unstyled" asChild>
-            <Button variant="secondary">
-              {bottomSheetValue ? (
-                <View className="flex-row items-center gap-2">
-                  <AppText className="text-base" maxFontSizeMultiplier={1}>
-                    {bottomSheetValue.flag}
-                  </AppText>
-                  <AppText
-                    className="text-sm text-accent font-medium"
-                    maxFontSizeMultiplier={1}
-                  >
-                    {bottomSheetValue.code}
-                  </AppText>
-                </View>
-              ) : (
-                <AppText className="text-accent" maxFontSizeMultiplier={1}>
-                  {t`Sheet`}
+          <Select.Trigger
+            variant="unstyled"
+            render={<Button variant="secondary" />}
+          >
+            {bottomSheetValue ? (
+              <View className="flex-row items-center gap-2">
+                <AppText className="text-base" maxFontSizeMultiplier={1}>
+                  {bottomSheetValue.flag}
                 </AppText>
-              )}
-            </Button>
+                <AppText
+                  className="text-sm text-accent font-medium"
+                  maxFontSizeMultiplier={1}
+                >
+                  {bottomSheetValue.code}
+                </AppText>
+              </View>
+            ) : (
+              <AppText className="text-accent" maxFontSizeMultiplier={1}>
+                {t`Sheet`}
+              </AppText>
+            )}
           </Select.Trigger>
           <Select.Portal>
             <Select.Overlay />
@@ -316,15 +318,16 @@ const AlignmentOptionsContent = () => {
     <View className="flex-1 px-5 items-center justify-center">
       <View className="flex-row gap-4">
         <Select className="flex-1">
-          <Select.Trigger variant="unstyled" asChild>
-            <Button variant="secondary">
-              <Select.Value
-                placeholder={t`Start`}
-                numberOfLines={1}
-                className="text-accent"
-                maxFontSizeMultiplier={1}
-              />
-            </Button>
+          <Select.Trigger
+            variant="unstyled"
+            render={<Button variant="secondary" />}
+          >
+            <Select.Value
+              placeholder={t`Start`}
+              numberOfLines={1}
+              className="text-accent"
+              maxFontSizeMultiplier={1}
+            />
           </Select.Trigger>
           <Select.Portal>
             <Select.Overlay />
@@ -346,15 +349,16 @@ const AlignmentOptionsContent = () => {
         </Select>
 
         <Select className="flex-1">
-          <Select.Trigger variant="unstyled" asChild>
-            <Button variant="secondary">
-              <Select.Value
-                placeholder={t`Center`}
-                numberOfLines={1}
-                className="text-accent"
-                maxFontSizeMultiplier={1}
-              />
-            </Button>
+          <Select.Trigger
+            variant="unstyled"
+            render={<Button variant="secondary" />}
+          >
+            <Select.Value
+              placeholder={t`Center`}
+              numberOfLines={1}
+              className="text-accent"
+              maxFontSizeMultiplier={1}
+            />
           </Select.Trigger>
           <Select.Portal>
             <Select.Overlay />
@@ -376,15 +380,16 @@ const AlignmentOptionsContent = () => {
         </Select>
 
         <Select className="flex-1">
-          <Select.Trigger variant="unstyled" asChild>
-            <Button variant="secondary">
-              <Select.Value
-                placeholder={t`End`}
-                numberOfLines={1}
-                className="text-accent"
-                maxFontSizeMultiplier={1}
-              />
-            </Button>
+          <Select.Trigger
+            variant="unstyled"
+            render={<Button variant="secondary" />}
+          >
+            <Select.Value
+              placeholder={t`End`}
+              numberOfLines={1}
+              className="text-accent"
+              maxFontSizeMultiplier={1}
+            />
           </Select.Trigger>
           <Select.Portal>
             <Select.Overlay />

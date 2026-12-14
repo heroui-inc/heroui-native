@@ -5,7 +5,7 @@ import type {
   TextInputProps,
 } from 'react-native';
 import type {
-  SlottableViewProps,
+  RenderableViewProps,
   TextInputRef,
   ViewRef,
 } from '../../helpers/internal/types';
@@ -145,7 +145,7 @@ export type RootRef = {
 /**
  * Props for the InputOTP.Group component
  */
-export type GroupProps = SlottableViewProps;
+export type GroupProps = RenderableViewProps;
 
 /** Ref type for InputOTP.Group */
 export type GroupRef = ViewRef;
@@ -153,7 +153,7 @@ export type GroupRef = ViewRef;
 /**
  * Props for the InputOTP.Slot component
  */
-export type SlotProps = SlottableViewProps & {
+export type SlotProps = RenderableViewProps & {
   /** Zero-based index of the slot (required) */
   index: number;
   /** Additional CSS classes for the slot */
@@ -166,7 +166,7 @@ export type SlotRef = ViewRef;
 /**
  * Props for the InputOTP.Separator component
  */
-export type SeparatorProps = SlottableViewProps;
+export type SeparatorProps = RenderableViewProps;
 
 /** Ref type for InputOTP.Separator */
 export type SeparatorRef = ViewRef;

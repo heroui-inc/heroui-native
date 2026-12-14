@@ -1,3 +1,4 @@
+import type { Source } from '@heroui-native/store-core';
 import {
   useCallback,
   useEffect,
@@ -6,7 +7,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { Source } from './store-core';
 
 /** Keep requests separate from the accepted value published by the store. */
 export function useControllableStore<

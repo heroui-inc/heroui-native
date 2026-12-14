@@ -1,5 +1,5 @@
+import { createRenderTracker } from '@heroui-native/store-core/tracking';
 import { memo, useRef, useSyncExternalStore, type ReactNode } from 'react';
-import { createRenderTracker } from '../store-core/core';
 
 /**
  * Experimental: track direct signal reads in one synchronous function component.

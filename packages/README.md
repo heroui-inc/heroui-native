@@ -2,10 +2,9 @@
 
 These private, source-only packages are linked from the root `devDependencies`
 with Yarn 3 `portal:` dependencies. They are not workspaces, library exports,
-or dependencies of published HeroUI components. Their entry points re-export
-the implementation from `src/helpers/internal/store-core` and `store-react`.
-Library code uses relative imports there so Bob bundles the same graph that
-the package tests exercise. Install from the repository root with Yarn.
+or dependencies of published HeroUI components. Install from the repository
+root with Yarn, not from either package. The React adapter uses the host's
+React and core instances as peers so all consumers share one tracking graph.
 
 - [Store core](./store-core/README.md) — how reads build the dependency
   graph, when updates propagate, and how to choose between independent

@@ -1,6 +1,6 @@
+import type { EqualityFn, Source } from '@heroui-native/store-core';
+import { createTracker } from '@heroui-native/store-core/tracking';
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
-import type { EqualityFn, Source } from '../store-core';
-import { createTracker } from '../store-core/core';
 
 export interface ExternalStore<T> {
   get: () => T;

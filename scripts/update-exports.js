@@ -218,7 +218,12 @@ function updateExports() {
       newExports[exportPath] = generateComponentExport(componentName);
     }
 
-    // Update package.json exports
+    // Published sources use the same resolved private imports as Bob.
+    packageJson.source = packageJson.source.replace('./src/', './lib/src/');
+    for (const entry of Object.values(newExports)) {
+      if (entry.source)
+        entry.source = entry.source.replace('./src/', './lib/src/');
+    }
     packageJson.exports = newExports;
 
     // Write updated package.json with proper formatting

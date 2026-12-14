@@ -1,5 +1,5 @@
+import type { EqualityFn } from '@heroui-native/store-core';
 import { useLayoutEffect, useRef } from 'react';
-import type { EqualityFn } from '../store-core';
 
 export type PropEquality<P> = { [K in keyof P]?: EqualityFn<P[K]> };
 type Writable<T> = {

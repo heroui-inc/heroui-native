@@ -1,17 +1,19 @@
 # Tests for a store migration
 
-Templates: `src/primitives/accordion/__tests__/accordion.test.tsx` (42 tests)
-and `accordion.edge-cases.test.tsx` (17). Helpers come from `test-utils`
+Templates: `src/primitives/accordion/__tests__/accordion.test.tsx`
+and `accordion.edge-cases.test.tsx`. Helpers come from `test-utils`
 (repo root): `renderStrict`, `renderModes`, `pressByTestId`,
-`createRenderCounter`, `createCommitCounter`, `Committed`,
-`countSubscribers`. Tests live in `__tests__/` next to the code (excluded
+`createRenderCounter`, `createCommitCounter`, `Committed`.
+Import `countSubscribers` from `@heroui-native/store-core/testing` and
+check `store.selected.at(key)` or `store.expanded.at(key)`.
+Tests live in `__tests__/` next to the code (excluded
 from the build).
 
 ## Main file: `<name>.test.tsx`
 
 | Block                        | Cases                                                                                                                                                                                         |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| utils                        | changed keys before/after, next value per mode, no-op returns the same value                                                                                                                  |
+| utils                        | normalization, next value per mode, no-op returns the same value                                                                                                                              |
 | uncontrolled                 | default value, toggle, only changed items commit, `useItemState` wakes only affected items, multiple mode, not collapsible, root disabled, item disabled                                      |
 | controlled                   | follows accepted value, rejected change stays out, external value changes apply                                                                                                               |
 | settings                     | a root setting change reaches every item; equal settings on re-render wake nothing                                                                                                            |

@@ -1,11 +1,11 @@
-import { useMemo } from 'react';
 import {
   batch,
   signal,
   type Cell,
   type Source,
-} from '../../helpers/internal/store-core';
-import { useTracked } from '../../helpers/internal/store-react';
+} from '@heroui-native/store-core';
+import { useTracked } from '@heroui-native/store-react';
+import { useMemo } from 'react';
 import type { ViewRef } from '../../helpers/internal/types';
 import type { LegendListRefLike } from '../../optional/legend-list';
 import * as TabsPrimitives from '../../primitives/tabs';

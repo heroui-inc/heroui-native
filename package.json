@@ -16,7 +16,6 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "src",
     "lib",
     "android",
     "ios",
@@ -43,7 +42,7 @@
     "typecheck": "bash ./scripts/typecheck.sh",
     "lint": "eslint \"src/**/*.{ts,tsx}\" \"example/src/**/*.{ts,tsx}\" \"test-utils/**/*.{ts,tsx}\"",
     "clean": "del-cli lib",
-    "prepare": "bob build",
+    "prepare": "node scripts/prepare-source.js && bob build",
     "changelog": "conventional-changelog -p angular -i CHANGELOG.md -s --commit-path .",
     "release": "bumpp --execute='yarn changelog' --all",
     "prepack": "node scripts/update-exports.js prepack",
@@ -193,7 +192,7 @@
     ]
   },
   "react-native-builder-bob": {
-    "source": "src",
+    "source": "lib/src",
     "output": "lib",
     "targets": [
       [

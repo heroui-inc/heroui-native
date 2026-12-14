@@ -19,9 +19,6 @@ HeroUI exports. Install from the repository root with Yarn.
 - `@heroui-native/store-react`: `useTracked`, `usePropStore`, `useScopeEffect`,
   `externalStore`, `observer`.
 - `@heroui-native/store-core/testing`: `countSubscribers` in tests only.
-- `src/helpers/internal/store-v2.ts`: HeroUI control and public subscription
-  conventions (`useControllableStore`, `subscribeValue`, `useSubscription`).
-  This is component policy, not a second store implementation.
 
 Reference implementations:
 
@@ -43,45 +40,28 @@ mounting, accessibility or ref behavior. Record a baseline first if measuring.
 
 ## 2. Root and accepted state
 
-Create one stable store per root. Pass that store through context; never
-publish a new context object for a selection change. For string keys,
-including multiple selection, use the package membership index:
+Use `usePropStore(inputs, create, batch)` directly in the primitive root.
+Return `{ props, store }` from the factory and share only the stable `store`
+through context. Keep component-specific behavior in the component; don't
+add wrapper hooks or modify the store packages to implement a migration.
 
-```tsx
-import { batch, keyedMembership, signal } from '@heroui-native/store-core';
-import { usePropStore, useTracked } from '@heroui-native/store-react';
-import { useControllableStore } from '../../helpers/internal/store-v2';
+Create `keyedMembership(initial.value ?? defaultValue)` inside the factory.
+Expose `selection.source` for broad reads and `selection.members` for items.
+Bridge the controlled prop separately from the accepted selection: a parent
+render with an unchanged `undefined` prop must not erase uncontrolled edits.
 
-type Value = string | undefined;
-const { store: selection, setValue } = useControllableStore(
-  { prop: value, defaultProp: defaultValue, onChange: onValueChange },
-  keyedMembership<Value>
-);
-const store = usePropStore(
-  { config },
-  (initial) => {
-    const props = { config: signal(initial.config) };
-    return {
-      props,
-      store: {
-        value: selection.source,
-        selected: selection.members,
-        config: props.config,
-        setValue,
-      },
-    };
-  },
-  batch
-);
-```
-
-- Memoize `config` including styled `extra`. Keep `usePropStore` input
-  keys fixed. Its factory runs once per store: don't capture changing props
-  there. Synchronize settings at commit, never write cells in render.
+- Pass individual settings and styled `extra` to `usePropStore` with fixed
+  input keys. Derive shared config with `computed` from those cells. Its
+  factory runs once per store: don't capture changing props there.
+  Synchronize settings at commit, never write cells in render.
 - `undefined` means uncontrolled. `defaultValue` initializes once. Controlled
   requests call the handler; only the accepted prop is published. Switching
-  to uncontrolled clears the value. Use the shared helper for same-tick
-  composition, rejected requests and latest callbacks.
+  to uncontrolled clears the value. `usePropStore` synchronizes props but
+  cannot detect a rejected request when no prop changes. Compose synchronous
+  requests in the store closure and reset to the prop at the next microtask
+  or when a new prop arrives. Never force a root render to reset a request.
+  Read the latest callback from its prop cell with `peek()`; don't subscribe
+  items to callback identity.
 - Build updates from `setValue(latest => getNextValue(latest, ...))`.
   Preserve identity for no-ops. Do not mutate arrays, write directly to
   membership cells or maintain your own changed-key diff. `''` is valid.
@@ -113,12 +93,13 @@ Use `externalStore` for stable sources with `useSyncExternalStore`.
 
 React 19 takes `ref` as a prop. Declare it once, omitting inherited `ref`
 where needed. Keep the native node: `Object.assign(node, methods)`, never
-spread-copy it. Expose `getValue: () => store.value.peek()` and
-`subscribe: options => subscribeValue(store.value, options)`. Normalize
+spread-copy it. Expose `getValue: () => store.value.peek()` and implement
+`subscribe` with `store.value.subscribe` and `subscription.dispose()`. Normalize
 both next and previous public values where necessary (empty multiple: `[]`).
 Public callbacks receive `(next, previous)` only for accepted changes;
-support abort and idempotent unsubscribe. Use `useSubscription` for the
-public hook with `[ref, options.signal]` dependencies and the latest callback.
+support abort and idempotent unsubscribe. In the public hook, return the
+ref unsubscribe from `useEffect` with `[ref, signal]` dependencies and keep
+the latest callback in a ref updated in a layout effect.
 
 Preserve discriminated modes, generic inference and ref types. No public
 `any`. Keep deprecated aliases where required. For a data API, memoize

@@ -14,7 +14,6 @@ import {
   Root,
   Trigger,
   useItemContext,
-  useItemState,
   useRootContext,
   useRootStore,
 } from '../accordion';
@@ -128,33 +127,6 @@ describe('Accordion primitive, uncontrolled', () => {
     expect(renders.has('d')).toBe(false);
   });
 
-  it('wakes only the affected items through useItemState', async () => {
-    function Row({ value }: { value: string }) {
-      const { isExpanded } = useItemState(value);
-      countRender(`row-${value}`);
-      return (
-        <Item value={value}>
-          <Trigger testID={`trigger-${value}`} />
-          <Text testID={`state-${value}`}>
-            {isExpanded ? 'open' : 'closed'}
-          </Text>
-        </Item>
-      );
-    }
-    await render(
-      <Root selectionMode="multiple">
-        {ITEMS.map((value) => (
-          <Row key={value} value={value} />
-        ))}
-      </Root>
-    );
-    renders.clear();
-
-    await press('c');
-    expect(expandedItems()).toEqual(['c']);
-    expect(renders.names()).toEqual(['row-c']);
-  });
-
   it('keeps several items open in multiple mode', async () => {
     const onValueChange = jest.fn();
     await renderAccordion({ selectionMode: 'multiple', onValueChange });
@@ -247,9 +219,13 @@ describe('Accordion primitive, controlled', () => {
 
   it('does not expand an item when the parent rejects the change', async () => {
     const onRequest = jest.fn();
+    const root = createCommitCounter();
     await render(
-      <Controlled initial="a" accept={false} onRequest={onRequest} />
+      <Committed id="root" counter={root}>
+        <Controlled initial="a" accept={false} onRequest={onRequest} />
+      </Committed>
     );
+    root.clear();
 
     await press('b');
     expect(onRequest).toHaveBeenCalledWith('b');
@@ -258,6 +234,7 @@ describe('Accordion primitive, controlled', () => {
     // The rejected request is not the base of the next one.
     await press('a');
     expect(onRequest).toHaveBeenLastCalledWith(undefined);
+    expect(root.size).toBe(0);
   });
 
   it('applies value changes made outside the accordion', async () => {

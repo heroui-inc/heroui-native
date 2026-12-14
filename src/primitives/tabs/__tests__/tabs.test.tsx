@@ -17,7 +17,6 @@ import {
   useRootContext,
   useRootStore,
   useTriggerContext,
-  useTriggerState,
 } from '../tabs';
 import type { RootProps, RootRef } from '../tabs.types';
 
@@ -120,31 +119,6 @@ describe('Tabs primitive, uncontrolled', () => {
     expect(onValueChange.mock.calls).toEqual([['c']]);
   });
 
-  it('wakes only the affected triggers through useTriggerState', async () => {
-    function Row({ value }: { value: string }) {
-      const { isSelected } = useTriggerState(value);
-      countRender(`row-${value}`);
-      return (
-        <>
-          <Trigger value={value} testID={`trigger-${value}`} />
-          <Text testID={`state-${value}`}>{isSelected ? 'on' : 'off'}</Text>
-        </>
-      );
-    }
-    await render(
-      <Root defaultValue="a">
-        {TABS.map((value) => (
-          <Row key={value} value={value} />
-        ))}
-      </Root>
-    );
-    renders.clear();
-
-    await press('c');
-    expect(selectedTabs()).toEqual(['c']);
-    expect(renders.names()).toEqual(['row-a', 'row-c']);
-  });
-
   it('ignores presses on a disabled trigger', async () => {
     const onValueChange = jest.fn();
     await render(
@@ -204,6 +178,23 @@ describe('Tabs primitive, controlled', () => {
     expect(selectedTabs()).toEqual(['b']);
     expect(shownPanels()).toEqual(['b']);
     expect(screen.getByTestId('parent-value').props.children).toBe('b');
+  });
+
+  it('allows retrying a rejected selection without a root commit', async () => {
+    const root = createCommitCounter();
+    const onRequest = jest.fn();
+    await render(
+      <Committed id="root" counter={root}>
+        <Controlled initial="a" accept={false} onRequest={onRequest} />
+      </Committed>
+    );
+    root.clear();
+
+    await press('b');
+    await press('b');
+    expect(onRequest.mock.calls).toEqual([['b'], ['b']]);
+    expect(selectedTabs()).toEqual(['a']);
+    expect(root.size).toBe(0);
   });
 
   it('applies value changes made outside the tabs', async () => {

@@ -1,32 +1,19 @@
 import {
   batch,
+  computed,
   signal,
   type Cell,
   type Source,
 } from '@heroui-native/store-core';
-import { useTracked } from '@heroui-native/store-react';
-import { useMemo } from 'react';
 import type { ViewRef } from '../../helpers/internal/types';
 import type { LegendListRefLike } from '../../optional/legend-list';
-import * as TabsPrimitives from '../../primitives/tabs';
 import type { TabsValue } from '../../primitives/tabs/tabs.types';
-import type {
-  ItemMeasurements,
-  MeasurementsContextValue,
-  TabsTriggerContextValue,
-  TabsVariant,
-} from './tabs.types';
+import type { ItemMeasurements, TabsVariant } from './tabs.types';
 import { getScrollViewPosition, type TabsScrollAlign } from './tabs.utils';
 
 // --------------------------------------------------
 
-/**
- * Layout state of one Tabs, kept outside React: writing a trigger's
- * measurements wakes only the parts that read that trigger (the indicator
- * while it is the selected tab), not the whole tree.
- */
 type TabsLayoutStore = {
-  /** Measurements of each trigger, keyed by tab value */
   measurements: {
     get(key: TabsValue): ItemMeasurements | undefined;
     at(key: TabsValue): Source<ItemMeasurements | undefined>;
@@ -41,20 +28,8 @@ type TabsLayoutStore = {
    * for a fixed list, the scroll content for `Tabs.ScrollView`.
    */
   listWidth: Cell<number>;
-  /**
-   * Whether the triggers live in `Tabs.ScrollView`. Set by the scroll view
-   * itself on mount (no inspection of the list's children).
-   */
   isScrollView: Cell<boolean>;
-  /**
-   * The `Tabs.List` host view: triggers of a fixed list measure themselves
-   * against it. Not a signal: nothing renders from it.
-   */
   listNode: { current: ViewRef | null };
-  /**
-   * Host views of the triggers of a fixed list, by tab value. Triggers in
-   * `Tabs.ScrollView` do not register: the list positions them.
-   */
   triggerNodes: Map<string, ViewRef>;
   /**
    * Measures one registered trigger against the list, synchronously on the
@@ -62,9 +37,7 @@ type TabsLayoutStore = {
    * wrapped in other views.
    */
   measureTrigger: (key: string) => void;
-  /** Measures every registered trigger (first placement, list resize). */
   measureTriggers: () => void;
-  /** Stores a trigger's measurements; equal measurements notify nobody */
   setMeasurements: (key: string, measurements: ItemMeasurements) => void;
 };
 
@@ -79,7 +52,18 @@ function createTabsLayoutStore(): TabsLayoutStore {
     return cell;
   };
   const measurements = { at, get: (key: TabsValue) => at(key).get() };
-  const measurementsRecord = signal<Record<string, ItemMeasurements>>({});
+  // Only the deprecated hook needs a snapshot of the whole strip. Keep
+  // individual writes constant-time while nobody reads that snapshot.
+  const measurementVersion = signal(0);
+  const measurementsRecord = computed(() => {
+    measurementVersion.get();
+    const entries: [string, ItemMeasurements][] = [];
+    for (const [key, cell] of cells) {
+      const measurement = cell.peek();
+      if (key !== undefined && measurement) entries.push([key, measurement]);
+    }
+    return Object.fromEntries(entries);
+  });
   const listNode: { current: ViewRef | null } = { current: null };
   const triggerNodes = new Map<string, ViewRef>();
 
@@ -96,7 +80,7 @@ function createTabsLayoutStore(): TabsLayoutStore {
     }
     batch(() => {
       cell.set(next);
-      measurementsRecord.set({ ...measurementsRecord.peek(), [key]: next });
+      measurementVersion.set(measurementVersion.peek() + 1);
     });
   };
 
@@ -131,14 +115,6 @@ function createTabsLayoutStore(): TabsLayoutStore {
 }
 
 const noop = () => {};
-
-/** Retarget the indicator even when both the old and new tabs are unmeasured. */
-function useSelectedMeasurement(
-  value: Source<TabsValue>,
-  layout: TabsLayoutStore
-) {
-  return useTracked(() => layout.measurements.get(value.get()));
-}
 
 /**
  * Feeds the layout store from LegendList's own layout, for
@@ -201,7 +177,6 @@ function connectLegendListGeometry(
     sync(value.get());
   });
 
-  // Follow the selected tab's position; switch keys on a tab change.
   let unsubscribePosition = noop;
   const follow = () => {
     unsubscribePosition();
@@ -227,73 +202,11 @@ function connectLegendListGeometry(
   };
 }
 
-/**
- * Settings of the styled layer, stored as the primitive's `extra`: every
- * trigger reads them through its single subscription.
- */
 type TabsStyleConfig = {
   variant: TabsVariant;
   layout: TabsLayoutStore;
 };
 
-const selectExtra = (config: { extra: unknown }) =>
-  config.extra as TabsStyleConfig;
-
-/**
- * The styled settings of the enclosing Tabs, for parts outside a trigger
- * (list, scroll view, indicator, separator). Re-renders only when a root
- * setting changes.
- */
-function useTabsStyleConfig(): TabsStyleConfig {
-  const store = TabsPrimitives.useRootStore();
-  return useTracked(() => selectExtra(store.config.get()));
-}
-
-/**
- * Hook to access tab measurements.
- *
- * @deprecated Re-renders on every tab change and every trigger
- * measurement. Tabs parts read the store directly; for the selected tab
- * use `useTabs`, and for listening without re-rendering use
- * `useTabsSubscription`.
- * @throws Error if used outside of Tabs component
- */
-function useTabsMeasurements(): MeasurementsContextValue {
-  const { variant, layout } = useTabsStyleConfig();
-  const measurements = useTracked(() => layout.measurementsRecord.get());
-  const listWidth = useTracked(() => layout.listWidth.get());
-  const isScrollView = useTracked(() => layout.isScrollView.get());
-
-  return useMemo(
-    () => ({
-      measurements,
-      setMeasurements: layout.setMeasurements,
-      listWidth,
-      setListWidth: (width: number) => layout.listWidth.set(width),
-      variant,
-      isScrollView,
-      setIsScrollView: (scroll: boolean) => layout.isScrollView.set(scroll),
-    }),
-    [measurements, listWidth, isScrollView, layout, variant]
-  );
-}
-
-/**
- * State of the enclosing trigger (`useTabsTrigger`). Returns plain values
- * only: the store settings the parts read (`config`) stay internal.
- */
-function useTabsTrigger(): TabsTriggerContextValue {
-  const { value, nativeID, isSelected, isDisabled, config } =
-    TabsPrimitives.useTriggerContext();
-  const { variant } = selectExtra(config);
-
-  return useMemo(
-    () => ({ value, nativeID, isSelected, isDisabled, variant }),
-    [value, nativeID, isSelected, isDisabled, variant]
-  );
-}
-
-/** Resolves after the next frame, when new item measurements have landed. */
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
@@ -364,9 +277,5 @@ export {
   createTabsLayoutStore,
   scrollListToTab,
   scrollToKeyAligned,
-  useSelectedMeasurement,
-  useTabsMeasurements,
-  useTabsStyleConfig,
-  useTabsTrigger,
 };
 export type { TabsLayoutStore, TabsStyleConfig };

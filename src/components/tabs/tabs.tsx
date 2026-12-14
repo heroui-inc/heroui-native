@@ -3,14 +3,11 @@ import {
   createContext,
   useCallback,
   useContext,
-  useImperativeHandle,
   useLayoutEffect,
   useMemo,
-  useRef,
   useState,
   type ReactElement,
   type ReactNode,
-  type RefObject,
 } from 'react';
 import {
   I18nManager,
@@ -39,33 +36,22 @@ import {
   useMotionTransition,
   type MotionLayer,
 } from '../../helpers/internal/motion';
-import { useSubscription } from '../../helpers/internal/store-v2';
-import type {
-  PressableRef,
-  ScrollViewRef,
-  ViewRef,
-} from '../../helpers/internal/types';
-import LegendListPackage, {
-  type LegendListRefLike,
-} from '../../optional/legend-list';
+import type { ViewRef } from '../../helpers/internal/types';
+import LegendListPackage from '../../optional/legend-list';
 import * as TabsPrimitives from '../../primitives/tabs';
 import {
   DISPLAY_NAME,
   INDICATOR_MOTION,
   SEPARATOR_MOTION,
 } from './tabs.constants';
+import { createTabsLayoutStore, type TabsStyleConfig } from './tabs.context';
 import {
-  connectLegendListGeometry,
-  createTabsLayoutStore,
-  scrollListToTab,
-  scrollToKeyAligned,
-  useSelectedMeasurement,
-  useTabsMeasurements,
+  TabsScrollContext,
+  useIndicatorState,
+  useTabsScroll,
   useTabsStyleConfig,
-  useTabsTrigger,
-  type TabsLayoutStore,
-  type TabsStyleConfig,
-} from './tabs.context';
+  useTriggerLayout,
+} from './tabs.hooks';
 import { tabsClassNames, tabsStyleSheet } from './tabs.styles';
 import type {
   TabsContentProps,
@@ -74,12 +60,8 @@ import type {
   TabsListBackgroundProps,
   TabsListProps,
   TabsProps,
-  TabsRootRef,
-  TabsScrollToTabOptions,
   TabsScrollViewProps,
-  TabsScrollViewRef,
   TabsSeparatorProps,
-  TabsSubscribeOptions,
   TabsTriggerProps,
   TabsTriggerRenderProps,
 } from './tabs.types';
@@ -89,7 +71,6 @@ import {
   getScrollItems,
   isIndicatorWaitingForListWidth,
   type ScrollItem,
-  type TabsScrollAlign,
 } from './tabs.utils';
 
 /**
@@ -105,8 +86,6 @@ const MotionIndicator = createMotionComponent(TabsPrimitives.Indicator);
  */
 const MotionSeparator = createMotionComponent(View);
 
-const useTabs = TabsPrimitives.useRootContext;
-
 // --------------------------------------------------
 
 const TabsRoot = ({ ref, ...props }: TabsProps) => {
@@ -118,12 +97,8 @@ const TabsRoot = ({ ref, ...props }: TabsProps) => {
     ...restProps
   } = props;
 
-  // Trigger measurements, list width and scroll mode live in signals:
-  // a trigger's layout wakes only the parts that read it, never the root.
   const layout = useState(createTabsLayoutStore)[0];
 
-  // Stored with the root settings in the Tabs store: triggers read it
-  // through their single subscription.
   const styleConfig = useMemo<TabsStyleConfig>(
     () => ({ variant, layout }),
     [variant, layout]
@@ -131,8 +106,6 @@ const TabsRoot = ({ ref, ...props }: TabsProps) => {
 
   const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
-  // Shared with every HeroUI component rendered inside (e.g. a Button in
-  // a panel), so it stays a context.
   const animationSettingsContextValue = useMemo(
     () => ({
       isAllAnimationsDisabled,
@@ -193,7 +166,6 @@ const TabsList = ({ ref, ...props }: TabsListProps) => {
   const { variant, layout } = useTabsStyleConfig();
   const hasDefaultThemeBackground = useHasDefaultThemeBackground();
 
-  // The list is the reference triggers of a fixed list measure against.
   const listRef = useMergedRefs<ViewRef>(ref, layout.listNode);
 
   // First placement, before paint: the triggers (children) have registered
@@ -208,9 +180,6 @@ const TabsList = ({ ref, ...props }: TabsListProps) => {
     layout.measureTriggers();
   }, [layout]);
 
-  // Native-only resizes (rotation, split view) change the list's width
-  // without a React commit; each trigger re-measures itself from its own
-  // layout event.
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
       onLayout?.(event);
@@ -253,9 +222,6 @@ const TabsList = ({ ref, ...props }: TabsListProps) => {
 
 // --------------------------------------------------
 
-/** `scrollAlign` → LegendList `viewPosition` (0 start, 0.5 center, 1 end). */
-const SCROLL_VIEW_POSITION = { start: 0, center: 0.5, end: 1 } as const;
-
 const MISSING_LEGEND_LIST =
   'Tabs.ScrollView requires the optional peer dependency `@legendapp/list` ' +
   '(>= 3.7.0). Install it, then rebuild the app.';
@@ -265,9 +231,6 @@ const isTabsIndicator = (element: ReactElement) =>
 
 const scrollItemKey = (item: ScrollItem) => item.key;
 const renderScrollItem = ({ item }: { item: ScrollItem }) => item.element;
-
-/** Triggers inside `Tabs.ScrollView` are positioned by the list: no measuring. */
-const TabsScrollContext = createContext(false);
 
 type ScrollSlot = {
   indicator: ReactNode;
@@ -316,9 +279,7 @@ const TabsScrollView = ({ ref, ...props }: TabsScrollViewProps) => {
     throw new Error(MISSING_LEGEND_LIST);
   }
 
-  const store = TabsPrimitives.useRootStore();
   const { layout, variant } = useTabsStyleConfig();
-  const listRef = useRef<LegendListRefLike>(null);
 
   const { indicator, items } = useMemo(
     () => getScrollItems(children, isTabsIndicator),
@@ -351,85 +312,18 @@ const TabsScrollView = ({ ref, ...props }: TabsScrollViewProps) => {
     [indicator, scrollViewClassName, contentClassName]
   );
 
-  // Scroll mode is registered before paint, so the indicator picks its
-  // class and the list stops measuring on the first frame.
-  useLayoutEffect(() => {
-    layout.isScrollView.set(true);
-    return () => layout.isScrollView.set(false);
-  }, [layout]);
-
-  // Soft RTL (provider or `direction` style) included: LegendList only
-  // follows `I18nManager` on its own.
   const isRTL = useIsRTL();
-  const handleItemSizeChanged = useLegendListGeometry({
-    listRef,
-    store,
-    layout,
-    offsetX,
-    gap,
-    isRTL,
-  });
-
-  // Selecting a tab scrolls it into place: LegendList computes and clamps
-  // the offset from its own viewport and measurements.
-  const viewPosition =
-    scrollAlign === 'none' ? undefined : SCROLL_VIEW_POSITION[scrollAlign];
-  const scrollToSelected = useCallback(
-    (animated: boolean) => {
-      const selected = store.value.get();
-      const list = listRef.current;
-      if (!list || viewPosition === undefined || selected === undefined) return;
-      scrollToKeyAligned(list, selected, viewPosition, animated);
-    },
-    [store, viewPosition]
-  );
-  useLayoutEffect(() => {
-    const subscription = store.value.subscribe(() => scrollToSelected(true));
-    return () => subscription.dispose();
-  }, [store, scrollToSelected]);
-
-  // Rotation or a resized container changes the viewport natively: keep
-  // the selected tab aligned, without animating the jump.
-  const viewportWidthRef = useRef(0);
-  const { onLayout: onLayoutProp } = restProps;
-  const handleLayout = (event: LayoutChangeEvent) => {
-    onLayoutProp?.(event);
-    const { width } = event.nativeEvent.layout;
-    if (viewportWidthRef.current !== 0 && viewportWidthRef.current !== width) {
-      scrollToSelected(false);
-    }
-    viewportWidthRef.current = width;
-  };
-
-  // Starts on the selected tab, aligned, without a scroll animation.
-  const initialScrollIndex = useState(() => {
-    const index = items.findIndex((item) => item.key === store.value.get());
-    return index > 0 && viewPosition !== undefined
-      ? { index, viewPosition }
-      : undefined;
-  })[0];
-
-  // The ref is the native scroll view plus `scrollToTab`, which scrolls
-  // without selecting. Its default alignment follows `scrollAlign`.
-  const defaultAlignRef = useRef<TabsScrollAlign>('center');
-  defaultAlignRef.current = scrollAlign === 'none' ? 'center' : scrollAlign;
-  useImperativeHandle(ref, () => {
-    const node = (
-      listRef.current as unknown as {
-        getNativeScrollRef: () => ScrollViewRef;
-      } | null
-    )?.getNativeScrollRef();
-    const methods = {
-      scrollToTab: (value: string, options: TabsScrollToTabOptions = {}) =>
-        scrollListToTab(
-          listRef.current,
-          value,
-          options.align ?? defaultAlignRef.current,
-          options.animated ?? true
-        ),
-    };
-    return (node ? Object.assign(node, methods) : methods) as TabsScrollViewRef;
-  }, []);
+  const { listRef, initialScrollIndex, handleItemSizeChanged, handleLayout } =
+    useTabsScroll({
+      ref,
+      layout,
+      items,
+      offsetX,
+      gap,
+      isRTL,
+      scrollAlign,
+      onLayout: restProps.onLayout,
+    });
 
   return (
     <ScrollSlotContext.Provider value={slot}>
@@ -464,57 +358,6 @@ function toNumber(value: unknown): number {
   return typeof value === 'number' ? value : 0;
 }
 
-/**
- * Feeds the layout store from LegendList's own layout: the selected tab's
- * position (it moves when items before it resize) and every item's size.
- * The triggers never measure themselves here; only the indicator follows
- * the selected tab's geometry.
- */
-function useLegendListGeometry({
-  listRef,
-  store,
-  layout,
-  offsetX,
-  gap,
-  isRTL,
-}: {
-  listRef: RefObject<LegendListRefLike | null>;
-  store: TabsPrimitives.TabsStore;
-  layout: TabsLayoutStore;
-  offsetX: number;
-  gap: number;
-  isRTL: boolean;
-}) {
-  // Set while subscribed; item size events reach the latest `sync`.
-  const syncRef = useRef<((key: string) => void) | null>(null);
-
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    if (!list) return;
-    const connection = connectLegendListGeometry(list, store.value, layout, {
-      offsetX,
-      gap,
-      isRTL,
-      isLeftRightSwapped: getIsIndicatorAnchorMirrored(
-        I18nManager.isRTL,
-        I18nManager.doLeftAndRightSwapInRTL
-      ),
-    });
-    syncRef.current = connection.sync;
-    return () => {
-      syncRef.current = null;
-      connection.disconnect();
-    };
-  }, [listRef, store, layout, offsetX, gap, isRTL]);
-
-  // A tab can change size without moving (its label changed): LegendList
-  // reports it here, not as a position change.
-  return useCallback(
-    (info: { itemKey: string }) => syncRef.current?.(info.itemKey),
-    []
-  );
-}
-
 // --------------------------------------------------
 
 const TabsTrigger = ({ ref, ...props }: TabsTriggerProps) => {
@@ -528,53 +371,17 @@ const TabsTrigger = ({ ref, ...props }: TabsTriggerProps) => {
     onLayout,
     ...restProps
   } = props;
-  // `disabled` (Pressable) is accepted as an alias of `isDisabled`.
   const isDisabled = isDisabledProp || !!disabled;
 
-  // The trigger's ONE subscription (its selected flag + the root
-  // settings), shared with its parts through the trigger context. Other
-  // tabs being selected do not re-render it.
   const state = TabsPrimitives.useTriggerState(value, isDisabled);
   const { isSelected } = state;
   const { layout } = state.config.extra as TabsStyleConfig;
-  const isInScrollView = useContext(TabsScrollContext);
-
-  // A trigger of a fixed list registers its host view; the list measures
-  // it against itself (first placement) and the trigger re-measures on its
-  // own layout events (rotation, font load). Scroll items are positioned
-  // by LegendList instead.
-  const nodeRef = useRef<PressableRef | null>(null);
-  const registerNode = useCallback(
-    (node: PressableRef | null) => {
-      const previous = nodeRef.current;
-      nodeRef.current = node;
-      if (isInScrollView) return;
-      if (node) {
-        layout.triggerNodes.set(value, node as unknown as ViewRef);
-      } else if (
-        previous &&
-        layout.triggerNodes.get(value) === (previous as unknown as ViewRef)
-      ) {
-        layout.triggerNodes.delete(value);
-      }
-    },
-    [layout, value, isInScrollView]
-  );
-  const triggerRef = useMergedRefs<PressableRef>(ref, registerNode);
-
-  // A trigger mounted after the list (a tab added later) places itself
-  // before paint; on the first mount the list measures every trigger.
-  useLayoutEffect(() => {
-    if (!isInScrollView) layout.measureTrigger(value);
-  }, [layout, value, isInScrollView]);
-
-  const handleLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      onLayout?.(event);
-      if (!isInScrollView) layout.measureTrigger(value);
-    },
-    [value, layout, onLayout, isInScrollView]
-  );
+  const { triggerRef, handleLayout } = useTriggerLayout({
+    layout,
+    ref,
+    value,
+    onLayout,
+  });
 
   const triggerClassName = tabsClassNames.trigger({ isDisabled, className });
 
@@ -621,13 +428,6 @@ const TabsLabel = ({ ref, ...props }: TabsLabelProps) => {
 const TabsIndicator = ({ ref, ...props }: TabsIndicatorProps) => {
   const { children, className, style, animation, ...restProps } = props;
 
-  const store = TabsPrimitives.useRootStore();
-  const { variant, layout } = useTabsStyleConfig();
-  const isScrollView = useTracked(() => layout.isScrollView.get());
-
-  // Only the selected trigger's geometry drives the CSS transition.
-  const activeMeasurements = useSelectedMeasurement(store.value, layout);
-
   const isAllAnimationsDisabled =
     useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
@@ -642,9 +442,9 @@ const TabsIndicator = ({ ref, ...props }: TabsIndicatorProps) => {
     I18nManager.isRTL,
     I18nManager.doLeftAndRightSwapInRTL
   );
-  const listWidth = useTracked(() =>
-    isAnchorMirrored ? layout.listWidth.get() : 0
-  );
+
+  const { variant, isScrollView, activeMeasurements, listWidth } =
+    useIndicatorState(isAnchorMirrored);
 
   const indicatorClassName = tabsClassNames.indicator({
     variant,
@@ -727,7 +527,6 @@ const TabsSeparator = ({ ref, ...props }: TabsSeparatorProps) => {
 
   const store = TabsPrimitives.useRootStore();
 
-  // Re-renders only when its visibility flips, not on every tab change.
   const isVisible = useTracked(() => {
     if (isAlwaysVisible) return true;
     const value = store.value.get();
@@ -783,32 +582,6 @@ const TabsContent = ({ ref, ...props }: TabsContentProps) => {
 
 // --------------------------------------------------
 
-/**
- * Listens to the selected tab of a Tabs through its ref, without
- * re-rendering the calling component. Subscribes after mount and
- * unsubscribes on unmount; an inline `callback` does not resubscribe.
- *
- * @example
- * const ref = useRef<TabsRootRef>(null);
- * useTabsSubscription(ref, {
- *   callback: (value, previousValue) => analytics.track(value),
- * });
- * return <Tabs ref={ref} defaultValue="general">…</Tabs>;
- */
-function useTabsSubscription(
-  ref: RefObject<TabsRootRef | null>,
-  options: TabsSubscribeOptions
-): void {
-  useSubscription(
-    (callback: TabsSubscribeOptions['callback']) =>
-      ref.current?.subscribe({ callback, signal: options.signal }),
-    options.callback,
-    [ref, options.signal]
-  );
-}
-
-// --------------------------------------------------
-
 TabsRoot.displayName = DISPLAY_NAME.ROOT;
 TabsList.displayName = DISPLAY_NAME.LIST;
 TabsListBackground.displayName = DISPLAY_NAME.LIST_BACKGROUND;
@@ -843,11 +616,6 @@ TabsContent.displayName = DISPLAY_NAME.CONTENT;
  *
  * @component Tabs.Content - Content panel for each tab
  *
- * State lives in one store per Tabs (selected value + root settings,
- * including the variant and trigger measurements). Each Trigger subscribes
- * once to its own selected flag, so a tab change re-renders only the
- * previous and the next trigger and panel, plus the indicator.
- *
  * @see Full documentation: https://heroui.com/docs/native/components/tabs
  */
 const Tabs = Object.assign(TabsRoot, {
@@ -869,5 +637,10 @@ const Tabs = Object.assign(TabsRoot, {
   Content: TabsContent,
 });
 
-export { useTabs, useTabsMeasurements, useTabsSubscription, useTabsTrigger };
+export {
+  useTabs,
+  useTabsMeasurements,
+  useTabsSubscription,
+  useTabsTrigger,
+} from './tabs.hooks';
 export default Tabs;

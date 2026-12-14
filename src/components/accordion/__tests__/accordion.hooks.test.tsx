@@ -4,6 +4,7 @@
  * styled components.
  */
 import { render } from '@testing-library/react-native';
+import { createRef } from 'react';
 import { Text } from 'react-native';
 import { pressByTestId } from 'test-utils';
 import {
@@ -13,9 +14,10 @@ import {
   Root,
   Trigger,
 } from '../../../primitives/accordion';
-import { useAccordionItem } from '../accordion.hooks';
+import { useAccordionItem, useAccordionSubscription } from '../accordion.hooks';
 import type {
   AccordionItemContextValue,
+  AccordionRootRef,
   AccordionStyleConfig,
 } from '../accordion.types';
 
@@ -28,6 +30,40 @@ const extra: AccordionStyleConfig = {
 };
 
 type Results = Record<string, AccordionItemContextValue>;
+
+describe('useAccordionSubscription', () => {
+  it('replaces an aborted subscription when the signal changes and cleans up on unmount', async () => {
+    const ref = createRef<AccordionRootRef>();
+    const callback = jest.fn();
+    function Listener({ signal }: { signal: AbortSignal }) {
+      useAccordionSubscription(ref, { callback, signal });
+      return null;
+    }
+    const tree = (signal?: AbortSignal) => (
+      <Root ref={ref} selectionMode="multiple" defaultValue={['a']}>
+        <Item value="b">
+          <Trigger testID="b" />
+        </Item>
+        {signal && <Listener signal={signal} />}
+      </Root>
+    );
+    const first = new AbortController();
+    const second = new AbortController();
+    const { rerender } = await render(tree(first.signal));
+
+    first.abort();
+    await pressByTestId('b');
+    expect(callback).not.toHaveBeenCalled();
+
+    await rerender(tree(second.signal));
+    await pressByTestId('b');
+    expect(callback).toHaveBeenCalledWith(['a'], ['a', 'b']);
+
+    await rerender(tree());
+    await pressByTestId('b');
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+});
 
 function Probe({ results }: { results: Results }) {
   const state = useAccordionItem();

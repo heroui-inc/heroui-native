@@ -98,6 +98,25 @@ describe('Tabs.Content with Activity (default)', () => {
     expect(effects).toEqual(['mount-a']);
   });
 
+  it('does not reuse a hidden panel for a never-selected value', async () => {
+    const panel = (value: string) => (
+      <Root defaultValue="a">
+        <Trigger value="b" testID="trigger-b" />
+        <Content value={value} testID={`panel-${value}`} />
+      </Root>
+    );
+
+    const { rerender } = await render(panel('a'));
+    await press('b');
+    expect(isMounted('a')).toBe(true);
+
+    await rerender(panel('c'));
+    expect(isMounted('c')).toBe(false);
+
+    await rerender(panel('a'));
+    expect(isMounted('a')).toBe(false);
+  });
+
   it('hides a deselected panel instead of unmounting it', async () => {
     await render(
       <Root defaultValue="a">
@@ -179,6 +198,21 @@ describe('Tabs.Content with disableActivity', () => {
     await press('a');
 
     expect(count('a')).toBe('0');
+  });
+
+  it('does not remount hidden panels when Activity is re-enabled', async () => {
+    const tabs = (disableActivity: boolean) => (
+      <Root defaultValue="a">
+        <Panels disableActivity={disableActivity} />
+      </Root>
+    );
+
+    const { rerender } = await render(tabs(false));
+    await press('b');
+    await rerender(tabs(true));
+    await rerender(tabs(false));
+
+    expect(TABS.map(isMounted)).toEqual([false, true, false]);
   });
 
   it('unmounts a hidden panel when Activity is turned off later', async () => {

@@ -5,20 +5,26 @@
  * from LegendList. Native views and LegendList's state are small fakes.
  */
 import { signal } from '@heroui-native/store-core';
-import { countSubscribers } from '@heroui-native/store-core/testing';
-import { act, render, renderHook } from '@testing-library/react-native';
-import { createRef, useState, type ReactElement } from 'react';
+import { act, fireEvent, render } from '@testing-library/react-native';
+import {
+  createRef,
+  useImperativeHandle,
+  useState,
+  type ReactElement,
+  type Ref,
+} from 'react';
 import { Text, View } from 'react-native';
 import { useMergedRefs } from '../../../helpers/internal/hooks/use-merged-refs';
 import type { ViewRef } from '../../../helpers/internal/types';
 import type { LegendListRefLike } from '../../../optional/legend-list';
+import { Root, Trigger as TabTrigger } from '../../../primitives/tabs';
 import {
   connectLegendListGeometry,
   createTabsLayoutStore,
   scrollListToTab,
   scrollToKeyAligned,
-  useSelectedMeasurement,
 } from '../tabs.context';
+import { useIndicatorState, useTabsScroll } from '../tabs.hooks';
 import { getScrollItems, getScrollViewPosition } from '../tabs.utils';
 
 // --------------------------------------------------
@@ -97,6 +103,73 @@ function fakeLegendList() {
   };
 }
 
+describe('controlled tab scrolling', () => {
+  it('moves the indicator and list only after the parent accepts a selection', async () => {
+    const fake = fakeLegendList();
+    const layout = createTabsLayoutStore();
+    const extra = { variant: 'primary', layout };
+    const onValueChange = jest.fn();
+    const items = ['a', 'b'].map((key) => ({
+      key,
+      element: <TabTrigger key={key} value={key} testID={key} />,
+    }));
+    fake.sizes.set('a', 80);
+    fake.sizes.set('b', 120);
+    fake.move('a', 0);
+    fake.move('b', 80);
+
+    function List({ ref }: { ref: Ref<LegendListRefLike> }) {
+      useImperativeHandle(ref, () => fake.list, []);
+      return <>{items.map((item) => item.element)}</>;
+    }
+
+    function Strip() {
+      const { listRef } = useTabsScroll({
+        layout,
+        items,
+        gap: 0,
+        offsetX: 0,
+        isRTL: false,
+        scrollAlign: 'center',
+      });
+      const { activeMeasurements } = useIndicatorState(false);
+      return (
+        <>
+          <List ref={listRef} />
+          <Text testID="indicator">{activeMeasurements?.x}</Text>
+        </>
+      );
+    }
+
+    const tree = (value: string) => (
+      <Root value={value} extra={extra} onValueChange={onValueChange}>
+        <Strip />
+      </Root>
+    );
+    const { getByTestId, rerender, unmount } = await render(tree('a'));
+    await act(() => fake.emit('otherAxisSize', 36));
+    expect(getByTestId('indicator')).toHaveTextContent(/^0$/);
+
+    await fireEvent.press(getByTestId('b'));
+    expect(onValueChange).toHaveBeenCalledWith('b');
+    expect(getByTestId('indicator')).toHaveTextContent(/^0$/);
+    expect(fake.list.scrollToKey).not.toHaveBeenCalled();
+
+    await rerender(tree('b'));
+    expect(getByTestId('indicator')).toHaveTextContent(/^80$/);
+    expect(fake.list.scrollToKey).toHaveBeenCalledTimes(1);
+    expect(fake.list.scrollToKey).toHaveBeenCalledWith({
+      key: 'b',
+      animated: true,
+      viewPosition: 0.5,
+    });
+
+    await unmount();
+    expect(fake.listening()).toBe(0);
+    expect(layout.isScrollView.get()).toBe(false);
+  });
+});
+
 // --------------------------------------------------
 // Fixed list measurement
 // --------------------------------------------------
@@ -171,51 +244,6 @@ describe('Tabs fixed list measurement', () => {
 
     expect(node.measureLayout).not.toHaveBeenCalled();
     expect(layout.measurements.get('a')).toBeUndefined();
-  });
-});
-
-// --------------------------------------------------
-// Following the selected tab
-// --------------------------------------------------
-
-describe('useSelectedMeasurement', () => {
-  it('renders only for the selected tab’s measurements', async () => {
-    const layout = createTabsLayoutStore();
-    const value = signal<string | undefined>('a');
-    layout.setMeasurements('a', { x: 0, width: 80, height: 36 });
-    layout.setMeasurements('b', { x: 80, width: 120, height: 36 });
-    const rendered = jest.fn();
-    const { result } = await renderHook(() => {
-      rendered();
-      return useSelectedMeasurement(value, layout);
-    });
-    expect(result.current?.x).toBe(0);
-    await act(() => value.set('b'));
-    expect(result.current?.x).toBe(80);
-    rendered.mockClear();
-    await act(() =>
-      layout.setMeasurements('a', { x: 0, width: 90, height: 36 })
-    );
-    expect(rendered).not.toHaveBeenCalled();
-    await act(() =>
-      layout.setMeasurements('b', { x: 90, width: 120, height: 36 })
-    );
-    expect(result.current?.x).toBe(90);
-  });
-
-  it('moves between unmeasured keys and releases the new key on unmount', async () => {
-    const layout = createTabsLayoutStore();
-    const value = signal<string | undefined>('a');
-    const { result, unmount } = await renderHook(() =>
-      useSelectedMeasurement(value, layout)
-    );
-    await act(() => value.set('b'));
-    expect(countSubscribers(layout.measurements.at('a'))).toBe(0);
-    await act(() => layout.setMeasurements('b', { x: 0, width: 1, height: 1 }));
-    expect(result.current?.width).toBe(1);
-    await unmount();
-    expect(countSubscribers(layout.measurements.at('b'))).toBe(0);
-    expect(countSubscribers(value)).toBe(0);
   });
 });
 

@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import { View } from 'react-native';
-import * as Slot from '../slot';
+import * as Render from '../render';
 import type {
   IndicatorProps,
   IndicatorRef,
@@ -11,8 +11,8 @@ import type {
 // --------------------------------------------------
 
 const Root = forwardRef<RootRef, RootProps>(
-  ({ asChild, isLoading = true, ...props }, ref) => {
-    const Component = asChild ? Slot.View : View;
+  ({ isLoading = true, ...props }, ref) => {
+    const Component = props.render ? Render.View : View;
 
     return (
       <Component
@@ -30,20 +30,18 @@ Root.displayName = 'HeroUINative.Primitive.ActivityIndicator.Root';
 
 // --------------------------------------------------
 
-const Indicator = forwardRef<IndicatorRef, IndicatorProps>(
-  ({ asChild, ...props }, ref) => {
-    const Component = asChild ? Slot.View : View;
+const Indicator = forwardRef<IndicatorRef, IndicatorProps>((props, ref) => {
+  const Component = props.render ? Render.View : View;
 
-    return (
-      <Component
-        ref={ref}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        {...props}
-      />
-    );
-  }
-);
+  return (
+    <Component
+      ref={ref}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      {...props}
+    />
+  );
+});
 
 Indicator.displayName = 'HeroUINative.Primitive.ActivityIndicator.Indicator';
 

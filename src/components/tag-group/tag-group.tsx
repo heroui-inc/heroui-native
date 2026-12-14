@@ -338,16 +338,18 @@ const TagGroupItemLabel = forwardRef<TextRef, TagGroupItemLabelProps>(
     const motionLayer = usePartMotionLayer(animation);
 
     return (
-      <TagGroupPrimitives.ItemLabel asChild>
-        <MotionText
-          ref={ref}
-          className={tagLabelClassName}
-          motionLayer={motionLayer}
-          {...restProps}
-          {...dataAttributes}
-        >
-          {children}
-        </MotionText>
+      <TagGroupPrimitives.ItemLabel
+        ref={ref}
+        render={
+          <MotionText
+            className={tagLabelClassName}
+            motionLayer={motionLayer}
+            {...restProps}
+            {...dataAttributes}
+          />
+        }
+      >
+        {children}
       </TagGroupPrimitives.ItemLabel>
     );
   }

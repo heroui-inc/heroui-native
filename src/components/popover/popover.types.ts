@@ -77,7 +77,7 @@ export interface PopoverTriggerProps
   /**
    * Classes for the trigger. Each state is a data attribute: `data-open`,
    * `data-disabled` (the trigger's `isDisabled` or the root's). With
-   * `asChild` the child element receives them.
+   * `render` the rendered element receives them.
    *
    * @example
    * <Popover.Trigger className="data-[open=true]:opacity-70" />
@@ -125,7 +125,7 @@ export interface PopoverPortalProps
  * Popover Overlay component props
  */
 export interface PopoverOverlayProps
-  extends Omit<PopoverPrimitivesTypes.OverlayProps, 'asChild'> {
+  extends PopoverPrimitivesTypes.OverlayProps {
   /**
    * Classes for the overlay. Its strength is its color (`bg-black/40`).
    * In the dialog and bottom-sheet presentations its opacity follows the

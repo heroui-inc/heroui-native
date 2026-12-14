@@ -25,8 +25,8 @@ const WithTitleDescriptionContent = () => {
   return (
     <View className="flex-1 px-5 items-center justify-center">
       <Popover>
-        <Popover.Trigger asChild>
-          <Button variant="secondary">{t`Did you know?`}</Button>
+        <Popover.Trigger render={<Button variant="secondary" />}>
+          {t`Did you know?`}
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Overlay />
@@ -83,8 +83,8 @@ const PresentationVariantsContent = () => {
   return (
     <View className="flex-1 px-5 items-center justify-center gap-8">
       <Popover isOpen={isPopoverOpen} onOpenChange={setPopoverOpen}>
-        <Popover.Trigger asChild>
-          <Button variant="secondary">{t`Quick Notification`}</Button>
+        <Popover.Trigger render={<Button variant="secondary" />}>
+          {t`Quick Notification`}
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Overlay />
@@ -125,8 +125,8 @@ const PresentationVariantsContent = () => {
         isOpen={isBottomSheetOpen}
         onOpenChange={setBottomSheetOpen}
       >
-        <Popover.Trigger asChild>
-          <Button variant="secondary">{t`More Options`}</Button>
+        <Popover.Trigger render={<Button variant="secondary" />}>
+          {t`More Options`}
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Overlay className="bg-black/15" />
@@ -228,10 +228,8 @@ const PlacementPopover = ({ placement }: { placement: PopoverPlacement }) => {
 
   return (
     <Popover>
-      <Popover.Trigger asChild>
-        <Button variant="secondary" className="w-24">
-          <Button.Label maxFontSizeMultiplier={1}>{label}</Button.Label>
-        </Button>
+      <Popover.Trigger render={<Button variant="secondary" className="w-24" />}>
+        <Button.Label maxFontSizeMultiplier={1}>{label}</Button.Label>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Overlay />
@@ -308,10 +306,8 @@ const AlignmentPopover = ({ align }: { align: PopoverAlign }) => {
 
   return (
     <Popover>
-      <Popover.Trigger asChild>
-        <Button variant="secondary" className="w-24">
-          <Button.Label maxFontSizeMultiplier={1}>{label}</Button.Label>
-        </Button>
+      <Popover.Trigger render={<Button variant="secondary" className="w-24" />}>
+        <Button.Label maxFontSizeMultiplier={1}>{label}</Button.Label>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Overlay />

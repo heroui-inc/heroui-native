@@ -332,13 +332,13 @@ const CustomStylesContent = () => {
               source={{
                 uri: 'https://img.heroui.chat/image/avatar?w=400&h=400&u=23',
               }}
-              asChild
-            >
-              <Image
-                style={{ width: '100%', height: '100%' }}
-                contentFit="cover"
-              />
-            </Avatar.Image>
+              render={
+                <Image
+                  style={{ width: '100%', height: '100%' }}
+                  contentFit="cover"
+                />
+              }
+            />
             <Avatar.Fallback>ON</Avatar.Fallback>
           </Avatar>
           <View className="absolute bottom-0.5 inset-e-0.5 size-3.5 rounded-full bg-green-500 border border-background" />

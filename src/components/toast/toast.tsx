@@ -30,7 +30,7 @@ import {
 import { useAppOwnedWorkletProperties } from '../../helpers/internal/motion/motion.ownership';
 import type { ViewRef } from '../../helpers/internal/types';
 import { createContext, toDataAttributes } from '../../helpers/internal/utils';
-import { composeRefs } from '../../primitives/slot/utils';
+import { composeRefs } from '../../primitives/render';
 import * as ToastPrimitive from '../../primitives/toast';
 import { useToastConfig } from '../../providers/toast/toast-config.context';
 import { useToastItem } from '../../providers/toast/toast-item.context';

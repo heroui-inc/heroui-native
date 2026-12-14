@@ -50,24 +50,25 @@ export const ModelSelect = ({ data, model, setModel }: Props) => {
       }}
       defaultValue={data[0]}
     >
-      <Select.Trigger variant="unstyled" asChild>
-        <Button
-          variant="tertiary"
-          size="sm"
-          className={cn(
-            'rounded-full px-4 h-11 bg-transparent border border-neutral-400/25',
-            isDark && 'border-neutral-600/25'
-          )}
-          onPress={() => {
-            if (Platform.OS === 'android') return;
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
-          }}
-        >
-          <AppText className="text-foreground">{model.emoji}</AppText>
-          <AppText className="text-foreground font-medium">
-            {model.label}
-          </AppText>
-        </Button>
+      <Select.Trigger
+        variant="unstyled"
+        render={
+          <Button
+            variant="tertiary"
+            size="sm"
+            className={cn(
+              'rounded-full px-4 h-11 bg-transparent border border-neutral-400/25',
+              isDark && 'border-neutral-600/25'
+            )}
+            onPress={() => {
+              if (Platform.OS === 'android') return;
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft);
+            }}
+          />
+        }
+      >
+        <AppText className="text-foreground">{model.emoji}</AppText>
+        <AppText className="text-foreground font-medium">{model.label}</AppText>
       </Select.Trigger>
       <Select.Portal hostName={SHOWCASE_PORTAL_HOST}>
         {Platform.OS === 'android' ? (

@@ -8,7 +8,10 @@ import type {
   MotionStyle,
   MotionWorkletAnimation,
 } from '../../helpers/internal/motion';
-import type { ElementSlots } from '../../helpers/internal/types';
+import type {
+  ElementSlots,
+  RenderablePressableProps,
+} from '../../helpers/internal/types';
 import type { RippleSlots } from './pressable-feedback.styles';
 
 /**
@@ -104,11 +107,15 @@ export interface PressableFeedbackProps
   /** How the root moves, see {@link PressableFeedbackRootAnimation} */
   animation?: PressableFeedbackRootAnimation;
   /**
-   * When `true`, merges press behavior and the press scale onto the single
-   * child (Slot pattern). The child must be one React element.
-   * @default false
+   * Replaces the root Pressable: an element the root's props are merged
+   * into, or a function that gets the props and the state (`isPressed`,
+   * `isDisabled`). The press handling, the press scale, the data attributes
+   * and the children (feedback layers included) go to it.
+   *
+   * @example
+   * <PressableFeedback render={<Link href="/settings" />}>…</PressableFeedback>
    */
-  asChild?: boolean;
+  render?: RenderablePressableProps['render'];
 }
 
 /**

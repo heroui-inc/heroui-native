@@ -284,8 +284,8 @@ popoverRef.current?.close();
 
 // Full example
 <Popover>
-  <Popover.Trigger ref={popoverRef} asChild>
-    <Button>Trigger</Button>
+  <Popover.Trigger ref={popoverRef} render={<Button />}>
+    Trigger
   </Popover.Trigger>
   <Popover.Portal>
     <Popover.Overlay />
@@ -309,15 +309,9 @@ export default function PopoverExample() {
 
   return (
     <Popover>
-      <Popover.Trigger asChild>
-        <Button variant="tertiary" size="sm">
-          <Ionicons
-            name="information-circle"
-            size={20}
-            color={themeColorMuted}
-          />
-          <Button.Label>Show Info</Button.Label>
-        </Button>
+      <Popover.Trigger render={<Button variant="tertiary" size="sm" />}>
+        <Ionicons name="information-circle" size={20} color={themeColorMuted} />
+        <Button.Label>Show Info</Button.Label>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Overlay />
@@ -355,22 +349,22 @@ Each part carries its state as `data-*` attributes, always `"true"` or `"false"`
 <Popover.Trigger className="data-[open=true]:opacity-70">...</Popover.Trigger>
 ```
 
-With `asChild`, the child element receives the trigger's attributes.
+With `render`, the rendered element receives the trigger's attributes, and a render function gets them as state (`isOpen`, `isDisabled`).
 
 ## API Reference
 
 ### Popover
 
-| prop            | type                          | default     | description                                                               |
-| --------------- | ----------------------------- | ----------- | ------------------------------------------------------------------------- |
-| `children`      | `ReactNode`                   | -           | Children elements to be rendered inside the popover                       |
-| `isOpen`        | `boolean`                     | -           | Whether the popover is open (controlled mode)                             |
-| `isDefaultOpen` | `boolean`                     | -           | The open state of the popover when initially rendered (uncontrolled mode) |
-| `onOpenChange`  | `(isOpen: boolean) => void`   | -           | Callback when the popover open state changes                              |
-| `animation`     | `MotionDisableAllAnimation`   | -           | `"disable-all"` turns motion off for the popover and its parts            |
-| `presentation`  | `'popover' \| 'bottom-sheet'` | `'popover'` | Presentation mode for the popover content                                 |
-| `asChild`       | `boolean`                     | `false`     | Whether to render as a child element                                      |
-| `...ViewProps`  | `ViewProps`                   | -           | All standard React Native View props are supported                        |
+| prop            | type                                               | default     | description                                                               |
+| --------------- | -------------------------------------------------- | ----------- | ------------------------------------------------------------------------- |
+| `children`      | `ReactNode`                                        | -           | Children elements to be rendered inside the popover                       |
+| `isOpen`        | `boolean`                                          | -           | Whether the popover is open (controlled mode)                             |
+| `isDefaultOpen` | `boolean`                                          | -           | The open state of the popover when initially rendered (uncontrolled mode) |
+| `onOpenChange`  | `(isOpen: boolean) => void`                        | -           | Callback when the popover open state changes                              |
+| `animation`     | `MotionDisableAllAnimation`                        | -           | `"disable-all"` turns motion off for the popover and its parts            |
+| `presentation`  | `'popover' \| 'bottom-sheet'`                      | `'popover'` | Presentation mode for the popover content                                 |
+| `render`        | `ReactElement \| ((props, state) => ReactElement)` | -           | Replaces the element this part renders; its children stay on the part     |
+| `...ViewProps`  | `ViewProps`                                        | -           | All standard React Native View props are supported                        |
 
 #### MotionDisableAllAnimation
 
@@ -379,12 +373,12 @@ With `asChild`, the child element receives the trigger's attributes.
 
 ### Popover.Trigger
 
-| prop                | type             | default | description                                                         |
-| ------------------- | ---------------- | ------- | ------------------------------------------------------------------- |
-| `children`          | `ReactNode`      | -       | The trigger element content                                         |
-| `className`         | `string`         | -       | Classes for the trigger. It carries `data-open` and `data-disabled` |
-| `asChild`           | `boolean`        | `true`  | Whether to render as a child element                                |
-| `...PressableProps` | `PressableProps` | -       | All standard React Native Pressable props are supported             |
+| prop                | type                                               | default | description                                                           |
+| ------------------- | -------------------------------------------------- | ------- | --------------------------------------------------------------------- |
+| `children`          | `ReactNode`                                        | -       | The trigger element content                                           |
+| `className`         | `string`                                           | -       | Classes for the trigger. It carries `data-open` and `data-disabled`   |
+| `render`            | `ReactElement \| ((props, state) => ReactElement)` | -       | Replaces the element this part renders; its children stay on the part |
+| `...PressableProps` | `PressableProps`                                   | -       | All standard React Native Pressable props are supported               |
 
 ### Popover.Portal
 
@@ -399,14 +393,14 @@ With `asChild`, the child element receives the trigger's attributes.
 
 ### Popover.Overlay
 
-| prop                    | type                      | default | description                                          |
-| ----------------------- | ------------------------- | ------- | ---------------------------------------------------- |
-| `className`             | `string`                  | -       | Additional CSS classes for the overlay               |
-| `closeOnPress`          | `boolean`                 | `true`  | Whether to close the popover when overlay is pressed |
-| `forceMount`            | `boolean`                 | -       | Whether to force mount the component in the DOM      |
-| `animation`             | `PopoverOverlayAnimation` | -       | Animation configuration                              |
-| `asChild`               | `boolean`                 | `false` | Whether to render as a child element                 |
-| `...Animated.ViewProps` | `Animated.ViewProps`      | -       | All Reanimated Animated.View props are supported     |
+| prop                    | type                                               | default | description                                                           |
+| ----------------------- | -------------------------------------------------- | ------- | --------------------------------------------------------------------- |
+| `className`             | `string`                                           | -       | Additional CSS classes for the overlay                                |
+| `closeOnPress`          | `boolean`                                          | `true`  | Whether to close the popover when overlay is pressed                  |
+| `forceMount`            | `boolean`                                          | -       | Whether to force mount the component in the DOM                       |
+| `animation`             | `PopoverOverlayAnimation`                          | -       | Animation configuration                                               |
+| `render`                | `ReactElement \| ((props, state) => ReactElement)` | -       | Replaces the element this part renders; its children stay on the part |
+| `...Animated.ViewProps` | `Animated.ViewProps`                               | -       | All Reanimated Animated.View props are supported                      |
 
 #### PopoverOverlayAnimation
 
@@ -423,23 +417,23 @@ The overlay's strength is its color: `className="bg-black/40"`. In the dialog an
 
 ### Popover.Content (Popover Presentation)
 
-| prop                      | type                                             | default         | description                                                                                             |
-| ------------------------- | ------------------------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------- |
-| `children`                | `ReactNode`                                      | -               | The popover content                                                                                     |
-| `presentation`            | `'popover'`                                      | `'popover'`     | Presentation mode - must match Popover.Root presentation prop. When not provided, defaults to 'popover' |
-| `width`                   | `number \| 'trigger' \| 'content-fit' \| 'full'` | `'content-fit'` | Width sizing strategy for the content                                                                   |
-| `placement`               | `'top' \| 'bottom' \| 'left' \| 'right'`         | `'bottom'`      | Placement of the popover relative to trigger                                                            |
-| `align`                   | `'start' \| 'center' \| 'end'`                   | `'center'`      | Alignment along the placement axis                                                                      |
-| `avoidCollisions`         | `boolean`                                        | `true`          | Whether to flip placement when close to viewport edges                                                  |
-| `offset`                  | `number`                                         | `9`             | Distance from trigger element in pixels                                                                 |
-| `alignOffset`             | `number`                                         | `0`             | Offset along the alignment axis in pixels                                                               |
-| `disablePositioningStyle` | `boolean`                                        | `false`         | Whether to disable automatic positioning styles                                                         |
-| `forceMount`              | `boolean`                                        | -               | Whether to force mount the component in the DOM                                                         |
-| `insets`                  | `Insets`                                         | -               | Screen edge insets to respect when positioning                                                          |
-| `className`               | `string`                                         | -               | Classes for the content container. It carries `data-ready` (`false` while it is measured and placed)    |
-| `animation`               | `PopupPopoverContentAnimation`                   | -               | How the content enters and exits                                                                        |
-| `asChild`                 | `boolean`                                        | `false`         | Whether to render as a child element                                                                    |
-| `...Animated.ViewProps`   | `Animated.ViewProps`                             | -               | All Reanimated Animated.View props are supported                                                        |
+| prop                      | type                                               | default         | description                                                                                             |
+| ------------------------- | -------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------- |
+| `children`                | `ReactNode`                                        | -               | The popover content                                                                                     |
+| `presentation`            | `'popover'`                                        | `'popover'`     | Presentation mode - must match Popover.Root presentation prop. When not provided, defaults to 'popover' |
+| `width`                   | `number \| 'trigger' \| 'content-fit' \| 'full'`   | `'content-fit'` | Width sizing strategy for the content                                                                   |
+| `placement`               | `'top' \| 'bottom' \| 'left' \| 'right'`           | `'bottom'`      | Placement of the popover relative to trigger                                                            |
+| `align`                   | `'start' \| 'center' \| 'end'`                     | `'center'`      | Alignment along the placement axis                                                                      |
+| `avoidCollisions`         | `boolean`                                          | `true`          | Whether to flip placement when close to viewport edges                                                  |
+| `offset`                  | `number`                                           | `9`             | Distance from trigger element in pixels                                                                 |
+| `alignOffset`             | `number`                                           | `0`             | Offset along the alignment axis in pixels                                                               |
+| `disablePositioningStyle` | `boolean`                                          | `false`         | Whether to disable automatic positioning styles                                                         |
+| `forceMount`              | `boolean`                                          | -               | Whether to force mount the component in the DOM                                                         |
+| `insets`                  | `Insets`                                           | -               | Screen edge insets to respect when positioning                                                          |
+| `className`               | `string`                                           | -               | Classes for the content container. It carries `data-ready` (`false` while it is measured and placed)    |
+| `animation`               | `PopupPopoverContentAnimation`                     | -               | How the content enters and exits                                                                        |
+| `render`                  | `ReactElement \| ((props, state) => ReactElement)` | -               | Replaces the element this part renders; its children stay on the part                                   |
+| `...Animated.ViewProps`   | `Animated.ViewProps`                               | -               | All Reanimated Animated.View props are supported                                                        |
 
 ### Popover.Content (BottomSheet Presentation)
 

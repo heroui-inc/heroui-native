@@ -133,17 +133,11 @@ const DefaultVariantContent = () => {
       <Accordion defaultValue="2" className="w-full">
         {accordionData.map((item) => (
           <Accordion.Item key={item.id} value={item.id}>
-            <Accordion.Trigger asChild>
-              <PressableFeedback animation={false}>
-                <PressableFeedback.Scale
-                  className={classNames.triggerContentContainer}
-                >
-                  {item.icon}
-                  <TriggerTitle title={item.title} />
-                </PressableFeedback.Scale>
-                <Accordion.Indicator />
-                <PressableFeedback.Highlight className="data-[pressed=true]:opacity-50" />
-              </PressableFeedback>
+            <Accordion.Trigger render={<PressableFeedback />}>
+              {item.icon}
+              <TriggerTitle title={item.title} />
+              <Accordion.Indicator />
+              <PressableFeedback.Highlight className="data-[pressed=true]:opacity-50" />
             </Accordion.Trigger>
             <Accordion.Content>
               <ContentText text={item.content} />

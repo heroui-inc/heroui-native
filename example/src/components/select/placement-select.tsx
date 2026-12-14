@@ -111,15 +111,16 @@ type Props = {
 export const PlacementSelect: FC<Props> = ({ placeholder, placement }) => {
   return (
     <Select>
-      <Select.Trigger variant="unstyled" asChild>
-        <Button variant="secondary" className="w-32">
-          <Select.Value
-            placeholder={placeholder}
-            numberOfLines={1}
-            className="text-accent"
-            maxFontSizeMultiplier={1}
-          />
-        </Button>
+      <Select.Trigger
+        variant="unstyled"
+        render={<Button variant="secondary" className="w-32" />}
+      >
+        <Select.Value
+          placeholder={placeholder}
+          numberOfLines={1}
+          className="text-accent"
+          maxFontSizeMultiplier={1}
+        />
       </Select.Trigger>
       <Select.Portal>
         <Select.Overlay />

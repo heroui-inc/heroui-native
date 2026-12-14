@@ -6,7 +6,7 @@ import {
   Image as RNImage,
   View,
 } from 'react-native';
-import * as Slot from '../slot';
+import * as Render from '../render';
 import type {
   AvatarStatus,
   FallbackProps,
@@ -38,10 +38,10 @@ export function useRootContext() {
 // --------------------------------------------------
 
 const Root = forwardRef<RootRef, RootProps>(
-  ({ asChild, alt = 'Avatar', ...viewProps }, ref) => {
+  ({ alt = 'Avatar', ...viewProps }, ref) => {
     const [status, setStatus] = useState<AvatarStatus>('error');
 
-    const Component = asChild ? Slot.View : View;
+    const Component = viewProps.render ? Render.View : View;
 
     const value = useMemo(
       () => ({
@@ -71,8 +71,6 @@ const Image: React.ForwardRefExoticComponent<
 > = forwardRef<ImageRef, ImageProps>(
   (
     {
-      asChild,
-      children,
       onLoad: onLoadProps,
       onError: onErrorProps,
       onLoadingStatusChange,
@@ -136,22 +134,10 @@ const Image: React.ForwardRefExoticComponent<
       return null;
     }
 
-    if (asChild) {
-      return (
-        <Slot.Image
-          ref={ref}
-          alt={alt}
-          onLoad={onLoad}
-          onError={onError}
-          {...props}
-        >
-          {children}
-        </Slot.Image>
-      );
-    }
+    const Component = props.render ? Render.Image : RNImage;
 
     return (
-      <RNImage
+      <Component
         ref={ref}
         alt={alt}
         onLoad={onLoad}
@@ -166,19 +152,17 @@ Image.displayName = 'HeroUINative.Primitive.Avatar.Image';
 
 // --------------------------------------------------
 
-const Fallback = forwardRef<FallbackRef, FallbackProps>(
-  ({ asChild, ...props }, ref) => {
-    const { alt, status } = useRootContext();
+const Fallback = forwardRef<FallbackRef, FallbackProps>((props, ref) => {
+  const { alt, status } = useRootContext();
 
-    if (status !== 'error') {
-      return null;
-    }
-
-    const Component = asChild ? Slot.View : View;
-
-    return <Component ref={ref} role={'img'} aria-label={alt} {...props} />;
+  if (status !== 'error') {
+    return null;
   }
-);
+
+  const Component = props.render ? Render.View : View;
+
+  return <Component ref={ref} role={'img'} aria-label={alt} {...props} />;
+});
 
 Fallback.displayName = 'HeroUINative.Primitive.Avatar.Fallback';
 

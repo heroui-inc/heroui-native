@@ -13,7 +13,7 @@ API reference: [Button](../../../src/components/button/button.md), [LinkButton](
 - The root carries `data-pressed` and `data-disabled`. A disabled button fades to its disabled look instead of snapping.
 - `LinkButton` is a plain ghost Button, so `animation={false}` and `'disable-all'` pass straight through (v1 turned them into `{ highlight: false }`, so the press scale kept animating).
 - `CloseButton` `iconProps.colorClassName`: the icon color is an `accent-*` class (default `accent-muted`); `iconProps.color` still wins.
-- `Button.Label` carries the button's `data-pressed` and `data-disabled` and is animated (`animation` prop), so `data-[pressed=true]:text-*` works. `asChild` is removed from `Button`: it rendered nothing (the button's layers can't go into a slotted child). Use `PressableFeedback asChild`.
+- `Button.Label` carries the button's `data-pressed` and `data-disabled` and is animated (`animation` prop), so `data-[pressed=true]:text-*` works. `Button` takes `render` (see [The `render` prop](../render-prop.md)): the button's layers go to the rendered element as children, so they stay. `asChild`, which rendered nothing on `Button`, is gone.
 
 ## Migration
 

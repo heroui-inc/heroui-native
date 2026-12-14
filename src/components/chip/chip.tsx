@@ -21,6 +21,7 @@ import {
   createContext,
   toDataAttributes,
 } from '../../helpers/internal/utils';
+import * as Render from '../../primitives/render';
 import { DISPLAY_NAME } from './chip.constants';
 import { chipClassNames, chipStyleSheet } from './chip.styles';
 import type {
@@ -145,11 +146,13 @@ const Chip = forwardRef<PressableRef, ChipProps>((props, ref) => {
       <ChipBackground />
     ) : null;
 
+  const Component = restProps.render ? Render.Pressable : Pressable;
+
   return (
     <AnimationSettingsProvider value={animationSettingsContextValue}>
       <ChipProvider value={contextValue}>
         <ChipDataContext.Provider value={dataAttributes}>
-          <Pressable
+          <Component
             ref={ref}
             className={rootClassName}
             style={[chipStyleSheet.root, style] as StyleProp<ViewStyle>}
@@ -164,7 +167,7 @@ const Chip = forwardRef<PressableRef, ChipProps>((props, ref) => {
             ) : (
               children
             )}
-          </Pressable>
+          </Component>
         </ChipDataContext.Provider>
       </ChipProvider>
     </AnimationSettingsProvider>

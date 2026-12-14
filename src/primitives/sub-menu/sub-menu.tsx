@@ -2,7 +2,7 @@ import { forwardRef, useId } from 'react';
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
 import { useControllableState } from '../../helpers/internal/hooks';
 import { createContext } from '../../helpers/internal/utils';
-import * as Slot from '../../primitives/slot';
+import * as Render from '../render';
 import type {
   ContentProps,
   ContentRef,
@@ -22,7 +22,6 @@ const [SubMenuProvider, useSubMenuContext] = createContext<ISubMenuContext>({
 const Root = forwardRef<RootRef, RootProps>(
   (
     {
-      asChild,
       isOpen: isOpenProp,
       isDefaultOpen,
       onOpenChange: onOpenChangeProp,
@@ -39,7 +38,7 @@ const Root = forwardRef<RootRef, RootProps>(
 
     const nativeID = useId();
 
-    const Component = asChild ? Slot.View : View;
+    const Component = viewProps.render ? Render.View : View;
 
     return (
       <SubMenuProvider
@@ -61,7 +60,6 @@ const Root = forwardRef<RootRef, RootProps>(
 const Trigger = forwardRef<TriggerRef, TriggerProps>(
   (
     {
-      asChild,
       textValue,
       onPress: onPressProp,
       isDisabled: isDisabledProp = false,
@@ -84,7 +82,7 @@ const Trigger = forwardRef<TriggerRef, TriggerProps>(
       onPressProp?.(ev);
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
 
     return (
       <Component
@@ -106,7 +104,7 @@ const Trigger = forwardRef<TriggerRef, TriggerProps>(
 // --------------------------------------------------
 
 const Content = forwardRef<ContentRef, ContentProps>(
-  ({ asChild = false, forceMount, ...props }, ref) => {
+  ({ forceMount, ...props }, ref) => {
     const { isOpen, nativeID } = useSubMenuContext();
 
     if (!forceMount) {
@@ -115,7 +113,7 @@ const Content = forwardRef<ContentRef, ContentProps>(
       }
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
 
     return (
       <Component ref={ref} role="group" aria-labelledby={nativeID} {...props} />

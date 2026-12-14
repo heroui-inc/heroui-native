@@ -5,7 +5,7 @@ import {
   View,
   type GestureResponderEvent,
 } from 'react-native';
-import * as Slot from '../slot';
+import * as Render from '../render';
 import type {
   ActionProps,
   ActionRef,
@@ -22,30 +22,28 @@ import type {
 
 const ToastContext = createContext<RootContext | null>(null);
 
-const Root = forwardRef<RootRef, RootProps>(
-  ({ asChild, id, ...viewProps }, ref) => {
-    const generatedId = useId();
-    const nativeID = id || generatedId;
+const Root = forwardRef<RootRef, RootProps>(({ id, ...viewProps }, ref) => {
+  const generatedId = useId();
+  const nativeID = id || generatedId;
 
-    const Component = asChild ? Slot.View : View;
-    return (
-      <ToastContext.Provider
-        value={{
-          nativeID,
-        }}
-      >
-        <Component
-          ref={ref}
-          role="status"
-          aria-live="polite"
-          aria-atomic={true}
-          nativeID={nativeID}
-          {...viewProps}
-        />
-      </ToastContext.Provider>
-    );
-  }
-);
+  const Component = viewProps.render ? Render.View : View;
+  return (
+    <ToastContext.Provider
+      value={{
+        nativeID,
+      }}
+    >
+      <Component
+        ref={ref}
+        role="status"
+        aria-live="polite"
+        aria-atomic={true}
+        nativeID={nativeID}
+        {...viewProps}
+      />
+    </ToastContext.Provider>
+  );
+});
 
 function useRootContext() {
   const context = useContext(ToastContext);
@@ -90,8 +88,8 @@ Description.displayName = 'HeroUINative.Primitive.Toast.Description';
 // --------------------------------------------------
 
 const Action = forwardRef<ActionRef, ActionProps>(
-  ({ asChild, altText, disabled = false, ...props }, ref) => {
-    const Component = asChild ? Slot.Pressable : Pressable;
+  ({ altText, disabled = false, ...props }, ref) => {
+    const Component = props.render ? Render.Pressable : Pressable;
     return (
       <Component
         ref={ref}
@@ -110,13 +108,13 @@ Action.displayName = 'HeroUINative.Primitive.Toast.Action';
 // --------------------------------------------------
 
 const Close = forwardRef<CloseRef, CloseProps>(
-  ({ asChild, disabled = false, onPress: onPressProp, ...props }, ref) => {
+  ({ disabled = false, onPress: onPressProp, ...props }, ref) => {
     function onPress(ev: GestureResponderEvent) {
       if (disabled) return;
       onPressProp?.(ev);
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
     return (
       <Component
         ref={ref}

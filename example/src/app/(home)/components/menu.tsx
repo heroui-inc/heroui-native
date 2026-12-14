@@ -42,8 +42,8 @@ const BasicUsageContent = () => {
       <View className="flex-1 px-5">
         <View className="h-1/2 items-center justify-center">
           <Menu presentation={isBottomSheet ? 'bottom-sheet' : 'popover'}>
-            <Menu.Trigger asChild>
-              <Button variant="secondary">{t`Actions`}</Button>
+            <Menu.Trigger render={<Button variant="secondary" />}>
+              {t`Actions`}
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Overlay />
@@ -132,8 +132,8 @@ const SectionsContent = () => {
       <View className="flex-1 px-5">
         <View className="h-1/2 items-center justify-center">
           <Menu>
-            <Menu.Trigger asChild>
-              <Button variant="secondary">{t`Styles`}</Button>
+            <Menu.Trigger render={<Button variant="secondary" />}>
+              {t`Styles`}
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Overlay />
@@ -208,10 +208,8 @@ const PlacementsContent = () => {
     <View className="flex-1">
       <View className="flex-1 items-center justify-center gap-8">
         <Menu>
-          <Menu.Trigger asChild>
-            <Button isIconOnly variant="secondary">
-              <PersonFillIcon size={18} colorClassName="accent-accent" />
-            </Button>
+          <Menu.Trigger render={<Button isIconOnly variant="secondary" />}>
+            <PersonFillIcon size={18} colorClassName="accent-accent" />
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
@@ -257,10 +255,8 @@ const PlacementsContent = () => {
         {/* Middle row */}
         <View className="w-full px-6 flex-row justify-between">
           <Menu>
-            <Menu.Trigger asChild>
-              <Button isIconOnly variant="secondary">
-                <PaletteIcon size={18} colorClassName="accent-accent" />
-              </Button>
+            <Menu.Trigger render={<Button isIconOnly variant="secondary" />}>
+              <PaletteIcon size={18} colorClassName="accent-accent" />
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Overlay />
@@ -300,10 +296,8 @@ const PlacementsContent = () => {
           </Menu>
 
           <Menu>
-            <Menu.Trigger asChild>
-              <Button isIconOnly variant="secondary">
-                <GlobeIcon size={18} colorClassName="accent-accent" />
-              </Button>
+            <Menu.Trigger render={<Button isIconOnly variant="secondary" />}>
+              <GlobeIcon size={18} colorClassName="accent-accent" />
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Overlay />
@@ -376,10 +370,8 @@ const PlacementsContent = () => {
         </View>
 
         <Menu>
-          <Menu.Trigger asChild>
-            <Button isIconOnly variant="secondary">
-              <BellIcon size={18} colorClassName="accent-accent" />
-            </Button>
+          <Menu.Trigger render={<Button isIconOnly variant="secondary" />}>
+            <BellIcon size={18} colorClassName="accent-accent" />
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
@@ -436,8 +428,8 @@ const SubMenuExampleContent = () => {
     <View className="flex-1 px-5">
       <View className="h-1/2 items-center justify-center ">
         <Menu>
-          <Menu.Trigger asChild>
-            <Button variant="secondary">{t`Editor Menu`}</Button>
+          <Menu.Trigger render={<Button variant="secondary" />}>
+            {t`Editor Menu`}
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
@@ -520,8 +512,8 @@ const SubMenuGroupsContent = () => {
     <View className="flex-1 px-5">
       <View className="h-1/2 items-center justify-center">
         <Menu>
-          <Menu.Trigger asChild>
-            <Button variant="secondary">{t`Settings`}</Button>
+          <Menu.Trigger render={<Button variant="secondary" />}>
+            {t`Settings`}
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
@@ -620,8 +612,8 @@ const TwoSubMenusContent = () => {
     <View className="flex-1 px-5">
       <View className="h-1/2 items-center justify-center">
         <Menu>
-          <Menu.Trigger asChild>
-            <Button variant="secondary">{t`Project`}</Button>
+          <Menu.Trigger render={<Button variant="secondary" />}>
+            {t`Project`}
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />

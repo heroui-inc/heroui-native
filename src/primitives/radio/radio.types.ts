@@ -1,7 +1,7 @@
 import type {
+  PlainViewProps,
   PressableRef,
-  SlottablePressableProps,
-  SlottableViewProps,
+  RenderablePressableProps,
   ViewRef,
 } from '../../helpers/internal/types';
 
@@ -16,9 +16,9 @@ export interface RootContext extends RootProps {
 /**
  * Props for the radio root component.
  *
- * @extends SlottablePressableProps Inherits pressable props except 'disabled'
+ * @extends RenderablePressableProps Inherits pressable props except 'disabled'
  */
-type RootProps = Omit<SlottablePressableProps, 'disabled'> & {
+type RootProps = Omit<RenderablePressableProps, 'disabled'> & {
   /** Whether the radio is currently selected */
   isSelected?: boolean;
   /** Callback fired when the radio selection state changes */
@@ -34,9 +34,8 @@ type RootProps = Omit<SlottablePressableProps, 'disabled'> & {
 /**
  * Props for the radio indicator component.
  *
- * @extends SlottableViewProps Inherits view props except 'disabled'
  */
-type IndicatorProps = Omit<SlottableViewProps, 'disabled'>;
+type IndicatorProps = Omit<PlainViewProps, 'disabled'>;
 
 /** Reference type for the radio root component */
 type RootRef = PressableRef;

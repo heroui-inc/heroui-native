@@ -348,11 +348,12 @@ On `ListGroup.Item`, `ListGroup.ItemTitle`, `ListGroup.ItemDescription`, `ListGr
 
 ### ListGroup.Item
 
-| prop                | type              | default | description                                                                        |
-| ------------------- | ----------------- | ------- | ---------------------------------------------------------------------------------- |
-| `children`          | `React.ReactNode` | -       | Children elements to be rendered inside the item                                   |
-| `className`         | `string`          | -       | Classes for the item; states are data attributes (`data-pressed`, `data-disabled`) |
-| `...PressableProps` | `PressableProps`  | -       | All standard React Native Pressable props are supported                            |
+| prop                | type                                               | default | description                                                                        |
+| ------------------- | -------------------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `children`          | `React.ReactNode`                                  | -       | Children elements to be rendered inside the item                                   |
+| `className`         | `string`                                           | -       | Classes for the item; states are data attributes (`data-pressed`, `data-disabled`) |
+| `render`            | `ReactElement \| ((props, state) => ReactElement)` | -       | Replaces the Pressable this part renders; its content and layers stay on the part  |
+| `...PressableProps` | `PressableProps`                                   | -       | All standard React Native Pressable props are supported                            |
 
 ### ListGroup.ItemPrefix
 

@@ -1,16 +1,16 @@
 import type {
+  PlainViewProps,
   PressableRef,
-  SlottablePressableProps,
-  SlottableViewProps,
+  RenderablePressableProps,
   ViewRef,
 } from '../../helpers/internal/types';
 
 /**
  * Props for the checkbox root component.
  *
- * @extends SlottablePressableProps Inherits pressable props except 'disabled'
+ * @extends RenderablePressableProps Inherits pressable props except 'disabled'
  */
-type RootProps = Omit<SlottablePressableProps, 'disabled'> & {
+type RootProps = Omit<RenderablePressableProps, 'disabled'> & {
   /** Whether the checkbox is currently selected */
   isSelected?: boolean;
   /** Callback fired when the checkbox selection state changes */
@@ -24,9 +24,8 @@ type RootProps = Omit<SlottablePressableProps, 'disabled'> & {
 /**
  * Props for the checkbox indicator component.
  *
- * @extends SlottableViewProps Inherits view props except 'disabled'
  */
-type IndicatorProps = Omit<SlottableViewProps, 'disabled'>;
+type IndicatorProps = Omit<PlainViewProps, 'disabled'>;
 
 /** Reference type for the checkbox root component */
 type RootRef = PressableRef;

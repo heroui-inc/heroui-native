@@ -1,6 +1,6 @@
 import { createContext, forwardRef, useContext } from 'react';
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
-import * as Slot from '../slot';
+import * as Render from '../render';
 import type {
   IndicatorProps,
   IndicatorRef,
@@ -15,7 +15,6 @@ const RadioGroupContext = createContext<RootProps | null>(null);
 const Root = forwardRef<RootRef, RootProps>(
   (
     {
-      asChild,
       value,
       onValueChange,
       isDisabled = false,
@@ -25,7 +24,7 @@ const Root = forwardRef<RootRef, RootProps>(
     },
     ref
   ) => {
-    const Component = asChild ? Slot.View : View;
+    const Component = viewProps.render ? Render.View : View;
 
     return (
       <RadioGroupContext.Provider
@@ -62,7 +61,6 @@ function useRadioGroupContext() {
 const Item = forwardRef<ItemRef, ItemProps>(
   (
     {
-      asChild,
       value: itemValue,
       isDisabled: disabledProp = false,
       onPress: onPressProp,
@@ -78,7 +76,7 @@ const Item = forwardRef<ItemRef, ItemProps>(
       onPressProp?.(ev);
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
 
     return (
       <Component
@@ -101,13 +99,11 @@ Item.displayName = 'HeroUINative.Primitive.RadioGroup.Item';
 
 // --------------------------------------------------
 
-const Indicator = forwardRef<IndicatorRef, IndicatorProps>(
-  ({ asChild, ...props }, ref) => {
-    const Component = asChild ? Slot.View : View;
+const Indicator = forwardRef<IndicatorRef, IndicatorProps>((props, ref) => {
+  const Component = props.render ? Render.View : View;
 
-    return <Component ref={ref} role="presentation" {...props} />;
-  }
-);
+  return <Component ref={ref} role="presentation" {...props} />;
+});
 
 Indicator.displayName = 'HeroUINative.Primitive.RadioGroup.Indicator';
 

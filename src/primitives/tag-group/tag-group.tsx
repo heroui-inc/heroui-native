@@ -12,7 +12,7 @@ import {
   View,
   type GestureResponderEvent,
 } from 'react-native';
-import * as Slot from '../slot';
+import * as Render from '../render';
 import type {
   ItemLabelProps,
   ItemLabelRef,
@@ -90,7 +90,6 @@ export function useItemContext() {
 const Root = forwardRef<RootRef, RootProps>(
   (
     {
-      asChild,
       selectionMode = 'none',
       selectedKeys: selectedKeysProp,
       defaultSelectedKeys,
@@ -154,7 +153,7 @@ const Root = forwardRef<RootRef, RootProps>(
       ]
     );
 
-    const Component = asChild ? Slot.View : View;
+    const Component = viewProps.render ? Render.View : View;
 
     return (
       <RootContext.Provider value={contextValue}>
@@ -170,8 +169,8 @@ Root.displayName = 'HeroUINative.Primitive.TagGroup.Root';
 // List
 // --------------------------------------------------
 
-const List = forwardRef<ListRef, ListProps>(({ asChild, ...props }, ref) => {
-  const Component = asChild ? Slot.View : View;
+const List = forwardRef<ListRef, ListProps>((props, ref) => {
+  const Component = props.render ? Render.View : View;
 
   return <Component ref={ref} role="list" {...props} />;
 });
@@ -185,7 +184,6 @@ List.displayName = 'HeroUINative.Primitive.TagGroup.List';
 const Item = forwardRef<ItemRef, ItemProps>(
   (
     {
-      asChild,
       id: itemId,
       isDisabled: isDisabledProp = false,
       onPress: onPressProp,
@@ -249,7 +247,7 @@ const Item = forwardRef<ItemRef, ItemProps>(
       [itemId, isSelected, effectiveDisabled, allowsRemoving]
     );
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
 
     return (
       <ItemContext.Provider value={itemContextValue}>
@@ -276,13 +274,11 @@ Item.displayName = 'HeroUINative.Primitive.TagGroup.Item';
 // ItemLabel
 // --------------------------------------------------
 
-const ItemLabel = forwardRef<ItemLabelRef, ItemLabelProps>(
-  ({ asChild, ...props }, ref) => {
-    const Component = asChild ? Slot.Text : Text;
+const ItemLabel = forwardRef<ItemLabelRef, ItemLabelProps>((props, ref) => {
+  const Component = props.render ? Render.Text : Text;
 
-    return <Component ref={ref} {...props} />;
-  }
-);
+  return <Component ref={ref} {...props} />;
+});
 
 ItemLabel.displayName = 'HeroUINative.Primitive.TagGroup.ItemLabel';
 
@@ -291,7 +287,7 @@ ItemLabel.displayName = 'HeroUINative.Primitive.TagGroup.ItemLabel';
 // --------------------------------------------------
 
 const RemoveButton = forwardRef<RemoveButtonRef, RemoveButtonProps>(
-  ({ asChild, onPress: onPressProp, ...props }, ref) => {
+  ({ onPress: onPressProp, ...props }, ref) => {
     const { onRemove } = useRootContext();
     const { id, isDisabled } = useItemContext();
 
@@ -304,7 +300,7 @@ const RemoveButton = forwardRef<RemoveButtonRef, RemoveButtonProps>(
       [isDisabled, onRemove, id, onPressProp]
     );
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
 
     return (
       <Component

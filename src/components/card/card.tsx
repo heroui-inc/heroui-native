@@ -137,7 +137,7 @@ CardDescription.displayName = DISPLAY_NAME.DESCRIPTION;
  * @component Card.Footer - Footer section for bottom-aligned actions like buttons.
  * Add `flex-row` for a horizontal action row — Yoga mirrors start/end order in RTL.
  *
- * All sub-components support asChild pattern for custom element composition.
+ * The root is a Surface, so `render` replaces its element.
  *
  * @see Full documentation: https://heroui.com/docs/native/components/card
  */

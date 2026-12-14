@@ -21,7 +21,7 @@ import {
   type Signal,
 } from '../../helpers/internal/store';
 import type { ViewRef } from '../../helpers/internal/types';
-import * as Slot from '../slot';
+import * as Render from '../render';
 import type {
   AccordionConfig,
   AccordionSubscribeOptions,
@@ -74,7 +74,6 @@ type AccordionStore = {
 const AccordionContext = createContext<AccordionStore | null>(null);
 
 const Root = ({
-  asChild,
   selectionMode = 'single',
   isDisabled,
   isCollapsible = true,
@@ -138,7 +137,7 @@ const Root = ({
     return (node ? Object.assign(node, methods) : methods) as RootRef;
   }, [store, value]);
 
-  const Component = asChild ? Slot.View : View;
+  const Component = viewProps.render ? Render.View : View;
 
   return (
     <AccordionContext.Provider value={store}>
@@ -229,8 +228,8 @@ type ItemViewProps = Omit<ItemProps, 'value' | 'isDisabled'> & {
  * styled Item read the state once (it needs `isExpanded` for render props)
  * and share that one subscription with the parts.
  */
-const ItemView = ({ asChild, state, ref, ...viewProps }: ItemViewProps) => {
-  const Component = asChild ? Slot.View : View;
+const ItemView = ({ state, ref, ...viewProps }: ItemViewProps) => {
+  const Component = viewProps.render ? Render.View : View;
 
   return (
     <AccordionItemContext.Provider value={state}>
@@ -262,10 +261,10 @@ function useItemContext(): ItemContextValue {
 
 // --------------------------------------------------
 
-const Header = ({ asChild, ref, ...props }: HeaderProps) => {
+const Header = ({ ref, ...props }: HeaderProps) => {
   const { isDisabled: itemDisabled, isExpanded, config } = useItemContext();
 
-  const Component = asChild ? Slot.View : View;
+  const Component = props.render ? Render.View : View;
   return (
     <Component
       ref={ref}
@@ -282,7 +281,6 @@ Header.displayName = 'HeroUINative.Primitive.Accordion.Header';
 // --------------------------------------------------
 
 const Trigger = ({
-  asChild,
   onPress: onPressProp,
   isDisabled: disabledProp,
   ref,
@@ -314,7 +312,7 @@ const Trigger = ({
   }
 
   const isTriggerDisabled = disabledProp || rootDisabled || itemDisabled;
-  const Component = asChild ? Slot.Pressable : Pressable;
+  const Component = props.render ? Render.Pressable : Pressable;
 
   return (
     <Component
@@ -337,19 +335,15 @@ Trigger.displayName = 'HeroUINative.Primitive.Accordion.Trigger';
 
 // --------------------------------------------------
 
-const Indicator = ({ asChild, ref, ...props }: IndicatorProps) => {
-  const Component = asChild ? Slot.View : View;
-
-  return (
-    <Component ref={ref} role="presentation" aria-hidden={true} {...props} />
-  );
+const Indicator = ({ ref, ...props }: IndicatorProps) => {
+  return <View ref={ref} role="presentation" aria-hidden={true} {...props} />;
 };
 
 Indicator.displayName = 'HeroUINative.Primitive.Accordion.Indicator';
 
 // --------------------------------------------------
 
-const Content = ({ asChild, ref, ...props }: ContentProps) => {
+const Content = ({ ref, ...props }: ContentProps) => {
   const { nativeID, isExpanded } = useItemContext();
 
   // Collapsed content is unmounted, never hidden.
@@ -357,7 +351,7 @@ const Content = ({ asChild, ref, ...props }: ContentProps) => {
     return null;
   }
 
-  const Component = asChild ? Slot.View : View;
+  const Component = props.render ? Render.View : View;
   return (
     <Component ref={ref} aria-labelledby={nativeID} role="region" {...props} />
   );

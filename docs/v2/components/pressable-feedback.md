@@ -11,9 +11,9 @@ API reference: [PressableFeedback](../../../src/components/pressable-feedback/pr
 - `PressableFeedback.Highlight`: its color is a `bg-*` class and its pressed strength is `data-[pressed=true]:opacity-*`. `animation` times the fade (`opacity`, default 200 ms).
 - `PressableFeedback.Ripple`: its color is `classNames.ripple` (`bg-*`; the alpha is the strength), read and drawn as the gradient. `animation` is `false` or one timing for the wave (default 1000 ms, scaled by the element's size).
 - `PressableFeedback.Scale` times its `transform`; the root's `animation` times the root and takes `'disable-all'`.
-- `style` on the root accepts a function of the pressed state. With `asChild`, the data attributes and the resolved style reach the child.
+- `style` on the root accepts a function of the pressed state. With `render`, the data attributes and the resolved style reach the rendered element.
 - Removed: `isAnimatedStyleActive`, `PressableFeedbackRootAnimationContextValue`, the shared values `isPressed`, `containerWidth`, `containerHeight` (the context now holds `isPressed`, `isDisabled`, `width`, `height` as plain values).
-- `asChild` works again: the child gets the handlers, the resolved style and the data attributes (in earlier v2 builds the child got none of them).
+- `asChild` is replaced by `render` (see [The `render` prop](../render-prop.md)): the rendered element gets the handlers, the resolved style and the data attributes, and the feedback layers stay inside it.
 
 ## Migration
 

@@ -5,7 +5,7 @@ import {
   View,
   type GestureResponderEvent,
 } from 'react-native';
-import * as Slot from '../slot';
+import * as Render from '../render';
 import type {
   ContentProps,
   ContentRef,
@@ -28,9 +28,9 @@ type RootContext = RootProps & {
 const TabsContext = createContext<RootContext | null>(null);
 
 const Root = forwardRef<RootRef, RootProps>(
-  ({ asChild, value, onValueChange, ...viewProps }, ref) => {
+  ({ value, onValueChange, ...viewProps }, ref) => {
     const nativeID = useId();
-    const Component = asChild ? Slot.View : View;
+    const Component = viewProps.render ? Render.View : View;
 
     return (
       <TabsContext.Provider
@@ -62,8 +62,8 @@ function useRootContext() {
 
 // --------------------------------------------------
 
-const List = forwardRef<ListRef, ListProps>(({ asChild, ...props }, ref) => {
-  const Component = asChild ? Slot.View : View;
+const List = forwardRef<ListRef, ListProps>((props, ref) => {
+  const Component = props.render ? Render.View : View;
   return <Component ref={ref} role="tablist" {...props} />;
 });
 
@@ -71,14 +71,9 @@ List.displayName = 'HeroUINative.Primitive.Tabs.List';
 
 // --------------------------------------------------
 
-const Indicator = forwardRef<IndicatorRef, IndicatorProps>(
-  ({ asChild, ...props }, ref) => {
-    const Component = asChild ? Slot.View : View;
-    return (
-      <Component ref={ref} role="presentation" aria-hidden={true} {...props} />
-    );
-  }
-);
+const Indicator = forwardRef<IndicatorRef, IndicatorProps>((props, ref) => {
+  return <View ref={ref} role="presentation" aria-hidden={true} {...props} />;
+});
 
 Indicator.displayName = 'HeroUINative.Primitive.Tabs.Indicator';
 
@@ -93,10 +88,7 @@ type TriggerContext = {
 const TriggerContext = createContext<TriggerContext | null>(null);
 
 const Trigger = forwardRef<TriggerRef, TriggerProps>(
-  (
-    { asChild, onPress: onPressProp, disabled, value: tabValue, ...props },
-    ref
-  ) => {
+  ({ onPress: onPressProp, disabled, value: tabValue, ...props }, ref) => {
     const { onValueChange, value: rootValue, nativeID } = useRootContext();
 
     function onPress(ev: GestureResponderEvent) {
@@ -105,7 +97,7 @@ const Trigger = forwardRef<TriggerRef, TriggerProps>(
       onPressProp?.(ev);
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
     const tabNativeID = `${nativeID}-tab-${tabValue}`;
     const isSelected = rootValue === tabValue;
 
@@ -148,11 +140,10 @@ function useTriggerContext() {
 
 // --------------------------------------------------
 
-const Label = forwardRef<LabelRef, LabelProps>(({ asChild, ...props }, ref) => {
+const Label = forwardRef<LabelRef, LabelProps>((props, ref) => {
   const { nativeID } = useTriggerContext();
-  const Component = asChild ? Slot.Text : Text;
   return (
-    <Component
+    <Text
       ref={ref}
       nativeID={`${nativeID}-label`}
       aria-labelledby={nativeID}
@@ -166,7 +157,7 @@ Label.displayName = 'HeroUINative.Primitive.Tabs.Label';
 // --------------------------------------------------
 
 const Content = forwardRef<ContentRef, ContentProps>(
-  ({ asChild, forceMount, value: tabValue, ...props }, ref) => {
+  ({ forceMount, value: tabValue, ...props }, ref) => {
     const { value: rootValue, nativeID } = useRootContext();
 
     if (!forceMount) {
@@ -175,7 +166,7 @@ const Content = forwardRef<ContentRef, ContentProps>(
       }
     }
 
-    const Component = asChild ? Slot.View : View;
+    const Component = props.render ? Render.View : View;
     return (
       <Component
         ref={ref}

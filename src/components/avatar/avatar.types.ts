@@ -12,11 +12,14 @@ import type {
   MotionDisableAllAnimation,
   MotionPresence,
 } from '../../helpers/internal/motion';
-import type { ElementSlots } from '../../helpers/internal/types';
+import type {
+  ElementSlots,
+  ImageRenderProps,
+  RenderProp,
+} from '../../helpers/internal/types';
 import type {
   FallbackProps as PrimitiveFallbackProps,
   FallbackRef as PrimitiveFallbackRef,
-  ImageProps as PrimitiveImageProps,
   ImageRef as PrimitiveImageRef,
   RootProps as PrimitiveRootProps,
   RootRef as PrimitiveRootRef,
@@ -151,39 +154,32 @@ export type AvatarImageAnimation = MotionAnimation<{
 /**
  * Props for the Avatar image component
  * Extends primitive image props with styling
+ *
+ * An interface, not an alias of an intersection: generated declarations
+ * refer to it by name. An alias is written out property by property, down
+ * to React Native's own prop types, which are not exported.
  */
-export type AvatarImageProps =
-  | (AnimatedProps<ImageProps> & {
-      /**
-       * Classes for the image. Its state is a data attribute: `data-loaded`
-       * turns true once the image has loaded, and the change animates.
-       *
-       * @example
-       * <Avatar.Image className="scale-90 data-[loaded=true]:scale-100" />
-       */
-      className?: string;
-      /**
-       * Whether to use the default image directly
-       */
-      asChild?: false;
-      /**
-       * Children are only forwarded when `asChild` is `true`
-       */
-      children?: never;
-      /** How the image appears once loaded. See {@link AvatarImageAnimation}. */
-      animation?: AvatarImageAnimation;
-    })
-  | (PrimitiveImageProps & {
-      /**
-       * Additional CSS classes. With `asChild` the image you pass renders
-       * as is: no `data-loaded` and no fade.
-       */
-      className?: string;
-      /**
-       * Whether to use the default image directly
-       */
-      asChild: true;
-    });
+export interface AvatarImageProps extends AnimatedProps<ImageProps> {
+  /**
+   * Classes for the image. Its state is a data attribute: `data-loaded`
+   * turns true once the image has loaded, and the change animates.
+   *
+   * @example
+   * <Avatar.Image className="scale-90 data-[loaded=true]:scale-100" />
+   */
+  className?: string;
+  /** How the image appears once loaded. See {@link AvatarImageAnimation}. */
+  animation?: AvatarImageAnimation;
+  /**
+   * Replaces the Image with your own (expo-image…): an element the image's
+   * props are merged into, or a function that gets the props and the state
+   * (`isLoaded`). It keeps `data-loaded` and the fade.
+   *
+   * @example
+   * <Avatar.Image source={{ uri }} render={<ExpoImage contentFit="cover" />} />
+   */
+  render?: RenderProp<ImageRenderProps>;
+}
 
 /**
  * Motion of the fallback as it appears.

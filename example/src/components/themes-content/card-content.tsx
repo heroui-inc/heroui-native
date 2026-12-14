@@ -15,84 +15,86 @@ export const CardContent = () => {
 
   return (
     <View className="flex-row gap-4">
-      <PressableFeedback className="flex-1 aspect-[1/1.3] overflow-auto rounded-3xl data-[pressed=true]:scale-[0.995]">
-        <Card className="flex-1">
-          <View className="flex-1 gap-4">
-            <Card.Header>
-              <StyledImage
-                source={{
-                  uri: 'https://heroui-assets.nyc3.cdn.digitaloceanspaces.com/docs/demo1.jpg',
-                }}
-                className="h-16 aspect-square rounded-xl"
-              />
-            </Card.Header>
-            <Card.Body className="flex-1">
-              <Card.Title maxFontSizeMultiplier={1.2} numberOfLines={1}>
-                {t`Indie Hackers`}
-              </Card.Title>
-              <Card.Description
-                className="text-sm"
-                maxFontSizeMultiplier={1.2}
-                numberOfLines={1}
-              >
-                {t`148 members`}
-              </Card.Description>
-            </Card.Body>
-            <Card.Footer className="flex-row items-center gap-2">
-              <View className="size-3 rounded-full bg-warning" />
-              <AppText
-                className="text-sm font-medium text-foreground"
-                maxFontSizeMultiplier={1.2}
-                numberOfLines={1}
-              >
-                @indiehackers
-              </AppText>
-            </Card.Footer>
-          </View>
-          <PressableFeedback.Ripple
-            classNames={{ ripple: 'bg-[#fecdd3]/20' }}
-          />
-        </Card>
-      </PressableFeedback>
-      <PressableFeedback className="flex-1 aspect-[1/1.3] overflow-auto rounded-3xl data-[pressed=true]:scale-[0.995]">
-        <Card className="flex-1">
-          <View className="flex-1 gap-4">
-            <Card.Header>
-              <StyledImage
-                source={{
-                  uri: 'https://heroui-assets.nyc3.cdn.digitaloceanspaces.com/docs/demo2.jpg',
-                }}
-                className="h-16 aspect-square rounded-xl"
-              />
-            </Card.Header>
-            <Card.Body className="flex-1">
-              <Card.Title maxFontSizeMultiplier={1.2} numberOfLines={1}>
-                {t`AI Builders`}
-              </Card.Title>
-              <Card.Description
-                className="text-sm"
-                maxFontSizeMultiplier={1.2}
-                numberOfLines={1}
-              >
-                {t`362 members`}
-              </Card.Description>
-            </Card.Body>
-            <Card.Footer className="flex-row items-center gap-2">
-              <View className="size-3 rounded-full bg-success" />
-              <AppText
-                className="text-sm font-medium text-foreground"
-                maxFontSizeMultiplier={1.2}
-                numberOfLines={1}
-              >
-                @aibuilders
-              </AppText>
-            </Card.Footer>
-          </View>
-          <PressableFeedback.Ripple
-            classNames={{ ripple: 'bg-[#67e8f9]/10' }}
-          />
-        </Card>
-      </PressableFeedback>
+      <Card
+        className="flex-1 aspect-[1/1.3]"
+        render={
+          <PressableFeedback className="data-[pressed=true]:scale-[0.995]" />
+        }
+      >
+        <View className="flex-1 gap-4">
+          <Card.Header>
+            <StyledImage
+              source={{
+                uri: 'https://heroui-assets.nyc3.cdn.digitaloceanspaces.com/docs/demo1.jpg',
+              }}
+              className="h-16 aspect-square rounded-xl"
+            />
+          </Card.Header>
+          <Card.Body className="flex-1">
+            <Card.Title maxFontSizeMultiplier={1.2} numberOfLines={1}>
+              {t`Indie Hackers`}
+            </Card.Title>
+            <Card.Description
+              className="text-sm"
+              maxFontSizeMultiplier={1.2}
+              numberOfLines={1}
+            >
+              {t`148 members`}
+            </Card.Description>
+          </Card.Body>
+          <Card.Footer className="flex-row items-center gap-2">
+            <View className="size-3 rounded-full bg-warning" />
+            <AppText
+              className="text-sm font-medium text-foreground"
+              maxFontSizeMultiplier={1.2}
+              numberOfLines={1}
+            >
+              @indiehackers
+            </AppText>
+          </Card.Footer>
+        </View>
+        <PressableFeedback.Ripple classNames={{ ripple: 'bg-[#fecdd3]/20' }} />
+      </Card>
+      <Card
+        className="flex-1 aspect-[1/1.3]"
+        render={
+          <PressableFeedback className="data-[pressed=true]:scale-[0.995]" />
+        }
+      >
+        <View className="flex-1 gap-4">
+          <Card.Header>
+            <StyledImage
+              source={{
+                uri: 'https://heroui-assets.nyc3.cdn.digitaloceanspaces.com/docs/demo2.jpg',
+              }}
+              className="h-16 aspect-square rounded-xl"
+            />
+          </Card.Header>
+          <Card.Body className="flex-1">
+            <Card.Title maxFontSizeMultiplier={1.2} numberOfLines={1}>
+              {t`AI Builders`}
+            </Card.Title>
+            <Card.Description
+              className="text-sm"
+              maxFontSizeMultiplier={1.2}
+              numberOfLines={1}
+            >
+              {t`362 members`}
+            </Card.Description>
+          </Card.Body>
+          <Card.Footer className="flex-row items-center gap-2">
+            <View className="size-3 rounded-full bg-success" />
+            <AppText
+              className="text-sm font-medium text-foreground"
+              maxFontSizeMultiplier={1.2}
+              numberOfLines={1}
+            >
+              @aibuilders
+            </AppText>
+          </Card.Footer>
+        </View>
+        <PressableFeedback.Ripple classNames={{ ripple: 'bg-[#67e8f9]/10' }} />
+      </Card>
     </View>
   );
 };

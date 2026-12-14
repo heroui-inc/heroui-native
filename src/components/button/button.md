@@ -326,7 +326,7 @@ On `Button` and `Button.Label`:
 
 `Button.Label` is animated: a `data-[pressed=true]:text-*` class transitions, timed by its `animation` prop.
 
-`Button` has no `asChild`: its layers (background, highlight, ripple) can't be given to a slotted child; wrap the child in `PressableFeedback asChild` instead.
+`render` replaces the button's Pressable with your own element. The button's layers (background, highlight, ripple) and its content go to that element as children, so the feedback stays. Put classes on the `Button`, not on the element: the button's classes are resolved into `style` and win over a `className` on the element.
 
 ### Default state styles
 

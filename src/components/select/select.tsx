@@ -253,15 +253,15 @@ const SelectTrigger = forwardRef<
      *   active theme registers default background content
      * - custom node: replaces the default layer
      * - `null`: removes the layer
-     * Skipped entirely when `asChild` is set — the Slot pattern requires a
-     * single child element.
+     * With `render` the layer stays: it is part of the children the
+     * rendered element receives.
      */
-    const backgroundElement = props.asChild ? null : background !==
-      undefined ? (
-      background
-    ) : hasDefaultThemeBackground && variant === 'default' ? (
-      <SelectTriggerBackground />
-    ) : null;
+    const backgroundElement =
+      background !== undefined ? (
+        background
+      ) : hasDefaultThemeBackground && variant === 'default' ? (
+        <SelectTriggerBackground />
+      ) : null;
 
     return (
       <SelectPrimitives.Trigger

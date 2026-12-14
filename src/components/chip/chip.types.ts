@@ -1,5 +1,6 @@
 import type { PressableProps, TextProps, ViewProps } from 'react-native';
 import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
+import type { RenderablePressableProps } from '../../helpers/internal/types';
 
 /**
  * Chip size variants
@@ -40,6 +41,16 @@ export interface ChipProps extends PressableProps {
    * <Chip className="data-[pressed=true]:opacity-70" />
    */
   className?: string;
+
+  /**
+   * Replaces the chip's Pressable: an element the chip's props are merged
+   * into, or a function that gets the props and the state (`isPressed`,
+   * `isDisabled`). The background layer and the content stay in the chip.
+   *
+   * @example
+   * <Chip render={<Link href="/tags/react" />}>React</Chip>
+   */
+  render?: RenderablePressableProps['render'];
 
   /**
    * Animation configuration for chip

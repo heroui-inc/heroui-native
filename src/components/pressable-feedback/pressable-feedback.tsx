@@ -39,7 +39,7 @@ import {
 import { useAppOwnedWorkletProperties } from '../../helpers/internal/motion/motion.ownership';
 import type { PressableRef, ViewRef } from '../../helpers/internal/types';
 import { createContext, toDataAttributes } from '../../helpers/internal/utils';
-import * as Slot from '../../primitives/slot';
+import * as Render from '../../primitives/render';
 import {
   DISPLAY_NAME,
   getPressScale,
@@ -68,16 +68,14 @@ import type {
  */
 const PressableHost = forwardRef<
   PressableRef,
-  ComponentProps<typeof Pressable> & { asChild?: boolean }
->(({ asChild, ...props }, ref) =>
-  asChild ? (
-    <Slot.Pressable ref={ref} {...props} />
-  ) : (
-    <Pressable ref={ref} {...props} />
-  )
-);
+  ComponentProps<typeof Pressable> & Pick<PressableFeedbackProps, 'render'>
+>((props, ref) => {
+  const Component = props.render ? Render.Pressable : Pressable;
 
-/** `asChild` reaches the Motion part, which then hands the child to `Slot` */
+  return <Component ref={ref} {...props} />;
+});
+
+/** `render` reaches the Motion part, whose host hands it the part's props */
 const MotionPressable = createMotionComponent(PressableHost);
 const MotionView = createMotionComponent(View);
 
@@ -134,11 +132,10 @@ const PressableFeedbackRoot = forwardRef<PressableRef, PressableFeedbackProps>(
       onLayout,
       onPressIn,
       onPressOut,
-      asChild = false,
       ...restProps
     } = props;
 
-    // A slotting parent (`Select.Trigger asChild`, `Popover.Trigger asChild`)
+    // A part that renders this one (`<Select.Trigger render={<Button />}>`)
     // passes its merged state as `disabled`: the pressable is disabled too, so
     // its `data-disabled` and press handling follow the trigger
     const { disabled: slotDisabled, ...pressableProps } =
@@ -196,7 +193,6 @@ const PressableFeedbackRoot = forwardRef<PressableRef, PressableFeedbackProps>(
         <PressableFeedbackProvider value={contextValue}>
           <MotionPressable
             ref={ref}
-            asChild={asChild}
             disabled={isDisabled}
             className={rootClassName}
             style={resolvePressableStyle(style, isPressed)}
@@ -540,8 +536,8 @@ PressableFeedbackRipple.displayName = DISPLAY_NAME.RIPPLE;
  * shrinks a little while pressed (more on narrow elements than on wide ones)
  * and carries `data-pressed` / `data-disabled`, so the pressed state is a
  * class (`data-[pressed=true]:bg-*`) and animates. A transform class replaces
- * the default press scale; `animation={false}` removes it. Supports `asChild`
- * for rendering as a Slot (polymorphic).
+ * the default press scale; `animation={false}` removes it. `render` replaces
+ * the root Pressable with your own element.
  *
  * @component PressableFeedback.Scale
  * @description The same press scale on a child, for when the root should

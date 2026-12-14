@@ -2,9 +2,9 @@ import { createContext, forwardRef, useContext } from 'react';
 import { type GestureResponderEvent, Pressable, View } from 'react-native';
 import type {
   PressableRef,
-  SlottablePressableProps,
+  RenderablePressableProps,
 } from '../../helpers/internal/types';
-import * as Slot from '../slot';
+import * as Render from '../render';
 import type {
   IndicatorProps,
   IndicatorRef,
@@ -70,8 +70,8 @@ function useRadioContext() {
 /**
  * Internal Trigger component that handles press events and accessibility.
  */
-const Trigger = forwardRef<PressableRef, SlottablePressableProps>(
-  ({ asChild, onPress: onPressProp, ...props }, ref) => {
+const Trigger = forwardRef<PressableRef, RenderablePressableProps>(
+  ({ onPress: onPressProp, ...props }, ref) => {
     const { isDisabled, isSelected, onSelectedChange, nativeID } =
       useRadioContext();
 
@@ -82,7 +82,7 @@ const Trigger = forwardRef<PressableRef, SlottablePressableProps>(
       onPressProp?.(ev);
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
 
     return (
       <Component
@@ -111,22 +111,18 @@ Trigger.displayName = 'HeroUINative.Primitive.Radio.Trigger';
  * Radio Indicator primitive component.
  * Renders a visual indicator for the radio selection state.
  */
-const Indicator = forwardRef<IndicatorRef, IndicatorProps>(
-  ({ asChild, ...props }, ref) => {
-    const { isSelected, isDisabled } = useRadioContext();
-
-    const Component = asChild ? Slot.View : View;
-    return (
-      <Component
-        ref={ref}
-        aria-disabled={isDisabled}
-        aria-hidden={!isSelected}
-        role="presentation"
-        {...props}
-      />
-    );
-  }
-);
+const Indicator = forwardRef<IndicatorRef, IndicatorProps>((props, ref) => {
+  const { isSelected, isDisabled } = useRadioContext();
+  return (
+    <View
+      ref={ref}
+      aria-disabled={isDisabled}
+      aria-hidden={!isSelected}
+      role="presentation"
+      {...props}
+    />
+  );
+});
 
 Indicator.displayName = 'HeroUINative.Primitive.Radio.Indicator';
 

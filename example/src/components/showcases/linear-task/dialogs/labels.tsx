@@ -132,23 +132,25 @@ export const Labels: FC = () => {
 
   return (
     <Dialog>
-      <Dialog.Trigger asChild>
-        <Chip
-          className={cn(
-            'h-7 px-2',
-            isDark ? 'bg-neutral-900/50' : 'bg-neutral-300/50'
-          )}
-          onPress={() => {
-            if (Platform.OS === 'ios') {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            }
-          }}
-        >
-          {renderStackedIndicators()}
-          <Chip.Label className="text-foreground font-medium">
-            {getChipLabel()}
-          </Chip.Label>
-        </Chip>
+      <Dialog.Trigger
+        render={
+          <Chip
+            className={cn(
+              'h-7 px-2',
+              isDark ? 'bg-neutral-900/50' : 'bg-neutral-300/50'
+            )}
+            onPress={() => {
+              if (Platform.OS === 'ios') {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              }
+            }}
+          />
+        }
+      >
+        {renderStackedIndicators()}
+        <Chip.Label className="text-foreground font-medium">
+          {getChipLabel()}
+        </Chip.Label>
       </Dialog.Trigger>
       <Dialog.Portal hostName={SHOWCASE_PORTAL_HOST}>
         <DialogBlurBackdrop />

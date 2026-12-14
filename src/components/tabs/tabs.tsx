@@ -1,21 +1,20 @@
+import { useTracked } from '@heroui-native/store-react';
 import {
-  Children,
   createContext,
-  forwardRef,
-  isValidElement,
   useCallback,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useMemo,
-  useRef,
   useState,
+  type ReactElement,
+  type ReactNode,
 } from 'react';
 import {
   I18nManager,
   ScrollView,
-  useWindowDimensions,
   View,
   type LayoutChangeEvent,
+  type ScrollViewProps,
 } from 'react-native';
 import {
   ThemeBackground,
@@ -26,6 +25,11 @@ import {
   useAnimationSettings,
 } from '../../helpers/internal/contexts';
 import {
+  useIsRTL,
+  useMergedRefs,
+  useResolvedStyleProperty,
+} from '../../helpers/internal/hooks';
+import {
   createMotionComponent,
   resolvePressableStyle,
   useMotionRootDisabled,
@@ -33,10 +37,10 @@ import {
   usePressState,
   type MotionLayer,
 } from '../../helpers/internal/motion';
-import type { ScrollViewRef, ViewRef } from '../../helpers/internal/types';
+import type { ViewRef } from '../../helpers/internal/types';
 import { toDataAttributes } from '../../helpers/internal/utils';
+import LegendListPackage from '../../optional/legend-list';
 import * as TabsPrimitives from '../../primitives/tabs';
-import type * as TabsPrimitivesTypes from '../../primitives/tabs/tabs.types';
 import {
   DISPLAY_NAME,
   INDICATOR_MOTION,
@@ -44,10 +48,16 @@ import {
   SEPARATOR_MOTION,
   TRIGGER_MOTION,
 } from './tabs.constants';
-import { MeasurementsContext, useTabsMeasurements } from './tabs.context';
+import { createTabsLayoutStore, type TabsStyleConfig } from './tabs.context';
+import {
+  TabsScrollContext,
+  useIndicatorState,
+  useTabsScroll,
+  useTabsStyleConfig,
+  useTriggerLayout,
+} from './tabs.hooks';
 import { tabsClassNames, tabsStyleSheet } from './tabs.styles';
 import type {
-  ItemMeasurements,
   TabsContentProps,
   TabsIndicatorProps,
   TabsLabelProps,
@@ -59,6 +69,13 @@ import type {
   TabsTriggerProps,
   TabsTriggerRenderProps,
 } from './tabs.types';
+import {
+  getIndicatorTranslateX,
+  getIsIndicatorAnchorMirrored,
+  getScrollItems,
+  isIndicatorWaitingForListWidth,
+  type ScrollItem,
+} from './tabs.utils';
 
 /**
  * The indicator owns its measured size and offset (`motionLayer.resolve`),
@@ -78,7 +95,7 @@ const MotionSeparator = createMotionComponent(View);
  * style, so a change of class between states (`data-selected`,
  * `data-pressed`) runs as a CSS transition.
  */
-const MotionTrigger = createMotionComponent(TabsPrimitives.Trigger);
+const MotionTrigger = createMotionComponent(TabsPrimitives.TriggerView);
 const MotionLabel = createMotionComponent(TabsPrimitives.Label);
 
 /** A trigger's state as data attributes, carried by its label */
@@ -86,77 +103,48 @@ const TriggerDataContext = createContext(
   toDataAttributes({ selected: false, pressed: false, disabled: false })
 );
 
-const useTabs = TabsPrimitives.useRootContext;
-const useTabsTrigger = TabsPrimitives.useTriggerContext;
-
 // --------------------------------------------------
 
-const TabsRoot = forwardRef<TabsPrimitivesTypes.RootRef, TabsProps>(
-  (props, ref) => {
-    const {
-      children,
-      value,
-      onValueChange,
-      className,
-      variant = 'primary',
-      animation,
-      ...restProps
-    } = props;
+const TabsRoot = ({ ref, ...props }: TabsProps) => {
+  const {
+    children,
+    className,
+    variant = 'primary',
+    animation,
+    ...restProps
+  } = props;
 
-    const [measurements, setMeasurementsState] = useState<
-      Record<string, ItemMeasurements>
-    >({});
-    const [listWidth, setListWidth] = useState(0);
-    const [isScrollView, setIsScrollView] = useState(false);
+  const layout = useState(createTabsLayoutStore)[0];
 
-    const setMeasurements = useCallback(
-      (key: string, newMeasurements: ItemMeasurements) => {
-        setMeasurementsState((prev) => ({
-          ...prev,
-          [key]: newMeasurements,
-        }));
-      },
-      []
-    );
+  const styleConfig = useMemo<TabsStyleConfig>(
+    () => ({ variant, layout }),
+    [variant, layout]
+  );
 
-    const isAllAnimationsDisabled = useMotionRootDisabled(animation);
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
-    const animationSettingsContextValue = useMemo(
-      () => ({
-        isAllAnimationsDisabled,
-      }),
-      [isAllAnimationsDisabled]
-    );
+  const animationSettingsContextValue = useMemo(
+    () => ({
+      isAllAnimationsDisabled,
+    }),
+    [isAllAnimationsDisabled]
+  );
 
-    const rootClassName = tabsClassNames.root({ className });
+  const rootClassName = tabsClassNames.root({ className });
 
-    return (
-      <AnimationSettingsProvider value={animationSettingsContextValue}>
-        <MeasurementsContext.Provider
-          value={{
-            measurements,
-            setMeasurements,
-            listWidth,
-            setListWidth,
-            variant,
-            isScrollView,
-            setIsScrollView,
-          }}
-        >
-          <TabsPrimitives.Root
-            ref={ref}
-            value={value}
-            onValueChange={onValueChange}
-            className={rootClassName}
-            {...restProps}
-          >
-            {children}
-          </TabsPrimitives.Root>
-        </MeasurementsContext.Provider>
-      </AnimationSettingsProvider>
-    );
-  }
-);
+  return (
+    <AnimationSettingsProvider value={animationSettingsContextValue}>
+      <TabsPrimitives.Root
+        ref={ref}
+        className={rootClassName}
+        extra={styleConfig}
+        {...restProps}
+      >
+        {children}
+      </TabsPrimitives.Root>
+    </AnimationSettingsProvider>
+  );
+};
 
 // --------------------------------------------------
 
@@ -167,186 +155,253 @@ const TabsRoot = forwardRef<TabsPrimitivesTypes.RootRef, TabsProps>(
  * other themes render nothing. Pass `children` to host arbitrary content
  * (gradients, images) with the container's positioning and clipping applied.
  */
-const TabsListBackground = forwardRef<ViewRef, TabsListBackgroundProps>(
-  ({ className, ...props }, ref) => {
-    const listBackgroundClassName = tabsClassNames.listBackground({
-      className,
-    });
+const TabsListBackground = ({
+  className,
+  ref,
+  ...props
+}: TabsListBackgroundProps) => {
+  const listBackgroundClassName = tabsClassNames.listBackground({
+    className,
+  });
 
-    return (
-      <ThemeBackground
-        ref={ref}
-        className={listBackgroundClassName}
-        fallbackColor="default"
-        {...props}
-      />
-    );
-  }
-);
-
-// --------------------------------------------------
-
-const TabsList = forwardRef<TabsPrimitivesTypes.ListRef, TabsListProps>(
-  (props, ref) => {
-    const { children, className, style, onLayout, background, ...restProps } =
-      props;
-
-    const { variant, setIsScrollView, setListWidth } = useTabsMeasurements();
-    const hasDefaultThemeBackground = useHasDefaultThemeBackground();
-
-    const handleLayout = useCallback(
-      (event: LayoutChangeEvent) => {
-        onLayout?.(event);
-
-        const childrenArray = Children.toArray(children);
-        const hasScrollView =
-          childrenArray.length === 1 &&
-          isValidElement(childrenArray[0]) &&
-          (childrenArray[0].type as any)?.displayName ===
-            DISPLAY_NAME.SCROLL_VIEW;
-        setIsScrollView(hasScrollView);
-
-        if (!hasScrollView) {
-          setListWidth(event.nativeEvent.layout.width);
-        }
-      },
-      [children, onLayout, setIsScrollView, setListWidth]
-    );
-
-    const listClassName = tabsClassNames.list({ variant, className });
-
-    /**
-     * Background layer rendered behind the list surface.
-     * - `undefined`: theme-aware default for the primary variant when the
-     *   active theme registers default background content
-     * - custom node: replaces the default layer
-     * - `null`: removes the layer
-     */
-    const backgroundElement =
-      background !== undefined ? (
-        background
-      ) : hasDefaultThemeBackground && variant === 'primary' ? (
-        <TabsListBackground />
-      ) : null;
-
-    return (
-      <TabsPrimitives.List
-        ref={ref}
-        className={listClassName}
-        style={[tabsStyleSheet.listRoot, style]}
-        onLayout={handleLayout}
-        {...restProps}
-      >
-        {backgroundElement}
-        {children}
-      </TabsPrimitives.List>
-    );
-  }
-);
+  return (
+    <ThemeBackground
+      ref={ref}
+      className={listBackgroundClassName}
+      fallbackColor="default"
+      {...props}
+    />
+  );
+};
 
 // --------------------------------------------------
 
-const TabsScrollView = forwardRef<ScrollViewRef, TabsScrollViewProps>(
-  (props, ref) => {
-    const {
-      children,
-      className,
-      contentContainerClassName,
-      onContentSizeChange,
-      showsHorizontalScrollIndicator = false,
-      scrollAlign = 'center',
-      ...restProps
-    } = props;
+const TabsList = ({ ref, ...props }: TabsListProps) => {
+  const { children, className, style, onLayout, background, ...restProps } =
+    props;
 
-    const { value } = useTabs();
-    const { measurements, setListWidth, variant } = useTabsMeasurements();
-    const { width: screenWidth } = useWindowDimensions();
+  const { variant, layout } = useTabsStyleConfig();
+  const hasDefaultThemeBackground = useHasDefaultThemeBackground();
 
-    const scrollViewClassName = tabsClassNames.scrollView({
-      variant,
-      className,
+  const listRef = useMergedRefs<ViewRef>(ref, layout.listNode);
+
+  // First placement, before paint: the triggers (children) have registered
+  // their host views by the time the list's layout effect runs, and layout
+  // is already computed on the New Architecture, so one synchronous pass
+  // places the indicator on the first frame. No `onLayout` round trip.
+  useLayoutEffect(() => {
+    if (layout.isScrollView.get()) return;
+    layout.listNode.current?.measure((_x, _y, width) => {
+      layout.listWidth.set(width);
     });
-    const contentContainerClassNameValue =
-      tabsClassNames.scrollViewContentContainer({
-        variant,
-        className: contentContainerClassName,
-      });
+    layout.measureTriggers();
+  }, [layout]);
 
-    const scrollRef = useRef<ScrollViewRef>(null);
-
-    const handleContentSizeChange = useCallback(
-      (width: number, height: number) => {
-        setListWidth(width);
-        onContentSizeChange?.(width, height);
-      },
-      [onContentSizeChange, setListWidth]
-    );
-
-    useEffect(() => {
-      if (scrollAlign === 'none' || !measurements[value]) return;
-
-      const itemMeasurement = measurements[value];
-      let scrollToX = 0;
-
-      if (scrollAlign === 'start') {
-        scrollToX = itemMeasurement.x;
-      } else if (scrollAlign === 'center') {
-        const itemCenter = itemMeasurement.x + itemMeasurement.width / 2;
-        scrollToX = itemCenter - screenWidth / 2;
-      } else if (scrollAlign === 'end') {
-        scrollToX = itemMeasurement.x + itemMeasurement.width - screenWidth;
+  const handleLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      onLayout?.(event);
+      if (!layout.isScrollView.get()) {
+        layout.listWidth.set(event.nativeEvent.layout.width);
       }
+    },
+    [onLayout, layout]
+  );
 
-      scrollRef.current?.scrollTo({
-        x: Math.max(0, scrollToX),
-        animated: true,
-      });
-    }, [value, measurements, scrollAlign, screenWidth]);
+  const listClassName = tabsClassNames.list({ variant, className });
 
-    return (
-      <ScrollView
-        ref={(instance) => {
-          scrollRef.current = instance;
-          if (typeof ref === 'function') {
-            ref(instance);
-          } else if (ref) {
-            ref.current = instance;
-          }
-        }}
-        horizontal
-        showsHorizontalScrollIndicator={showsHorizontalScrollIndicator}
-        className={scrollViewClassName}
-        contentContainerClassName={contentContainerClassNameValue}
-        onContentSizeChange={handleContentSizeChange}
-        {...restProps}
-      >
-        {children}
-      </ScrollView>
-    );
-  }
-);
+  /**
+   * Background layer rendered behind the list surface.
+   * - `undefined`: theme-aware default for the primary variant when the
+   *   active theme registers default background content
+   * - custom node: replaces the default layer
+   * - `null`: removes the layer
+   */
+  const backgroundElement =
+    background !== undefined ? (
+      background
+    ) : hasDefaultThemeBackground && variant === 'primary' ? (
+      <TabsListBackground />
+    ) : null;
+
+  return (
+    <TabsPrimitives.List
+      ref={listRef}
+      className={listClassName}
+      style={[tabsStyleSheet.listRoot, style]}
+      onLayout={handleLayout}
+      {...restProps}
+    >
+      {backgroundElement}
+      {children}
+    </TabsPrimitives.List>
+  );
+};
 
 // --------------------------------------------------
 
-const TabsTrigger = forwardRef<
-  TabsPrimitivesTypes.TriggerRef,
-  TabsTriggerProps
->((props, ref) => {
+const MISSING_LEGEND_LIST =
+  'Tabs.ScrollView requires the optional peer dependency `@legendapp/list` ' +
+  '(>= 3.7.0). Install it, then rebuild the app.';
+
+const isTabsIndicator = (element: ReactElement) =>
+  element.type === TabsIndicator;
+
+const scrollItemKey = (item: ScrollItem) => item.key;
+const renderScrollItem = ({ item }: { item: ScrollItem }) => item.element;
+
+type ScrollSlot = {
+  indicator: ReactNode;
+  className: string;
+  contentContainerClassName: string;
+};
+
+const ScrollSlotContext = createContext<ScrollSlot | null>(null);
+
+/**
+ * The scroll component LegendList renders: a ScrollView with the indicator
+ * as the first child of the scroll content (under the triggers, scrolling
+ * with them). Module-level so its identity never changes.
+ */
+const ScrollViewWithIndicator = ({ children, ...props }: ScrollViewProps) => {
+  const slot = useContext(ScrollSlotContext);
+  return (
+    <ScrollView
+      {...props}
+      className={slot?.className}
+      contentContainerClassName={slot?.contentContainerClassName}
+    >
+      {slot?.indicator}
+      {children}
+    </ScrollView>
+  );
+};
+
+const renderScrollComponent = (props: ScrollViewProps) => (
+  <ScrollViewWithIndicator {...props} />
+);
+
+const TabsScrollView = ({ ref, ...props }: TabsScrollViewProps) => {
+  const {
+    children,
+    className,
+    contentContainerClassName,
+    showsHorizontalScrollIndicator = false,
+    scrollAlign = 'center',
+    gap = 0,
+    ...restProps
+  } = props;
+
+  const LegendList = LegendListPackage?.LegendList;
+  if (!LegendList) {
+    throw new Error(MISSING_LEGEND_LIST);
+  }
+
+  const { layout, variant } = useTabsStyleConfig();
+
+  const { indicator, items } = useMemo(
+    () => getScrollItems(children, isTabsIndicator),
+    [children]
+  );
+
+  const scrollViewClassName = tabsClassNames.scrollView({
+    variant,
+    className,
+  });
+  const contentClassName = tabsClassNames.scrollViewContentContainer({
+    variant,
+    className: contentContainerClassName,
+  });
+
+  // The items sit after the content's leading padding; the indicator is
+  // positioned from the padding edge, so it adds that padding.
+  const [paddingLeft, paddingHorizontal, padding] = useResolvedStyleProperty({
+    className: contentClassName,
+    propertyNames: ['paddingLeft', 'paddingHorizontal', 'padding'],
+  });
+  const offsetX = toNumber(paddingLeft ?? paddingHorizontal ?? padding);
+
+  const slot = useMemo<ScrollSlot>(
+    () => ({
+      indicator,
+      className: scrollViewClassName,
+      contentContainerClassName: contentClassName,
+    }),
+    [indicator, scrollViewClassName, contentClassName]
+  );
+
+  const isRTL = useIsRTL();
+  const { listRef, initialScrollIndex, handleItemSizeChanged, handleLayout } =
+    useTabsScroll({
+      ref,
+      layout,
+      items,
+      offsetX,
+      gap,
+      isRTL,
+      scrollAlign,
+      onLayout: restProps.onLayout,
+    });
+
+  return (
+    <ScrollSlotContext.Provider value={slot}>
+      <TabsScrollContext.Provider value={true}>
+        <LegendList
+          ref={listRef}
+          data={items}
+          renderItem={renderScrollItem}
+          keyExtractor={scrollItemKey}
+          horizontal
+          rtl={isRTL}
+          recycleItems
+          // The indicator is the first child of the scroll content: native
+          // content-position anchoring would hold it still while it slides,
+          // dragging the strip along. A tab strip never prepends, so it
+          // needs no anchoring.
+          maintainVisibleContentPosition={false}
+          initialScrollIndex={initialScrollIndex}
+          columnWrapperStyle={gap ? { gap } : undefined}
+          onItemSizeChanged={handleItemSizeChanged}
+          renderScrollComponent={renderScrollComponent}
+          showsHorizontalScrollIndicator={showsHorizontalScrollIndicator}
+          {...restProps}
+          onLayout={handleLayout}
+        />
+      </TabsScrollContext.Provider>
+    </ScrollSlotContext.Provider>
+  );
+};
+
+function toNumber(value: unknown): number {
+  return typeof value === 'number' ? value : 0;
+}
+
+// --------------------------------------------------
+
+const TabsTrigger = ({ ref, ...props }: TabsTriggerProps) => {
   const {
     children,
     value,
-    isDisabled = false,
+    isDisabled: isDisabledProp = false,
+    disabled,
     className,
     style,
     animation,
     onPressIn,
     onPressOut,
+    onLayout,
     ...restProps
   } = props;
-  const { setMeasurements } = useTabsMeasurements();
-  const { value: rootValue } = useTabs();
+  const isDisabled = isDisabledProp || !!disabled;
 
-  const isSelected = rootValue === value;
+  const state = TabsPrimitives.useTriggerState(value, isDisabled);
+  const { isSelected } = state;
+  const { layout } = state.config.extra as TabsStyleConfig;
+  const { triggerRef, handleLayout } = useTriggerLayout({
+    layout,
+    ref,
+    value,
+    onLayout,
+  });
 
   const isAllAnimationsDisabled =
     useAnimationSettings()?.isAllAnimationsDisabled ?? false;
@@ -379,30 +434,21 @@ const TabsTrigger = forwardRef<
     [transition]
   );
 
-  const handleLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      const { width, height, x } = event.nativeEvent.layout;
-      setMeasurements(value, { width, height, x });
-    },
-    [value, setMeasurements]
-  );
-
-  const renderProps: TabsTriggerRenderProps = {
-    isSelected,
-    value,
-    isDisabled,
-    isPressed,
-  };
-
   const content =
-    typeof children === 'function' ? children(renderProps) : children;
+    typeof children === 'function'
+      ? children({
+          isSelected,
+          value,
+          isDisabled,
+          isPressed,
+        } satisfies TabsTriggerRenderProps)
+      : children;
 
   return (
     <TriggerDataContext.Provider value={dataAttributes}>
       <MotionTrigger
-        ref={ref}
-        value={value}
-        disabled={isDisabled}
+        ref={triggerRef}
+        state={state}
         className={triggerClassName}
         style={resolvePressableStyle(style, isPressed)}
         motionLayer={motionLayer}
@@ -416,89 +462,47 @@ const TabsTrigger = forwardRef<
       </MotionTrigger>
     </TriggerDataContext.Provider>
   );
-});
+};
 
 // --------------------------------------------------
 
-const TabsLabel = forwardRef<TabsPrimitivesTypes.LabelRef, TabsLabelProps>(
-  (props, ref) => {
-    const { children, className, animation, ...restProps } = props;
-    const dataAttributes = useContext(TriggerDataContext);
+const TabsLabel = ({ ref, ...props }: TabsLabelProps) => {
+  const { children, className, animation, ...restProps } = props;
+  const dataAttributes = useContext(TriggerDataContext);
 
-    const isAllAnimationsDisabled =
-      useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
-    const labelClassName = tabsClassNames.label({ className });
+  const labelClassName = tabsClassNames.label({ className });
 
-    const transition = useMotionTransition({
-      animation,
-      defaults: LABEL_MOTION,
-      isAllAnimationsDisabled,
-    });
+  const transition = useMotionTransition({
+    animation,
+    defaults: LABEL_MOTION,
+    isAllAnimationsDisabled,
+  });
 
-    const motionLayer = useMemo<MotionLayer>(
-      () => ({ transition }),
-      [transition]
-    );
+  const motionLayer = useMemo<MotionLayer>(
+    () => ({ transition }),
+    [transition]
+  );
 
-    return (
-      <MotionLabel
-        ref={ref}
-        className={labelClassName}
-        motionLayer={motionLayer}
-        {...restProps}
-        {...dataAttributes}
-      >
-        {children}
-      </MotionLabel>
-    );
-  }
-);
+  return (
+    <MotionLabel
+      ref={ref}
+      className={labelClassName}
+      motionLayer={motionLayer}
+      {...restProps}
+      {...dataAttributes}
+    >
+      {children}
+    </MotionLabel>
+  );
+};
 
 // --------------------------------------------------
 
-/**
- * Converts a trigger's measured left-origin `x` into the indicator's
- * `translateX`.
- *
- * @param {object} options - Measurement inputs
- * @param {boolean} options.isAnchorMirrored - Whether the indicator's `left: 0`
- *   has been re-anchored to the right edge by app-wide RTL
- * @param {number} options.listWidth - Measured width of the tab strip
- * @param {number} options.tabWidth - Measured width of the active trigger
- * @param {number} options.tabX - Measured left-origin offset of the active
- *   trigger within the tab strip
- * @returns {number} Offset to apply to the indicator
- */
-function getIndicatorTranslateX({
-  isAnchorMirrored,
-  listWidth,
-  tabWidth,
-  tabX,
-}: {
-  isAnchorMirrored: boolean;
-  listWidth: number;
-  tabWidth: number;
-  tabX: number;
-}) {
-  if (!(isAnchorMirrored && listWidth > 0)) {
-    return tabX;
-  }
-
-  // Re-base the left-origin offset against the right-anchored starting point.
-  return tabX - (listWidth - tabWidth);
-}
-
-const TabsIndicator = forwardRef<
-  TabsPrimitivesTypes.IndicatorRef,
-  TabsIndicatorProps
->((props, ref) => {
+const TabsIndicator = ({ ref, ...props }: TabsIndicatorProps) => {
   const { children, className, style, animation, ...restProps } = props;
-
-  const { value } = useTabs();
-  const { variant, isScrollView, listWidth, measurements } =
-    useTabsMeasurements();
-  const activeMeasurements = measurements[value];
 
   const isAllAnimationsDisabled =
     useAnimationSettings()?.isAllAnimationsDisabled ?? false;
@@ -510,8 +514,13 @@ const TabsIndicator = forwardRef<
   // still laying the triggers out right-to-left, and `onLayout` reports `x`
   // from the left edge in both cases. So the re-basing keys off the anchor
   // swap, not off the direction the tabs are rendered in.
-  const isAnchorMirrored =
-    I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL;
+  const isAnchorMirrored = getIsIndicatorAnchorMirrored(
+    I18nManager.isRTL,
+    I18nManager.doLeftAndRightSwapInRTL
+  );
+
+  const { variant, isScrollView, activeMeasurements, listWidth } =
+    useIndicatorState(isAnchorMirrored);
 
   const indicatorClassName = tabsClassNames.indicator({
     variant,
@@ -538,7 +547,7 @@ const TabsIndicator = forwardRef<
     tabWidth !== undefined &&
     tabHeight !== undefined &&
     tabX !== undefined &&
-    !(isAnchorMirrored && listWidth === 0);
+    !isIndicatorWaitingForListWidth(isAnchorMirrored, listWidth);
   const motionLayer = useMemo<MotionLayer>(() => {
     return {
       transition,
@@ -587,11 +596,11 @@ const TabsIndicator = forwardRef<
       {children}
     </MotionIndicator>
   );
-});
+};
 
 // --------------------------------------------------
 
-const TabsSeparator = forwardRef<ViewRef, TabsSeparatorProps>((props, ref) => {
+const TabsSeparator = ({ ref, ...props }: TabsSeparatorProps) => {
   const {
     betweenValues,
     isAlwaysVisible = false,
@@ -601,13 +610,16 @@ const TabsSeparator = forwardRef<ViewRef, TabsSeparatorProps>((props, ref) => {
     ...restProps
   } = props;
 
-  const { value } = useTabs();
+  const store = TabsPrimitives.useStore();
+
+  const isVisible = useTracked(() => {
+    if (isAlwaysVisible) return true;
+    const value = store.value.get();
+    return value === undefined || !betweenValues.includes(value);
+  });
 
   const isAllAnimationsDisabled =
     useAnimationSettings()?.isAllAnimationsDisabled ?? false;
-
-  // Hidden while the selection is on either side of it
-  const isVisible = isAlwaysVisible || !betweenValues.includes(value);
 
   const separatorClassName = tabsClassNames.separator({ className });
 
@@ -632,16 +644,12 @@ const TabsSeparator = forwardRef<ViewRef, TabsSeparatorProps>((props, ref) => {
       {...toDataAttributes({ visible: isVisible })}
     />
   );
-});
+};
 
 // --------------------------------------------------
 
-const TabsContent = forwardRef<
-  TabsPrimitivesTypes.ContentRef,
-  TabsContentProps
->((props, ref) => {
+const TabsContent = ({ ref, ...props }: TabsContentProps) => {
   const { children, value, className, ...restProps } = props;
-  const { value: rootValue } = useTabs();
 
   const contentClassName = tabsClassNames.content({ className });
 
@@ -651,12 +659,11 @@ const TabsContent = forwardRef<
       value={value}
       className={contentClassName}
       {...restProps}
-      {...toDataAttributes({ selected: rootValue === value })}
     >
       {children}
     </TabsPrimitives.Content>
   );
-});
+};
 
 // --------------------------------------------------
 
@@ -673,7 +680,8 @@ TabsContent.displayName = DISPLAY_NAME.CONTENT;
 /**
  * Compound Tabs component with sub-components
  *
- * @component Tabs - Main container for the tabs system
+ * @component Tabs - Main container for the tabs system. Controlled
+ * (`value` + `onValueChange`) or uncontrolled (`defaultValue`).
  *
  * @component Tabs.List - Container for tab triggers
  *
@@ -692,8 +700,6 @@ TabsContent.displayName = DISPLAY_NAME.CONTENT;
  * @component Tabs.Separator - Visual separator between tabs
  *
  * @component Tabs.Content - Content panel for each tab
- *
- * Props flow from Tabs to sub-components via context.
  *
  * @see Full documentation: https://heroui.com/docs/native/components/tabs
  */
@@ -716,5 +722,10 @@ const Tabs = Object.assign(TabsRoot, {
   Content: TabsContent,
 });
 
-export { useTabs, useTabsMeasurements, useTabsTrigger };
+export {
+  useTabs,
+  useTabsMeasurements,
+  useTabsSubscription,
+  useTabsTrigger,
+} from './tabs.hooks';
 export default Tabs;

@@ -1,4 +1,4 @@
-import { createContext, forwardRef, useContext, useId } from 'react';
+import { Activity } from 'react';
 import {
   Pressable,
   Text,
@@ -6,188 +6,152 @@ import {
   type GestureResponderEvent,
 } from 'react-native';
 import * as Render from '../render';
+import {
+  StoreContext,
+  TriggerContext,
+  useContentMode,
+  useRoot,
+  useStore,
+  useTriggerContext,
+  useTriggerState,
+} from './tabs.hooks';
 import type {
   ContentProps,
-  ContentRef,
   IndicatorProps,
-  IndicatorRef,
   LabelProps,
-  LabelRef,
   ListProps,
-  ListRef,
   RootProps,
-  RootRef,
+  TriggerContextValue,
   TriggerProps,
-  TriggerRef,
 } from './tabs.types';
+import { getTabNativeID } from './tabs.utils';
 
-type RootContext = RootProps & {
-  nativeID: string;
+const Root = (props: RootProps) => {
+  const { store, viewRef, viewProps } = useRoot(props);
+
+  const Component = viewProps.render ? Render.View : View;
+
+  return (
+    <StoreContext.Provider value={store}>
+      <Component ref={viewRef} {...viewProps} />
+    </StoreContext.Provider>
+  );
 };
-
-const TabsContext = createContext<RootContext | null>(null);
-
-const Root = forwardRef<RootRef, RootProps>(
-  ({ value, onValueChange, ...viewProps }, ref) => {
-    const nativeID = useId();
-    const Component = viewProps.render ? Render.View : View;
-
-    return (
-      <TabsContext.Provider
-        value={{
-          value,
-          onValueChange,
-          nativeID,
-        }}
-      >
-        <Component ref={ref} {...viewProps} />
-      </TabsContext.Provider>
-    );
-  }
-);
 
 Root.displayName = 'HeroUINative.Primitive.Tabs.Root';
 
-function useRootContext() {
-  const context = useContext(TabsContext);
-
-  if (!context) {
-    throw new Error(
-      'Tabs compound components cannot be rendered outside the Tabs component'
-    );
-  }
-
-  return context;
-}
-
 // --------------------------------------------------
 
-const List = forwardRef<ListRef, ListProps>((props, ref) => {
+const List = (props: ListProps) => {
   const Component = props.render ? Render.View : View;
-  return <Component ref={ref} role="tablist" {...props} />;
-});
+  return <Component role="tablist" {...props} />;
+};
 
 List.displayName = 'HeroUINative.Primitive.Tabs.List';
 
 // --------------------------------------------------
 
-const Indicator = forwardRef<IndicatorRef, IndicatorProps>((props, ref) => {
-  return <View ref={ref} role="presentation" aria-hidden={true} {...props} />;
-});
+const Indicator = (props: IndicatorProps) => {
+  return <View role="presentation" aria-hidden={true} {...props} />;
+};
 
 Indicator.displayName = 'HeroUINative.Primitive.Tabs.Indicator';
 
 // --------------------------------------------------
 
-type TriggerContext = {
-  value: string;
-  nativeID: string;
-  isSelected: boolean;
+type TriggerViewProps = Omit<TriggerProps, 'value' | 'disabled'> & {
+  state: TriggerContextValue;
 };
 
-const TriggerContext = createContext<TriggerContext | null>(null);
+const TriggerView = ({
+  state,
+  onPress: onPressProp,
+  ...props
+}: TriggerViewProps) => {
+  const { setValue } = useStore();
+  const { value, nativeID, isSelected, isDisabled } = state;
 
-const Trigger = forwardRef<TriggerRef, TriggerProps>(
-  ({ onPress: onPressProp, disabled, value: tabValue, ...props }, ref) => {
-    const { onValueChange, value: rootValue, nativeID } = useRootContext();
-
-    function onPress(ev: GestureResponderEvent) {
-      if (disabled) return;
-      onValueChange(tabValue);
-      onPressProp?.(ev);
-    }
-
-    const Component = props.render ? Render.Pressable : Pressable;
-    const tabNativeID = `${nativeID}-tab-${tabValue}`;
-    const isSelected = rootValue === tabValue;
-
-    return (
-      <TriggerContext.Provider
-        value={{ value: tabValue, nativeID: tabNativeID, isSelected }}
-      >
-        <Component
-          ref={ref}
-          nativeID={tabNativeID}
-          aria-disabled={!!disabled}
-          aria-selected={isSelected}
-          role="tab"
-          onPress={onPress}
-          accessibilityState={{
-            selected: isSelected,
-            disabled: !!disabled,
-          }}
-          disabled={!!disabled}
-          {...props}
-        />
-      </TriggerContext.Provider>
-    );
+  function onPress(event: GestureResponderEvent) {
+    if (isDisabled) return;
+    setValue(value);
+    onPressProp?.(event);
   }
-);
+
+  const Component = props.render ? Render.Pressable : Pressable;
+
+  return (
+    <TriggerContext.Provider value={state}>
+      <Component
+        nativeID={nativeID}
+        aria-disabled={isDisabled}
+        aria-selected={isSelected}
+        role="tab"
+        onPress={onPress}
+        accessibilityState={{
+          selected: isSelected,
+          disabled: isDisabled,
+        }}
+        disabled={isDisabled}
+        {...props}
+      />
+    </TriggerContext.Provider>
+  );
+};
+
+TriggerView.displayName = 'HeroUINative.Primitive.Tabs.TriggerView';
+
+const Trigger = ({ value, disabled, ...props }: TriggerProps) => {
+  const state = useTriggerState(value, disabled ?? undefined);
+  return <TriggerView state={state} {...props} />;
+};
 
 Trigger.displayName = 'HeroUINative.Primitive.Tabs.Trigger';
 
-function useTriggerContext() {
-  const context = useContext(TriggerContext);
-
-  if (!context) {
-    throw new Error(
-      'Tabs.Trigger compound components cannot be rendered outside the Tabs.Trigger component'
-    );
-  }
-
-  return context;
-}
-
 // --------------------------------------------------
 
-const Label = forwardRef<LabelRef, LabelProps>((props, ref) => {
+const Label = (props: LabelProps) => {
   const { nativeID } = useTriggerContext();
   return (
     <Text
-      ref={ref}
       nativeID={`${nativeID}-label`}
       aria-labelledby={nativeID}
       {...props}
     />
   );
-});
+};
 
 Label.displayName = 'HeroUINative.Primitive.Tabs.Label';
 
 // --------------------------------------------------
 
-const Content = forwardRef<ContentRef, ContentProps>(
-  ({ forceMount, value: tabValue, ...props }, ref) => {
-    const { value: rootValue, nativeID } = useRootContext();
+const Content = ({
+  value: tabValue,
+  disableActivity = false,
+  ...props
+}: ContentProps) => {
+  const store = useStore();
 
-    if (!forceMount) {
-      if (rootValue !== tabValue) {
-        return null;
-      }
-    }
+  const mode = useContentMode(store, tabValue, disableActivity);
 
-    const Component = props.render ? Render.View : View;
-    return (
-      <Component
-        ref={ref}
-        aria-hidden={!(forceMount || rootValue === tabValue)}
-        aria-labelledby={`${nativeID}-tab-${tabValue}`}
-        role="tabpanel"
-        {...props}
-      />
-    );
+  if (!mode) return null;
+
+  const Component = props.render ? Render.View : View;
+  const panel = (
+    <Component
+      aria-labelledby={getTabNativeID(store.nativeID, tabValue)}
+      role="tabpanel"
+      {...props}
+      data-selected={mode === 'visible'}
+    />
+  );
+
+  if (disableActivity) {
+    return panel;
   }
-);
+
+  return <Activity mode={mode}>{panel}</Activity>;
+};
 
 Content.displayName = 'HeroUINative.Primitive.Tabs.Content';
 
-export {
-  Content,
-  Indicator,
-  Label,
-  List,
-  Root,
-  Trigger,
-  useRootContext,
-  useTriggerContext,
-};
+export { Content, Indicator, Label, List, Root, Trigger, TriggerView };

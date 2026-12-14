@@ -16,7 +16,6 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "src",
     "lib",
     "android",
     "ios",
@@ -43,7 +42,7 @@
     "typecheck": "bash ./scripts/typecheck.sh",
     "lint": "eslint \"src/**/*.{ts,tsx}\" \"example/src/**/*.{ts,tsx}\" \"test-utils/**/*.{ts,tsx}\"",
     "clean": "del-cli lib",
-    "prepare": "bob build",
+    "prepare": "node scripts/prepare-source.js && bob build",
     "changelog": "conventional-changelog -p angular -i CHANGELOG.md -s --commit-path .",
     "release": "bumpp --execute='yarn changelog' --all",
     "prepack": "node scripts/update-exports.js prepack",
@@ -78,6 +77,7 @@
     "@evilmartians/lefthook": "^1.5.0",
     "@heroui-native/store-core": "portal:./packages/store-core",
     "@heroui-native/store-react": "portal:./packages/store-react",
+    "@legendapp/list": "^3.7.0",
     "@lodev09/react-native-true-sheet": "^4.1.0",
     "@react-native-community/cli": "latest",
     "@react-native/babel-preset": "0.88.0",
@@ -120,6 +120,7 @@
     "uniwind": "1.13.0"
   },
   "peerDependencies": {
+    "@legendapp/list": ">=3.7.0",
     "@lodev09/react-native-true-sheet": "^4.1.0",
     "expo-blur": ">=14.0.0",
     "react": ">=19.0.0",
@@ -135,6 +136,9 @@
     "tailwind-variants": "^3.2.2 || ^4.0.2"
   },
   "peerDependenciesMeta": {
+    "@legendapp/list": {
+      "optional": true
+    },
     "@lodev09/react-native-true-sheet": {
       "optional": true
     },
@@ -188,7 +192,7 @@
     ]
   },
   "react-native-builder-bob": {
-    "source": "src",
+    "source": "lib/src",
     "output": "lib",
     "targets": [
       [

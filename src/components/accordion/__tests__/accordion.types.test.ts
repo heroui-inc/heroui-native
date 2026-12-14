@@ -7,6 +7,7 @@ import { expectTypeOf } from 'expect-type';
 import type { RefObject } from 'react';
 import type { ViewRef } from '../../../helpers/internal/types';
 import type {
+  AccordionItemContextValue,
   AccordionRenderItemInfo,
   AccordionRootProps,
   AccordionRootRef,
@@ -91,6 +92,28 @@ describe('Accordion types', () => {
     >();
     expectTypeOf<RefOf<AccordionComponent['Content']>>().toMatchTypeOf<
       React.Ref<ViewRef> | undefined
+    >();
+  });
+
+  it('exposes plain values from the hooks, never the store', () => {
+    // Signals and store settings are internal: a new key here (`config`,
+    // a signal, a setter) must be a deliberate public API change.
+    type UseAccordion = ReturnType<AccordionModule['useAccordion']>;
+    type UseAccordionItem = ReturnType<AccordionModule['useAccordionItem']>;
+
+    expectTypeOf<keyof UseAccordion>().toEqualTypeOf<
+      | 'selectionMode'
+      | 'isDisabled'
+      | 'isCollapsible'
+      | 'value'
+      | 'onValueChange'
+    >();
+    expectTypeOf<UseAccordionItem>().toEqualTypeOf<AccordionItemContextValue>();
+    expectTypeOf<keyof UseAccordionItem>().toEqualTypeOf<
+      'value' | 'nativeID' | 'isExpanded' | 'isDisabled' | 'variant'
+    >();
+    expectTypeOf<keyof AccordionRootRef>().toEqualTypeOf<
+      keyof ViewRef | 'getValue' | 'subscribe'
     >();
   });
 

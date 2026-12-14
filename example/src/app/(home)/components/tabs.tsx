@@ -28,6 +28,7 @@ import useHeaderHeight from '../../../helpers/hooks/use-header-height';
 const StyleAnimatedView = withUniwind(Animated.View);
 
 const DURATION = 200;
+const DEFAULT_TAB = 'general';
 
 const AnimatedContentContainer = ({
   children,
@@ -67,7 +68,6 @@ const TabTrigger = ({ value, label }: TabTriggerProps) => {
 
 const TabsContent = ({ variant }: TabsContentProps) => {
   const { t } = useLingui();
-  const [activeTab, setActiveTab] = useState('general');
 
   const [homepage] = useState('heroui.com');
   const [showSidebar, setShowSidebar] = useState(true);
@@ -111,16 +111,15 @@ const TabsContent = ({ variant }: TabsContentProps) => {
   return (
     <Tabs
       variant={variant}
-      value={activeTab}
-      onValueChange={setActiveTab}
+      defaultValue={DEFAULT_TAB}
       className={cn('gap-1.5', variant === 'secondary' && 'gap-0')}
     >
       <Tabs.List
         className={cn('border-b-0', variant === 'secondary' && 'mx-4')}
       >
-        <Tabs.ScrollView contentContainerClassName="gap-1">
+        <Tabs.ScrollView gap={4}>
           <Tabs.Indicator />
-          <TabTrigger value="general" label={t`General`} />
+          <TabTrigger value={DEFAULT_TAB} label={t`General`} />
           <TabTrigger value="appearance" label={t`Appearance`} />
           <TabTrigger value="notifications" label={t`Notifications`} />
           <TabTrigger value="profile" label={t`Profile`} />
@@ -135,7 +134,7 @@ const TabsContent = ({ variant }: TabsContentProps) => {
         )}
         style={styles.borderCurve}
       >
-        <Tabs.Content value="general">
+        <Tabs.Content value={DEFAULT_TAB}>
           <AnimatedContentContainer>
             <TextField>
               <Label>

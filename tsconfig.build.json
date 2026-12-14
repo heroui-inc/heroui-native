@@ -1,4 +1,5 @@
 {
   "extends": "./tsconfig",
-  "exclude": ["example", "lib", "packages"]
+  "compilerOptions": { "rootDir": "lib" },
+  "include": ["lib/src", "uniwind-env.d.ts"]
 }

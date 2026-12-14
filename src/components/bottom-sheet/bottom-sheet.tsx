@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { Platform, View, type GestureResponderEvent } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { useResolveClassNames } from 'uniwind';
 import {
   HeroText,
   useHasDefaultThemeBackground,
@@ -69,11 +69,14 @@ const BottomSheetRoot = forwardRef<BottomSheetRef, BottomSheetProps>(
       detents = DEFAULT_DETENTS,
       background,
       backgroundColor,
+      backgroundClassName,
       backgroundBlur,
       header,
       footer,
       grabber = true,
       animation,
+      className,
+      style,
       ...restProps
     },
     ref
@@ -81,22 +84,31 @@ const BottomSheetRoot = forwardRef<BottomSheetRef, BottomSheetProps>(
     const nativeID = useId();
     const name = nameProp ?? nativeID;
 
+    /**
+     * TrueSheet is a native view that Uniwind doesn't wrap, so its className
+     * is resolved here and passed as the sheet's `style`; `style` still wins
+     */
+    const classStyle = useResolveClassNames(className ?? '');
+
     const hasDefaultThemeBackground = useHasDefaultThemeBackground();
-    const themeColorOverlay = useThemeColor('overlay');
+    // TrueSheet takes a color value: the sheet's color class is resolved
+    const classBackgroundColor = useResolveClassNames(
+      bottomSheetClassNames.background({ className: backgroundClassName })
+    ).backgroundColor;
 
     const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
     /**
      * A theme with its own background (glass) keeps the platform's sheet
      * material (Liquid Glass on iOS 26+); other themes paint the sheet with
-     * the overlay token. `background` and `backgroundBlur` take that slot —
-     * an opaque color would cover them.
+     * the color of `backgroundClassName` (`bg-overlay`). `background` and
+     * `backgroundBlur` take that slot — an opaque color would cover them.
      */
     const resolvedBackgroundColor =
       backgroundColor ??
       (hasDefaultThemeBackground || background != null || backgroundBlur
         ? undefined
-        : themeColorOverlay);
+        : classBackgroundColor);
 
     /**
      * A sticky `BottomSheet.Header` / `BottomSheet.Footer` renders in the
@@ -200,6 +212,7 @@ const BottomSheetRoot = forwardRef<BottomSheetRef, BottomSheetProps>(
               grabber={grabber}
               initialDetentAnimated={!isAllAnimationsDisabled}
               {...restProps}
+              style={[classStyle, style]}
             >
               {children}
             </ReanimatedTrueSheet>

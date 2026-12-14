@@ -4,15 +4,25 @@ import {
   ThemeBackground,
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
+import { useAnimationSettings } from '../../helpers/internal/contexts';
+import {
+  createMotionComponent,
+  useMotionTransition,
+  type MotionLayer,
+} from '../../helpers/internal/motion';
 import type {
   ElementSlots,
   PressableRef,
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
-import { childrenToString, createContext } from '../../helpers/internal/utils';
-import { PressableFeedback } from '../pressable-feedback';
-import { DISPLAY_NAME } from './button.constants';
+import {
+  childrenToString,
+  createContext,
+  toDataAttributes,
+} from '../../helpers/internal/utils';
+import { PressableFeedback, usePressableFeedback } from '../pressable-feedback';
+import { DISPLAY_NAME, LABEL_MOTION } from './button.constants';
 import { buttonClassNames } from './button.styles';
 import type {
   ButtonBackgroundProps,
@@ -239,10 +249,20 @@ function ButtonRipple({
 
 // --------------------------------------------------
 
+/**
+ * The label resolves `className` before Reanimated sees the style, so a
+ * state class (`data-[pressed=true]:text-*`) runs as a CSS transition.
+ */
+const MotionText = createMotionComponent(HeroText);
+
 const ButtonLabel = forwardRef<TextRef, ButtonLabelProps>((props, ref) => {
-  const { children, className, ...restProps } = props;
+  const { children, className, animation, ...restProps } = props;
 
   const { size, variant } = useButton();
+  const { isPressed, isDisabled } = usePressableFeedback();
+
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
   const labelClassName = buttonClassNames.label({
     size,
@@ -250,10 +270,27 @@ const ButtonLabel = forwardRef<TextRef, ButtonLabelProps>((props, ref) => {
     className,
   });
 
+  const transition = useMotionTransition({
+    animation,
+    defaults: LABEL_MOTION,
+    isAllAnimationsDisabled,
+  });
+
+  const motionLayer = useMemo<MotionLayer>(
+    () => ({ transition }),
+    [transition]
+  );
+
   return (
-    <HeroText ref={ref} className={labelClassName} {...restProps}>
+    <MotionText
+      ref={ref}
+      className={labelClassName}
+      motionLayer={motionLayer}
+      {...restProps}
+      {...toDataAttributes({ pressed: isPressed, disabled: isDisabled })}
+    >
       {children}
-    </HeroText>
+    </MotionText>
   );
 });
 

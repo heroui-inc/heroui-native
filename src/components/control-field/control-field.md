@@ -181,6 +181,25 @@ export default function ControlFieldExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/control-field.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `ControlField` and `ControlField.Indicator`:
+
+| Attribute       | `true` when                     |
+| --------------- | ------------------------------- |
+| `data-selected` | The field's control is selected |
+| `data-pressed`  | The field is pressed            |
+| `data-disabled` | The field is disabled           |
+| `data-invalid`  | The field is invalid            |
+
+```tsx
+<ControlField className="data-[pressed=true]:opacity-80">...</ControlField>
+```
+
+The `Switch`, `Checkbox` or `Radio` inside carries its own attributes; its `data-pressed` is also `true` while the field is pressed.
+
 ## API Reference
 
 ### ControlField

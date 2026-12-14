@@ -245,12 +245,23 @@ export function createMotionComponent<TProps extends object>(
    * - callbacks become stable functions that call the latest one
    * - the memo compares the rest (className, data attributes, `style`,
    *   `motionLayer`…), so an unchanged part skips Uniwind and Reanimated
+   *
+   * With `asChild` the children go straight through: `Slot` clones its one
+   * child with the part's props, and would clone the slot placeholder
+   * instead (the child would get no handlers, style or data attributes).
    */
   const MotionPart = (props: any) => {
-    const { children, ...rest } = props as { children?: ReactNode };
+    const { children, ...rest } = props as {
+      children?: ReactNode;
+      asChild?: boolean;
+    };
     const stableProps = useStableCallbacks(rest);
 
-    if (children === undefined || typeof children === 'function') {
+    if (
+      children === undefined ||
+      typeof children === 'function' ||
+      rest.asChild === true
+    ) {
       return <MotionPartInner {...stableProps}>{children}</MotionPartInner>;
     }
 

@@ -62,7 +62,11 @@ interface InputGroupDecoratorBaseProps extends ViewProps {
   children?: React.ReactNode;
 
   /**
-   * Additional CSS classes
+   * Classes for the decorator. It carries `data-disabled` (the group's
+   * state).
+   *
+   * @example
+   * <InputGroup.Prefix className="data-[disabled=true]:opacity-30" />
    */
   className?: string;
 

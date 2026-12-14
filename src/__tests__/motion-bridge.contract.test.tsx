@@ -19,6 +19,7 @@ import type {
 } from '../helpers/internal/motion/motion.types';
 import { useMotionTransition } from '../helpers/internal/motion/use-motion-transition';
 import type { ViewRef } from '../helpers/internal/types';
+import * as Slot from '../primitives/slot';
 
 /** Every set of props Reanimated's animated component received */
 const mockReceived: Array<Record<string, any>> = [];
@@ -269,6 +270,40 @@ describe('createMotionComponent over withUniwind', () => {
     await render(<Part ref={ref} className="opacity-50" isOn={false} />);
 
     expect(ref.current).not.toBeNull();
+  });
+});
+
+describe('createMotionComponent over a Slot (asChild)', () => {
+  /** Records the props its slotted child receives */
+  const slotChildProps: Array<Record<string, unknown>> = [];
+  function Child(props: Record<string, unknown>) {
+    slotChildProps.push(props);
+    return <View />;
+  }
+
+  beforeEach(() => {
+    slotChildProps.length = 0;
+  });
+
+  it('gives the slotted child the part props when asChild is set', async () => {
+    const SlotHost = forwardRef<ViewRef, { asChild?: boolean }>(
+      ({ asChild: _asChild, ...props }, ref) => (
+        <Slot.View ref={ref} {...props} />
+      )
+    );
+    const SlotPart = createMotionComponent(SlotHost) as ComponentType<any>;
+    const onLayout = jest.fn();
+
+    await render(
+      <SlotPart asChild data-on={true} onLayout={onLayout} nativeID="part">
+        <Child />
+      </SlotPart>
+    );
+
+    const props = slotChildProps[slotChildProps.length - 1]!;
+    expect(props['data-on']).toBe(true);
+    expect(props.nativeID).toBe('part');
+    expect(typeof props.onLayout).toBe('function');
   });
 });
 

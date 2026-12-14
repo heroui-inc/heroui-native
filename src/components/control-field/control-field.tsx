@@ -1,6 +1,12 @@
-import React, { cloneElement, forwardRef, useMemo } from 'react';
+import React, {
+  cloneElement,
+  createContext,
+  forwardRef,
+  useContext,
+  useMemo,
+} from 'react';
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
-import { hasProp } from '../../helpers/internal/utils';
+import { hasProp, toDataAttributes } from '../../helpers/internal/utils';
 
 import {
   AnimationSettingsProvider,
@@ -23,6 +29,16 @@ import type {
   ControlFieldProps,
   ControlFieldRenderProps,
 } from './control-field.types';
+
+/** The field's state as data attributes, shared with the indicator */
+const ControlFieldDataContext = createContext(
+  toDataAttributes({
+    selected: false,
+    pressed: false,
+    disabled: false,
+    invalid: false,
+  })
+);
 
 // --------------------------------------------------
 
@@ -95,6 +111,17 @@ const ControlField = forwardRef<PressableRef, ControlFieldProps>(
       [isSelected, onSelectedChange, isDisabled, isInvalid, isPressed]
     );
 
+    const dataAttributes = useMemo(
+      () =>
+        toDataAttributes({
+          selected: isSelected,
+          pressed: isPressed,
+          disabled: isDisabled,
+          invalid: isInvalid,
+        }),
+      [isSelected, isPressed, isDisabled, isInvalid]
+    );
+
     const formFieldContextValue = useMemo(
       () => ({
         isDisabled: isDisabled ?? false,
@@ -109,17 +136,20 @@ const ControlField = forwardRef<PressableRef, ControlFieldProps>(
       <AnimationSettingsProvider value={animationSettingsContextValue}>
         <FormFieldProvider value={formFieldContextValue}>
           <ControlFieldProvider value={contextValue}>
-            <Pressable
-              ref={ref}
-              className={rootClassName}
-              onPress={handlePress}
-              onPressIn={handlePressIn}
-              onPressOut={handlePressOut}
-              disabled={isDisabled}
-              {...restProps}
-            >
-              {content}
-            </Pressable>
+            <ControlFieldDataContext.Provider value={dataAttributes}>
+              <Pressable
+                ref={ref}
+                className={rootClassName}
+                onPress={handlePress}
+                onPressIn={handlePressIn}
+                onPressOut={handlePressOut}
+                disabled={isDisabled}
+                {...restProps}
+                {...dataAttributes}
+              >
+                {content}
+              </Pressable>
+            </ControlFieldDataContext.Provider>
           </ControlFieldProvider>
         </FormFieldProvider>
       </AnimationSettingsProvider>
@@ -134,6 +164,7 @@ const ControlFieldIndicator = forwardRef<ViewRef, ControlFieldIndicatorProps>(
     const { children, className, variant = 'switch', ...restProps } = props;
     const { isSelected, onSelectedChange, isDisabled, isInvalid } =
       useControlField();
+    const dataAttributes = useContext(ControlFieldDataContext);
 
     const indicatorClassName = controlFieldClassNames.indicator({
       className,
@@ -198,7 +229,12 @@ const ControlFieldIndicator = forwardRef<ViewRef, ControlFieldIndicatorProps>(
     ]);
 
     return (
-      <View ref={ref} className={indicatorClassName} {...restProps}>
+      <View
+        ref={ref}
+        className={indicatorClassName}
+        {...restProps}
+        {...dataAttributes}
+      >
         {enhancedChildren}
       </View>
     );
@@ -219,7 +255,9 @@ ControlFieldIndicator.displayName = DISPLAY_NAME.CONTROL_FIELD_INDICATOR;
  * @component ControlField.Indicator - Container for the control component (Switch, Checkbox, Radio).
  * Automatically passes down isSelected, onSelectedChange, isDisabled, and isInvalid props.
  *
- * Props flow from ControlField to sub-components via context.
+ * Props flow from ControlField to sub-components via context. The root and
+ * the indicator carry `data-selected`, `data-pressed`, `data-disabled` and
+ * `data-invalid`, so each state's look is a class.
  */
 const CompoundControlField = Object.assign(ControlField, {
   /** @optional Container for control component */

@@ -15,13 +15,6 @@
     padding-inline: calc(var(--spacing) * 1.5);
     padding-block: calc(var(--spacing) * 3);
     border-radius: var(--radius-3xl);
-  }
-
-  .menu__content--is-sub-menu-open {
-    box-shadow: 0 0 #0000;
-  }
-
-  .menu__content--is-sub-menu-open-false {
     box-shadow: var(--shadow-overlay);
   }
 
@@ -30,7 +23,8 @@
    * open sub-menu. The content mounts hidden to be measured and placed
    * (data-ready=false), then transitions to its placed look. The slide
    * toward the trigger is the component's own transform, before this scale.
-   * Every state declares opacity and scale.
+   * Every state declares opacity and scale. Behind an open sub-menu the
+   * content also drops its shadow: the sub-menu casts its own.
    */
 
   .menu__content[data-ready='false'] {
@@ -43,8 +37,12 @@
     @apply scale-100;
   }
 
-  .menu__content[data-ready='true'][data-submenu-open='true'] {
+  .menu__content[data-ready='true'][data-sub-menu-open='true'] {
     @apply scale-98;
+  }
+
+  .menu__content[data-sub-menu-open='true'] {
+    box-shadow: 0 0 #0000;
   }
 
   .menu__content-background {

@@ -1,3 +1,10 @@
+/*
+ * State rules match the text input's data attributes (`data-focused`,
+ * `data-invalid`, `data-disabled`, `data-readonly`). The ring is iOS's
+ * outline and Android's border (`input.styles.ts`); its color is
+ * `--input-ring-color`, set here per state. Utilities sit in a later layer,
+ * so `data-[focused=true]:border-success` always wins over these rules.
+ */
 @layer components {
   .input__background {
     position: absolute;
@@ -14,6 +21,20 @@
     border-radius: var(--radius-field);
     border-width: var(--border-width-field-width);
     border-color: var(--color-field-border);
+    --input-ring-color: transparent;
+  }
+
+  .input__input[data-focused='true'] {
+    --input-ring-color: var(--color-accent);
+  }
+
+  /* Declared after focused, so invalid wins while focused too */
+  .input__input[data-invalid='true'] {
+    --input-ring-color: var(--color-danger);
+  }
+
+  .input__input[data-disabled='true'] {
+    opacity: var(--opacity-disabled);
   }
 
   /* Input - variant */

@@ -54,29 +54,6 @@ Show validation errors with the `isInvalid` prop, which applies danger color sty
 />
 ```
 
-### Styling States
-
-Every state is a data attribute on both the checkbox and its indicator, so each state's look is a class:
-
-| attribute       | set when                                                  |
-| --------------- | --------------------------------------------------------- |
-| `data-selected` | The checkbox is checked                                   |
-| `data-pressed`  | The checkbox, or the `ControlField` around it, is pressed |
-| `data-disabled` | The checkbox is disabled                                  |
-| `data-invalid`  | The checkbox is invalid                                   |
-
-```tsx
-<Checkbox
-  isSelected={isSelected}
-  onSelectedChange={setIsSelected}
-  className="rounded-full data-[pressed=true]:scale-90"
->
-  <Checkbox.Indicator className="rounded-full data-[selected=true]:bg-success data-[invalid=true]:bg-danger" />
-</Checkbox>
-```
-
-The indicator is hidden while unselected and slides in when selected: `opacity-0 rounded-[8px] -translate-x-1 scale-80` at rest, `opacity-100 rounded-none translate-x-0 scale-100` when selected. Override any of them on either state, e.g. `translate-x-0` turns the slide off. Keep the same transform functions in both states (`translate-x-*` and `scale-*`), or the change jumps instead of animating.
-
 ### Customizing Motion
 
 Values and timing live in different places: `className` (or `style`) sets what each state looks like, `animation` sets how the checkbox moves between states.
@@ -235,6 +212,33 @@ export default function BasicUsage() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/checkbox.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `Checkbox`, `Checkbox.Indicator` and the default check icon:
+
+| Attribute       | `true` when                                               |
+| --------------- | --------------------------------------------------------- |
+| `data-selected` | The checkbox is checked                                   |
+| `data-pressed`  | The checkbox, or the `ControlField` around it, is pressed |
+| `data-disabled` | The checkbox is disabled                                  |
+| `data-invalid`  | The checkbox is invalid                                   |
+
+```tsx
+<Checkbox
+  isSelected={isSelected}
+  onSelectedChange={setIsSelected}
+  className="rounded-full data-[pressed=true]:scale-90"
+>
+  <Checkbox.Indicator className="rounded-full data-[selected=true]:bg-success data-[invalid=true]:bg-danger" />
+</Checkbox>
+```
+
+### Default state styles
+
+The indicator is hidden while unselected and slides in when selected: `opacity-0 rounded-[8px] -translate-x-1 scale-80` at rest, `opacity-100 rounded-none translate-x-0 scale-100` when selected. Override any of them on either state, e.g. `translate-x-0` turns the slide off. Keep the same transform functions in both states (`translate-x-*` and `scale-*`), or the change jumps instead of animating.
+
 ## API Reference
 
 ### Checkbox
@@ -305,6 +309,7 @@ Props for customizing the default animated check icon. Its timing is `check` in 
 | `strokeWidth`    | `number` | Icon stroke width                                                                                                                                             |
 | `color`          | `string` | Icon color; wins over `colorClassName`                                                                                                                        |
 | `colorClassName` | `string` | Classes for the icon's color: an `accent-*` class becomes its color. The icon carries the indicator's `data-*` attributes. Default `accent-accent-foreground` |
+| `className`      | `string` | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins                                                                                 |
 
 #### CheckboxIndicatorAnimation
 

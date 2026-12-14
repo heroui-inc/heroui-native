@@ -422,6 +422,29 @@ export default function TabsExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/tabs.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+| Attribute       | `true` when                                                             | Parts                                        |
+| --------------- | ----------------------------------------------------------------------- | -------------------------------------------- |
+| `data-selected` | The tab is selected                                                     | `Tabs.Trigger`, `Tabs.Label`, `Tabs.Content` |
+| `data-pressed`  | The tab is pressed                                                      | `Tabs.Trigger`, `Tabs.Label`                 |
+| `data-disabled` | The tab is disabled                                                     | `Tabs.Trigger`, `Tabs.Label`                 |
+| `data-ready`    | The selected tab is measured                                            | `Tabs.Indicator`                             |
+| `data-visible`  | The selected tab is not in `betweenValues`, or `isAlwaysVisible` is set | `Tabs.Separator`                             |
+
+```tsx
+<Tabs.Trigger
+  value="inbox"
+  className="rounded-full data-[selected=true]:bg-accent-soft"
+>
+  <Tabs.Label className="data-[pressed=true]:opacity-70">Inbox</Tabs.Label>
+</Tabs.Trigger>
+```
+
+`Tabs.Trigger` and `Tabs.Label` are animated: the label's selected color fades, and a state class you add transitions, timed by their `animation` prop.
+
 ## API Reference
 
 ### Tabs
@@ -471,13 +494,15 @@ Absolute-fill container rendered behind the primary variant's list surface. With
 
 ### Tabs.Trigger
 
-| prop                | type                                                                      | default | description                                                               |
-| ------------------- | ------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------- |
-| `children`          | `React.ReactNode \| ((props: TabsTriggerRenderProps) => React.ReactNode)` | -       | Children elements to be rendered inside the trigger, or a render function |
-| `value`             | `string`                                                                  | -       | The unique value identifying this tab                                     |
-| `isDisabled`        | `boolean`                                                                 | `false` | Whether the trigger is disabled                                           |
-| `className`         | `string`                                                                  | -       | Additional CSS classes                                                    |
-| `...PressableProps` | `PressableProps`                                                          | -       | All standard React Native Pressable props are supported                   |
+| prop                | type                                                                      | default | description                                                                                            |
+| ------------------- | ------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `children`          | `React.ReactNode \| ((props: TabsTriggerRenderProps) => React.ReactNode)` | -       | Children elements to be rendered inside the trigger, or a render function                              |
+| `value`             | `string`                                                                  | -       | The unique value identifying this tab                                                                  |
+| `isDisabled`        | `boolean`                                                                 | `false` | Whether the trigger is disabled                                                                        |
+| `className`         | `string`                                                                  | -       | Classes for the trigger; states are data attributes (`data-selected`, `data-pressed`, `data-disabled`) |
+| `style`             | `MotionPressableStyle`                                                    | -       | Raw override; accepts a function of the pressed state                                                  |
+| `animation`         | `TabsTriggerAnimation`                                                    | -       | How the trigger moves between states                                                                   |
+| `...PressableProps` | `PressableProps`                                                          | -       | All standard React Native Pressable props are supported                                                |
 
 #### TabsTriggerRenderProps
 
@@ -489,14 +514,16 @@ When using a render function for `children`, the following props are provided:
 | `isDisabled` | `boolean` | Whether this trigger is disabled           |
 | `value`      | `string`  | The value of the trigger                   |
 | `isDisabled` | `boolean` | Whether the trigger is disabled            |
+| `isPressed`  | `boolean` | Whether the trigger is pressed             |
 
 ### Tabs.Label
 
-| prop           | type              | default | description                                        |
-| -------------- | ----------------- | ------- | -------------------------------------------------- |
-| `children`     | `React.ReactNode` | -       | Text content to be rendered as label               |
-| `className`    | `string`          | -       | Additional CSS classes                             |
-| `...TextProps` | `TextProps`       | -       | All standard React Native Text props are supported |
+| prop           | type                   | default | description                                                   |
+| -------------- | ---------------------- | ------- | ------------------------------------------------------------- |
+| `children`     | `React.ReactNode`      | -       | Text content to be rendered as label                          |
+| `className`    | `string`               | -       | Classes for the label; carries its trigger's data attributes  |
+| `animation`    | `TabsTriggerAnimation` | -       | How the label moves between states (its selected color fades) |
+| `...TextProps` | `TextProps`            | -       | All standard React Native Text props are supported            |
 
 ### Tabs.Indicator
 

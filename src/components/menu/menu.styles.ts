@@ -20,16 +20,12 @@ const overlay = tv({
  * Content in the popover presentation. It appears once it has been
  * measured and placed: `data-ready` switches its opacity and scale
  * (`menu.css`), and its slide toward the trigger is the component's own
- * transform, before the className transform. Classes here apply.
+ * transform, before the className transform. Behind an open sub-menu
+ * (`data-sub-menu-open`) it scales down and drops its shadow. Classes here
+ * apply.
  */
 const content = tv({
   base: 'menu__content',
-  variants: {
-    isSubMenuOpen: {
-      true: 'menu__content--is-sub-menu-open',
-      false: 'menu__content--is-sub-menu-open-false',
-    },
-  },
 });
 
 /**
@@ -63,15 +59,9 @@ const group = tv({
 });
 
 /**
- * Menu item style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * - `backgroundColor` - Animated for press feedback (transparent → default on press)
- * - `transform` (scale) - Animated for press feedback (1 → 0.98 on press)
- */
-/**
- * Menu item. It carries `data-pressed` and `data-disabled`: the pressed
- * background, press scale and disabled look are CSS rules on them.
+ * Menu item. It carries `data-pressed`, `data-selected` and
+ * `data-disabled`: the pressed background, press scale and disabled look
+ * are CSS rules on them.
  */
 const item = tv({
   base: 'menu__item',
@@ -114,6 +104,14 @@ const itemIndicator = tv({
   base: 'menu__item-indicator',
 });
 
+/**
+ * The item indicator's default icon (check or dot) color: an `accent-*`
+ * class becomes its `color`
+ */
+const itemIndicatorIcon = tv({
+  base: 'accent-muted',
+});
+
 export const menuClassNames = combineStyles({
   portal,
   overlay,
@@ -127,6 +125,7 @@ export const menuClassNames = combineStyles({
   itemTitle,
   itemDescription,
   itemIndicator,
+  itemIndicatorIcon,
 });
 
 export const menuStyleSheet = StyleSheet.create({

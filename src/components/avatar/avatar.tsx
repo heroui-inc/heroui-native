@@ -1,7 +1,7 @@
 import { forwardRef, useMemo } from 'react';
 import { Image, type ImageSourcePropType } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { withUniwind } from 'uniwind';
 import {
   HeroText,
   ThemeBackground,
@@ -21,7 +21,10 @@ import {
   type MotionStyle,
 } from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
-import { childrenToString } from '../../helpers/internal/utils';
+import {
+  childrenToString,
+  toDataAttributes,
+} from '../../helpers/internal/utils';
 import * as AvatarPrimitives from '../../primitives/avatar';
 import type { ImageProps } from '../../primitives/avatar/avatar.types';
 import {
@@ -35,6 +38,7 @@ import { avatarClassNames, avatarStyleSheet } from './avatar.styles';
 import type {
   AvatarBackgroundProps,
   AvatarColor,
+  AvatarFallbackIconProps,
   AvatarFallbackProps,
   AvatarFallbackRef,
   AvatarImageAnimation,
@@ -44,7 +48,6 @@ import type {
   AvatarRootRef,
   AvatarSize,
 } from './avatar.types';
-import type { PersonIconProps } from './person-icon';
 import { PersonIcon } from './person-icon';
 
 const AnimatedFallback = Animated.createAnimatedComponent(
@@ -56,6 +59,9 @@ const AnimatedFallback = Animated.createAnimatedComponent(
  * change of class once it loads (`data-loaded`) runs as a CSS transition.
  */
 const MotionImage = createMotionComponent(Image);
+
+/** The fallback icon takes its color from a class (`colorClassName`) */
+const StyledPersonIcon = withUniwind(PersonIcon);
 
 /**
  * Hook to access Avatar primitive root context
@@ -227,8 +233,8 @@ const AvatarImage = forwardRef<AvatarImageRef, AvatarImageProps>(
           className={imageClassName}
           style={styleProp as MotionStyle}
           motionLayer={motionLayer}
-          data-loaded={status === 'loaded'}
           {...(restProps as Record<string, unknown>)}
+          {...toDataAttributes({ loaded: status === 'loaded' })}
         />
       </AvatarPrimitives.Image>
     );
@@ -240,35 +246,20 @@ const AvatarImage = forwardRef<AvatarImageRef, AvatarImageProps>(
 const DefaultFallbackIcon: React.FC<{
   sizeVariant: AvatarSize;
   colorVariant: AvatarColor;
-  iconProps?: PersonIconProps;
+  iconProps?: AvatarFallbackIconProps;
 }> = ({ sizeVariant, colorVariant, iconProps }) => {
-  const [
-    themeColorDefaultForeground,
-    themeColorAccent,
-    themeColorSuccess,
-    themeColorWarning,
-    themeColorDanger,
-  ] = useThemeColor([
-    'default-soft-foreground',
-    'accent-soft-foreground',
-    'success-soft-foreground',
-    'warning-soft-foreground',
-    'danger-soft-foreground',
-  ]);
-
-  const iconSize = iconProps?.size ?? AVATAR_DEFAULT_ICON_SIZE[sizeVariant];
-
-  const defaultIconColorMap: Record<AvatarColor, string> = {
-    default: themeColorDefaultForeground,
-    accent: themeColorAccent,
-    success: themeColorSuccess,
-    warning: themeColorWarning,
-    danger: themeColorDanger,
-  };
-
-  const iconColor = iconProps?.color ?? defaultIconColorMap[colorVariant];
-
-  return <PersonIcon size={iconSize} color={iconColor} />;
+  return (
+    <StyledPersonIcon
+      size={iconProps?.size}
+      defaultSize={AVATAR_DEFAULT_ICON_SIZE[sizeVariant]}
+      className={iconProps?.className}
+      color={iconProps?.color}
+      colorClassName={avatarClassNames.fallbackIcon({
+        color: colorVariant,
+        className: iconProps?.colorClassName,
+      })}
+    />
+  );
 };
 
 // --------------------------------------------------
@@ -340,10 +331,10 @@ const AvatarFallback = forwardRef<AvatarFallbackRef, AvatarFallbackProps>(
         {children ? (
           stringifiedChildren ? (
             <HeroText
-              className={fallbackTextClassName}
-              style={styles?.text}
               maxFontSizeMultiplier={1.4}
               {...textProps}
+              className={fallbackTextClassName}
+              style={[styles?.text, textProps?.style]}
             >
               {stringifiedChildren}
             </HeroText>

@@ -207,6 +207,20 @@ export default function SliderExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/slider.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+| Attribute       | `true` when            | Parts                                                               |
+| --------------- | ---------------------- | ------------------------------------------------------------------- |
+| `data-dragging` | Any thumb is dragged   | `Slider.Track`, `Slider.Fill`, `Slider.Output` and its default text |
+| `data-dragging` | This thumb is dragged  | `Slider.Thumb`, default knob                                        |
+| `data-disabled` | The slider is disabled | `Slider` and every part above                                       |
+
+```tsx
+<Slider.Track className="data-[dragging=true]:bg-accent-soft">...</Slider.Track>
+```
+
 ## API Reference
 
 ### Slider

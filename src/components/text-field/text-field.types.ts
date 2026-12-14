@@ -25,7 +25,12 @@ export interface TextFieldRootProps extends ViewProps {
    */
   isRequired?: boolean;
   /**
-   * Additional CSS classes
+   * Classes for the root. Each state is a data attribute: `data-disabled`,
+   * `data-invalid`, `data-required`. The Label, Input and Description
+   * inside carry their own.
+   *
+   * @example
+   * <TextField className="data-[invalid=true]:gap-2" />
    */
   className?: string;
   /**

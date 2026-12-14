@@ -14,6 +14,7 @@ import { useSharedValue } from 'react-native-reanimated';
 import { scheduleOnUI } from 'react-native-worklets';
 import { DefaultToast } from '../../components/toast/toast';
 import { EXPANDED_PILE_SIZE } from '../../components/toast/toast.constants';
+import { cn } from '../../helpers/external/utils';
 import { effect, useSignal } from '../../helpers/internal/store';
 import { InsetsContainer } from './insets-container';
 import { ToastConfigContext } from './toast-config.context';
@@ -30,6 +31,7 @@ import {
 import { getToastContent, resolveToastUpdate } from './toast-update';
 import type {
   ToastComponentProps,
+  ToastDefaultClassNames,
   ToasterContextValue,
   ToastExpansionControls,
   ToastGlobalConfig,
@@ -93,6 +95,26 @@ function mergeToastConfig(
 /**
  * Creates a component function for simple string toast
  */
+/**
+ * The classes of a default toast: the provider's, with the toast's own added
+ * slot by slot
+ */
+function mergeToastClassNames(
+  globalClassNames: ToastDefaultClassNames | undefined,
+  localClassNames: ToastDefaultClassNames | undefined
+): ToastDefaultClassNames | undefined {
+  if (!globalClassNames || !localClassNames) {
+    return localClassNames ?? globalClassNames;
+  }
+  const merged: ToastDefaultClassNames = { ...globalClassNames };
+  for (const key of Object.keys(localClassNames) as Array<
+    keyof ToastDefaultClassNames
+  >) {
+    merged[key] = cn(globalClassNames[key], localClassNames[key]);
+  }
+  return merged;
+}
+
 function createStringToastComponent(
   label: string,
   globalConfig: ToastGlobalConfig | undefined
@@ -105,6 +127,7 @@ function createStringToastComponent(
       <DefaultToast
         {...props}
         label={label}
+        classNames={globalConfig?.classNames}
         variant={mergedConfig.variant}
         placement={mergedConfig.placement}
         isSwipeable={mergedConfig.isSwipeable}
@@ -145,6 +168,10 @@ function createConfigToastComponent(
         icon={config.icon}
         isLoading={config.isLoading}
         hasProgress={config.hasProgress}
+        classNames={mergeToastClassNames(
+          globalConfig?.classNames,
+          config.classNames
+        )}
       />
     );
   };

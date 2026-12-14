@@ -154,6 +154,28 @@ export default function SearchFieldExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/search-field.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+| Attribute       | `true` when                  | Parts                                                |
+| --------------- | ---------------------------- | ---------------------------------------------------- |
+| `data-disabled` | The field is disabled        | `SearchField`, `SearchField.SearchIcon`, search icon |
+| `data-invalid`  | The field is invalid         | `SearchField`, `SearchField.SearchIcon`, search icon |
+| `data-required` | The field is required        | `SearchField`, `SearchField.SearchIcon`, search icon |
+| `data-pressed`  | The clear button is pressed  | `SearchField.ClearButton`, clear icon                |
+| `data-disabled` | The clear button is disabled | `SearchField.ClearButton`, clear icon                |
+
+```tsx
+<SearchField.SearchIcon
+  iconProps={{
+    colorClassName: 'accent-muted data-[invalid=true]:accent-danger',
+  }}
+/>
+```
+
+`SearchField.Input` is an `Input` and carries its attributes (`data-focused`, `data-invalid`, `data-disabled`, `data-readonly`): see [Input](../input/input.md#data-attributes).
+
 ## API Reference
 
 ### SearchField
@@ -194,10 +216,12 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 #### SearchFieldSearchIconIconProps
 
-| prop    | type     | default             | description       |
-| ------- | -------- | ------------------- | ----------------- |
-| `size`  | `number` | `16`                | Size of the icon  |
-| `color` | `string` | Theme `muted` color | Color of the icon |
+| prop             | type     | default          | description                                                                                         |
+| ---------------- | -------- | ---------------- | --------------------------------------------------------------------------------------------------- |
+| `size`           | `number` | `16`             | Size of the icon                                                                                    |
+| `color`          | `string` | -                | Color of the icon; wins over `colorClassName`                                                       |
+| `colorClassName` | `string` | `'accent-muted'` | Icon color as an `accent-*` class; carries the field's states (`data-[invalid=true]:accent-danger`) |
+| `className`      | `string` | -                | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins                       |
 
 ### SearchField.Input
 
@@ -216,10 +240,12 @@ Automatically hidden when the controlled `value` is an empty string. Calls `onCh
 
 #### SearchFieldClearButtonIconProps
 
-| prop    | type     | default             | description       |
-| ------- | -------- | ------------------- | ----------------- |
-| `size`  | `number` | `14`                | Size of the icon  |
-| `color` | `string` | Theme `muted` color | Color of the icon |
+| prop             | type     | default          | description                                                                                              |
+| ---------------- | -------- | ---------------- | -------------------------------------------------------------------------------------------------------- |
+| `size`           | `number` | `14`             | Size of the icon                                                                                         |
+| `color`          | `string` | -                | Color of the icon; wins over `colorClassName`                                                            |
+| `colorClassName` | `string` | `'accent-muted'` | Icon color as an `accent-*` class; carries the button's states (`data-[pressed=true]:accent-foreground`) |
+| `className`      | `string` | -                | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins                            |
 
 ## Hooks
 

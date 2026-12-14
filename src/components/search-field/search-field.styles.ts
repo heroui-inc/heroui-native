@@ -61,6 +61,16 @@ const clearButton = tv({
   base: 'search-field__clear-button',
 });
 
+/** The default search icon's color: an `accent-*` class becomes its `color` */
+const searchIconColor = tv({
+  base: 'accent-muted',
+});
+
+/** The default clear icon's color: an `accent-*` class becomes its `color` */
+const clearButtonIconColor = tv({
+  base: 'accent-muted',
+});
+
 export const searchFieldClassNames = combineStyles({
   root,
   group,
@@ -68,4 +78,6 @@ export const searchFieldClassNames = combineStyles({
   inputContainer,
   input,
   clearButton,
+  searchIconColor,
+  clearButtonIconColor,
 });

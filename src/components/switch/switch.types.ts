@@ -164,14 +164,40 @@ export interface SwitchThumbProps
 }
 
 /**
+ * Motion of `Switch.StartContent` / `Switch.EndContent` between states.
+ * - `undefined`: the state classes you add animate on the base timing
+ *   (200 ms, `ease-out`); the content has no motion of its own
+ * - `false`: the content changes at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings
+ */
+export type SwitchContentAnimation = MotionAnimation;
+
+/**
  * Props for the SwitchContent component
  */
-export interface SwitchContentProps {
+export interface SwitchContentProps extends Omit<ViewProps, 'style'> {
   /** Content to render inside the switch content */
   children?: React.ReactNode;
 
-  /** Custom class name for the content element */
+  /**
+   * Classes for the content. It carries the switch's states as data
+   * attributes (`data-selected`, `data-pressed`, `data-disabled`), so an
+   * icon that shows on one side only is a class.
+   *
+   * @example
+   * <Switch.StartContent className="opacity-0 data-[selected=true]:opacity-100" />
+   */
   className?: string;
+
+  /**
+   * Style of the content. Accepts your own Reanimated CSS animations and
+   * `useAnimatedStyle` results.
+   */
+  style?: MotionStyle;
+
+  /** How the content moves between states. See {@link SwitchContentAnimation}. */
+  animation?: SwitchContentAnimation;
 }
 
 /**

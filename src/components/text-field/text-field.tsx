@@ -6,7 +6,7 @@ import {
 } from '../../helpers/internal/contexts';
 import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
-import { createContext } from '../../helpers/internal/utils';
+import { createContext, toDataAttributes } from '../../helpers/internal/utils';
 import { DISPLAY_NAME } from './text-field.constants';
 import { textFieldClassNames } from './text-field.styles';
 import type {
@@ -57,7 +57,16 @@ const TextFieldRoot = forwardRef<ViewRef, TextFieldRootProps>((props, ref) => {
     <AnimationSettingsProvider value={animationSettingsContextValue}>
       <FormFieldProvider value={formFieldContextValue}>
         <TextFieldProvider value={contextValue}>
-          <View ref={ref} className={rootClassName} {...restProps}>
+          <View
+            ref={ref}
+            className={rootClassName}
+            {...restProps}
+            {...toDataAttributes({
+              disabled: isDisabled,
+              invalid: isInvalid,
+              required: isRequired,
+            })}
+          >
             {children}
           </View>
         </TextFieldProvider>
@@ -72,7 +81,8 @@ TextFieldRoot.displayName = DISPLAY_NAME.ROOT;
 
 /**
  * TextField component - Main container that provides gap-1 spacing between children.
- * Handles disabled state and validation state for the entire field.
+ * Handles disabled state and validation state for the entire field. Carries
+ * `data-disabled`, `data-invalid` and `data-required`.
  *
  * @see Full documentation: https://heroui.com/docs/native/components/text-field
  */

@@ -1,5 +1,9 @@
 import type { TextProps, ViewProps } from 'react-native';
-import type { MotionRootAnimation } from '../../helpers/internal/motion';
+import type {
+  MotionAnimation,
+  MotionRootAnimation,
+  MotionStyle,
+} from '../../helpers/internal/motion';
 import type { ElementSlots } from '../../helpers/internal/types';
 import type {
   PressableFeedbackHighlightAnimation,
@@ -69,9 +73,15 @@ export type ButtonRootAnimation<TOverlay extends object = object> =
   MotionRootAnimation<TOverlay>;
 
 /**
- * Props shared by every `feedbackVariant`
+ * Props shared by every `feedbackVariant`. No `asChild`: the button renders
+ * its own layers (background, highlight or ripple) next to the content, and a
+ * slotted child can't take them. Wrap the child in `PressableFeedback asChild`
+ * instead.
  */
-type ButtonRootPropsBase = Omit<PressableFeedbackProps, 'animation'> & {
+type ButtonRootPropsBase = Omit<
+  PressableFeedbackProps,
+  'animation' | 'asChild'
+> & {
   /**
    * Visual variant of the button
    * @default 'primary'
@@ -177,15 +187,36 @@ export type ButtonBackgroundProps = ViewProps & {
 /**
  * Props for the Button.Label component
  */
-export interface ButtonLabelProps extends TextProps {
+/**
+ * Motion of the label between states.
+ * - `undefined`: the state classes you add animate on the base timing
+ *   (200 ms, `ease-out`); the label has no motion of its own
+ * - `false`: the label changes at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings
+ */
+export type ButtonLabelAnimation = MotionAnimation;
+
+export interface ButtonLabelProps extends Omit<TextProps, 'style'> {
   /**
    * Content to be rendered as label
    */
   children?: React.ReactNode;
   /**
-   * Additional CSS classes
+   * Classes for the label. It carries the button's states as data
+   * attributes (`data-pressed`, `data-disabled`).
+   *
+   * @example
+   * <Button.Label className="data-[pressed=true]:text-accent" />
    */
   className?: string;
+  /**
+   * Style of the label. Accepts your own Reanimated CSS animations and
+   * `useAnimatedStyle` results.
+   */
+  style?: MotionStyle;
+  /** How the label moves between states. See {@link ButtonLabelAnimation}. */
+  animation?: ButtonLabelAnimation;
 }
 
 /**

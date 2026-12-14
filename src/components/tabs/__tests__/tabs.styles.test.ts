@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { tabsClassNames } from '../tabs.styles';
 
 describe('tabsClassNames', () => {
@@ -23,23 +25,36 @@ describe('tabsClassNames', () => {
     );
   });
 
-  it('only applies disabled styling to disabled triggers', () => {
-    const disabled = 'disabled:element-disabled';
-    expect(tabsClassNames.trigger()).not.toContain(disabled);
-    expect(tabsClassNames.trigger({ isDisabled: false })).not.toContain(
-      disabled
+  it('keeps the disabled trigger and selected label CSS rules reachable with caller overrides', () => {
+    const css = readFileSync(
+      join(__dirname, '../../../styles/components/tabs.css'),
+      'utf8'
     );
-    expect(tabsClassNames.trigger({ isDisabled: true })).toContain(disabled);
-  });
+    const trigger = tabsClassNames.trigger({
+      className: 'data-[disabled=true]:opacity-40',
+    });
+    const label = tabsClassNames.label({
+      className: 'data-[selected=true]:text-accent',
+    });
 
-  it('uses mutually exclusive selected and unselected label classes', () => {
-    const selected = tabsClassNames.label({ isSelected: true }).split(' ');
-    const unselected = tabsClassNames.label({ isSelected: false }).split(' ');
-
-    expect(selected).toContain('tabs__label--is-selected');
-    expect(selected).not.toContain('tabs__label--is-selected-false');
-    expect(unselected).toContain('tabs__label--is-selected-false');
-    expect(unselected).not.toContain('tabs__label--is-selected');
+    expect(trigger.split(' ')).toEqual(
+      expect.arrayContaining([
+        'tabs__trigger',
+        'data-[disabled=true]:opacity-40',
+      ])
+    );
+    expect(label.split(' ')).toEqual(
+      expect.arrayContaining([
+        'tabs__label',
+        'data-[selected=true]:text-accent',
+      ])
+    );
+    expect(css).toMatch(
+      /\.tabs__trigger\[data-disabled=['"]true['"]\]\s*\{[^}]*element-disabled/
+    );
+    expect(css).toMatch(
+      /\.tabs__label\[data-selected=['"]true['"]\]\s*\{[^}]*--color-segment-foreground/
+    );
   });
 
   it('applies the scrolling indicator modifier only to the primary variant', () => {

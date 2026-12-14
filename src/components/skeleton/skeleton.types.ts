@@ -67,15 +67,18 @@ export interface SkeletonProps extends AnimatedProps<ViewProps> {
    * Classes for the skeleton's inner layers
    * - `highlight`: the shimmer's highlight. Its `bg-*` color is read and
    *   drawn as the sweep's gradient (`bg-accent/20`, `dark:bg-white/10`)
+   * - `content`: the view around the children once `isLoading` is false
+   *   (`className` styles the placeholder only)
    */
   classNames?: {
     highlight?: string;
+    content?: string;
   };
 
   /**
-   * Classes for the skeleton's shape and color. The pulse runs on a view
-   * around it and the shimmer on a layer inside it, so `opacity-*` and
-   * transform classes work here.
+   * Classes for the placeholder's shape, color and layout. The pulse fades it
+   * from half its opacity to all of it, so `opacity-80` dims the whole pulse;
+   * the shimmer runs on a layer inside it, so transform classes work too.
    */
   className?: string;
 }

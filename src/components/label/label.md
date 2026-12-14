@@ -147,6 +147,24 @@ export default function LabelExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/label.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `Label`, `Label.Text` and the asterisk:
+
+| Attribute       | `true` when                                           |
+| --------------- | ----------------------------------------------------- |
+| `data-disabled` | The label is disabled: its own prop, else the field's |
+| `data-invalid`  | The label is invalid: its own prop, else the field's  |
+| `data-required` | The label is required: its own prop, else the field's |
+
+```tsx
+<Label>
+  <Label.Text className="data-[invalid=true]:text-warning">Email</Label.Text>
+</Label>
+```
+
 ## API Reference
 
 ### Label

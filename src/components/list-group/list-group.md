@@ -313,6 +313,28 @@ export default function ListGroupExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/list-group.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `ListGroup.Item`, `ListGroup.ItemTitle`, `ListGroup.ItemDescription`, `ListGroup.ItemSuffix` and its default chevron:
+
+| Attribute       | `true` when                       |
+| --------------- | --------------------------------- |
+| `data-pressed`  | The item is pressed               |
+| `data-disabled` | The item's `disabled` prop is set |
+
+```tsx
+<ListGroup.Item className="data-[pressed=true]:bg-default">
+  ...
+  <ListGroup.ItemSuffix
+    iconProps={{
+      colorClassName: 'accent-muted data-[pressed=true]:accent-foreground',
+    }}
+  />
+</ListGroup.Item>
+```
+
 ## API Reference
 
 ### ListGroup
@@ -326,11 +348,11 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### ListGroup.Item
 
-| prop                | type              | default | description                                             |
-| ------------------- | ----------------- | ------- | ------------------------------------------------------- |
-| `children`          | `React.ReactNode` | -       | Children elements to be rendered inside the item        |
-| `className`         | `string`          | -       | Additional CSS classes for the item                     |
-| `...PressableProps` | `PressableProps`  | -       | All standard React Native Pressable props are supported |
+| prop                | type              | default | description                                                                        |
+| ------------------- | ----------------- | ------- | ---------------------------------------------------------------------------------- |
+| `children`          | `React.ReactNode` | -       | Children elements to be rendered inside the item                                   |
+| `className`         | `string`          | -       | Classes for the item; states are data attributes (`data-pressed`, `data-disabled`) |
+| `...PressableProps` | `PressableProps`  | -       | All standard React Native Pressable props are supported                            |
 
 ### ListGroup.ItemPrefix
 
@@ -350,32 +372,34 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### ListGroup.ItemTitle
 
-| prop           | type              | default | description                                        |
-| -------------- | ----------------- | ------- | -------------------------------------------------- |
-| `children`     | `React.ReactNode` | -       | Title text or custom content                       |
-| `className`    | `string`          | -       | Additional CSS classes for the title               |
-| `...ViewProps` | `ViewProps`       | -       | All standard React Native View props are supported |
+| prop           | type              | default | description                                                               |
+| -------------- | ----------------- | ------- | ------------------------------------------------------------------------- |
+| `children`     | `React.ReactNode` | -       | Title text or custom content                                              |
+| `className`    | `string`          | -       | Classes for the title; carries the item's `data-pressed`, `data-disabled` |
+| `...ViewProps` | `ViewProps`       | -       | All standard React Native View props are supported                        |
 
 ### ListGroup.ItemDescription
 
-| prop           | type              | default | description                                        |
-| -------------- | ----------------- | ------- | -------------------------------------------------- |
-| `children`     | `React.ReactNode` | -       | Description text or custom content                 |
-| `className`    | `string`          | -       | Additional CSS classes for the description         |
-| `...ViewProps` | `ViewProps`       | -       | All standard React Native View props are supported |
+| prop           | type              | default | description                                                                     |
+| -------------- | ----------------- | ------- | ------------------------------------------------------------------------------- |
+| `children`     | `React.ReactNode` | -       | Description text or custom content                                              |
+| `className`    | `string`          | -       | Classes for the description; carries the item's `data-pressed`, `data-disabled` |
+| `...ViewProps` | `ViewProps`       | -       | All standard React Native View props are supported                              |
 
 ### ListGroup.ItemSuffix
 
 | prop           | type                 | default | description                                                                      |
 | -------------- | -------------------- | ------- | -------------------------------------------------------------------------------- |
 | `children`     | `React.ReactNode`    | -       | Custom trailing content; overrides the default chevron-right icon when provided  |
-| `className`    | `string`             | -       | Additional CSS classes for the suffix                                            |
+| `className`    | `string`             | -       | Classes for the suffix; carries the item's `data-pressed`, `data-disabled`       |
 | `iconProps`    | `ListGroupIconProps` | -       | Props to customise the default chevron-right icon. Only applies when no children |
 | `...ViewProps` | `ViewProps`          | -       | All standard React Native View props are supported                               |
 
 #### ListGroupIconProps
 
-| prop    | type     | default             | description                        |
-| ------- | -------- | ------------------- | ---------------------------------- |
-| `size`  | `number` | `16`                | Size of the chevron icon in pixels |
-| `color` | `string` | theme `muted` color | Color of the chevron icon          |
+| prop             | type     | default          | description                                                                            |
+| ---------------- | -------- | ---------------- | -------------------------------------------------------------------------------------- |
+| `size`           | `number` | `16`             | Size of the chevron icon in pixels                                                     |
+| `color`          | `string` | -                | Color of the chevron icon; wins over `colorClassName`                                  |
+| `colorClassName` | `string` | `'accent-muted'` | Classes for the icon's color (`accent-*`); state classes work (`data-[pressed=true]:`) |
+| `className`      | `string` | -                | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins          |

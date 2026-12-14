@@ -1,10 +1,22 @@
 import { useId } from 'react';
+import type { ViewStyle } from 'react-native';
 import Svg, { Defs, G, LinearGradient, Path, Stop } from 'react-native-svg';
+import {
+  resolveIconSize,
+  type IconSizeProps,
+} from '../../helpers/internal/utils/icon-size';
 import { DISPLAY_NAME } from './spinner.constants';
 import type { SpinnerIconProps } from './spinner.types';
 
-export function SpinnerIcon(props: SpinnerIconProps) {
-  const { width = 24, height = 24, color = 'currentColor' } = props;
+export function SpinnerIcon(
+  props: Omit<SpinnerIconProps, 'className'> &
+    Pick<IconSizeProps, 'defaultSize' | 'style'>
+) {
+  const { defaultSize = 24, style, color = 'currentColor' } = props;
+  // `width` / `height` win over a size class (`size-8`)
+  const classSize = resolveIconSize(undefined, style, defaultSize);
+  const width = props.width ?? classSize.width;
+  const height = props.height ?? classSize.height;
 
   /**
    * Gradient ids must be unique per instance: on web, SVG ids are global to
@@ -16,7 +28,12 @@ export function SpinnerIcon(props: SpinnerIconProps) {
   const fill1Id = `${gradientId}-fill1`;
 
   return (
-    <Svg width={width} height={height} viewBox="0 0 24 24">
+    <Svg
+      width={width}
+      height={height}
+      style={[style, { width, height } as ViewStyle]}
+      viewBox="0 0 24 24"
+    >
       <Defs>
         <LinearGradient id={fill0Id} x1="50%" x2="50%" y1="5.271%" y2="91.793%">
           <Stop offset="0%" stopColor={color} />

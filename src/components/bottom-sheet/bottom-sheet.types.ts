@@ -53,12 +53,27 @@ export interface BottomSheetProps
   /**
    * Sheet color. The glass theme keeps the platform's own sheet material
    * (Liquid Glass on iOS 26+), and `background` / `backgroundBlur` leave the
-   * slot empty so they show through; otherwise the sheet uses the `overlay`
-   * theme color.
-   *
-   * @default the `overlay` theme color
+   * slot empty so they show through; otherwise the sheet uses the color of
+   * `backgroundClassName`. Wins over `backgroundClassName`.
    */
   backgroundColor?: TrueSheetProps['backgroundColor'];
+  /**
+   * Sheet color as a class: its `bg-*` color becomes the sheet's
+   * `backgroundColor` (TrueSheet takes a color value, so only the
+   * background color is read). Same rules as `backgroundColor`: unused
+   * under the glass theme or with `background` / `backgroundBlur`.
+   *
+   * @default 'bg-overlay'
+   *
+   * @example
+   * <BottomSheet backgroundClassName="bg-surface" />
+   */
+  backgroundClassName?: string;
+  /**
+   * Classes for the sheet's content view, resolved into its `style`
+   * (`style` wins). The sheet's color is `backgroundClassName`.
+   */
+  className?: string;
   /**
    * Animation configuration for the sheet content
    * - `"disable-all"`: Disable all animations including children (cascades down)

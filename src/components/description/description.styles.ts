@@ -7,16 +7,6 @@ const root = tv({
     isInsideField: {
       true: 'description__root--is-inside-field',
     },
-    isInvalid: {
-      true: 'description__root--is-invalid',
-    },
-    isDisabled: {
-      true: 'description__root--is-disabled',
-      false: '',
-    },
-  },
-  defaultVariants: {
-    isDisabled: false,
   },
 });
 

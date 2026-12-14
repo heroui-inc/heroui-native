@@ -11,6 +11,7 @@ API reference: [Switch](../../../src/components/switch/switch.md). Shared rules:
 - `animation` on the root and on `Switch.Thumb` is timing only (`Motion` plus property keys). The root also takes `'disable-all'`.
 - Removed: `isAnimatedStyleActive` (root and thumb), `SwitchAnimationContextValue` and its shared values. `SwitchContextValue` and the render props hold booleans: `isSelected`, `isDisabled`, `isPressed`.
 - `style` on the root accepts a function of the pressed state, like `Pressable`.
+- `Switch.StartContent` and `Switch.EndContent` carry `data-selected`, `data-pressed`, `data-disabled` and are animated (`animation` prop), so a side icon that appears on one state is a class.
 
 ## Migration
 

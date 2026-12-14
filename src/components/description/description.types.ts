@@ -49,7 +49,11 @@ export interface DescriptionProps
    */
   hideOnInvalid?: boolean;
   /**
-   * Additional CSS classes
+   * Classes for the description. Each state is a data attribute:
+   * `data-invalid`, `data-disabled`.
+   *
+   * @example
+   * <Description className="data-[invalid=true]:text-warning" />
    */
   className?: string;
   /**

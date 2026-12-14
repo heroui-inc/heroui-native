@@ -27,6 +27,13 @@ export const INDICATOR_MOTION: MotionDefaults<TabsIndicatorChannel> = {
 };
 
 /**
+ * Trigger and label: no tuned channels; the selected label color and any
+ * state class the app adds animate on the base timing (200 ms, `ease-out`).
+ */
+export const TRIGGER_MOTION: MotionDefaults<never> = {};
+export const LABEL_MOTION: MotionDefaults<never> = {};
+
+/**
  * Separator: its fade as the selection moves next to it. v1's `withTiming`
  * without an easing used Reanimated's default curve, the motion default.
  */

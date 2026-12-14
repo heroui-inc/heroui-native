@@ -1,4 +1,9 @@
-import { forwardRef, useMemo } from 'react';
+import {
+  createContext as createReactContext,
+  forwardRef,
+  useContext,
+  useMemo,
+} from 'react';
 import { HeroText } from '../../helpers/internal/components';
 import {
   AnimationSettingsProvider,
@@ -6,7 +11,11 @@ import {
 } from '../../helpers/internal/contexts';
 import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import type { PressableRef, TextRef } from '../../helpers/internal/types';
-import { childrenToString, createContext } from '../../helpers/internal/utils';
+import {
+  childrenToString,
+  createContext,
+  toDataAttributes,
+} from '../../helpers/internal/utils';
 import * as LabelPrimitives from '../../primitives/label';
 import { useControlField } from '../control-field/control-field.context';
 import { useRadioGroupItem } from '../radio-group/radio-group.context';
@@ -21,6 +30,11 @@ import type {
 const [LabelProvider, useLabel] = createContext<LabelContextValue>({
   name: 'LabelContext',
 });
+
+/** The label's state as data attributes, shared with the text and asterisk */
+const LabelDataContext = createReactContext(
+  toDataAttributes({ disabled: false, invalid: false, required: false })
+);
 
 // --------------------------------------------------
 
@@ -77,8 +91,17 @@ const Label = forwardRef<PressableRef, LabelProps>((props, ref) => {
     [isDisabled, isRequired, isInvalid]
   );
 
+  const dataAttributes = useMemo(
+    () =>
+      toDataAttributes({
+        disabled: isDisabled,
+        invalid: isInvalid,
+        required: isRequired,
+      }),
+    [isDisabled, isInvalid, isRequired]
+  );
+
   const rootClassName = labelClassNames.root({
-    isDisabled,
     isInsideField,
     isInsideControlField,
     className,
@@ -87,18 +110,21 @@ const Label = forwardRef<PressableRef, LabelProps>((props, ref) => {
   return (
     <AnimationSettingsProvider value={animationSettingsContextValue}>
       <LabelProvider value={contextValue}>
-        <LabelPrimitives.Root
-          ref={ref}
-          isDisabled={isDisabled}
-          className={rootClassName}
-          {...restProps}
-        >
-          {stringifiedChildren ? (
-            <LabelText>{stringifiedChildren}</LabelText>
-          ) : (
-            children
-          )}
-        </LabelPrimitives.Root>
+        <LabelDataContext.Provider value={dataAttributes}>
+          <LabelPrimitives.Root
+            ref={ref}
+            isDisabled={isDisabled}
+            className={rootClassName}
+            {...restProps}
+            {...dataAttributes}
+          >
+            {stringifiedChildren ? (
+              <LabelText>{stringifiedChildren}</LabelText>
+            ) : (
+              children
+            )}
+          </LabelPrimitives.Root>
+        </LabelDataContext.Provider>
       </LabelProvider>
     </AnimationSettingsProvider>
   );
@@ -110,12 +136,10 @@ const LabelText = forwardRef<TextRef, LabelTextProps>((props, ref) => {
   const { children, className, classNames, styles, style, ...restProps } =
     props;
 
-  const { isDisabled, isRequired, isInvalid } = useLabel();
+  const { isRequired } = useLabel();
+  const dataAttributes = useContext(LabelDataContext);
 
-  const { text, asterisk } = labelClassNames.label({
-    isDisabled,
-    isInvalid,
-  });
+  const { text, asterisk } = labelClassNames.label();
 
   const textClassName = text({
     className: [className, classNames?.text],
@@ -131,10 +155,15 @@ const LabelText = forwardRef<TextRef, LabelTextProps>((props, ref) => {
       className={textClassName}
       style={[style, styles?.text]}
       {...restProps}
+      {...dataAttributes}
     >
       {children}
       {isRequired && (
-        <HeroText className={asteriskClassName} style={styles?.asterisk}>
+        <HeroText
+          className={asteriskClassName}
+          style={styles?.asterisk}
+          {...dataAttributes}
+        >
           {' '}
           *
         </HeroText>
@@ -158,6 +187,8 @@ LabelText.displayName = DISPLAY_NAME.LABEL_TEXT;
  * it renders as Text. Otherwise renders children as-is. Shows asterisk when required.
  *
  * Props flow from Label to sub-components via context (isDisabled, isRequired, isInvalid).
+ * The root, the text and the asterisk carry `data-disabled`, `data-invalid`
+ * and `data-required`, so each state's look is a class.
  *
  * @see Full documentation: https://heroui.com/docs/native/components/label
  */

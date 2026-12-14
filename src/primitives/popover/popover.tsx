@@ -103,7 +103,7 @@ const Root = forwardRef<RootRef, RootProps>(
 // --------------------------------------------------
 
 const Trigger = forwardRef<TriggerRef, TriggerProps>(
-  ({ asChild, onPress: onPressProp, isDisabled = false, ...props }, ref) => {
+  ({ asChild, onPress: onPressProp, isDisabled, ...props }, ref) => {
     const {
       onOpenChange,
       isOpen,
@@ -115,7 +115,8 @@ const Trigger = forwardRef<TriggerRef, TriggerProps>(
       presentation,
     } = useRootContext();
 
-    const isDisabledValue = isDisabled ?? isDisabledRoot ?? undefined;
+    // The root disables every trigger; a trigger can only add to it
+    const isDisabledValue = Boolean(isDisabled || isDisabledRoot);
     const { width: windowWidth, height: windowHeight } = useWindowDimensions();
 
     const augmentedRef = useAugmentedRef({

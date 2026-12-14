@@ -1,6 +1,13 @@
 export * from './cn';
 export { default as colorKit } from './color-kit';
 
+// State as data attributes: the look of each state is a `data-*` class
+export { toDataAttributes } from '../../internal/utils/data-attributes';
+export type {
+  DataAttributes,
+  DataState,
+} from '../../internal/utils/data-attributes';
+
 // Motion: the helpers the library's own parts are built with
 export {
   BASE_MOTION,

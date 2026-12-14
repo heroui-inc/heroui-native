@@ -33,7 +33,11 @@ export interface InputOTPGroupRenderProps {
  */
 export interface InputOTPRootProps extends InputOTPPrimitivesTypes.RootProps {
   /**
-   * Additional CSS classes
+   * Classes for the root. Each state is a data attribute: `data-focused`,
+   * `data-disabled`, `data-invalid`, `data-complete` (every slot filled).
+   *
+   * @example
+   * <InputOTP className="data-[complete=true]:opacity-80" />
    */
   className?: string;
   /**
@@ -80,7 +84,10 @@ export type InputOTPGroupRef = InputOTPPrimitivesTypes.GroupRef;
  * content (e.g. a frosted-glass blur layer when the theme is `glass`).
  */
 export type InputOTPSlotBackgroundProps = ViewProps & {
-  /** Additional CSS classes */
+  /**
+   * Classes for the background. It carries the slot's `data-active`,
+   * `data-filled`, `data-invalid`, `data-disabled`.
+   */
   className?: string;
   /**
    * Theme color token forwarded to the theme content as the opaque fallback
@@ -101,7 +108,13 @@ export interface InputOTPSlotProps extends InputOTPPrimitivesTypes.SlotProps {
    */
   variant?: 'primary' | 'secondary';
   /**
-   * Additional CSS classes
+   * Classes for the slot. Each state is a data attribute: `data-active`
+   * (where the next character goes), `data-filled`, `data-invalid`,
+   * `data-disabled`; the slot's background, placeholder, value and caret
+   * carry them too.
+   *
+   * @example
+   * <InputOTP.Slot index={0} className="data-[filled=true]:border-accent" />
    */
   className?: string;
   /**
@@ -144,7 +157,8 @@ export interface InputOTPSlotPlaceholderProps extends TextProps {
    */
   children?: string;
   /**
-   * Additional CSS classes
+   * Classes for the placeholder. It carries the slot's `data-active`,
+   * `data-filled`, `data-invalid`, `data-disabled`.
    */
   className?: string;
 }
@@ -179,7 +193,11 @@ export interface InputOTPSlotValueProps extends TextProps {
    */
   children?: string;
   /**
-   * Additional CSS classes
+   * Classes for the character. It carries the slot's `data-active`,
+   * `data-filled`, `data-invalid`, `data-disabled`.
+   *
+   * @example
+   * <InputOTP.SlotValue className="data-[invalid=true]:text-danger" />
    */
   className?: string;
   /** How the character flips in and out, see {@link InputOTPSlotValueAnimation} */
@@ -211,7 +229,8 @@ export type InputOTPSlotCaretAnimation = MotionLoopAnimation;
 export interface InputOTPSlotCaretProps extends ViewProps {
   /**
    * Classes for the caret. The blink runs on a view around it, so
-   * `opacity-*` and transform classes work here.
+   * `opacity-*` and transform classes work here. It carries the slot's
+   * `data-active`, `data-filled`, `data-invalid`, `data-disabled`.
    */
   className?: string;
   /** How the caret blinks, see {@link InputOTPSlotCaretAnimation} */

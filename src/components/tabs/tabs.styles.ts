@@ -54,27 +54,17 @@ const scrollViewContentContainer = tv({
   },
 });
 
+/**
+ * Trigger and label. Their states are data attributes (`data-selected`,
+ * `data-pressed`, `data-disabled`); `tabs.css` gives the disabled trigger and
+ * the selected label their looks.
+ */
 const trigger = tv({
   base: 'tabs__trigger',
-  variants: {
-    isDisabled: {
-      true: 'disabled:element-disabled',
-      false: '',
-    },
-  },
-  defaultVariants: {
-    isDisabled: false,
-  },
 });
 
 const label = tv({
   base: 'tabs__label',
-  variants: {
-    isSelected: {
-      true: 'tabs__label--is-selected',
-      false: 'tabs__label--is-selected-false',
-    },
-  },
 });
 
 /**

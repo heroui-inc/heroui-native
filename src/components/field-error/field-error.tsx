@@ -70,7 +70,11 @@ const FieldErrorRoot = forwardRef<ViewRef, FieldErrorRootProps>(
 
     const stringifiedChildren = childrenToString(children);
     const renderedChildren = stringifiedChildren ? (
-      <HeroText className={textClassName} style={styles?.text} {...textProps}>
+      <HeroText
+        {...textProps}
+        className={textClassName}
+        style={[styles?.text, textProps?.style]}
+      >
         {stringifiedChildren}
       </HeroText>
     ) : (

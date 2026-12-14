@@ -5,6 +5,7 @@ import type {
   Motion,
   MotionAnimation,
   MotionDisableAllAnimation,
+  MotionPressableStyle,
   MotionStyle,
 } from '../../helpers/internal/motion';
 import type { ScrollViewRef, ViewRef } from '../../helpers/internal/types';
@@ -149,13 +150,25 @@ export interface TabsTriggerRenderProps {
   value: string;
   /** Whether the trigger is disabled */
   isDisabled: boolean;
+  /** Whether the trigger is pressed */
+  isPressed: boolean;
 }
 
 /**
- * Props for the TabsTrigger component
+ * Motion of a trigger, or of its label, between states.
+ * - `undefined`: default motion: the label's selected color, and any state
+ *   class you add, animate on the base timing (200 ms, `ease-out`)
+ * - `false`: the part changes at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings
+ *
+ * @example
+ * <Tabs.Label animation={{ color: { duration: 120 } }} />
  */
+export type TabsTriggerAnimation = MotionAnimation;
+
 export interface TabsTriggerProps
-  extends Omit<TabsPrimitivesTypes.TriggerProps, 'children'> {
+  extends Omit<TabsPrimitivesTypes.TriggerProps, 'children' | 'style'> {
   /**
    * The unique value identifying this tab
    */
@@ -166,9 +179,21 @@ export interface TabsTriggerProps
    */
   isDisabled?: boolean;
   /**
-   * Additional CSS classes for the trigger element
+   * Classes for the trigger. Each state is a data attribute:
+   * `data-selected`, `data-pressed`, `data-disabled`; the label carries
+   * them too.
+   *
+   * @example
+   * <Tabs.Trigger className="rounded-full data-[selected=true]:bg-accent-soft" />
    */
   className?: string;
+  /**
+   * Raw override: wins over className and the trigger's own motion. Accepts
+   * a function of the pressed state.
+   */
+  style?: MotionPressableStyle;
+  /** How the trigger moves between states. See {@link TabsTriggerAnimation}. */
+  animation?: TabsTriggerAnimation;
   /**
    * Child elements to render inside the trigger, or a render function
    */
@@ -180,11 +205,24 @@ export interface TabsTriggerProps
 /**
  * Props for the TabsLabel component
  */
-export interface TabsLabelProps extends TabsPrimitivesTypes.LabelProps {
+export interface TabsLabelProps
+  extends Omit<TabsPrimitivesTypes.LabelProps, 'style'> {
   /**
-   * Additional CSS classes for the label element
+   * Classes for the label. It carries its trigger's states
+   * (`data-selected`, `data-pressed`, `data-disabled`); the selected color is
+   * a `data-selected` rule.
+   *
+   * @example
+   * <Tabs.Label className="data-[selected=true]:text-accent" />
    */
   className?: string;
+  /**
+   * Style of the label. Accepts your own Reanimated CSS animations and
+   * `useAnimatedStyle` results.
+   */
+  style?: MotionStyle;
+  /** How the label moves between states. See {@link TabsTriggerAnimation}. */
+  animation?: TabsTriggerAnimation;
   /**
    * React children elements
    */
@@ -303,7 +341,7 @@ export interface TabsContentProps extends TabsPrimitivesTypes.ContentProps {
    */
   value: string;
   /**
-   * Additional CSS classes for the content element
+   * Classes for the content. `data-selected` reflects whether the panel is active.
    */
   className?: string;
   /**

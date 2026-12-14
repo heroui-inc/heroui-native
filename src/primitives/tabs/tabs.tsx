@@ -145,6 +145,7 @@ const Content = ({
       aria-labelledby={getTabNativeID(store.nativeID, tabValue)}
       role="tabpanel"
       {...props}
+      data-selected={mode === 'visible'}
     />
   );
 

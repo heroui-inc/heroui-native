@@ -69,10 +69,14 @@
     border-radius: var(--radius-3xl);
   }
 
-  /* Tag - booleans (declared after variant so selection wins the cascade) */
+  /* Tag - states */
 
-  .tag-group__tag--is-selected {
+  .tag-group__tag[data-selected='true'] {
     background-color: var(--color-accent-soft);
+  }
+
+  .tag-group__tag[data-disabled='true'] {
+    @apply element-disabled;
   }
 
   .tag-group__tag-label {
@@ -97,7 +101,7 @@
     line-height: var(--text-base--line-height);
   }
 
-  .tag-group__tag-label--is-selected {
+  .tag-group__tag-label[data-selected='true'] {
     color: var(--color-accent-soft-foreground);
   }
 

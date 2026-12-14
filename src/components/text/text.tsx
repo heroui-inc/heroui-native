@@ -2,7 +2,7 @@ import { forwardRef } from 'react';
 import { HeroText } from '../../helpers/internal/components';
 import type { TextRef } from '../../helpers/internal/types';
 import { DISPLAY_NAME, DYNAMIC_TYPE_RAMP } from './text.constants';
-import { styleSheet, textClassNames } from './text.styles';
+import { textClassNames } from './text.styles';
 import type {
   TextCodeProps,
   TextHeadingProps,
@@ -35,14 +35,13 @@ const TextRoot = forwardRef<TextRef, TextRootProps>((props, ref) => {
   });
 
   const resolvedNumberOfLines = numberOfLines ?? (truncate ? 1 : undefined);
-  const resolvedStyle = type === 'code' ? [styleSheet.code, style] : style;
 
   return (
     <HeroText
       ref={ref}
       className={rootClassName}
       numberOfLines={resolvedNumberOfLines}
-      style={resolvedStyle}
+      style={style}
       {...restProps}
     >
       {children}
@@ -108,9 +107,8 @@ TextCode.displayName = DISPLAY_NAME.TEXT_CODE;
  * `type` and exposes orthogonal `align`, `color`, `weight`, and `truncate`
  * props. `truncate` is implemented via React Native's `numberOfLines={1}`;
  * an explicit `numberOfLines` prop, if provided, takes precedence. When
- * `type="code"`, the platform-appropriate monospace `fontFamily` from
- * `styleSheet.code` is merged into `style` (since the project's NativeWind
- * theme has no `font-mono` token).
+ * `type="code"`, the platform's monospace font comes from the `code` type's
+ * class, so a font class replaces it.
  *
  * @component Typography.Heading - Convenience wrapper restricted to heading
  * types (`h1`–`h6`). Sets `accessibilityRole="header"` automatically.
@@ -119,8 +117,7 @@ TextCode.displayName = DISPLAY_NAME.TEXT_CODE;
  * types (`body`, `body-sm`, `body-xs`).
  *
  * @component Typography.Code - Chip-styled inline monospaced text. Thin
- * wrapper that forces `type="code"`; the monospace `fontFamily` is applied
- * at the root.
+ * wrapper that forces `type="code"`.
  *
  * @see Full documentation: https://heroui.com/docs/native/components/typography
  */

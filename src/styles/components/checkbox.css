@@ -45,7 +45,7 @@
 
   /* Root - invalid while unselected: no fill behind the danger border */
 
-  .checkbox__root--is-selected-false--is-invalid {
+  .checkbox__root[data-invalid='true'][data-selected='false'] {
     background-color: transparent;
   }
 

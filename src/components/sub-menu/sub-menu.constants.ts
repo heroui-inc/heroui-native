@@ -30,6 +30,13 @@ export const DEFAULT_INDICATOR_ICON_SIZE = 16;
 export const DEFAULT_ROOT_CONTENT_PADDING_TOP = 12;
 
 /**
+ * Trigger: no tuned channels; its dim while another sub-menu is open, and
+ * any state class the app adds, animate on the base timing (200 ms,
+ * `ease-out`).
+ */
+export const TRIGGER_MOTION: MotionDefaults<never> = {};
+
+/**
  * Trigger indicator: the chevron's turn. v1's spring (stiffness 1000,
  * damping 140, mass 4) as a period and a bounce, rounded to 5 ms
  * (397.4 → 395).

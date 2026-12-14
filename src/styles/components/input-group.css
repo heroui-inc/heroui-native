@@ -11,7 +11,7 @@
     gap: calc(var(--spacing) * 3);
   }
 
-  .input-group__prefix--is-disabled {
+  .input-group__prefix[data-disabled='true'] {
     opacity: var(--opacity-disabled);
   }
 
@@ -27,7 +27,7 @@
     gap: calc(var(--spacing) * 3);
   }
 
-  .input-group__suffix--is-disabled {
+  .input-group__suffix[data-disabled='true'] {
     opacity: var(--opacity-disabled);
   }
 }

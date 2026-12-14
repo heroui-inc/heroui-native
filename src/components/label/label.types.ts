@@ -25,7 +25,12 @@ export interface LabelProps extends LabelPrimitivesTypes.RootProps {
   isInvalid?: boolean;
 
   /**
-   * Additional CSS classes
+   * Classes for the label. Each state is a data attribute:
+   * `data-disabled`, `data-invalid`, `data-required`; the text and the
+   * asterisk carry them too.
+   *
+   * @example
+   * <Label className="data-[disabled=true]:opacity-30" />
    */
   className?: string;
 
@@ -42,11 +47,16 @@ export interface LabelProps extends LabelPrimitivesTypes.RootProps {
  */
 export interface LabelTextProps extends LabelPrimitivesTypes.TextProps {
   /**
-   * Additional CSS classes
+   * Classes for the text. It carries the label's `data-disabled`,
+   * `data-invalid` and `data-required`.
+   *
+   * @example
+   * <Label.Text className="data-[invalid=true]:text-warning" />
    */
   className?: string;
   /**
-   * Additional CSS classes for different parts of the label
+   * Additional CSS classes for different parts of the label. The text and
+   * the asterisk carry the label's data attributes.
    */
   classNames?: ElementSlots<LabelSlots>;
   /**

@@ -1,4 +1,8 @@
-import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
+import type {
+  MotionAnimation,
+  MotionDisableAllAnimation,
+  MotionPressableStyle,
+} from '../../helpers/internal/motion';
 import type { ItemProps, RootProps } from '../../primitives/radio-group';
 
 /**
@@ -31,6 +35,8 @@ export interface RadioGroupItemContextValue {
   variant?: 'primary' | 'secondary';
   /** Callback to change the selection state (selects this item in the group) */
   onSelectedChange?: (isSelected: boolean) => void;
+  /** Whether the item is pressed: the radio inside shows it as `data-pressed` */
+  isPressed: boolean;
 }
 
 /**
@@ -43,12 +49,28 @@ export interface RadioGroupItemRenderProps {
   isDisabled: boolean;
   /** Whether the radio item is invalid */
   isInvalid: boolean;
+  /** Whether the radio item is pressed */
+  isPressed: boolean;
 }
+
+/**
+ * Motion of the item row between states.
+ * - `undefined`: the state classes you add animate on the base timing
+ *   (200 ms, `ease-out`); the item has no motion of its own
+ * - `false`: the item changes at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings
+ *
+ * @example
+ * <RadioGroup.Item className="data-[selected=true]:bg-accent-soft" animation={{ duration: 150 }} />
+ */
+export type RadioGroupItemAnimation = MotionAnimation;
 
 /**
  * Props for the RadioGroupItem component
  */
-export interface RadioGroupItemProps extends Omit<ItemProps, 'children'> {
+export interface RadioGroupItemProps
+  extends Omit<ItemProps, 'children' | 'style'> {
   /** Radio item content, or a render function */
   children?:
     | React.ReactNode
@@ -59,6 +81,20 @@ export interface RadioGroupItemProps extends Omit<ItemProps, 'children'> {
    * @default 'primary'
    */
   variant?: 'primary' | 'secondary';
-  /** Custom class name */
+  /**
+   * Classes for the item. Each state is a data attribute: `data-selected`,
+   * `data-pressed`, `data-disabled`, `data-invalid`. Pressing the item also
+   * presses the radio inside.
+   *
+   * @example
+   * <RadioGroup.Item className="rounded-xl data-[selected=true]:bg-accent-soft" />
+   */
   className?: string;
+  /**
+   * Raw override: wins over className and the item's own motion. Accepts a
+   * function of the pressed state.
+   */
+  style?: MotionPressableStyle;
+  /** How the item moves between states. See {@link RadioGroupItemAnimation}. */
+  animation?: RadioGroupItemAnimation;
 }

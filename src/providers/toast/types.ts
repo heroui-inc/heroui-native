@@ -11,10 +11,39 @@ import type {
 } from './toast-store';
 
 /**
+ * Classes for the parts of a default toast, the one `toast.show()` renders
+ * from a string or a config. A custom `component` styles its own parts.
+ */
+export interface ToastDefaultClassNames {
+  /** The toast (`Toast`) */
+  root?: string;
+  /** The icon or spinner slot (`Toast.Indicator`) */
+  indicator?: string;
+  /** The column holding the title and description */
+  content?: string;
+  /** The label (`Toast.Title`) */
+  title?: string;
+  /** The description (`Toast.Description`) */
+  description?: string;
+  /** The action button (`Toast.Action`) */
+  action?: string;
+  /** The countdown bar's track (`Toast.Progress`) */
+  progress?: string;
+  /** The countdown bar itself */
+  progressIndicator?: string;
+}
+
+/**
  * Global toast configuration
  * These values are used as defaults for all toasts unless overridden locally
  */
-export interface ToastGlobalConfig extends ToastBaseConfig {}
+export interface ToastGlobalConfig extends ToastBaseConfig {
+  /**
+   * Classes for the parts of every default toast. A toast's own
+   * `classNames` are added to these.
+   */
+  classNames?: ToastDefaultClassNames;
+}
 
 /**
  * Distance of the toasts from the screen edges
@@ -252,6 +281,14 @@ export interface ToastShowConfig extends ToastBaseConfig {
    * @default false
    */
   hasProgress?: boolean;
+  /**
+   * Classes for the toast's parts, added to the provider's
+   * `defaultProps.classNames`
+   *
+   * @example
+   * toast.show({ label: 'Saved', classNames: { root: 'bg-success-soft' } });
+   */
+  classNames?: ToastDefaultClassNames;
   /**
    * Callback function called when the toast is shown
    */

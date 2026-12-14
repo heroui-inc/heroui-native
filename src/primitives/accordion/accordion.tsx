@@ -68,7 +68,7 @@ const Header = ({ asChild, ref, ...props }: HeaderProps) => {
       ref={ref}
       role="heading"
       aria-expanded={isExpanded}
-      aria-disabled={config.isDisabled ?? itemDisabled}
+      aria-disabled={Boolean(config.isDisabled || itemDisabled)}
       {...props}
     />
   );

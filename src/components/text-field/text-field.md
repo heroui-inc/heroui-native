@@ -208,6 +208,26 @@ export const TextInputContent = () => {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/text-field.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `TextField`:
+
+| Attribute       | `true` when           |
+| --------------- | --------------------- |
+| `data-disabled` | The field is disabled |
+| `data-invalid`  | The field is invalid  |
+| `data-required` | The field is required |
+
+```tsx
+<TextField isInvalid className="data-[invalid=true]:gap-2">
+  ...
+</TextField>
+```
+
+The parts inside carry their own: [Label](../label/label.md#data-attributes), [Input](../input/input.md#data-attributes), [TextArea](../text-area/text-area.md#data-attributes) and [Description](../description/description.md#data-attributes).
+
 ## API Reference
 
 ### TextField

@@ -1,6 +1,13 @@
-import { forwardRef, useLayoutEffect, useMemo, useState } from 'react';
+import {
+  createContext as createReactContext,
+  forwardRef,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { type GestureResponderEvent, View } from 'react-native';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { withUniwind } from 'uniwind';
 import { CloseIcon } from '../../helpers/internal/components';
 import {
   AnimationSettingsProvider,
@@ -8,9 +15,10 @@ import {
 } from '../../helpers/internal/contexts';
 import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import type { TextInputComponent, ViewRef } from '../../helpers/internal/types';
-import { createContext } from '../../helpers/internal/utils';
+import { createContext, toDataAttributes } from '../../helpers/internal/utils';
 import { Button } from '../button';
 import { Input } from '../input';
+import { usePressableFeedback } from '../pressable-feedback';
 import { DISPLAY_NAME } from './search-field.constants';
 import { searchFieldClassNames } from './search-field.styles';
 import type {
@@ -24,6 +32,10 @@ import type {
 } from './search-field.types';
 import { SearchIcon } from './search-icon';
 
+/** The icons take their color from a class (`colorClassName="accent-*"`) */
+const StyledSearchIcon = withUniwind(SearchIcon);
+const StyledCloseIcon = withUniwind(CloseIcon);
+
 const [SearchFieldProvider, useSearchField] =
   createContext<SearchFieldContextType>({
     name: 'SearchFieldContext',
@@ -35,6 +47,11 @@ const [SearchFieldSlotsProvider, useSearchFieldSlots] =
     name: 'SearchFieldSlotsContext',
     strict: false,
   });
+
+/** The field's state as data attributes, shared with the search icon */
+const SearchFieldDataContext = createReactContext(
+  toDataAttributes({ disabled: false, invalid: false, required: false })
+);
 
 /**
  * Registers an optional SearchField slot for the lifetime of the caller.
@@ -103,6 +120,16 @@ const SearchFieldRoot = forwardRef<ViewRef, SearchFieldProps>((props, ref) => {
     [isDisabled, isInvalid, isRequired]
   );
 
+  const dataAttributes = useMemo(
+    () =>
+      toDataAttributes({
+        disabled: isDisabled,
+        invalid: isInvalid,
+        required: isRequired,
+      }),
+    [isDisabled, isInvalid, isRequired]
+  );
+
   const animationSettingsContextValue = useMemo(
     () => ({
       isAllAnimationsDisabled,
@@ -115,9 +142,16 @@ const SearchFieldRoot = forwardRef<ViewRef, SearchFieldProps>((props, ref) => {
       <SearchFieldSlotsProvider value={searchFieldSlotsContextValue}>
         <AnimationSettingsProvider value={animationSettingsContextValue}>
           <FormFieldProvider value={formFieldContextValue}>
-            <View ref={ref} className={rootClassName} {...restProps}>
-              {children}
-            </View>
+            <SearchFieldDataContext.Provider value={dataAttributes}>
+              <View
+                ref={ref}
+                className={rootClassName}
+                {...restProps}
+                {...dataAttributes}
+              >
+                {children}
+              </View>
+            </SearchFieldDataContext.Provider>
           </FormFieldProvider>
         </AnimationSettingsProvider>
       </SearchFieldSlotsProvider>
@@ -149,6 +183,7 @@ const SearchFieldSearchIcon = forwardRef<ViewRef, SearchFieldSearchIconProps>(
 
     const slots = useSearchFieldSlots();
     useRegisterSearchFieldSlot(slots?.setHasSearchIcon);
+    const dataAttributes = useContext(SearchFieldDataContext);
 
     const searchIconClassName = searchFieldClassNames.searchIcon({ className });
 
@@ -160,9 +195,18 @@ const SearchFieldSearchIcon = forwardRef<ViewRef, SearchFieldSearchIconProps>(
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         {...restProps}
+        {...dataAttributes}
       >
         {children ?? (
-          <SearchIcon size={iconProps?.size} color={iconProps?.color} />
+          <StyledSearchIcon
+            size={iconProps?.size}
+            className={iconProps?.className}
+            color={iconProps?.color}
+            colorClassName={searchFieldClassNames.searchIconColor({
+              className: iconProps?.colorClassName,
+            })}
+            {...dataAttributes}
+          />
         )}
       </View>
     );
@@ -215,13 +259,39 @@ const SearchFieldInput: TextInputComponent<SearchFieldInputProps> = forwardRef(
 
 // --------------------------------------------------
 
+/**
+ * The clear button's default icon. It carries the button's states, so its
+ * `colorClassName` can change on press: `data-[pressed=true]:accent-foreground`.
+ */
+function SearchFieldClearButtonIcon({
+  iconProps,
+}: {
+  iconProps: SearchFieldClearButtonProps['iconProps'];
+}) {
+  const { isPressed, isDisabled } = usePressableFeedback();
+
+  return (
+    <StyledCloseIcon
+      size={iconProps?.size}
+      defaultSize={14}
+      className={iconProps?.className}
+      color={iconProps?.color}
+      colorClassName={searchFieldClassNames.clearButtonIconColor({
+        className: iconProps?.colorClassName,
+      })}
+      {...toDataAttributes({ pressed: isPressed, disabled: isDisabled })}
+    />
+  );
+}
+
+// --------------------------------------------------
+
 const SearchFieldClearButton = forwardRef<ViewRef, SearchFieldClearButtonProps>(
   (props, ref) => {
     const { iconProps, className, children, onPress, ...restProps } = props;
 
     const searchField = useSearchField();
     const slots = useSearchFieldSlots();
-    const themeColorMuted = useThemeColor('muted');
 
     /**
      * Register before the empty-value early return so composed ClearButtons
@@ -258,12 +328,7 @@ const SearchFieldClearButton = forwardRef<ViewRef, SearchFieldClearButtonProps>(
         onPress={handlePress}
         {...restProps}
       >
-        {children ?? (
-          <CloseIcon
-            size={iconProps?.size ?? 14}
-            color={iconProps?.color ?? themeColorMuted}
-          />
-        )}
+        {children ?? <SearchFieldClearButtonIcon iconProps={iconProps} />}
       </Button>
     );
   }
@@ -283,6 +348,8 @@ SearchFieldClearButton.displayName = DISPLAY_NAME.SEARCH_FIELD_CLEAR_BUTTON;
  * @component SearchField - Root container that accepts `value`, `onChange`,
  * `isDisabled`, `isInvalid`, and `isRequired`, providing them to children via
  * SearchFieldContext. Also provides FormFieldProvider and animation settings.
+ * Carries `data-disabled`, `data-invalid` and `data-required`; the search
+ * icon carries them too.
  *
  * @component SearchField.Group - Flex-row container for the search icon, input,
  * and clear button.

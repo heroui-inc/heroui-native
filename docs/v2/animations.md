@@ -4,7 +4,7 @@ In v2, `className` decides what each state of a component looks like, and the `a
 
 ## What changed
 
-- **Every animated state is a data attribute.** A part that animates exposes the states it animates on (`data-selected`, `data-pressed`, `data-open`, `data-dragging`…). The look of each state is a class: `data-[selected=true]:bg-success`.
+- **Every state is a data attribute.** Each part carries its runtime state (`data-selected`, `data-pressed`, `data-open`, `data-dragging`…), always `true` or `false`, including labels and icons inside it. The look of each state is a class: `data-[selected=true]:bg-success`. The full contract and the attributes of every part: [Data attributes](./data-attributes.md).
 - **No property is reserved for animation.** `isAnimatedStyleActive` is removed from every part, and so are the "occupied by animations, cannot be set via className" notes. Where a library worklet still drives a property (a gesture, a measured position), it runs on an internal view, or the app's own worklet takes the property over.
 - **One `animation` shape across the library.** A curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }`; `false` turns a part's motion off; `'disable-all'` on a compound root turns it off for every part inside. Property keys retime one property (`{ transform: { duration: 222, bounce: -0.06 } }`), turn it off (`{ opacity: false }`) or opt a layout property in (`{ width: true }`).
 - **Values left `animation`.** v1's `value`, `timingConfig`, `springConfig`, `{ type, config }`, `speed`, `state` and `'disabled'` are gone. Values are classes; timings are `Motion`.
@@ -172,7 +172,7 @@ function Pill({
 - Uniwind: test under Pro; ask the maintainers whether `withUniwind` over `Animated.createAnimatedComponent` is supported.
 - Not checked yet: fast repeated toggles, re-render cost of `data-pressed` in long lists, CSS transitions on SVG.
 - Gaps found by writing app examples against the API:
-  - No `data-selected` on `Tabs.Trigger` / `Tabs.Indicator`, no press state on `Button.Label`, no `data-*` or `animation` on `RadioGroup.Item` and `InputOTP.Slot`: those looks can't animate from classes yet.
+  - `InputOTP.Slot` carries its states (`data-active`, `data-filled`, `data-invalid`, `data-disabled`) but is not animated: its outline changes at once. (`Tabs.Trigger`, `Tabs.Label`, `Button.Label` and `RadioGroup.Item` are animated now, see [Data attributes](./data-attributes.md).)
   - No exit for `Avatar.Fallback`; ScrollShadow animates only hiding; the Slider thumb container and a tap on the track don't animate.
   - State transitions have no timing per direction (a `delay` applies both ways).
   - `useDialogAnimation().progress` moves only during a swipe; `useBottomSheetAnimation()` works only inside the sheet; BottomSheet `'disable-all'` doesn't reach `resize()` or native dismissals.

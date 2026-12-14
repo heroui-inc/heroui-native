@@ -74,6 +74,13 @@ type RenderProps<T extends React.ElementType<any>> = Omit<
 > & { children?: React.ReactNode };
 
 /**
+ * The props an image part hands to `render`. An interface, not an alias:
+ * generated declarations refer to it by name instead of writing out React
+ * Native's image props, whose own types are not exported.
+ */
+interface ImageRenderProps extends RenderProps<typeof Image> {}
+
+/**
  * Component props with the optional `render` prop, which replaces the
  * element the component renders
  */
@@ -256,6 +263,7 @@ export type {
   ComponentPropsWithRender,
   ForceMountable,
   ImageRef,
+  ImageRenderProps,
   Insets,
   PlainTextProps,
   PlainViewProps,

@@ -141,13 +141,15 @@ function connectLegendListGeometry(
     gap: number;
     isRTL?: boolean;
     isLeftRightSwapped?: boolean;
-  }
-): { sync: (key: string) => void; disconnect: () => void } {
+  },
+  dimensions = { height: 0, total: 0, viewport: 0 }
+) {
   const { offsetX, gap, isRTL = false, isLeftRightSwapped = false } = options;
-  let height = 0;
-  let total = 0;
 
   const sync = (key: TabsValue) => {
+    const { height, total, viewport } = dimensions;
+    const width = Math.max(total + offsetX * 2, viewport);
+    if (total > 0) layout.listWidth.set(width);
     if (key === undefined || height === 0) return;
     const state = list.getState();
     const position = state.positionByKey(key);
@@ -157,23 +159,26 @@ function connectLegendListGeometry(
     // LegendList's physical offset (what it sets as the item's `left`),
     // then where that lands from the left edge once React Native has
     // swapped `left`/`right` under app-wide RTL.
-    const physical = isRTL ? total - position - size : position;
-    const fromLeft = isLeftRightSwapped ? total - physical - size : physical;
+    const strip = width - offsetX * 2;
+    const triggerWidth = size - gap;
+    const physical = isRTL ? strip - position - triggerWidth : position;
+    const fromLeft = isLeftRightSwapped
+      ? strip - physical - triggerWidth
+      : physical;
     layout.setMeasurements(key, {
       x: offsetX + fromLeft,
-      width: size - gap,
+      width: triggerWidth,
       height,
     });
   };
 
   const state = list.getState();
   const unsubscribeHeight = state.listen('otherAxisSize', (next) => {
-    height = next;
+    dimensions.height = next;
     sync(value.get());
   });
   const unsubscribeTotal = state.listen('totalSize', (next) => {
-    total = next;
-    layout.listWidth.set(next + offsetX * 2);
+    dimensions.total = next;
     sync(value.get());
   });
 
@@ -182,10 +187,11 @@ function connectLegendListGeometry(
     unsubscribePosition();
     unsubscribePosition = noop;
     const key = value.get();
-    if (key === undefined) return;
-    unsubscribePosition = list
-      .getState()
-      .listenToPosition(key, () => sync(key));
+    if (key !== undefined) {
+      unsubscribePosition = list
+        .getState()
+        .listenToPosition(key, () => sync(key));
+    }
     sync(key);
   };
   follow();
@@ -193,6 +199,10 @@ function connectLegendListGeometry(
 
   return {
     sync,
+    resize(width: number) {
+      dimensions.viewport = width;
+      sync(value.get());
+    },
     disconnect: () => {
       unsubscribeHeight();
       unsubscribeTotal();

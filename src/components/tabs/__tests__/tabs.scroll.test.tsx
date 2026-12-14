@@ -363,6 +363,52 @@ describe('connectLegendListGeometry', () => {
     expect(layout.listWidth.get()).toBe(210);
   });
 
+  it('retains measured sizes across direction changes without a new size event', () => {
+    const fake = fakeLegendList();
+    const layout = createTabsLayoutStore();
+    const selected = signal<string | undefined>('notifications');
+    const dimensions = { height: 0, total: 0, viewport: 0 };
+    const connect = (isRTL: boolean) =>
+      connectLegendListGeometry(
+        fake.list,
+        selected,
+        layout,
+        { isRTL, gap: 4, offsetX: 1 },
+        dimensions
+      );
+
+    fake.sizes.set('notifications', 119);
+    fake.move('notifications', 196);
+    const rtl = connect(true);
+    fake.emit('otherAxisSize', 36);
+    fake.emit('totalSize', 389);
+    rtl.disconnect();
+
+    const ltr = connect(false);
+    expect(layout.measurements.get('notifications')).toEqual({
+      x: 197,
+      width: 115,
+      height: 36,
+    });
+    fake.move('notifications', 208);
+    expect(layout.measurements.get('notifications')?.x).toBe(209);
+    ltr.disconnect();
+  });
+
+  it('keeps short RTL strips anchored to the trailing edge through rotation', () => {
+    const { fake, layout, connection } = setup({
+      offsetX: 1,
+      gap: 4,
+      isRTL: true,
+    });
+    fake.emit('otherAxisSize', 36);
+    fake.emit('totalSize', 208);
+    connection.resize(800);
+    expect(layout.measurements.get('a')?.x).toBe(719);
+    connection.resize(180);
+    expect(layout.measurements.get('a')?.x).toBe(129);
+  });
+
   it('mirrors positions under soft RTL (items laid out from the right)', () => {
     // Tab "a" is first, so under RTL it is the rightmost item.
     const { fake, layout } = setup({ offsetX: 1, gap: 4, isRTL: true });
@@ -371,9 +417,9 @@ describe('connectLegendListGeometry', () => {
 
     fake.emit('totalSize', 208);
 
-    // physical left = 208 - 0 - 84 = 124, after the 1pt padding
+    // The 4pt trailing gap sits to the left of the 80pt RTL trigger.
     expect(layout.measurements.get('a')).toEqual({
-      x: 125,
+      x: 129,
       width: 80,
       height: 36,
     });
@@ -389,7 +435,7 @@ describe('connectLegendListGeometry', () => {
     fake.emit('otherAxisSize', 36);
     fake.emit('totalSize', 208);
 
-    // LegendList sets `left: 124`, React Native turns it into `right: 124`:
+    // The 80pt trigger starts at 128, React Native mirrors its position:
     // from the left edge that is the logical position again; the indicator
     // re-bases it against its own mirrored anchor.
     expect(layout.measurements.get('a')?.x).toBe(1);

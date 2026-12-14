@@ -191,7 +191,7 @@ function useTabsScroll({
     return () => layout.isScrollView.set(false);
   }, [layout]);
 
-  const handleItemSizeChanged = useLegendListGeometry({
+  const { handleItemSizeChanged, geometry } = useLegendListGeometry({
     listRef,
     store,
     layout,
@@ -227,6 +227,7 @@ function useTabsScroll({
   const handleLayout = (event: LayoutChangeEvent) => {
     onLayoutProp?.(event);
     const { width } = event.nativeEvent.layout;
+    geometry.current?.resize(width);
     if (viewportWidthRef.current !== 0 && viewportWidthRef.current !== width) {
       scrollToSelected(false);
     }
@@ -278,33 +279,45 @@ function useLegendListGeometry({
   gap: number;
   isRTL: boolean;
 }) {
-  const syncRef = useRef<((key: string) => void) | null>(null);
+  const geometry = useRef<ReturnType<typeof connectLegendListGeometry> | null>(
+    null
+  );
+  // LegendList listeners don't replay dimensions when direction or spacing changes.
+  const dimensions = useRef({ height: 0, total: 0, viewport: 0 });
 
   useLayoutEffect(() => {
     const list = listRef.current;
     if (!list) return;
-    const connection = connectLegendListGeometry(list, store.value, layout, {
-      offsetX,
-      gap,
-      isRTL,
-      isLeftRightSwapped: getIsIndicatorAnchorMirrored(
-        I18nManager.isRTL,
-        I18nManager.doLeftAndRightSwapInRTL
-      ),
-    });
-    syncRef.current = connection.sync;
+    const connection = connectLegendListGeometry(
+      list,
+      store.value,
+      layout,
+      {
+        offsetX,
+        gap,
+        isRTL,
+        isLeftRightSwapped: getIsIndicatorAnchorMirrored(
+          I18nManager.isRTL,
+          I18nManager.doLeftAndRightSwapInRTL
+        ),
+      },
+      dimensions.current
+    );
+    geometry.current = connection;
     return () => {
-      syncRef.current = null;
+      geometry.current = null;
       connection.disconnect();
     };
   }, [listRef, store, layout, offsetX, gap, isRTL]);
 
   // A tab can change size without moving (its label changed): LegendList
   // reports it here, not as a position change.
-  return useCallback(
-    (info: { itemKey: string }) => syncRef.current?.(info.itemKey),
+  const handleItemSizeChanged = useCallback(
+    (info: { itemKey: string }) => geometry.current?.sync(info.itemKey),
     []
   );
+
+  return { handleItemSizeChanged, geometry };
 }
 
 /**

@@ -146,20 +146,37 @@ export default function ChipExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/chip.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `Chip` and `Chip.Label`:
+
+| Attribute       | `true` when                       |
+| --------------- | --------------------------------- |
+| `data-pressed`  | The chip is pressed               |
+| `data-disabled` | The chip's `disabled` prop is set |
+
+```tsx
+<Chip onPress={onPress} className="data-[pressed=true]:opacity-70">
+  Filter
+</Chip>
+```
+
 ## API Reference
 
 ### Chip
 
-| prop                | type                                                          | default     | description                                                                               |
-| ------------------- | ------------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
-| `children`          | `React.ReactNode`                                             | -           | Content to render inside the chip                                                         |
-| `size`              | `'sm' \| 'md' \| 'lg'`                                        | `'md'`      | Size of the chip                                                                          |
-| `variant`           | `'primary' \| 'secondary' \| 'tertiary' \| 'soft'`            | `'primary'` | Visual variant of the chip                                                                |
-| `color`             | `'accent' \| 'default' \| 'success' \| 'warning' \| 'danger'` | `'accent'`  | Color theme of the chip                                                                   |
-| `className`         | `string`                                                      | -           | Additional CSS classes to apply                                                           |
-| `animation`         | `"disable-all" \| undefined`                                  | `undefined` | Animation configuration. Use `"disable-all"` to disable all animations including children |
-| `background` | `React.ReactNode` | - | Background layer behind the chip surface. `undefined` renders the theme-aware default for the `secondary` variant and the `primary`/`soft` variants with `color="default"`; custom node replaces it; `null` removes it |
-| `...PressableProps` | `PressableProps`                                              | -           | All Pressable props are supported                                                         |
+| prop                | type                                                          | default     | description                                                                                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`          | `React.ReactNode`                                             | -           | Content to render inside the chip                                                                                                                                                                                      |
+| `size`              | `'sm' \| 'md' \| 'lg'`                                        | `'md'`      | Size of the chip                                                                                                                                                                                                       |
+| `variant`           | `'primary' \| 'secondary' \| 'tertiary' \| 'soft'`            | `'primary'` | Visual variant of the chip                                                                                                                                                                                             |
+| `color`             | `'accent' \| 'default' \| 'success' \| 'warning' \| 'danger'` | `'accent'`  | Color theme of the chip                                                                                                                                                                                                |
+| `className`         | `string`                                                      | -           | Classes for the chip; states are data attributes (`data-pressed`, `data-disabled`)                                                                                                                                     |
+| `animation`         | `"disable-all" \| undefined`                                  | `undefined` | Animation configuration. Use `"disable-all"` to disable all animations including children                                                                                                                              |
+| `background`        | `React.ReactNode`                                             | -           | Background layer behind the chip surface. `undefined` renders the theme-aware default for the `secondary` variant and the `primary`/`soft` variants with `color="default"`; custom node replaces it; `null` removes it |
+| `...PressableProps` | `PressableProps`                                              | -           | All Pressable props are supported                                                                                                                                                                                      |
 
 ### Chip.Background
 
@@ -173,11 +190,11 @@ Absolute-fill container rendered behind the chip surface. With no children, the 
 
 ### Chip.Label
 
-| prop           | type              | default | description                            |
-| -------------- | ----------------- | ------- | -------------------------------------- |
-| `children`     | `React.ReactNode` | -       | Text or content to render as the label |
-| `className`    | `string`          | -       | Additional CSS classes to apply        |
-| `...TextProps` | `TextProps`       | -       | All standard Text props are supported  |
+| prop           | type              | default | description                                                               |
+| -------------- | ----------------- | ------- | ------------------------------------------------------------------------- |
+| `children`     | `React.ReactNode` | -       | Text or content to render as the label                                    |
+| `className`    | `string`          | -       | Classes for the label; carries the chip's `data-pressed`, `data-disabled` |
+| `...TextProps` | `TextProps`       | -       | All standard Text props are supported                                     |
 
 ## Hooks
 

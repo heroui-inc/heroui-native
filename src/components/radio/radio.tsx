@@ -17,6 +17,7 @@ import {
   type MotionLayer,
 } from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
+import { toDataAttributes } from '../../helpers/internal/utils';
 import * as RadioPrimitives from '../../primitives/radio';
 import { useControlField } from '../control-field/control-field.context';
 import { useRadioGroupItem } from '../radio-group/radio-group.context';
@@ -48,19 +49,19 @@ const MotionRadioRoot = createMotionComponent(RadioPrimitives.Root);
 const MotionRadioIndicator = createMotionComponent(RadioPrimitives.Indicator);
 const MotionRadioIndicatorThumb = createMotionComponent(View);
 
-/** The pressed state, shared with the parts for `data-pressed` */
-const RadioPressedContext = createContext(false);
+/** The root's state as data attributes, carried by every part */
+const RadioDataContext = createContext(
+  toDataAttributes({
+    selected: false,
+    pressed: false,
+    disabled: false,
+    invalid: false,
+  })
+);
 
 /** The data attributes every part carries */
 function useRadioDataAttributes() {
-  const { isSelected, isDisabled, isInvalid } = useRadio();
-  const isPressed = useContext(RadioPressedContext);
-  return {
-    'data-selected': isSelected ?? false,
-    'data-pressed': isPressed,
-    'data-disabled': isDisabled ?? false,
-    'data-invalid': isInvalid ?? false,
-  };
+  return useContext(RadioDataContext);
 }
 
 /** The transition of a part inside the radio, from its own `animation` */
@@ -132,8 +133,23 @@ const RadioRoot = forwardRef<RadioPrimitives.RootRef, RadioProps>(
       handlePressOut,
     } = usePressState({ onPressIn, onPressOut });
 
-    // Pressing anywhere on an enclosing ControlField presses the radio too
-    const isPressed = isRadioPressed || (controlField?.isPressed ?? false);
+    // Pressing anywhere on an enclosing ControlField or RadioGroup.Item
+    // presses the radio too
+    const isPressed =
+      isRadioPressed ||
+      (controlField?.isPressed ?? false) ||
+      (radioGroupItemContext?.isPressed ?? false);
+
+    const dataAttributes = useMemo(
+      () =>
+        toDataAttributes({
+          selected: isSelected,
+          pressed: isPressed,
+          disabled: isDisabled,
+          invalid: isInvalid,
+        }),
+      [isSelected, isPressed, isDisabled, isInvalid]
+    );
 
     const rootClassName = radioClassNames.root({ className });
 
@@ -183,17 +199,13 @@ const RadioRoot = forwardRef<RadioPrimitives.RootRef, RadioProps>(
 
     return (
       <AnimationSettingsProvider value={animationSettingsContextValue}>
-        <RadioPressedContext.Provider value={isPressed}>
+        <RadioDataContext.Provider value={dataAttributes}>
           <MotionRadioRoot
             ref={ref}
             variant={finalVariant}
             className={rootClassName}
             style={resolvePressableStyle(style, isPressed)}
             motionLayer={motionLayer}
-            data-selected={isSelected ?? false}
-            data-pressed={isPressed}
-            data-disabled={isDisabled ?? false}
-            data-invalid={isInvalid ?? false}
             isSelected={isSelected}
             onSelectedChange={onSelectedChange}
             isDisabled={isDisabled}
@@ -203,10 +215,11 @@ const RadioRoot = forwardRef<RadioPrimitives.RootRef, RadioProps>(
             onPressOut={handlePressOut}
             {...nestedInGroupA11yProps}
             {...restProps}
+            {...dataAttributes}
           >
             {content}
           </MotionRadioRoot>
-        </RadioPressedContext.Provider>
+        </RadioDataContext.Provider>
       </AnimationSettingsProvider>
     );
   }
@@ -286,8 +299,8 @@ const RadioIndicator = forwardRef<ViewRef, RadioIndicatorProps>(
         className={indicatorClassName}
         style={style}
         motionLayer={motionLayer}
-        {...dataAttributes}
         {...restProps}
+        {...dataAttributes}
       >
         {backgroundElement}
         {children ?? <RadioIndicatorThumb />}
@@ -314,8 +327,8 @@ const RadioIndicatorThumb = forwardRef<ViewRef, RadioIndicatorThumbProps>(
         className={thumbClassName}
         style={style}
         motionLayer={motionLayer}
-        {...dataAttributes}
         {...restProps}
+        {...dataAttributes}
       />
     );
   }

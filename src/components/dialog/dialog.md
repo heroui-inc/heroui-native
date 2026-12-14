@@ -151,6 +151,23 @@ export default function DialogExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/dialog.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `Dialog.Trigger`:
+
+| Attribute       | `true` when                          |
+| --------------- | ------------------------------------ |
+| `data-open`     | The dialog is open                   |
+| `data-disabled` | The trigger's `disabled` prop is set |
+
+```tsx
+<Dialog.Trigger className="data-[disabled=true]:opacity-50">...</Dialog.Trigger>
+```
+
+With `asChild`, the child element receives the attributes.
+
 ## API Reference
 
 ### Dialog
@@ -171,11 +188,12 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### Dialog.Trigger
 
-| prop                       | type                    | default | description                                                    |
-| -------------------------- | ----------------------- | ------- | -------------------------------------------------------------- |
-| `children`                 | `React.ReactNode`       | -       | Trigger element content                                        |
-| `asChild`                  | `boolean`               | -       | Render as child element without wrapper                        |
-| `...TouchableOpacityProps` | `TouchableOpacityProps` | -       | All standard React Native TouchableOpacity props are supported |
+| prop                       | type                    | default | description                                                         |
+| -------------------------- | ----------------------- | ------- | ------------------------------------------------------------------- |
+| `children`                 | `React.ReactNode`       | -       | Trigger element content                                             |
+| `asChild`                  | `boolean`               | -       | Render as child element without wrapper                             |
+| `className`                | `string`                | -       | Classes for the trigger. It carries `data-open` and `data-disabled` |
+| `...TouchableOpacityProps` | `TouchableOpacityProps` | -       | All standard React Native TouchableOpacity props are supported      |
 
 ### Dialog.Portal
 

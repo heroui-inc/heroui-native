@@ -1,5 +1,10 @@
 import type { TextProps, ViewProps } from 'react-native';
-import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
+import type {
+  MotionAnimation,
+  MotionDisableAllAnimation,
+  MotionPressableStyle,
+  MotionStyle,
+} from '../../helpers/internal/motion';
 import type * as TagGroupPrimitivesTypes from '../../primitives/tag-group/tag-group.types';
 
 /**
@@ -20,6 +25,8 @@ export interface TagRenderProps {
   isSelected: boolean;
   /** Whether the tag is disabled (merged from root, disabledKeys, and item prop) */
   isDisabled: boolean;
+  /** Whether the tag is pressed */
+  isPressed: boolean;
 }
 
 /**
@@ -75,15 +82,47 @@ export type TagGroupItemBackgroundProps = ViewProps & {
  * Props for the TagGroup.Item component.
  * Represents an individual tag within a TagGroup.
  */
+/**
+ * Motion of a tag, or of its label, between states.
+ * - `undefined`: default motion: the selected colors fade on the base
+ *   timing (200 ms, `ease-out`)
+ * - `false`: the part changes at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings
+ *
+ * @example
+ * <TagGroup.Item animation={{ backgroundColor: { duration: 150 } }} />
+ */
+export type TagGroupItemAnimation = MotionAnimation;
+
 export interface TagGroupItemProps
-  extends Omit<TagGroupPrimitivesTypes.ItemProps, 'asChild' | 'children'> {
+  extends Omit<
+    TagGroupPrimitivesTypes.ItemProps,
+    'asChild' | 'children' | 'style'
+  > {
   /** Tag content: string, elements, or a render function receiving TagRenderProps */
   children?:
     | React.ReactNode
     | ((renderProps: TagRenderProps) => React.ReactNode);
 
-  /** Additional CSS classes for the tag */
+  /**
+   * Classes for the tag. Each state is a data attribute: `data-selected`,
+   * `data-pressed`, `data-disabled`; the label, the remove button and its
+   * icon carry them too.
+   *
+   * @example
+   * <TagGroup.Item className="data-[selected=true]:bg-success-soft" />
+   */
   className?: string;
+
+  /**
+   * Raw override: wins over className and the tag's own motion. Accepts a
+   * function of the pressed state.
+   */
+  style?: MotionPressableStyle;
+
+  /** How the tag moves between states. See {@link TagGroupItemAnimation}. */
+  animation?: TagGroupItemAnimation;
 
   /**
    * Background layer rendered behind the tag surface.
@@ -101,12 +140,27 @@ export interface TagGroupItemProps
  * Props for the TagGroup.ItemLabel component.
  * Renders the text label of a tag.
  */
-export interface TagGroupItemLabelProps extends TextProps {
+export interface TagGroupItemLabelProps extends Omit<TextProps, 'style'> {
   /** Text content to render */
   children?: React.ReactNode;
 
-  /** Additional CSS classes for the label */
+  /**
+   * Classes for the label. It carries the tag's states (`data-selected`,
+   * `data-pressed`, `data-disabled`).
+   *
+   * @example
+   * <TagGroup.ItemLabel className="data-[selected=true]:text-success" />
+   */
   className?: string;
+
+  /**
+   * Style of the label. Accepts your own Reanimated CSS animations and
+   * `useAnimatedStyle` results.
+   */
+  style?: MotionStyle;
+
+  /** How the label moves between states. See {@link TagGroupItemAnimation}. */
+  animation?: TagGroupItemAnimation;
 }
 
 /**
@@ -119,10 +173,17 @@ export interface TagRemoveButtonIconProps {
   color?: string;
   /**
    * Classes for the icon's color: an `accent-*` class becomes its color,
-   * and the icon carries the tag's `data-selected`
+   * and the icon carries the tag's states (`data-selected`, `data-pressed`,
+   * `data-disabled`)
    * @default 'accent-field-foreground data-[selected=true]:accent-accent-soft-foreground'
    */
   colorClassName?: string;
+  /**
+   * Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it, and
+   * `size` wins. Matched against the same data attributes as
+   * `colorClassName` (`data-[pressed=true]:size-5`).
+   */
+  className?: string;
 }
 
 /**
@@ -134,7 +195,10 @@ export interface TagGroupItemRemoveButtonProps
   /** Custom icon or content for the remove button */
   children?: React.ReactNode;
 
-  /** Additional CSS classes for the remove button */
+  /**
+   * Classes for the remove button. It carries the tag's states
+   * (`data-selected`, `data-pressed`, `data-disabled`).
+   */
   className?: string;
 
   /** Props for customizing the default close icon. Only applies when no children are provided */

@@ -17,8 +17,9 @@
 
   /*
    * Root - its open look: it reaches over the menu's edges and pads around
-   * the content. The height comes from the measured trigger and content.
-   * Both states declare every value, so each one transitions.
+   * the content, with an outline and a shadow. The height comes from the
+   * measured trigger and content. Both states declare the margins and
+   * padding, so each one transitions.
    */
 
   .sub-menu__root[data-open='false'] {
@@ -39,9 +40,6 @@
     padding-left: 6px;
     padding-right: 6px;
     padding-top: 12px;
-  }
-
-  .sub-menu__root--is-open {
     outline-width: 1px;
     box-shadow: var(--shadow-overlay);
   }
@@ -73,7 +71,7 @@
     padding-block: calc(var(--spacing) * 2);
   }
 
-  .sub-menu__trigger--is-disabled {
+  .sub-menu__trigger[data-disabled='true'] {
     opacity: var(--opacity-disabled);
     pointer-events: none;
   }
@@ -81,6 +79,11 @@
   .sub-menu__trigger--is-other-sub-menu-open {
     opacity: 0.4;
     pointer-events: none;
+  }
+
+  /* Dimmed behind another sub-menu wins over disabled, as before */
+  .sub-menu__trigger--is-other-sub-menu-open[data-disabled='true'] {
+    opacity: 0.4;
   }
 
   .sub-menu__trigger-indicator {

@@ -2,16 +2,16 @@ import { StyleSheet } from 'react-native';
 import { tv } from '../../helpers/external/utils/cn';
 import { combineStyles } from '../../helpers/internal/utils';
 
+/**
+ * Trigger. It carries `data-open`, `data-disabled` and `data-pressed`;
+ * `select.css` dims it while disabled.
+ */
 const trigger = tv({
-  base: '',
+  base: 'select__trigger',
   variants: {
     variant: {
       default: 'select__trigger--variant-default',
       unstyled: '',
-    },
-    isDisabled: {
-      true: 'select__trigger--is-disabled',
-      false: '',
     },
   },
   defaultVariants: {
@@ -28,14 +28,12 @@ const triggerBackground = tv({
   base: 'select__trigger-background',
 });
 
+/**
+ * Value. It carries `data-placeholder` (`true` while no value is selected);
+ * `select.css` gives the placeholder its color.
+ */
 const value = tv({
   base: 'select__value',
-  variants: {
-    isSelected: {
-      true: 'select__value--is-selected',
-      false: 'select__value--is-selected-false',
-    },
-  },
 });
 
 /**
@@ -101,6 +99,11 @@ const listLabel = tv({
   base: 'select__list-label',
 });
 
+/**
+ * Item. It carries `data-selected`, `data-pressed` and `data-disabled`, and
+ * so do its label, description, indicator and check icon; `select.css` dims
+ * it while disabled.
+ */
 const item = tv({
   base: 'select__item',
 });

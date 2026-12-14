@@ -81,7 +81,7 @@ import { Label, TextArea, TextField } from 'heroui-native';
 
 ### Custom Styling
 
-Customize the text area appearance using className.
+Customize the text area appearance using className. The focus ring is an outline on iOS and a border on Android, so a ring color sets both; each platform uses its own.
 
 ```tsx
 import { Label, TextArea, TextField } from 'heroui-native';
@@ -90,7 +90,7 @@ import { Label, TextArea, TextField } from 'heroui-native';
   <Label>Custom Styled</Label>
   <TextArea
     placeholder="Custom colors"
-    className="bg-blue-50 border-blue-500 focus:border-blue-700"
+    className="bg-blue-50 data-[focused=true]:outline-blue-700 data-[focused=true]:border-blue-700"
   />
 </TextField>;
 ```
@@ -127,6 +127,25 @@ export default function TextAreaExample() {
 ```
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/text-area.tsx>).
+
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On the text input, and the container when there is a background layer:
+
+| Attribute       | `true` when                                               |
+| --------------- | --------------------------------------------------------- |
+| `data-focused`  | The text area is focused                                  |
+| `data-invalid`  | The text area is invalid: its own prop, else the field's  |
+| `data-disabled` | The text area is disabled: its own prop, else the field's |
+| `data-readonly` | `editable={false}` while the text area is enabled         |
+
+```tsx
+<TextArea className="data-[focused=true]:outline-success data-[focused=true]:border-success" />
+```
+
+TextArea is an `Input`: see [Input](../input/input.md#data-attributes).
 
 ## API Reference
 

@@ -1,9 +1,15 @@
-import { createContext, forwardRef, useMemo, useState } from 'react';
-import type { GestureResponderEvent } from 'react-native';
+import {
+  createContext,
+  forwardRef,
+  useContext,
+  useMemo,
+  useState,
+} from 'react';
+import type { GestureResponderEvent, ViewStyle } from 'react-native';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { withUniwind } from 'uniwind';
 import { cn } from '../../helpers/external/utils';
 import {
   CheckIcon,
@@ -35,7 +41,12 @@ import type {
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
-import { childrenToString } from '../../helpers/internal/utils';
+import {
+  childrenToString,
+  resolveIconSize,
+  toDataAttributes,
+  type IconSizeProps,
+} from '../../helpers/internal/utils';
 import * as MenuPrimitives from '../../primitives/menu';
 import * as MenuPrimitivesTypes from '../../primitives/menu/menu.types';
 import { useIsInPortalScope } from '../../primitives/portal/portal';
@@ -81,7 +92,7 @@ const AnimatedContent = Animated.createAnimatedComponent(
 
 /**
  * These parts resolve `className` before Reanimated sees the style, so a
- * change of class between states (`data-ready`, `data-submenu-open`,
+ * change of class between states (`data-ready`, `data-sub-menu-open`,
  * `data-pressed`) runs as a CSS transition.
  */
 const MotionContent = createMotionComponent(MenuPrimitives.Content);
@@ -94,6 +105,50 @@ const useMenuItem = MenuPrimitives.useItemContext;
 const MenuContentContext = createContext<MenuContentContextValue>({
   placement: undefined,
 });
+
+/**
+ * An item's state as data attributes, shared with its title, description,
+ * indicator and the indicator's default icon
+ */
+const ItemDataContext = createContext(
+  toDataAttributes({ pressed: false, selected: false, disabled: false })
+);
+
+/**
+ * The indicator's default dot, with its color as a prop. Its class reaches
+ * it as `style`: `size-*` sizes it (`size` wins), `rounded-*` shapes it
+ * (round by default), and the rest applies as is.
+ */
+function IndicatorDot({
+  size,
+  defaultSize = 8,
+  color,
+  style,
+}: IconSizeProps & { color?: string }) {
+  const { width, height } = resolveIconSize(size, style, defaultSize);
+  const classRadius = (StyleSheet.flatten(style) as ViewStyle | undefined)
+    ?.borderRadius;
+  return (
+    <View
+      style={[
+        style,
+        {
+          width,
+          height,
+          borderRadius:
+            typeof classRadius === 'number'
+              ? classRadius
+              : Math.min(width, height) / 2,
+          backgroundColor: color,
+        },
+      ]}
+    />
+  );
+}
+
+/** The indicator's icons take their color from a class (`colorClassName`) */
+const StyledCheckIcon = withUniwind(CheckIcon);
+const StyledIndicatorDot = withUniwind(IndicatorDot);
 
 // --------------------------------------------------
 
@@ -155,7 +210,18 @@ const MenuTrigger = forwardRef<
   MenuPrimitivesTypes.TriggerRef,
   MenuTriggerProps
 >((props, ref) => {
-  return <MenuPrimitives.Trigger ref={ref} {...props} />;
+  const { isOpen, isDisabled: isRootDisabled } = useMenu();
+
+  // The root disables every trigger, as in the primitive
+  const isDisabled = Boolean(props.isDisabled || isRootDisabled);
+
+  return (
+    <MenuPrimitives.Trigger
+      ref={ref}
+      {...props}
+      {...toDataAttributes({ open: isOpen, disabled: isDisabled })}
+    />
+  );
 });
 
 // --------------------------------------------------
@@ -305,10 +371,7 @@ const MenuContentPopover = forwardRef<
       right: DEFAULT_INSETS.right + safeAreaInsets.right,
     };
 
-    const contentClassName = menuClassNames.content({
-      isSubMenuOpen,
-      className,
-    });
+    const contentClassName = menuClassNames.content({ className });
 
     /**
      * The content's `transform` runs the entrance, then the scale behind a
@@ -385,9 +448,11 @@ const MenuContentPopover = forwardRef<
               className={contentClassName}
               style={style}
               motionLayer={motionLayer}
-              data-ready={isReady}
-              data-submenu-open={isSubMenuOpen}
               {...props}
+              {...toDataAttributes({
+                ready: isReady,
+                subMenuOpen: isSubMenuOpen,
+              })}
             >
               {backgroundElement}
               {children}
@@ -423,9 +488,11 @@ const MenuContentPopover = forwardRef<
               className={contentClassName}
               style={style}
               motionLayer={motionLayer}
-              data-ready={true}
-              data-submenu-open={isSubMenuOpen}
               {...props}
+              {...toDataAttributes({
+                ready: true,
+                subMenuOpen: isSubMenuOpen,
+              })}
             >
               {backgroundElement}
               {children}
@@ -621,13 +688,29 @@ const MenuItemComponent = forwardRef<
       [transition]
     );
 
-    const isSelected = props.isSelected ?? false;
+    // The group's `isDisabled`, `disabledKeys` and `selectedKeys` count too
+    const { isDisabled: isItemDisabled, isSelected } =
+      MenuPrimitives.useItemState({
+        id: props.id,
+        isDisabled,
+        isSelected: props.isSelected,
+      });
+
+    const dataAttributes = useMemo(
+      () =>
+        toDataAttributes({
+          pressed: isPressed,
+          selected: isSelected,
+          disabled: isItemDisabled,
+        }),
+      [isPressed, isSelected, isItemDisabled]
+    );
 
     const resolvedChildren =
       typeof children === 'function'
         ? children({
             isSelected,
-            isDisabled,
+            isDisabled: isItemDisabled,
             isPressed,
             variant,
           })
@@ -643,21 +726,22 @@ const MenuItemComponent = forwardRef<
     );
 
     return (
-      <MotionItem
-        ref={ref}
-        className={itemClassName}
-        style={resolvePressableStyle(style, isPressed)}
-        motionLayer={motionLayer}
-        data-pressed={isPressed}
-        data-disabled={isDisabled}
-        isDisabled={isDisabled}
-        variant={variant}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        {...props}
-      >
-        {content}
-      </MotionItem>
+      <ItemDataContext.Provider value={dataAttributes}>
+        <MotionItem
+          ref={ref}
+          className={itemClassName}
+          style={resolvePressableStyle(style, isPressed)}
+          motionLayer={motionLayer}
+          isDisabled={isDisabled}
+          variant={variant}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          {...props}
+          {...dataAttributes}
+        >
+          {content}
+        </MotionItem>
+      </ItemDataContext.Provider>
     );
   }
 );
@@ -667,6 +751,7 @@ const MenuItemComponent = forwardRef<
 const MenuItemTitle = forwardRef<TextRef, MenuItemTitleProps>(
   ({ className, children, ...props }, ref) => {
     const { variant } = useMenuItem();
+    const dataAttributes = useContext(ItemDataContext);
     const itemTitleClassName = menuClassNames.itemTitle({ className, variant });
 
     return (
@@ -675,6 +760,7 @@ const MenuItemTitle = forwardRef<TextRef, MenuItemTitleProps>(
         accessibilityRole="text"
         className={itemTitleClassName}
         {...props}
+        {...dataAttributes}
       >
         {children}
       </HeroText>
@@ -686,6 +772,7 @@ const MenuItemTitle = forwardRef<TextRef, MenuItemTitleProps>(
 
 const MenuItemDescription = forwardRef<TextRef, MenuItemDescriptionProps>(
   ({ className, children, ...props }, ref) => {
+    const dataAttributes = useContext(ItemDataContext);
     const itemDescriptionClassName = menuClassNames.itemDescription({
       className,
     });
@@ -696,6 +783,7 @@ const MenuItemDescription = forwardRef<TextRef, MenuItemDescriptionProps>(
         accessibilityRole="summary"
         className={itemDescriptionClassName}
         {...props}
+        {...dataAttributes}
       >
         {children}
       </HeroText>
@@ -721,26 +809,26 @@ const MenuItemIndicator = forwardRef<
     ref
   ) => {
     const { isSelected } = useMenuItem();
-
-    const themeColorMuted = useThemeColor('muted');
-
-    const iconSize = iconProps?.size ?? (variant === 'dot' ? 8 : 16);
-    const iconColor = iconProps?.color ?? themeColorMuted;
+    const dataAttributes = useContext(ItemDataContext);
 
     const itemIndicatorClassName = menuClassNames.itemIndicator({ className });
 
+    // The icon's color comes from a class, matched against the item's state
+    const iconColorProps = {
+      size: iconProps?.size,
+      className: iconProps?.className,
+      color: iconProps?.color,
+      colorClassName: menuClassNames.itemIndicatorIcon({
+        className: iconProps?.colorClassName,
+      }),
+      ...dataAttributes,
+    };
+
     const defaultContent =
       variant === 'dot' ? (
-        <View
-          style={{
-            width: iconSize,
-            height: iconSize,
-            borderRadius: iconSize / 2,
-            backgroundColor: iconColor,
-          }}
-        />
+        <StyledIndicatorDot defaultSize={8} {...iconColorProps} />
       ) : (
-        <CheckIcon size={iconSize} color={iconColor} />
+        <StyledCheckIcon defaultSize={16} {...iconColorProps} />
       );
 
     return (
@@ -749,6 +837,7 @@ const MenuItemIndicator = forwardRef<
         className={itemIndicatorClassName}
         forceMount={forceMount}
         {...props}
+        {...dataAttributes}
       >
         {isSelected && (children ?? defaultContent)}
       </MenuPrimitives.ItemIndicator>

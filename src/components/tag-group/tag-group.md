@@ -267,6 +267,26 @@ export default function TagGroupExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/tag-group.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `TagGroup.Item`, `TagGroup.ItemLabel`, `TagGroup.ItemRemoveButton` and its default remove icon:
+
+| Attribute       | `true` when                                                                         |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `data-selected` | The tag is selected                                                                 |
+| `data-pressed`  | The tag is pressed                                                                  |
+| `data-disabled` | The tag is disabled: the root's `isDisabled`, `disabledKeys` or the item's own prop |
+
+```tsx
+<TagGroup.Item id="tag-1" className="data-[selected=true]:bg-accent-soft">
+  <TagGroup.ItemLabel>Design</TagGroup.ItemLabel>
+</TagGroup.Item>
+```
+
+The tag and its label are animated: the selected colors fade, and a state class you add transitions, timed by their `animation` prop.
+
 ## API Reference
 
 ### TagGroup
@@ -315,8 +335,9 @@ Use `animation="disable-all"` to disable all animations including children. Omit
 | `children`          | `React.ReactNode \| ((renderProps: TagRenderProps) => React.ReactNode)` | -       | Tag content: string, elements, or a render function receiving TagRenderProps                                                                                                           |
 | `id`                | `TagKey`                                                                | -       | Unique identifier for this tag                                                                                                                                                         |
 | `isDisabled`        | `boolean`                                                               | -       | Whether this specific tag is disabled                                                                                                                                                  |
-| `className`         | `string`                                                                | -       | Additional CSS classes for the tag                                                                                                                                                     |
-| `style`             | `StyleProp<ViewStyle>`                                                  | -       | Additional styles for the tag                                                                                                                                                          |
+| `className`         | `string`                                                                | -       | Classes for the tag; states are data attributes (`data-selected`, `data-pressed`, `data-disabled`)                                                                                     |
+| `style`             | `MotionPressableStyle`                                                  | -       | Raw override; accepts a function of the pressed state                                                                                                                                  |
+| `animation`         | `TagGroupItemAnimation`                                                 | -       | How the tag moves between states                                                                                                                                                       |
 | `background`        | `React.ReactNode`                                                       | -       | Background layer behind the tag surface. `undefined` renders the theme-aware default while unselected (fallback color follows the variant); custom node replaces it; `null` removes it |
 | `...PressableProps` | `PressableProps`                                                        | -       | All standard React Native Pressable props are supported                                                                                                                                |
 
@@ -326,6 +347,7 @@ Use `animation="disable-all"` to disable all animations including children. Omit
 | ------------ | --------- | --------------------------------------------------------------------------- |
 | `isSelected` | `boolean` | Whether the tag is currently selected                                       |
 | `isDisabled` | `boolean` | Whether the tag is disabled (merged from root, disabledKeys, and item prop) |
+| `isPressed`  | `boolean` | Whether the tag is pressed                                                  |
 
 ### TagGroup.ItemBackground
 
@@ -339,11 +361,12 @@ Absolute-fill container rendered behind the tag surface. With no children, the a
 
 ### TagGroup.ItemLabel
 
-| prop           | type              | default | description                                        |
-| -------------- | ----------------- | ------- | -------------------------------------------------- |
-| `children`     | `React.ReactNode` | -       | Text content to render                             |
-| `className`    | `string`          | -       | Additional CSS classes for the label               |
-| `...TextProps` | `TextProps`       | -       | All standard React Native Text props are supported |
+| prop           | type                    | default | description                                              |
+| -------------- | ----------------------- | ------- | -------------------------------------------------------- |
+| `children`     | `React.ReactNode`       | -       | Text content to render                                   |
+| `className`    | `string`                | -       | Classes for the label; carries the tag's data attributes |
+| `animation`    | `TagGroupItemAnimation` | -       | How the label moves between states                       |
+| `...TextProps` | `TextProps`             | -       | All standard React Native Text props are supported       |
 
 ### TagGroup.ItemRemoveButton
 
@@ -362,6 +385,7 @@ Absolute-fill container rendered behind the tag surface. With no children, the a
 | `size`           | `number` | `12`                                                                           | Size of the icon                                                                                                |
 | `color`          | `string` | -                                                                              | Color of the icon; wins over `colorClassName`                                                                   |
 | `colorClassName` | `string` | `'accent-field-foreground data-[selected=true]:accent-accent-soft-foreground'` | Classes for the icon's color: an `accent-*` class becomes its color. The icon carries the tag's `data-selected` |
+| `className`      | `string` | -                                                                              | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins                                   |
 
 ## Hooks
 

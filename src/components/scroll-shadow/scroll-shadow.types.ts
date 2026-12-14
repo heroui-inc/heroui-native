@@ -74,7 +74,8 @@ export interface ScrollShadowProps extends ViewProps {
   children: React.ReactElement;
 
   /**
-   * Size (height/width) of the gradient shadow in pixels
+   * Size (height/width) of the gradient shadow in pixels; wins over the
+   * `h-*` / `w-*` of `classNames.shadow`
    * @default 50
    */
   size?: number;
@@ -99,8 +100,9 @@ export interface ScrollShadowProps extends ViewProps {
 
   /**
    * Classes for the inner layers
-   * - `shadow`: the gradient's color, read from its `bg-*` class
-   *   (`bg-surface`)
+   * - `shadow`: read, not rendered. Its `bg-*` color, alpha included, is the
+   *   gradient's color at the edge (`bg-surface`, `bg-surface/60`); its `h-*`
+   *   (vertical) or `w-*` (horizontal) is the gradient's size (`h-20`)
    * @default { shadow: 'bg-background' }
    */
   classNames?: {

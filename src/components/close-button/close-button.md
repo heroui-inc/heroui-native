@@ -87,6 +87,25 @@ export default function CloseButtonExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/close-button.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `CloseButton` and its default icon:
+
+| Attribute       | `true` when            |
+| --------------- | ---------------------- |
+| `data-pressed`  | The button is pressed  |
+| `data-disabled` | The button is disabled |
+
+```tsx
+<CloseButton
+  iconProps={{
+    colorClassName: 'accent-muted data-[pressed=true]:accent-foreground',
+  }}
+/>
+```
+
 ## API Reference
 
 ### CloseButton
@@ -103,8 +122,9 @@ For inherited props including `isDisabled`, `className`, `animation`, `feedbackV
 
 #### CloseButtonIconProps
 
-| prop             | type     | default          | description                                                    |
-| ---------------- | -------- | ---------------- | -------------------------------------------------------------- |
-| `size`           | `number` | `18`             | Size of the icon                                               |
-| `colorClassName` | `string` | `'accent-muted'` | Classes for the icon's color: an `accent-*` class is its color |
-| `color`          | `string` | -                | Color of the icon; wins over `colorClassName`                  |
+| prop             | type     | default          | description                                                                   |
+| ---------------- | -------- | ---------------- | ----------------------------------------------------------------------------- |
+| `size`           | `number` | `18`             | Size of the icon                                                              |
+| `colorClassName` | `string` | `'accent-muted'` | Classes for the icon's color: an `accent-*` class is its color                |
+| `className`      | `string` | -                | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins |
+| `color`          | `string` | -                | Color of the icon; wins over `colorClassName`                                 |

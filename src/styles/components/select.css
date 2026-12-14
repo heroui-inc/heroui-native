@@ -1,3 +1,10 @@
+/*
+ * Every state is a `data-*` selector: the trigger carries `data-open`,
+ * `data-disabled` and `data-pressed`, the value `data-placeholder`, an item
+ * and its label, description and indicator `data-selected`, `data-pressed`
+ * and `data-disabled`. Utilities sit in a later layer, so a class like
+ * `data-[disabled=true]:opacity-30` always wins over these rules.
+ */
 @layer components {
   .select__trigger--variant-default {
     flex-direction: row;
@@ -20,7 +27,7 @@
     overflow: hidden;
   }
 
-  .select__trigger--is-disabled {
+  .select__trigger[data-disabled='true'] {
     opacity: var(--opacity-disabled);
     pointer-events: none;
   }
@@ -34,11 +41,11 @@
     text-align: left;
   }
 
-  .select__value--is-selected {
+  .select__value[data-placeholder='false'] {
     color: var(--color-foreground);
   }
 
-  .select__value--is-selected-false {
+  .select__value[data-placeholder='true'] {
     color: var(--color-field-placeholder);
   }
 
@@ -133,6 +140,10 @@
     gap: calc(var(--spacing) * 2);
     padding-inline: calc(var(--spacing) * 2);
     padding-block: calc(var(--spacing) * 3);
+  }
+
+  .select__item[data-disabled='true'] {
+    @apply element-disabled;
   }
 
   .select__item-label {

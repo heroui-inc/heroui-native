@@ -117,7 +117,7 @@ const ScrollShadowRoot = forwardRef<ViewRef, ScrollShadowProps>(
   (props, ref) => {
     const {
       children,
-      size = DEFAULT_SHADOW_SIZE,
+      size: sizeProp,
       orientation: orientationProp,
       visibility = 'auto',
       color,
@@ -130,12 +130,17 @@ const ScrollShadowRoot = forwardRef<ViewRef, ScrollShadowProps>(
       ...restProps
     } = props;
 
-    // The gradient's color comes from a `bg-*` class
-    const classShadowColor = (
-      useResolveClassNames(
-        scrollShadowClassNames.shadow({ className: classNames?.shadow })
-      ) as ViewStyle
-    ).backgroundColor as string | undefined;
+    /**
+     * The shadow's class is read, not rendered: its `bg-*` color (alpha
+     * included) is the gradient's color at the edge, and its `h-*` (vertical)
+     * or `w-*` (horizontal) is the gradient's size
+     */
+    const shadowClassStyle = useResolveClassNames(
+      scrollShadowClassNames.shadow({ className: classNames?.shadow })
+    ) as ViewStyle;
+    const classShadowColor = shadowClassStyle.backgroundColor as
+      | string
+      | undefined;
     const shadowColor = color || classShadowColor || 'transparent';
 
     const rootClassName = scrollShadowClassNames.root({ className });
@@ -148,6 +153,14 @@ const ScrollShadowRoot = forwardRef<ViewRef, ScrollShadowProps>(
         : false;
     const orientation =
       orientationProp || (childHorizontal ? 'horizontal' : 'vertical');
+
+    const classSize =
+      orientation === 'vertical'
+        ? shadowClassStyle.height
+        : shadowClassStyle.width;
+    const size =
+      sizeProp ??
+      (typeof classSize === 'number' ? classSize : DEFAULT_SHADOW_SIZE);
 
     const inverted =
       children?.props &&
@@ -233,7 +246,10 @@ const ScrollShadowRoot = forwardRef<ViewRef, ScrollShadowProps>(
       {
         colorStops: {
           0: {
-            color: colorKit.setAlpha(shadowColor, 1).hex(),
+            // The color's own alpha at the edge (`bg-background/60`)
+            color: colorKit
+              .setAlpha(shadowColor, colorKit.getAlpha(shadowColor))
+              .hex(),
           },
           1: {
             color: colorKit.setAlpha(shadowColor, 0).hex(),

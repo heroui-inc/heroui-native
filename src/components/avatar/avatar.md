@@ -151,20 +151,6 @@ import { Image } from 'expo-image';
 </Avatar>;
 ```
 
-### Styling the Loaded State
-
-`Avatar.Image` carries `data-loaded`, which turns true once the image has loaded. The image is `opacity-0` until then and `opacity-100` after, and the change animates. Style either state with a class:
-
-```tsx
-<Avatar alt="John Doe">
-  <Avatar.Image
-    source={{ uri: imageUrl }}
-    className="scale-90 data-[loaded=true]:scale-100"
-  />
-  <Avatar.Fallback>JD</Avatar.Fallback>
-</Avatar>
-```
-
 ### Customizing Motion
 
 - **Avatar.Image** fades in once loaded, on `{ duration: 200, easing: 'ease-in' }`. Every other visual change you style on `data-loaded` (a scale, a blur) animates too.
@@ -240,6 +226,30 @@ export default function AvatarExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/avatar.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `Avatar.Image`:
+
+| Attribute     | `true` when          |
+| ------------- | -------------------- |
+| `data-loaded` | The image has loaded |
+
+```tsx
+<Avatar alt="John Doe">
+  <Avatar.Image
+    source={{ uri: imageUrl }}
+    className="scale-90 data-[loaded=true]:scale-100"
+  />
+  <Avatar.Fallback>JD</Avatar.Fallback>
+</Avatar>
+```
+
+### Default state styles
+
+The image is `opacity-0` until it loads and `opacity-100` after.
+
 ## API Reference
 
 ### Avatar
@@ -306,7 +316,7 @@ Tuned timings:
 | `classNames`            | `ElementSlots<AvatarFallbackSlots>`                           | -                     | Additional CSS classes for different parts                                              |
 | `styles`                | `{ container?: ViewStyle; text?: TextStyle }`                 | -                     | Styles for different parts of the avatar fallback                                       |
 | `textProps`             | `TextProps`                                                   | -                     | Props to pass to Text component when children is a string                               |
-| `iconProps`             | `PersonIconProps`                                             | -                     | Props to customize the default person icon                                              |
+| `iconProps`             | `AvatarFallbackIconProps`                                     | -                     | Props to customize the default person icon                                              |
 | `animation`             | `AvatarFallbackAnimation`                                     | -                     | How the fallback appears                                                                |
 | `...Animated.ViewProps` | `Animated.ViewProps`                                          | -                     | All Reanimated Animated.View props are supported                                        |
 
@@ -329,12 +339,14 @@ Tuned timings:
 | ---------- | --------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `entering` | `EntryOrExitLayoutType \| Motion` | `FadeIn`, `{ duration: 200, easing: 'ease-in', delay: delayMs }` | A timing for the default entrance only, or your own preset (it keeps its own timing) |
 
-#### PersonIconProps
+#### AvatarFallbackIconProps
 
-| prop    | type     | description                           |
-| ------- | -------- | ------------------------------------- |
-| `size`  | `number` | Size of the icon in pixels (optional) |
-| `color` | `string` | Color of the icon (optional)          |
+| prop             | type     | description                                                                                                        |
+| ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
+| `size`           | `number` | Size of the icon in pixels (optional)                                                                              |
+| `color`          | `string` | Color of the icon (optional); wins over `colorClassName`                                                           |
+| `colorClassName` | `string` | Classes for the icon's color (`accent-*`). Default: the color's soft foreground (`accent-accent-soft-foreground`…) |
+| `className`      | `string` | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins                                      |
 
 ## Hooks
 

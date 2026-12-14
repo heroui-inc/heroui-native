@@ -75,7 +75,12 @@ export interface SearchFieldProps extends ViewProps {
   isRequired?: boolean;
 
   /**
-   * Additional CSS classes
+   * Classes for the root. Each state is a data attribute: `data-disabled`,
+   * `data-invalid`, `data-required`; the search icon carries them too.
+   * `SearchField.Input` has the Input's own (`data-focused`…).
+   *
+   * @example
+   * <SearchField className="data-[disabled=true]:opacity-50" />
    */
   className?: string;
 
@@ -113,10 +118,23 @@ export interface SearchFieldSearchIconIconProps {
   size?: number;
 
   /**
-   * Color of the search icon
-   * @default Uses theme muted color
+   * Color of the search icon; wins over `colorClassName`
    */
   color?: string;
+
+  /**
+   * Classes for the icon's color: an `accent-*` class becomes its color
+   * (`accent-foreground`). The icon carries the field's states, so a state
+   * class works too: `data-[invalid=true]:accent-danger`.
+   * @default 'accent-muted'
+   */
+  colorClassName?: string;
+  /**
+   * Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it, and
+   * `size` wins. Matched against the same data attributes as
+   * `colorClassName` (`data-[pressed=true]:size-5`).
+   */
+  className?: string;
 }
 
 /**
@@ -129,7 +147,8 @@ export interface SearchFieldSearchIconProps extends ViewProps {
   children?: React.ReactNode;
 
   /**
-   * Additional CSS classes
+   * Classes for the icon container. It carries the field's
+   * `data-disabled`, `data-invalid`, `data-required`.
    */
   className?: string;
 
@@ -159,10 +178,23 @@ export interface SearchFieldClearButtonIconProps {
   size?: number;
 
   /**
-   * Color of the icon
-   * @default Uses theme muted color
+   * Color of the icon; wins over `colorClassName`
    */
   color?: string;
+
+  /**
+   * Classes for the icon's color: an `accent-*` class becomes its color
+   * (`accent-danger`). The icon carries the button's states, so a state
+   * class works too: `data-[pressed=true]:accent-foreground`.
+   * @default 'accent-muted'
+   */
+  colorClassName?: string;
+  /**
+   * Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it, and
+   * `size` wins. Matched against the same data attributes as
+   * `colorClassName` (`data-[pressed=true]:size-5`).
+   */
+  className?: string;
 }
 
 /**

@@ -7,8 +7,7 @@ import {
 import type { ViewRef } from '../../helpers/internal/types';
 import * as AlertPrimitives from '../../primitives/alert';
 import type * as AlertPrimitiveTypes from '../../primitives/alert/alert.types';
-import { DEFAULT_ICON_SIZE, DISPLAY_NAME } from './alert.constants';
-import { useStatusColor } from './alert.hooks';
+import { DISPLAY_NAME } from './alert.constants';
 import { alertClassNames, alertStyleSheet } from './alert.styles';
 import type {
   AlertBackgroundProps,
@@ -102,14 +101,18 @@ const AlertIndicator = forwardRef<
   const { children, className, iconProps, ...restProps } = props;
 
   const { status } = useAlert();
-  const statusColor = useStatusColor(status);
 
   const indicatorClassName = alertClassNames.indicator({ className });
 
-  /** Merge default color with user-provided iconProps */
+  /** The default color is the status color, as a class; `color` wins */
   const resolvedIconProps: AlertIconProps = {
-    size: iconProps?.size ?? DEFAULT_ICON_SIZE,
-    color: iconProps?.color ?? statusColor,
+    size: iconProps?.size,
+    className: iconProps?.className,
+    color: iconProps?.color,
+    colorClassName: alertClassNames.indicatorIcon({
+      status,
+      className: iconProps?.colorClassName,
+    }),
   };
 
   return (
@@ -207,7 +210,8 @@ AlertDescription.displayName = DISPLAY_NAME.DESCRIPTION;
  *
  * @component Alert.Indicator - Renders a status-appropriate icon by default.
  * Accepts custom children to override the default icon.
- * Supports iconProps (size, color) for customising the default icon.
+ * Supports iconProps (size, color, colorClassName) for customising the
+ * default icon.
  *
  * @component Alert.Content - Flex-1 wrapper for Alert.Title and Alert.Description.
  *

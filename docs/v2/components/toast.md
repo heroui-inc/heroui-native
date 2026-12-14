@@ -43,6 +43,8 @@ Animation API ([v2 animation API](../animations.md)):
 - The default exit is a worklet timed by a `Motion` (150 ms), so `exiting` can be a spring.
 - The stack moves on wrapper views around the root, so `opacity` and `transform` classes on the root combine with them. A worklet in `style` that animates the root's `height` takes it over. `Toast.Progress`'s countdown scales a view around the indicator, so classes on the indicator apply.
 - `isAnimatedStyleActive` is removed.
+- `Toast` carries `data-loading` and `data-stacked`. `Toast.Indicator` carries `data-loading`; the `toast__indicator--loading` class is gone and its look is a `[data-loading='true']` rule.
+- Colors come from classes: `Toast.Close` takes `iconProps.colorClassName` (default `accent-muted`; `iconProps.color` still wins), and its icon carries `data-pressed` and `data-disabled`. The loading spinner's color per variant is an `accent-*` class on the spinner icon instead of a theme color read in JavaScript. The colors are the same.
 
 ## Why
 

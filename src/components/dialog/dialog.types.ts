@@ -62,6 +62,15 @@ export interface DialogTriggerProps extends DialogPrimitivesTypes.TriggerProps {
    * The trigger element content
    */
   children?: ReactNode;
+  /**
+   * Classes for the trigger. Each state is a data attribute: `data-open`,
+   * `data-disabled` (the `disabled` prop). With `asChild` the child element
+   * receives them.
+   *
+   * @example
+   * <Dialog.Trigger className="data-[disabled=true]:opacity-50" />
+   */
+  className?: string;
 }
 
 /**

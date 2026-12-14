@@ -121,6 +121,21 @@ export default function DescriptionExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/description.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `Description`:
+
+| Attribute       | `true` when                                                 |
+| --------------- | ----------------------------------------------------------- |
+| `data-invalid`  | The description is invalid: its own prop, else the field's  |
+| `data-disabled` | The description is disabled: its own prop, else the field's |
+
+```tsx
+<Description className="data-[invalid=true]:text-warning">...</Description>
+```
+
 ## API Reference
 
 ### Description

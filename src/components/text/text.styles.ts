@@ -1,7 +1,5 @@
-import { Platform, StyleSheet } from 'react-native';
 import { tv } from '../../helpers/external/utils/cn';
 import { combineStyles } from '../../helpers/internal/utils';
-import { CODE_FONT_FAMILY } from './text.constants';
 
 /**
  * @note No `rtl:` overrides are needed for `align`. React Native (new
@@ -49,14 +47,4 @@ const root = tv({
 
 export const textClassNames = combineStyles({
   root,
-});
-
-export const styleSheet = StyleSheet.create({
-  code: {
-    fontFamily: Platform.select({
-      ios: 'Menlo',
-      android: CODE_FONT_FAMILY,
-      default: CODE_FONT_FAMILY,
-    }),
-  },
 });

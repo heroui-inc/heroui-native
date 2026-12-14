@@ -22,6 +22,7 @@ import type {
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
+import { toDataAttributes } from '../../helpers/internal/utils';
 import * as DialogPrimitives from '../../primitives/dialog';
 import * as DialogPrimitivesTypes from '../../primitives/dialog/dialog.types';
 import { useIsInPortalScope } from '../../primitives/portal/portal';
@@ -106,7 +107,15 @@ const DialogTrigger = forwardRef<
   DialogPrimitivesTypes.TriggerRef,
   DialogTriggerProps
 >((props, ref) => {
-  return <DialogPrimitives.Trigger ref={ref} {...props} />;
+  const { isOpen } = useDialog();
+
+  return (
+    <DialogPrimitives.Trigger
+      ref={ref}
+      {...props}
+      {...toDataAttributes({ open: isOpen, disabled: props.disabled })}
+    />
+  );
 });
 
 // --------------------------------------------------
@@ -402,7 +411,8 @@ DialogDescription.displayName = DISPLAY_NAME.DESCRIPTION;
  * Provides the dialog context to child components.
  *
  * @component Dialog.Trigger - Button or element that opens the dialog.
- * Accepts any pressable element as children.
+ * Accepts any pressable element as children. Carries `data-open` and
+ * `data-disabled`.
  *
  * @component Dialog.Portal - Portal container for dialog overlay and content.
  * Renders children in a portal with centered layout.

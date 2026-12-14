@@ -26,6 +26,24 @@ const indicator = tv({
 });
 
 /**
+ * The default status icon's color: an `accent-*` class becomes its `color`
+ */
+const indicatorIcon = tv({
+  variants: {
+    status: {
+      default: 'accent-foreground',
+      accent: 'accent-accent-soft-foreground',
+      success: 'accent-success-soft-foreground',
+      warning: 'accent-warning-soft-foreground',
+      danger: 'accent-danger-soft-foreground',
+    },
+  },
+  defaultVariants: {
+    status: 'default',
+  },
+});
+
+/**
  * Content style definition for the title/description wrapper
  */
 const content = tv({
@@ -62,6 +80,7 @@ export const alertClassNames = combineStyles({
   root,
   background,
   indicator,
+  indicatorIcon,
   content,
   title,
   description,

@@ -112,29 +112,6 @@ Use a render function on the Radio root to access selection state for conditiona
 </RadioGroup.Item>
 ```
 
-### Styling States
-
-Every state is a data attribute on the radio, its indicator and its thumb, so each state's look is a class:
-
-| attribute       | set when                                               |
-| --------------- | ------------------------------------------------------ |
-| `data-selected` | The radio is selected                                  |
-| `data-pressed`  | The radio, or the `ControlField` around it, is pressed |
-| `data-disabled` | The radio is disabled                                  |
-| `data-invalid`  | The radio is invalid                                   |
-
-```tsx
-<Radio className="data-[pressed=true]:scale-95">
-  <Radio.Indicator className="size-8 data-[selected=true]:bg-success data-[selected=true]:border-success">
-    <Radio.IndicatorThumb className="size-3.5" />
-  </Radio.Indicator>
-</Radio>
-```
-
-Changes between states animate, so the selected color above fades in. The thumb is hidden and larger while unselected (`opacity-0 scale-150`) and shrinks into place when selected (`opacity-100 scale-100`). Its opacity changes at once; give it a timing to fade it. Override either state, e.g. `scale-50` on the thumb to grow it in instead. Keep the same transform functions in both states (`scale-*`), or the change jumps instead of animating.
-
-A plain conditional class (`isSelected && 'bg-success'`) still works, but it changes at once: the data attribute is what lets the change animate.
-
 ### Customizing Motion
 
 Values and timing live in different places: `className` (or `style`) sets what each state looks like, `animation` sets how each part moves between states.
@@ -269,6 +246,31 @@ export default function RadioExample() {
 ```
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/radio-group.tsx>).
+
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `Radio`, `Radio.Indicator` and `Radio.IndicatorThumb`:
+
+| Attribute       | `true` when                                                                 |
+| --------------- | --------------------------------------------------------------------------- |
+| `data-selected` | The radio is selected                                                       |
+| `data-pressed`  | The radio, or the `ControlField` or `RadioGroup.Item` around it, is pressed |
+| `data-disabled` | The radio is disabled                                                       |
+| `data-invalid`  | The radio is invalid                                                        |
+
+```tsx
+<Radio className="data-[pressed=true]:scale-95">
+  <Radio.Indicator className="size-8 data-[selected=true]:bg-success data-[selected=true]:border-success">
+    <Radio.IndicatorThumb className="size-3.5" />
+  </Radio.Indicator>
+</Radio>
+```
+
+### Default state styles
+
+The thumb is hidden and larger while unselected (`opacity-0 scale-150`) and shrinks into place when selected (`opacity-100 scale-100`). Its opacity changes at once; give it a timing to fade it. Override either state, e.g. `scale-50` on the thumb to grow it in instead. Keep the same transform functions in both states (`scale-*`), or the change jumps instead of animating.
 
 ## API Reference
 

@@ -19,8 +19,8 @@ import {
 import LinearGradientComponent from './linear-gradient';
 import {
   DISPLAY_NAME,
+  getPulseKeyframes,
   NO_PRESENCE,
-  PULSE_KEYFRAMES,
   PULSE_LOOP,
   ROOT_PRESENCE,
   SHIMMER_LOOP,
@@ -152,15 +152,28 @@ const Skeleton: React.FC<SkeletonProps> = (props) => {
     isAllAnimationsDisabled,
   });
 
-  /** The pulse runs on a view around the skeleton, so its classes keep opacity */
+  const rootClassName = skeletonClassNames.root({ className });
+
+  /**
+   * The pulse runs on the skeleton itself, so its layout classes (`flex-1`,
+   * `absolute`, `self-*`) lay it out. It pulses from half the opacity of its
+   * classes to all of it, so `opacity-80` dims the whole pulse.
+   */
+  const classOpacity = (
+    useResolveClassNames(variant === 'pulse' ? rootClassName : '') as ViewStyle
+  ).opacity;
+  const pulseOpacity = typeof classOpacity === 'number' ? classOpacity : 1;
+  const pulseKeyframes = useMemo(
+    () => (variant === 'pulse' ? getPulseKeyframes(pulseOpacity) : undefined),
+    [variant, pulseOpacity]
+  );
+
   const pulseStyle = useMotionLoop({
     animation: ownAnimation,
-    keyframes: variant === 'pulse' ? PULSE_KEYFRAMES : undefined,
+    keyframes: pulseKeyframes,
     defaults: PULSE_LOOP,
     isAllAnimationsDisabled,
   });
-
-  const rootClassName = skeletonClassNames.root({ className });
 
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
@@ -175,19 +188,24 @@ const Skeleton: React.FC<SkeletonProps> = (props) => {
 
   if (!isLoading) {
     return (
-      <Animated.View key="content" entering={entering} exiting={exiting}>
+      <Animated.View
+        key="content"
+        entering={entering}
+        exiting={exiting}
+        className={classNames?.content}
+      >
         {children}
       </Animated.View>
     );
   }
 
-  const skeleton = (
+  return (
     <Animated.View
       key="skeleton"
       entering={entering}
       exiting={exiting}
       onLayout={handleLayout}
-      style={[skeletonStyleSheet.borderCurve, style]}
+      style={[skeletonStyleSheet.borderCurve, style, pulseStyle]}
       className={rootClassName}
       {...restProps}
     >
@@ -203,12 +221,6 @@ const Skeleton: React.FC<SkeletonProps> = (props) => {
       ) : null}
     </Animated.View>
   );
-
-  if (variant === 'pulse') {
-    return <Animated.View style={pulseStyle}>{skeleton}</Animated.View>;
-  }
-
-  return skeleton;
 };
 
 // --------------------------------------------------
@@ -221,9 +233,9 @@ Skeleton.displayName = DISPLAY_NAME.SKELETON;
  * @component Skeleton - Loading placeholder with a shimmer or pulse loop.
  * Shows the skeleton while `isLoading` is true, otherwise its children, with
  * a fade as they swap. The loops are CSS keyframes timed by `animation`; the
- * pulse runs on a view around the skeleton and the shimmer on a layer inside
- * it, so className keeps the skeleton's own opacity and transform. Shape and
- * size are controlled via className.
+ * pulse fades the skeleton between half its opacity and all of it, and the
+ * shimmer runs on a layer inside it. Shape, size and layout are controlled
+ * via className.
  *
  * @see Full documentation: https://heroui.com/docs/native/components/skeleton
  */

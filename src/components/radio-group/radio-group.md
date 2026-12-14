@@ -199,6 +199,30 @@ export default function RadioGroupExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/radio-group.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `RadioGroup.Item`:
+
+| Attribute       | `true` when                  |
+| --------------- | ---------------------------- |
+| `data-selected` | The item's radio is selected |
+| `data-pressed`  | The item is pressed          |
+| `data-disabled` | The item is disabled         |
+| `data-invalid`  | The item is invalid          |
+
+```tsx
+<RadioGroup.Item
+  value="option1"
+  className="data-[selected=true]:bg-accent-soft"
+>
+  Option 1
+</RadioGroup.Item>
+```
+
+`RadioGroup.Item` is animated: a state class on it transitions, timed by its `animation` prop. Pressing the item presses the radio inside it too. The `Radio` parts carry the same attributes (see [Radio](../radio/radio.md#data-attributes)).
+
 ## API Reference
 
 ### RadioGroup
@@ -217,16 +241,18 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### RadioGroup.Item
 
-| prop                | type                                                                         | default     | description                                                               |
-| ------------------- | ---------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------- |
-| `children`          | `React.ReactNode \| ((props: RadioGroupItemRenderProps) => React.ReactNode)` | `undefined` | Radio item content or render function to customize the radio item         |
-| `value`             | `string`                                                                     | `undefined` | The value associated with this radio item                                 |
-| `isDisabled`        | `boolean`                                                                    | `false`     | Whether this specific radio item is disabled                              |
-| `isInvalid`         | `boolean`                                                                    | `false`     | Whether the radio item is invalid                                         |
-| `variant`           | `'primary' \| 'secondary'`                                                   | `'primary'` | Variant style for the radio item                                          |
-| `hitSlop`           | `number`                                                                     | `6`         | Hit slop for the pressable area                                           |
-| `className`         | `string`                                                                     | `undefined` | Custom class name                                                         |
-| `...PressableProps` | `PressableProps`                                                             | -           | All standard React Native Pressable props are supported (except disabled) |
+| prop                | type                                                                         | default     | description                                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| `children`          | `React.ReactNode \| ((props: RadioGroupItemRenderProps) => React.ReactNode)` | `undefined` | Radio item content or render function to customize the radio item                                                   |
+| `value`             | `string`                                                                     | `undefined` | The value associated with this radio item                                                                           |
+| `isDisabled`        | `boolean`                                                                    | `false`     | Whether this specific radio item is disabled                                                                        |
+| `isInvalid`         | `boolean`                                                                    | `false`     | Whether the radio item is invalid                                                                                   |
+| `variant`           | `'primary' \| 'secondary'`                                                   | `'primary'` | Variant style for the radio item                                                                                    |
+| `hitSlop`           | `number`                                                                     | `6`         | Hit slop for the pressable area                                                                                     |
+| `className`         | `string`                                                                     | `undefined` | Classes for the item; states are data attributes (`data-selected`, `data-pressed`, `data-disabled`, `data-invalid`) |
+| `style`             | `MotionPressableStyle`                                                       | `undefined` | Raw override; accepts a function of the pressed state                                                               |
+| `animation`         | `RadioGroupItemAnimation`                                                    | `undefined` | How the item moves between states                                                                                   |
+| `...PressableProps` | `PressableProps`                                                             | -           | All standard React Native Pressable props are supported (except disabled)                                           |
 
 #### RadioGroupItemRenderProps
 
@@ -234,6 +260,7 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 | ------------ | --------- | ---------------------------------- |
 | `isSelected` | `boolean` | Whether the radio item is selected |
 | `isInvalid`  | `boolean` | Whether the radio item is invalid  |
+| `isPressed`  | `boolean` | Whether the radio item is pressed  |
 | `isDisabled` | `boolean` | Whether the radio item is disabled |
 
 ### Radio (inside RadioGroup.Item)

@@ -15,26 +15,9 @@ const root = tv({
       primary: 'checkbox__root--variant-primary',
       secondary: 'checkbox__root--variant-secondary',
     },
-    isSelected: {
-      true: '',
-      false: '',
-    },
-    isInvalid: {
-      true: '',
-      false: '',
-    },
   },
-  compoundVariants: [
-    {
-      isSelected: false,
-      isInvalid: true,
-      className: 'checkbox__root--is-selected-false--is-invalid',
-    },
-  ],
   defaultVariants: {
     variant: 'primary',
-    isSelected: false,
-    isInvalid: false,
   },
 });
 

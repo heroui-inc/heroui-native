@@ -106,21 +106,7 @@ The `feedbackVariant` prop controls which press feedback the button renders:
 <Button feedbackVariant="none">No Feedback</Button>
 ```
 
-### Styling States
-
-The button carries `data-pressed` and `data-disabled`, so its pressed and disabled looks are classes and animate:
-
-```tsx
-<Button className="bg-emerald-600 data-[pressed=true]:bg-emerald-700">
-  Save
-</Button>
-```
-
-The press scale shrinks the button by the same few points at every width, so small icon buttons get a stronger press than wide ones. A transform class replaces it with a fixed scale:
-
-```tsx
-<Button className="data-[pressed=true]:scale-95">Fixed scale</Button>
-```
+### Custom Highlight and Ripple
 
 The highlight and the ripple take the variant's color. A `bg-*` class in `classNames.highlight` / `classNames.ripple` replaces it; the color's alpha is its strength:
 
@@ -321,6 +307,35 @@ export default function ButtonExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/button.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `Button` and `Button.Label`:
+
+| Attribute       | `true` when            |
+| --------------- | ---------------------- |
+| `data-pressed`  | The button is pressed  |
+| `data-disabled` | The button is disabled |
+
+```tsx
+<Button className="bg-emerald-600 data-[pressed=true]:bg-emerald-700">
+  Save
+</Button>
+```
+
+`Button.Label` is animated: a `data-[pressed=true]:text-*` class transitions, timed by its `animation` prop.
+
+`Button` has no `asChild`: its layers (background, highlight, ripple) can't be given to a slotted child; wrap the child in `PressableFeedback asChild` instead.
+
+### Default state styles
+
+The press scale shrinks the button by the same few points at every width, so small icon buttons get a stronger press than wide ones. A transform class replaces it with a fixed scale:
+
+```tsx
+<Button className="data-[pressed=true]:scale-95">Fixed scale</Button>
+```
+
 ## API Reference
 
 ### Button
@@ -366,11 +381,12 @@ Absolute-fill container rendered behind the button surface. With no children, th
 
 ### Button.Label
 
-| prop           | type              | default | description                           |
-| -------------- | ----------------- | ------- | ------------------------------------- |
-| `children`     | `React.ReactNode` | -       | Content to be rendered as label       |
-| `className`    | `string`          | -       | Additional CSS classes                |
-| `...TextProps` | `TextProps`       | -       | All standard Text props are supported |
+| prop           | type                   | default | description                                                    |
+| -------------- | ---------------------- | ------- | -------------------------------------------------------------- |
+| `children`     | `React.ReactNode`      | -       | Content to be rendered as label                                |
+| `className`    | `string`               | -       | Classes for the label; carries `data-pressed`, `data-disabled` |
+| `animation`    | `ButtonLabelAnimation` | -       | How the label moves between states                             |
+| `...TextProps` | `TextProps`            | -       | All standard Text props are supported                          |
 
 ## Hooks
 

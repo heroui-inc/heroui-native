@@ -286,6 +286,25 @@ export default function InputOTPExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/input-otp.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+| Attribute       | `true` when                                                           | Parts                  |
+| --------------- | --------------------------------------------------------------------- | ---------------------- |
+| `data-focused`  | The input is focused                                                  | `InputOTP`             |
+| `data-complete` | Every slot is filled                                                  | `InputOTP`             |
+| `data-disabled` | The input is disabled                                                 | `InputOTP`, slot parts |
+| `data-invalid`  | The input is invalid                                                  | `InputOTP`, slot parts |
+| `data-active`   | The slot is where the next character goes, while the input is focused | slot parts             |
+| `data-filled`   | The slot holds a character                                            | slot parts             |
+
+The slot parts are `InputOTP.Slot`, `InputOTP.SlotBackground`, `InputOTP.SlotPlaceholder`, `InputOTP.SlotValue` and `InputOTP.SlotCaret`.
+
+```tsx
+<InputOTP.Slot index={0} className="data-[active=true]:outline-success" />
+```
+
 ## API Reference
 
 ### InputOTP

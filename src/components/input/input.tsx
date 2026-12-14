@@ -1,5 +1,12 @@
-import { forwardRef } from 'react';
-import { View } from 'react-native';
+import {
+  createContext,
+  forwardRef,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from 'react';
+import { View, type BlurEvent, type FocusEvent } from 'react-native';
 import { cn } from '../../helpers/external/utils';
 import {
   HeroTextInput,
@@ -8,9 +15,23 @@ import {
 } from '../../helpers/internal/components';
 import { useFormField } from '../../helpers/internal/contexts';
 import type { TextInputComponent, ViewRef } from '../../helpers/internal/types';
+import { toDataAttributes } from '../../helpers/internal/utils';
 import { DISPLAY_NAME } from './input.constants';
 import { inputClassNames, inputStyleSheet } from './input.styles';
 import type { InputBackgroundProps, InputProps, InputRef } from './input.types';
+
+/**
+ * The input's state as data attributes, shared with `Input.Background` so
+ * a custom background can style on the same state
+ */
+const InputDataContext = createContext(
+  toDataAttributes({
+    focused: false,
+    invalid: false,
+    disabled: false,
+    readonly: false,
+  })
+);
 
 // --------------------------------------------------
 
@@ -23,6 +44,7 @@ import type { InputBackgroundProps, InputProps, InputRef } from './input.types';
  */
 const InputBackground = forwardRef<ViewRef, InputBackgroundProps>(
   ({ className, fallbackColor = 'field', ...props }, ref) => {
+    const dataAttributes = useContext(InputDataContext);
     const backgroundClassName = inputClassNames.background({ className });
 
     return (
@@ -31,6 +53,7 @@ const InputBackground = forwardRef<ViewRef, InputBackgroundProps>(
         className={backgroundClassName}
         fallbackColor={fallbackColor}
         {...props}
+        {...dataAttributes}
       />
     );
   }
@@ -52,6 +75,9 @@ const InputRoot: TextInputComponent<InputProps> = forwardRef<
     style,
     selectionColorClassName: selectionColorClassNameProp,
     placeholderColorClassName: placeholderColorClassNameProp,
+    editable,
+    onFocus,
+    onBlur,
     ...restProps
   } = props;
   const formField = useFormField();
@@ -68,6 +94,42 @@ const InputRoot: TextInputComponent<InputProps> = forwardRef<
       : (formField?.isDisabled ?? false);
 
   const finalVariant = variant ?? 'primary';
+
+  /**
+   * Uniwind's TextInput keeps its focus state to itself, so the input tracks
+   * its own to expose it as `data-focused`
+   */
+  const [isFocused, setIsFocused] = useState(false);
+
+  const handleFocus = useCallback(
+    (event: FocusEvent) => {
+      setIsFocused(true);
+      onFocus?.(event);
+    },
+    [onFocus]
+  );
+
+  const handleBlur = useCallback(
+    (event: BlurEvent) => {
+      setIsFocused(false);
+      onBlur?.(event);
+    },
+    [onBlur]
+  );
+
+  /** Not editable while enabled: the app passed `editable={false}` */
+  const isReadOnly = !isDisabled && editable === false;
+
+  const dataAttributes = useMemo(
+    () =>
+      toDataAttributes({
+        focused: isFocused,
+        invalid: isInvalid,
+        disabled: isDisabled,
+        readonly: isReadOnly,
+      }),
+    [isFocused, isInvalid, isDisabled, isReadOnly]
+  );
 
   /**
    * Background layer rendered behind the text input.
@@ -94,8 +156,6 @@ const InputRoot: TextInputComponent<InputProps> = forwardRef<
 
   const inputClassName = inputClassNames.input({
     variant: finalVariant,
-    isInvalid,
-    isDisabled,
     /**
      * Without a background layer the text input is the root element, so
      * container-level classes have to land on it — otherwise layout classes
@@ -112,7 +172,6 @@ const InputRoot: TextInputComponent<InputProps> = forwardRef<
   });
 
   const selectionColorClassName = inputClassNames.inputSelectionColor({
-    isInvalid,
     className: selectionColorClassNameProp,
   });
 
@@ -123,8 +182,11 @@ const InputRoot: TextInputComponent<InputProps> = forwardRef<
       style={[inputStyleSheet.borderCurve, style]}
       placeholderTextColorClassName={placeholderColorClassName}
       selectionColorClassName={selectionColorClassName}
-      editable={!isDisabled}
+      editable={editable ?? !isDisabled}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
       {...restProps}
+      {...dataAttributes}
     />
   );
 
@@ -137,10 +199,12 @@ const InputRoot: TextInputComponent<InputProps> = forwardRef<
   }
 
   return (
-    <View className={containerClassName}>
-      {backgroundElement}
-      {textInput}
-    </View>
+    <InputDataContext.Provider value={dataAttributes}>
+      <View className={containerClassName} {...dataAttributes}>
+        {backgroundElement}
+        {textInput}
+      </View>
+    </InputDataContext.Provider>
   );
 });
 
@@ -152,6 +216,11 @@ InputBackground.displayName = DISPLAY_NAME.BACKGROUND;
 /**
  * Input component - A text input component with styled border and background for collecting user input.
  * Supports primary and secondary variants, and integrates with form item state context.
+ *
+ * Every state is a data attribute on the text input, the container and the
+ * background (`data-focused`, `data-invalid`, `data-disabled`,
+ * `data-readonly`), so each state's look is a class:
+ * `data-[focused=true]:border-success`.
  *
  * On themes without a default background layer (and with no custom
  * `background`), the root remains a bare text input. When a background

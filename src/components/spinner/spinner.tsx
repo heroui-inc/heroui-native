@@ -14,6 +14,7 @@ import type { ViewRef } from '../../helpers/internal/types';
 import {
   createContext,
   getElementWithDefault,
+  toDataAttributes,
 } from '../../helpers/internal/utils';
 import * as ActivityIndicatorPrimitives from '../../primitives/activity-indicator';
 import { SpinnerIcon } from './spinner-icon';
@@ -106,6 +107,7 @@ const SpinnerRoot = forwardRef<ViewRef, SpinnerProps>((props, ref) => {
           isLoading={isLoading}
           className={rootClassName}
           {...restProps}
+          {...toDataAttributes({ loading: isLoading })}
         >
           {children || indicatorElement}
         </AnimatedRoot>
@@ -177,8 +179,10 @@ const SpinnerIndicator = forwardRef<ViewRef, SpinnerIndicatorProps>(
         <Animated.View style={[spinnerStyleSheet.spin, spinStyle]}>
           {children || (
             <StyledSpinnerIcon
-              width={iconProps?.width ?? iconSize}
-              height={iconProps?.height ?? iconSize}
+              width={iconProps?.width}
+              height={iconProps?.height}
+              defaultSize={iconSize}
+              className={iconProps?.className}
               color={iconColor}
               colorClassName={iconColorClassName}
             />
@@ -198,7 +202,8 @@ SpinnerIndicator.displayName = DISPLAY_NAME.INDICATOR;
  * Compound Spinner component with sub-components
  *
  * @component Spinner - Main container that controls loading state, size, and color.
- * Renders a default animated indicator if no children provided.
+ * Renders a default animated indicator if no children provided. Stays
+ * mounted while `isLoading` is false and carries `data-loading`.
  *
  * @component Spinner.Indicator - Optional sub-component for the icon and its
  * turn. Accepts custom children to replace the default icon; they turn too.

@@ -68,6 +68,11 @@ const indicator = tv({
   },
 });
 
+/** The default chevron's color: an `accent-*` class becomes its `color` */
+const indicatorIcon = tv({
+  base: 'accent-foreground',
+});
+
 const content = tv({
   base: 'accordion__content',
   variants: {
@@ -87,6 +92,7 @@ export const accordionClassNames = combineStyles({
   item,
   trigger,
   indicator,
+  indicatorIcon,
   content,
 });
 

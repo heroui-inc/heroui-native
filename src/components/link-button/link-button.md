@@ -135,6 +135,25 @@ export default function LinkButtonExample() {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/link-button.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On `LinkButton` and `LinkButton.Label`:
+
+| Attribute       | `true` when            |
+| --------------- | ---------------------- |
+| `data-pressed`  | The button is pressed  |
+| `data-disabled` | The button is disabled |
+
+```tsx
+<LinkButton>
+  <LinkButton.Label className="data-[pressed=true]:underline">
+    Learn more
+  </LinkButton.Label>
+</LinkButton>
+```
+
 ## API Reference
 
 ### LinkButton

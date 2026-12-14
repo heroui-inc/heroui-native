@@ -6,7 +6,7 @@ import {
 } from '../../helpers/internal/contexts';
 import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import type { TextInputComponent, ViewRef } from '../../helpers/internal/types';
-import { createContext } from '../../helpers/internal/utils';
+import { createContext, toDataAttributes } from '../../helpers/internal/utils';
 import { Input } from '../input';
 import { DISPLAY_NAME } from './input-group.constants';
 import { inputGroupClassNames } from './input-group.styles';
@@ -93,10 +93,7 @@ const InputGroupPrefix = forwardRef<ViewRef, InputGroupPrefixProps>(
       [context, onLayoutProp]
     );
 
-    const prefixClassName = inputGroupClassNames.prefix({
-      className,
-      isDisabled,
-    });
+    const prefixClassName = inputGroupClassNames.prefix({ className });
 
     return (
       <View
@@ -109,6 +106,7 @@ const InputGroupPrefix = forwardRef<ViewRef, InputGroupPrefixProps>(
           isDecorative ? 'no-hide-descendants' : undefined
         }
         {...restProps}
+        {...toDataAttributes({ disabled: isDisabled })}
       >
         {children}
       </View>
@@ -132,10 +130,7 @@ const InputGroupSuffix = forwardRef<ViewRef, InputGroupSuffixProps>(
     const formField = useFormField();
     const isDisabled = context?.isDisabled ?? formField?.isDisabled ?? false;
 
-    const suffixClassName = inputGroupClassNames.suffix({
-      className,
-      isDisabled,
-    });
+    const suffixClassName = inputGroupClassNames.suffix({ className });
 
     const onLayout = useCallback(
       (event: LayoutChangeEvent) => {
@@ -156,6 +151,7 @@ const InputGroupSuffix = forwardRef<ViewRef, InputGroupSuffixProps>(
           isDecorative ? 'no-hide-descendants' : undefined
         }
         {...restProps}
+        {...toDataAttributes({ disabled: isDisabled })}
       >
         {children}
       </View>

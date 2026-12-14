@@ -5,6 +5,7 @@ export type {
   AvatarColor,
   AvatarContextValue,
   AvatarFallbackAnimation,
+  AvatarFallbackIconProps,
   AvatarFallbackProps,
   AvatarFallbackRef,
   AvatarImageAnimation,

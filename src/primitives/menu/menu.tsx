@@ -136,7 +136,7 @@ const Root = forwardRef<RootRef, RootProps>(
 // --------------------------------------------------
 
 const Trigger = forwardRef<TriggerRef, TriggerProps>(
-  ({ asChild, onPress: onPressProp, isDisabled = false, ...props }, ref) => {
+  ({ asChild, onPress: onPressProp, isDisabled, ...props }, ref) => {
     const {
       onOpenChange,
       isOpen,
@@ -150,7 +150,8 @@ const Trigger = forwardRef<TriggerRef, TriggerProps>(
 
     const { width: windowWidth, height: windowHeight } = useWindowDimensions();
 
-    const isDisabledValue = isDisabled ?? isDisabledRoot ?? undefined;
+    // The root disables every trigger; a trigger can only add to it
+    const isDisabledValue = Boolean(isDisabled || isDisabledRoot);
 
     const augmentedRef = useAugmentedRef({
       ref,
@@ -480,6 +481,41 @@ function useOptionalGroupContext() {
 const ItemContext = createContext<IItemContext | null>(null);
 
 /**
+ * An item's effective state: inside a `Menu.Group`, the group's `isDisabled`,
+ * `disabledKeys` and `selectedKeys` decide it; alone, the item's own props.
+ * The styled item reads the same state for its data attributes.
+ */
+function useItemState({
+  id,
+  isDisabled = false,
+  isSelected,
+}: {
+  id?: MenuKey;
+  isDisabled?: boolean;
+  isSelected?: boolean;
+}) {
+  const groupContext = useOptionalGroupContext();
+
+  if (groupContext === null) {
+    return { isDisabled, isSelected: isSelected ?? false };
+  }
+
+  if (id === undefined) {
+    throw new Error(
+      'Menu.Item requires an `id` prop when used inside Menu.Group'
+    );
+  }
+
+  return {
+    isDisabled:
+      groupContext.isDisabled ||
+      isDisabled ||
+      groupContext.disabledKeys.has(id),
+    isSelected: groupContext.selectedKeys.has(id),
+  };
+}
+
+/**
  * Hook to access Menu Item context.
  * Provides the item's id, selected state, and disabled state.
  *
@@ -600,23 +636,11 @@ const Item = forwardRef<ItemRef, ItemProps>(
     const groupContext = useOptionalGroupContext();
     const isInsideGroup = groupContext !== null;
 
-    if (isInsideGroup && itemId === undefined) {
-      throw new Error(
-        'Menu.Item requires an `id` prop when used inside Menu.Group'
-      );
-    }
-
-    // -- Resolve disabled state --
-    const effectiveDisabled = isInsideGroup
-      ? groupContext.isDisabled ||
-        isDisabledProp ||
-        (itemId !== undefined && groupContext.disabledKeys.has(itemId))
-      : isDisabledProp;
-
-    // -- Resolve selected state --
-    const isSelected = isInsideGroup
-      ? itemId !== undefined && groupContext.selectedKeys.has(itemId)
-      : (isSelectedProp ?? false);
+    const { isDisabled: effectiveDisabled, isSelected } = useItemState({
+      id: itemId,
+      isDisabled: isDisabledProp,
+      isSelected: isSelectedProp,
+    });
 
     // -- Resolve shouldCloseOnSelect --
     // Priority: item prop > group prop > selectionMode default
@@ -817,5 +841,6 @@ export {
   Trigger,
   useGroupContext,
   useItemContext,
+  useItemState,
   useRootContext,
 };

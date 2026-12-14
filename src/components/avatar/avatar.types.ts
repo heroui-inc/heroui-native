@@ -25,6 +25,29 @@ import type { AvatarFallbackSlots } from './avatar.styles';
 import type { PersonIconProps } from './person-icon';
 
 /**
+ * Props of the Avatar.Fallback default person icon
+ */
+export interface AvatarFallbackIconProps extends PersonIconProps {
+  /**
+   * Color of the icon; wins over `colorClassName`
+   */
+  color?: string;
+  /**
+   * Classes for the icon's color: an `accent-*` class becomes its color
+   * (`accent-muted`)
+   * @default the color's soft foreground: 'accent-accent-soft-foreground',
+   * 'accent-default-soft-foreground', 'accent-success-soft-foreground'…
+   */
+  colorClassName?: string;
+  /**
+   * Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it, and
+   * `size` wins. Matched against the same data attributes as
+   * `colorClassName` (`data-[pressed=true]:size-5`).
+   */
+  className?: string;
+}
+
+/**
  * Available sizes for the Avatar component
  */
 export type AvatarSize = 'sm' | 'md' | 'lg';
@@ -223,7 +246,7 @@ export interface AvatarFallbackProps
   /**
    * Props to pass to the default icon when no children are provided
    */
-  iconProps?: PersonIconProps;
+  iconProps?: AvatarFallbackIconProps;
 
   /** How the fallback appears. See {@link AvatarFallbackAnimation}. */
   animation?: AvatarFallbackAnimation;

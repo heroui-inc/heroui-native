@@ -43,7 +43,14 @@ export const PULSE_LOOP: MotionLoopDefault = {
   direction: 'alternate',
 };
 
-export const PULSE_KEYFRAMES: CSSAnimationKeyframes = {
-  from: { opacity: 0.5 },
-  to: { opacity: 1 },
-};
+/**
+ * Pulse keyframes: from half the skeleton's opacity to all of it. The pulse
+ * runs on the skeleton itself, so an `opacity-*` class sets the level it
+ * pulses at instead of being replaced.
+ */
+export function getPulseKeyframes(opacity: number): CSSAnimationKeyframes {
+  return {
+    from: { opacity: opacity * 0.5 },
+    to: { opacity },
+  };
+}

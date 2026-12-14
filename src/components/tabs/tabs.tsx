@@ -1,8 +1,10 @@
 import {
   Children,
+  createContext,
   forwardRef,
   isValidElement,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -14,7 +16,6 @@ import {
   useWindowDimensions,
   View,
   type LayoutChangeEvent,
-  type ViewStyle,
 } from 'react-native';
 import {
   ThemeBackground,
@@ -26,17 +27,22 @@ import {
 } from '../../helpers/internal/contexts';
 import {
   createMotionComponent,
+  resolvePressableStyle,
   useMotionRootDisabled,
   useMotionTransition,
+  usePressState,
   type MotionLayer,
 } from '../../helpers/internal/motion';
 import type { ScrollViewRef, ViewRef } from '../../helpers/internal/types';
+import { toDataAttributes } from '../../helpers/internal/utils';
 import * as TabsPrimitives from '../../primitives/tabs';
 import type * as TabsPrimitivesTypes from '../../primitives/tabs/tabs.types';
 import {
   DISPLAY_NAME,
   INDICATOR_MOTION,
+  LABEL_MOTION,
   SEPARATOR_MOTION,
+  TRIGGER_MOTION,
 } from './tabs.constants';
 import { MeasurementsContext, useTabsMeasurements } from './tabs.context';
 import { tabsClassNames, tabsStyleSheet } from './tabs.styles';
@@ -66,6 +72,19 @@ const MotionIndicator = createMotionComponent(TabsPrimitives.Indicator);
  * its `data-visible` looks run as a CSS transition.
  */
 const MotionSeparator = createMotionComponent(View);
+
+/**
+ * The trigger and its label resolve `className` before Reanimated sees the
+ * style, so a change of class between states (`data-selected`,
+ * `data-pressed`) runs as a CSS transition.
+ */
+const MotionTrigger = createMotionComponent(TabsPrimitives.Trigger);
+const MotionLabel = createMotionComponent(TabsPrimitives.Label);
+
+/** A trigger's state as data attributes, carried by its label */
+const TriggerDataContext = createContext(
+  toDataAttributes({ selected: false, pressed: false, disabled: false })
+);
 
 const useTabs = TabsPrimitives.useRootContext;
 const useTabsTrigger = TabsPrimitives.useTriggerContext;
@@ -319,6 +338,9 @@ const TabsTrigger = forwardRef<
     isDisabled = false,
     className,
     style,
+    animation,
+    onPressIn,
+    onPressOut,
     ...restProps
   } = props;
   const { setMeasurements } = useTabsMeasurements();
@@ -326,7 +348,36 @@ const TabsTrigger = forwardRef<
 
   const isSelected = rootValue === value;
 
-  const triggerClassName = tabsClassNames.trigger({ isDisabled, className });
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
+  const { isPressed, handlePressIn, handlePressOut } = usePressState({
+    onPressIn,
+    onPressOut,
+  });
+
+  const dataAttributes = useMemo(
+    () =>
+      toDataAttributes({
+        selected: isSelected,
+        pressed: isPressed,
+        disabled: isDisabled,
+      }),
+    [isSelected, isPressed, isDisabled]
+  );
+
+  const triggerClassName = tabsClassNames.trigger({ className });
+
+  const transition = useMotionTransition({
+    animation,
+    defaults: TRIGGER_MOTION,
+    isAllAnimationsDisabled,
+  });
+
+  const motionLayer = useMemo<MotionLayer>(
+    () => ({ base: tabsStyleSheet.triggerRoot, transition }),
+    [transition]
+  );
 
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
@@ -340,23 +391,30 @@ const TabsTrigger = forwardRef<
     isSelected,
     value,
     isDisabled,
+    isPressed,
   };
 
   const content =
     typeof children === 'function' ? children(renderProps) : children;
 
   return (
-    <TabsPrimitives.Trigger
-      ref={ref}
-      value={value}
-      disabled={isDisabled}
-      className={triggerClassName}
-      style={[tabsStyleSheet.triggerRoot, style as ViewStyle]}
-      onLayout={handleLayout}
-      {...restProps}
-    >
-      {content}
-    </TabsPrimitives.Trigger>
+    <TriggerDataContext.Provider value={dataAttributes}>
+      <MotionTrigger
+        ref={ref}
+        value={value}
+        disabled={isDisabled}
+        className={triggerClassName}
+        style={resolvePressableStyle(style, isPressed)}
+        motionLayer={motionLayer}
+        onLayout={handleLayout}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        {...restProps}
+        {...dataAttributes}
+      >
+        {content}
+      </MotionTrigger>
+    </TriggerDataContext.Provider>
   );
 });
 
@@ -364,15 +422,35 @@ const TabsTrigger = forwardRef<
 
 const TabsLabel = forwardRef<TabsPrimitivesTypes.LabelRef, TabsLabelProps>(
   (props, ref) => {
-    const { children, className, ...restProps } = props;
-    const { isSelected } = useTabsTrigger();
+    const { children, className, animation, ...restProps } = props;
+    const dataAttributes = useContext(TriggerDataContext);
 
-    const labelClassName = tabsClassNames.label({ isSelected, className });
+    const isAllAnimationsDisabled =
+      useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
+    const labelClassName = tabsClassNames.label({ className });
+
+    const transition = useMotionTransition({
+      animation,
+      defaults: LABEL_MOTION,
+      isAllAnimationsDisabled,
+    });
+
+    const motionLayer = useMemo<MotionLayer>(
+      () => ({ transition }),
+      [transition]
+    );
 
     return (
-      <TabsPrimitives.Label ref={ref} className={labelClassName} {...restProps}>
+      <MotionLabel
+        ref={ref}
+        className={labelClassName}
+        motionLayer={motionLayer}
+        {...restProps}
+        {...dataAttributes}
+      >
         {children}
-      </TabsPrimitives.Label>
+      </MotionLabel>
     );
   }
 );
@@ -456,12 +534,12 @@ const TabsIndicator = forwardRef<
   const tabWidth = activeMeasurements?.width;
   const tabHeight = activeMeasurements?.height;
   const tabX = activeMeasurements?.x;
+  const isMeasured =
+    tabWidth !== undefined &&
+    tabHeight !== undefined &&
+    tabX !== undefined &&
+    !(isAnchorMirrored && listWidth === 0);
   const motionLayer = useMemo<MotionLayer>(() => {
-    const isMeasured =
-      tabWidth !== undefined &&
-      tabHeight !== undefined &&
-      tabX !== undefined &&
-      !(isAnchorMirrored && listWidth === 0);
     return {
       transition,
       resolve: () => {
@@ -487,7 +565,15 @@ const TabsIndicator = forwardRef<
         };
       },
     };
-  }, [transition, tabWidth, tabHeight, tabX, isAnchorMirrored, listWidth]);
+  }, [
+    transition,
+    isMeasured,
+    tabWidth,
+    tabHeight,
+    tabX,
+    isAnchorMirrored,
+    listWidth,
+  ]);
 
   return (
     <MotionIndicator
@@ -496,6 +582,7 @@ const TabsIndicator = forwardRef<
       style={style}
       motionLayer={motionLayer}
       {...restProps}
+      {...toDataAttributes({ ready: isMeasured })}
     >
       {children}
     </MotionIndicator>
@@ -541,8 +628,8 @@ const TabsSeparator = forwardRef<ViewRef, TabsSeparatorProps>((props, ref) => {
       className={separatorClassName}
       style={style}
       motionLayer={motionLayer}
-      data-visible={isVisible}
       {...restProps}
+      {...toDataAttributes({ visible: isVisible })}
     />
   );
 });
@@ -554,6 +641,7 @@ const TabsContent = forwardRef<
   TabsContentProps
 >((props, ref) => {
   const { children, value, className, ...restProps } = props;
+  const { value: rootValue } = useTabs();
 
   const contentClassName = tabsClassNames.content({ className });
 
@@ -563,6 +651,7 @@ const TabsContent = forwardRef<
       value={value}
       className={contentClassName}
       {...restProps}
+      {...toDataAttributes({ selected: rootValue === value })}
     >
       {children}
     </TabsPrimitives.Content>

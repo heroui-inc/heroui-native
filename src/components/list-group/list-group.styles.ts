@@ -32,6 +32,11 @@ const itemSuffixIcon = tv({
   base: 'rtl:-scale-x-100',
 });
 
+/** The default chevron's color: an `accent-*` class becomes its `color` */
+const itemSuffixIconColor = tv({
+  base: 'accent-muted',
+});
+
 const listGroupClassNames = combineStyles({
   root,
   item,
@@ -39,6 +44,7 @@ const listGroupClassNames = combineStyles({
   itemTitle,
   itemDescription,
   itemSuffixIcon,
+  itemSuffixIconColor,
 });
 
 export const styleSheet = StyleSheet.create({

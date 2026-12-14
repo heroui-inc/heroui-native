@@ -23,6 +23,7 @@ import {
 } from 'react-native';
 import { HeroTextInput } from '../../helpers/internal/components';
 import { useControllableState } from '../../helpers/internal/hooks';
+import { toDataAttributes } from '../../helpers/internal/utils';
 import * as SlotPrimitive from '../slot';
 import type {
   GroupProps,
@@ -267,6 +268,21 @@ const Root = forwardRef<RootRef, RootProps>(
       [value, maxLength]
     );
 
+    /**
+     * The root's state as data attributes, so its look per state is a class
+     * (`data-[focused=true]:…`)
+     */
+    const dataAttributes = useMemo(
+      () =>
+        toDataAttributes({
+          focused: isFocused,
+          disabled: isDisabled,
+          invalid: isInvalid,
+          complete: value.length === maxLength,
+        }),
+      [isFocused, isDisabled, isInvalid, value.length, maxLength]
+    );
+
     // --------------------------------------------------
     // Render
     // --------------------------------------------------
@@ -280,6 +296,7 @@ const Root = forwardRef<RootRef, RootProps>(
           accessibilityRole="none"
           style={style}
           className={className}
+          {...dataAttributes}
         >
           {children}
           <HeroTextInput

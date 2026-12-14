@@ -11,6 +11,7 @@ API reference: [Radio](../../../src/components/radio/radio.md), [RadioGroup](../
 - `Radio.IndicatorThumb` `animation`: `transform` times the grow-in (default 250 ms `ease-out`). Its `opacity` is instant by default, as in v1; a timing on the `opacity` key turns the fade on.
 - `RadioGroup` keeps `animation="disable-all"`.
 - Removed: `isAnimatedStyleActive` on the thumb. Render props hold `isPressed` as a boolean.
+- `data-pressed` is also `true` while the `RadioGroup.Item` around the radio is pressed (as with `ControlField`). `RadioGroup.Item` is animated and carries `data-selected`, `data-pressed`, `data-disabled`, `data-invalid`; it takes `animation`, and its render props hold `isPressed`.
 
 ## Migration
 

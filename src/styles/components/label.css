@@ -1,5 +1,10 @@
+/*
+ * State rules match the data attributes every part carries
+ * (`data-disabled`, `data-invalid`, `data-required`). Utilities sit in a
+ * later layer, so `data-[invalid=true]:text-warning` always wins over them.
+ */
 @layer components {
-  .label__root--is-disabled {
+  .label__root[data-disabled='true'] {
     pointer-events: none;
     opacity: var(--opacity-disabled);
   }
@@ -21,7 +26,7 @@
     text-align: left;
   }
 
-  .label__text--is-invalid {
+  .label__text[data-invalid='true'] {
     color: var(--color-danger);
   }
 
@@ -31,7 +36,7 @@
     color: var(--color-danger);
   }
 
-  .label__asterisk--is-disabled {
+  .label__asterisk[data-disabled='true'] {
     color: var(--color-muted);
   }
 }

@@ -22,6 +22,12 @@ export const ROOT_MOTION: MotionDefaults<SwitchRootChannel> = {
 };
 
 /**
+ * Start / end content: no tuned channels; the state classes the app adds
+ * animate on the base timing (200 ms, `ease-out`).
+ */
+export const CONTENT_MOTION: MotionDefaults<never> = {};
+
+/**
  * Thumb: travel and color. The travel spring is v1's
  * `{ damping: 120, stiffness: 1600, mass: 2 }` as duration + bounce.
  */

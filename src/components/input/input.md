@@ -94,7 +94,7 @@ import { Input, Label, TextField } from 'heroui-native';
 
 ### Custom Styling
 
-Customize the input appearance using className.
+Customize the input appearance using className. The focus ring is an outline on iOS and a border on Android, so a ring color sets both; each platform uses its own.
 
 ```tsx
 import { Input, Label, TextField } from 'heroui-native';
@@ -103,7 +103,7 @@ import { Input, Label, TextField } from 'heroui-native';
   <Label>Custom Styled</Label>
   <Input
     placeholder="Custom colors"
-    className="bg-blue-50 border-blue-500 focus:border-blue-700"
+    className="bg-blue-50 data-[focused=true]:outline-blue-700 data-[focused=true]:border-blue-700"
   />
 </TextField>;
 ```
@@ -180,19 +180,38 @@ export const TextInputContent = () => {
 
 You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/input.tsx>).
 
+## Data attributes
+
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+
+On the text input, `Input.Background`, and the container when there is a background layer:
+
+| Attribute       | `true` when                                           |
+| --------------- | ----------------------------------------------------- |
+| `data-focused`  | The input is focused                                  |
+| `data-invalid`  | The input is invalid: its own prop, else the field's  |
+| `data-disabled` | The input is disabled: its own prop, else the field's |
+| `data-readonly` | `editable={false}` while the input is enabled         |
+
+```tsx
+<Input className="data-[focused=true]:outline-success data-[focused=true]:border-success" />
+```
+
+The focus and invalid ring is an outline on iOS and a border on Android, so a ring color sets both. Its default color is the `--input-ring-color` variable. The ring and the field shadow are platform classes (`ios:outline`, `ios:shadow-field`, `android:border-[1.5px]`): override them with the same prefix (`ios:shadow-none`, `ios:outline-2`) or a state class.
+
 ## API Reference
 
 ### Input
 
-| prop                      | type                       | default               | description                                                                                                                                                                                                                                                                       |
-| ------------------------- | -------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| isInvalid                 | `boolean`                  | `undefined`           | Whether the input is in an invalid state (overrides context)                                                                                                                                                                                                                      |
-| variant                   | `'primary' \| 'secondary'` | `'primary'`           | Variant style for the input                                                                                                                                                                                                                                                       |
-| className                 | `string`                   | -                     | Custom class name for the input                                                                                                                                                                                                                                                   |
-| selectionColorClassName   | `string`                   | `"accent-accent"`     | Custom className for the selection color                                                                                                                                                                                                                                          |
-| placeholderColorClassName | `string`                   | `"field-placeholder"` | Custom className for the placeholder text color                                                                                                                                                                                                                                   |
-| background                | `React.ReactNode`          | -                     | Background layer behind the text input. `undefined` renders the theme-aware default when the active theme registers default background content (fallback color follows the variant: primary → field token, secondary → default token); custom node replaces it; `null` removes it |
-| ...TextInputProps         | `TextInputProps`           | -                     | All standard React Native TextInput props are supported                                                                                                                                                                                                                           |
+| prop                      | type                       | default                                             | description                                                                                                                                                                                                                                                                       |
+| ------------------------- | -------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| isInvalid                 | `boolean`                  | `undefined`                                         | Whether the input is in an invalid state (overrides context)                                                                                                                                                                                                                      |
+| variant                   | `'primary' \| 'secondary'` | `'primary'`                                         | Variant style for the input                                                                                                                                                                                                                                                       |
+| className                 | `string`                   | -                                                   | Custom class name for the input                                                                                                                                                                                                                                                   |
+| selectionColorClassName   | `string`                   | `"accent-accent data-[invalid=true]:accent-danger"` | Custom className for the selection color, matched against the data attributes                                                                                                                                                                                                     |
+| placeholderColorClassName | `string`                   | `"field-placeholder"`                               | Custom className for the placeholder text color                                                                                                                                                                                                                                   |
+| background                | `React.ReactNode`          | -                                                   | Background layer behind the text input. `undefined` renders the theme-aware default when the active theme registers default background content (fallback color follows the variant: primary → field token, secondary → default token); custom node replaces it; `null` removes it |
+| ...TextInputProps         | `TextInputProps`           | -                                                   | All standard React Native TextInput props are supported                                                                                                                                                                                                                           |
 
 > **Note**: When used within a TextField component, Input automatically consumes form state (isDisabled, isInvalid) from TextField via the form-item-state context.
 

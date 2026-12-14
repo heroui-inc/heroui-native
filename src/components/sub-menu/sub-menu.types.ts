@@ -65,8 +65,8 @@ export interface SubMenuRootProps
   children?: ReactNode;
   /**
    * Classes for the expanding container. It carries `data-open`; its open
-   * look (margins over the menu edges, padding around the content) is a
-   * `data-open` rule, so `data-[open=true]:*` margin and padding classes
+   * look (margins over the menu edges, padding around the content, outline
+   * and shadow) is a `data-open` rule, so `data-[open=true]:*` classes
    * restyle it and animate.
    */
   className?: string;
@@ -90,13 +90,41 @@ export interface SubMenuRootProps
 }
 
 /**
+ * Motion of the trigger between states.
+ * - `undefined`: default motion: its dim while another sub-menu is open,
+ *   and any state class you add, animate on the base timing (200 ms,
+ *   `ease-out`)
+ * - `false`: the trigger changes at once
+ * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
+ *   spring) for every animated property, plus per-property timings
+ *
+ * @example
+ * <SubMenu.Trigger animation={{ opacity: { duration: 120 } }} />
+ */
+export type SubMenuTriggerAnimation = MotionAnimation;
+
+/**
  * Props for the SubMenu Trigger component.
  * Renders as a styled menu item with a chevron indicator.
  */
 export interface SubMenuTriggerProps
-  extends SubMenuPrimitivesTypes.TriggerProps {
-  /** Additional CSS class for the trigger */
+  extends Omit<SubMenuPrimitivesTypes.TriggerProps, 'style'> {
+  /**
+   * Classes for the trigger. It carries `data-open`, `data-pressed` and
+   * `data-disabled` (its own `isDisabled` or the sub-menu's); its indicator
+   * carries them too. The disabled look is a `data-disabled` rule.
+   *
+   * @example
+   * <SubMenu.Trigger className="rounded-2xl data-[pressed=true]:bg-default" />
+   */
   className?: string;
+  /**
+   * Raw override: wins over className and the trigger's own motion. A
+   * function of the pressed state is supported.
+   */
+  style?: MotionPressableStyle;
+  /** How the trigger moves between states, see {@link SubMenuTriggerAnimation} */
+  animation?: SubMenuTriggerAnimation;
   /** The trigger content (title, icons, etc.) */
   children?: ReactNode;
 }
@@ -111,10 +139,23 @@ export interface SubMenuTriggerIndicatorIconProps {
    */
   size?: number;
   /**
-   * Color of the icon
-   * @default muted
+   * Color of the icon; wins over `colorClassName`
    */
   color?: string;
+  /**
+   * Classes for the icon's color: an `accent-*` class becomes its color
+   * (`accent-foreground`). The icon carries its trigger's `data-open`,
+   * `data-pressed` and `data-disabled`, so a state class works too:
+   * `data-[open=true]:accent-foreground`.
+   * @default 'accent-muted'
+   */
+  colorClassName?: string;
+  /**
+   * Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it, and
+   * `size` wins. Matched against the same data attributes as
+   * `colorClassName` (`data-[pressed=true]:size-5`).
+   */
+  className?: string;
 }
 
 /**
@@ -151,8 +192,9 @@ export interface SubMenuTriggerIndicatorProps extends Omit<ViewProps, 'style'> {
    */
   children?: ReactNode;
   /**
-   * Classes for the indicator. It carries `data-open`; the default chevron
-   * turns with `data-[open=true]:rotate-90`, so a rotate class replaces it.
+   * Classes for the indicator. It carries its trigger's `data-open`,
+   * `data-pressed` and `data-disabled`; the default chevron turns with
+   * `data-[open=true]:rotate-90`, so a rotate class replaces it.
    */
   className?: string;
   /** Raw override: wins over className and the indicator's own motion */

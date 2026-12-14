@@ -2,16 +2,12 @@ import { StyleSheet } from 'react-native';
 import { tv } from '../../helpers/external/utils/cn';
 import { combineStyles } from '../../helpers/internal/utils';
 
+/**
+ * Expanding container. It carries `data-open`: its open margins, padding,
+ * outline and shadow are `data-open` rules (`sub-menu.css`).
+ */
 const root = tv({
   base: 'sub-menu__root',
-  variants: {
-    isOpen: {
-      true: 'sub-menu__root--is-open',
-    },
-  },
-  defaultVariants: {
-    isOpen: false,
-  },
 });
 
 /**
@@ -23,13 +19,13 @@ const background = tv({
   base: 'sub-menu__background',
 });
 
-/** Trigger styled as a menu item row. */
+/**
+ * Trigger styled as a menu item row. It carries `data-open`, `data-pressed`
+ * and `data-disabled`; the disabled look is a `data-disabled` rule.
+ */
 const trigger = tv({
   base: 'sub-menu__trigger',
   variants: {
-    isDisabled: {
-      true: 'sub-menu__trigger--is-disabled',
-    },
     isOtherSubMenuOpen: {
       true: 'sub-menu__trigger--is-other-sub-menu-open',
     },
@@ -50,6 +46,11 @@ const triggerIndicator = tv({
   },
 });
 
+/** The default chevron's color: an `accent-*` class becomes its `color` */
+const triggerIndicatorIcon = tv({
+  base: 'accent-muted',
+});
+
 /** SubMenu content positioned absolutely below the trigger. */
 const content = tv({
   base: 'sub-menu__content',
@@ -60,6 +61,7 @@ export const subMenuClassNames = combineStyles({
   background,
   trigger,
   triggerIndicator,
+  triggerIndicatorIcon,
   content,
 });
 

@@ -31,7 +31,12 @@ export interface ListGroupItemProps extends PressableProps {
    */
   children?: React.ReactNode;
   /**
-   * Additional CSS classes for the item
+   * Classes for the item. Each state is a data attribute: `data-pressed`,
+   * `data-disabled` (the `disabled` prop); the title, description and
+   * suffix carry them too.
+   *
+   * @example
+   * <ListGroup.Item className="data-[pressed=true]:bg-default" />
    */
   className?: string;
 }
@@ -46,9 +51,22 @@ export interface ListGroupIconProps {
    */
   size?: number;
   /**
-   * Color of the icon
+   * Color of the icon; wins over `colorClassName`
    */
   color?: string;
+  /**
+   * Classes for the icon's color: an `accent-*` class becomes its color
+   * (`accent-foreground`). The icon carries the item's states, so a state
+   * class works too: `data-[pressed=true]:accent-foreground`.
+   * @default 'accent-muted'
+   */
+  colorClassName?: string;
+  /**
+   * Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it, and
+   * `size` wins. Matched against the same data attributes as
+   * `colorClassName` (`data-[pressed=true]:size-5`).
+   */
+  className?: string;
 }
 
 /**
@@ -91,7 +109,8 @@ export interface ListGroupItemTitleProps extends TextProps {
    */
   children?: React.ReactNode;
   /**
-   * Additional CSS classes for the title
+   * Classes for the title. It carries the item's `data-pressed` and
+   * `data-disabled`.
    */
   className?: string;
 }
@@ -106,7 +125,8 @@ export interface ListGroupItemDescriptionProps extends TextProps {
    */
   children?: React.ReactNode;
   /**
-   * Additional CSS classes for the description
+   * Classes for the description. It carries the item's `data-pressed` and
+   * `data-disabled`.
    */
   className?: string;
 }
@@ -121,7 +141,8 @@ export interface ListGroupItemSuffixProps extends ViewProps {
    */
   children?: React.ReactNode;
   /**
-   * Additional CSS classes for the suffix
+   * Classes for the suffix. It carries the item's `data-pressed` and
+   * `data-disabled`; so does the default icon.
    */
   className?: string;
   /**

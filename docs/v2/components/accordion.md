@@ -20,6 +20,8 @@ PR: https://github.com/heroui-inc/heroui-native/pull/565
   - The root's `animation` is a timing plus `layout` (default spring `{ 315, 0.125 }`), or `'disable-all'`. v1's `layout.value` is flattened to `layout`.
   - `Accordion.Content`: `entering` / `exiting` take a timing per direction or a preset (default fade, 200 ms).
   - `isAnimatedStyleActive` is removed from every part.
+- `Accordion.Item` carries `data-expanded` and `data-disabled`. `Accordion.Trigger` carries `data-expanded`, `data-disabled` and `data-pressed`. `data-disabled` is the effective state: the trigger's, the item's or the root's. `Accordion.Indicator` now also reads the root's `isDisabled` (it read only the item's before).
+- The default chevron's color is a class: `iconProps.colorClassName` (default `accent-foreground`). `iconProps.color` still wins. The icon carries the indicator's data attributes.
 - `forceMount` is removed from `Accordion.Content`. Collapsed content is always unmounted.
 - `Accordion.Content` always has `role="region"`. In v1 it had `role="summary"` in multiple mode.
 - `forwardRef` is gone from every part. `ref` is a regular prop.

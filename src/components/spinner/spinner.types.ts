@@ -82,6 +82,12 @@ export interface SpinnerIconProps {
    * @default the `color` of the Spinner as a class (`accent-accent`…)
    */
   colorClassName?: string;
+  /**
+   * Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it, and
+   * `width` / `height` win. Matched against the same data attributes as
+   * `colorClassName` (`data-[pressed=true]:size-5`).
+   */
+  className?: string;
 }
 
 /**

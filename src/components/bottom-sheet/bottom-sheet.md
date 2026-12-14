@@ -305,6 +305,7 @@ Forwards every [TrueSheet prop](https://sheet.lodev09.com/reference/configuratio
 | `backgroundColor`     | `ColorValue`                         | -              | Sheet color; wins over `backgroundClassName` (native material under the glass theme)                           |
 | `backgroundClassName` | `string`                             | `'bg-overlay'` | Sheet color as a class; its `bg-*` color is resolved and passed to TrueSheet                                   |
 | `backgroundBlur`      | `BackgroundBlur`                     | -              | Blurred sheet material (iOS)                                                                                   |
+| `className`           | `string`                             | -              | Classes for the sheet's content view, resolved into its `style` (`style` wins)                                 |
 | `header`              | `React.ReactNode`                    | -              | Content pinned to the top of the sheet. A sticky `BottomSheet.Header` takes its place                          |
 | `footer`              | `React.ReactNode`                    | -              | Content pinned to the bottom of the sheet. A sticky `BottomSheet.Footer` takes its place                       |
 | `scrollableRef`       | `RefObject<ScrollViewInstance \| …>` | -              | Ref of the scroll view inside the sheet                                                                        |

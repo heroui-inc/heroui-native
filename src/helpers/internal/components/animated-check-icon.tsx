@@ -6,14 +6,20 @@ import Animated, {
 import Svg, { Path } from 'react-native-svg';
 import { useThemeColor } from '../../external/hooks';
 import { animateTo, type WorkletMotion } from '../motion';
+import { resolveIconSize, type IconSizeProps } from '../utils/icon-size';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 const DEFAULT_SIZE = 18;
 
-interface CheckIconProps {
+/**
+ * Dash length of the stroke, in viewBox units (the check path is about 14.5
+ * long): the same at every rendered size, so a small icon draws it whole
+ */
+const STROKE_DASH = DEFAULT_SIZE;
+
+interface CheckIconProps extends IconSizeProps {
   isSelected?: boolean;
-  size?: number;
   strokeWidth?: number;
   color?: string;
   /**
@@ -26,12 +32,15 @@ interface CheckIconProps {
 
 export const AnimatedCheckIcon: React.FC<CheckIconProps> = ({
   isSelected = false,
-  size = DEFAULT_SIZE,
+  size,
+  defaultSize = DEFAULT_SIZE,
+  style,
   strokeWidth = 2.5,
   color,
   motion,
 }) => {
   const themeColorForeground = useThemeColor('foreground');
+  const { width, height } = resolveIconSize(size, style, defaultSize);
 
   const checkProgress = useDerivedValue(() => {
     const target = isSelected ? 1 : 0;
@@ -42,14 +51,15 @@ export const AnimatedCheckIcon: React.FC<CheckIconProps> = ({
   });
 
   const animatedCheckProps = useAnimatedProps(() => ({
-    strokeDasharray: size,
-    strokeDashoffset: size * (1 - checkProgress.get()),
+    strokeDasharray: STROKE_DASH,
+    strokeDashoffset: STROKE_DASH * (1 - checkProgress.get()),
   }));
 
   return (
     <Svg
-      width={size}
-      height={size}
+      width={width}
+      height={height}
+      style={[style, { width, height }]}
       viewBox={`0 0 ${DEFAULT_SIZE} ${DEFAULT_SIZE}`}
       fill="none"
     >

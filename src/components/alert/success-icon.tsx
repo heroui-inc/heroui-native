@@ -1,19 +1,24 @@
 import React from 'react';
 import Svg, { Path } from 'react-native-svg';
+import {
+  resolveIconSize,
+  type IconSizeProps,
+} from '../../helpers/internal/utils/icon-size';
 import type { AlertIconProps } from './alert.types';
 
 /**
  * Success check circle icon for the Alert indicator.
  * Used for the "success" status value.
  */
-export const SuccessIcon: React.FC<Pick<AlertIconProps, 'size' | 'color'>> = ({
-  size = 20,
-  color,
-}) => {
+export const SuccessIcon: React.FC<
+  Pick<AlertIconProps, 'color'> & IconSizeProps
+> = ({ size, defaultSize = 20, style, color }) => {
+  const { width, height } = resolveIconSize(size, style, defaultSize);
   return (
     <Svg
-      width={size}
-      height={size}
+      width={width}
+      height={height}
+      style={[style, { width, height }]}
       viewBox="0 0 16 16"
       fill={color}
       accessibilityElementsHidden={true}

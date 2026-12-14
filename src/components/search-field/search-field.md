@@ -221,6 +221,7 @@ Each part carries its state as `data-*` attributes, always `"true"` or `"false"`
 | `size`           | `number` | `16`             | Size of the icon                                                                                    |
 | `color`          | `string` | -                | Color of the icon; wins over `colorClassName`                                                       |
 | `colorClassName` | `string` | `'accent-muted'` | Icon color as an `accent-*` class; carries the field's states (`data-[invalid=true]:accent-danger`) |
+| `className`      | `string` | -                | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins                       |
 
 ### SearchField.Input
 
@@ -244,6 +245,7 @@ Automatically hidden when the controlled `value` is an empty string. Calls `onCh
 | `size`           | `number` | `14`             | Size of the icon                                                                                         |
 | `color`          | `string` | -                | Color of the icon; wins over `colorClassName`                                                            |
 | `colorClassName` | `string` | `'accent-muted'` | Icon color as an `accent-*` class; carries the button's states (`data-[pressed=true]:accent-foreground`) |
+| `className`      | `string` | -                | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins                            |
 
 ## Hooks
 

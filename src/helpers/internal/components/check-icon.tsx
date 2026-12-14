@@ -1,18 +1,25 @@
 import React from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { useThemeColor } from '../../external/hooks';
-interface CheckIconProps {
-  size?: number;
+import { resolveIconSize, type IconSizeProps } from '../utils/icon-size';
+interface CheckIconProps extends IconSizeProps {
   color?: string;
 }
 
-export const CheckIcon: React.FC<CheckIconProps> = ({ size = 16, color }) => {
+export const CheckIcon: React.FC<CheckIconProps> = ({
+  size,
+  defaultSize = 16,
+  style,
+  color,
+}) => {
   const themeColorForeground = useThemeColor('foreground');
+  const { width, height } = resolveIconSize(size, style, defaultSize);
 
   return (
     <Svg
-      width={size}
-      height={size}
+      width={width}
+      height={height}
+      style={[style, { width, height }]}
       viewBox="0 0 24 24"
       fill={color ?? themeColorForeground}
     >

@@ -257,6 +257,7 @@ const CheckboxIndicator = forwardRef<
 
   // The icon's color comes from a class, matched against the same state
   const iconColorProps = {
+    className: iconProps?.className,
     color: iconProps?.color,
     colorClassName: checkboxClassNames.icon({
       className: iconProps?.colorClassName,

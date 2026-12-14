@@ -188,7 +188,9 @@ const ListGroupItemSuffix = forwardRef<ViewRef, ListGroupItemSuffixProps>(
         {children ?? (
           <View className={suffixIconClassName}>
             <StyledChevronRightIcon
-              size={iconProps?.size ?? DEFAULT_ICON_SIZE}
+              size={iconProps?.size}
+              defaultSize={DEFAULT_ICON_SIZE}
+              className={iconProps?.className}
               color={iconProps?.color}
               colorClassName={listGroupClassNames.itemSuffixIconColor({
                 className: iconProps?.colorClassName,

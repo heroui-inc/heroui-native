@@ -219,6 +219,7 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 | `size`           | `number` | `18`                          | Icon size in pixels                                                                                           |
 | `color`          | `string` | -                             | Icon color as a string; wins over `colorClassName`                                                            |
 | `colorClassName` | `string` | the status's `accent-*` class | Classes for the icon's color (`accent-foreground` for `default`, `accent-<status>-soft-foreground` otherwise) |
+| `className`      | `string` | -                             | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins                                 |
 
 ### Alert.Content
 

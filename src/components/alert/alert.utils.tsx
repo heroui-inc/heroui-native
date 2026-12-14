@@ -18,13 +18,14 @@ export function getStatusIcon(
   status: AlertStatus,
   iconProps: AlertIconProps
 ): React.ReactElement {
-  const { size = DEFAULT_ICON_SIZE, color, colorClassName } = iconProps;
+  const { size, className, color, colorClassName } = iconProps;
+  const sizeProps = { size, defaultSize: DEFAULT_ICON_SIZE, className };
 
   switch (status) {
     case 'success':
       return (
         <StyledSuccessIcon
-          size={size}
+          {...sizeProps}
           color={color}
           colorClassName={colorClassName}
         />
@@ -32,7 +33,7 @@ export function getStatusIcon(
     case 'warning':
       return (
         <StyledWarningIcon
-          size={size}
+          {...sizeProps}
           color={color}
           colorClassName={colorClassName}
         />
@@ -40,7 +41,7 @@ export function getStatusIcon(
     default:
       return (
         <StyledDefaultIcon
-          size={size}
+          {...sizeProps}
           color={color}
           colorClassName={colorClassName}
         />

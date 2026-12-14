@@ -75,12 +75,20 @@ const BottomSheetRoot = forwardRef<BottomSheetRef, BottomSheetProps>(
       footer,
       grabber = true,
       animation,
+      className,
+      style,
       ...restProps
     },
     ref
   ) => {
     const nativeID = useId();
     const name = nameProp ?? nativeID;
+
+    /**
+     * TrueSheet is a native view that Uniwind doesn't wrap, so its className
+     * is resolved here and passed as the sheet's `style`; `style` still wins
+     */
+    const classStyle = useResolveClassNames(className ?? '');
 
     const hasDefaultThemeBackground = useHasDefaultThemeBackground();
     // TrueSheet takes a color value: the sheet's color class is resolved
@@ -204,6 +212,7 @@ const BottomSheetRoot = forwardRef<BottomSheetRef, BottomSheetProps>(
               grabber={grabber}
               initialDetentAnimated={!isAllAnimationsDisabled}
               {...restProps}
+              style={[classStyle, style]}
             >
               {children}
             </ReanimatedTrueSheet>

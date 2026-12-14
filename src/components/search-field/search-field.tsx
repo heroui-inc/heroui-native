@@ -200,6 +200,7 @@ const SearchFieldSearchIcon = forwardRef<ViewRef, SearchFieldSearchIconProps>(
         {children ?? (
           <StyledSearchIcon
             size={iconProps?.size}
+            className={iconProps?.className}
             color={iconProps?.color}
             colorClassName={searchFieldClassNames.searchIconColor({
               className: iconProps?.colorClassName,
@@ -271,7 +272,9 @@ function SearchFieldClearButtonIcon({
 
   return (
     <StyledCloseIcon
-      size={iconProps?.size ?? 14}
+      size={iconProps?.size}
+      defaultSize={14}
+      className={iconProps?.className}
       color={iconProps?.color}
       colorClassName={searchFieldClassNames.clearButtonIconColor({
         className: iconProps?.colorClassName,

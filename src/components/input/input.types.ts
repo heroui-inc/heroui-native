@@ -50,7 +50,7 @@ export interface InputProps extends TextInputProps {
    * them too.
    *
    * @example
-   * <Input className="data-[focused=true]:border-success" />
+   * <Input className="data-[focused=true]:outline-success data-[focused=true]:border-success" />
    */
   className?: string;
   /**

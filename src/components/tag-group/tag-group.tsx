@@ -368,7 +368,9 @@ const TagGroupItemRemoveButton = forwardRef<
 
   const defaultIcon = (
     <StyledCloseIcon
-      size={iconProps?.size ?? 12}
+      size={iconProps?.size}
+      defaultSize={12}
+      className={iconProps?.className}
       color={iconProps?.color}
       colorClassName={tagGroupClassNames.removeButtonIcon({
         className: iconProps?.colorClassName,

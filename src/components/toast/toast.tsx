@@ -749,7 +749,9 @@ function ToastCloseIcon({
 
   return (
     <StyledCloseIcon
-      size={iconProps?.size ?? 16}
+      size={iconProps?.size}
+      defaultSize={16}
+      className={iconProps?.className}
       color={iconProps?.color}
       colorClassName={toastClassNames.closeIcon({
         className: iconProps?.colorClassName,
@@ -874,6 +876,7 @@ export function DefaultToast(props: DefaultToastProps) {
     icon,
     isLoading,
     hasProgress,
+    classNames,
     hide,
     show,
     ...toastComponentProps
@@ -910,23 +913,43 @@ export function DefaultToast(props: DefaultToastProps) {
       isSwipeable={isSwipeable}
       swipeDirection={swipeDirection}
       animation={animation}
-      className="flex-row gap-3"
+      className={cn('flex-row gap-3', classNames?.root)}
       isLoading={isLoading}
       hide={hide}
       show={show}
       {...toastComponentProps}
     >
-      {(isLoading || icon) && <ToastIndicator>{icon}</ToastIndicator>}
-      <View className="flex-1">
-        {label && <ToastTitle>{label}</ToastTitle>}
-        {description && <ToastDescription>{description}</ToastDescription>}
+      {(isLoading || icon) && (
+        <ToastIndicator className={classNames?.indicator}>
+          {icon}
+        </ToastIndicator>
+      )}
+      <View className={cn('flex-1', classNames?.content)}>
+        {label && (
+          <ToastTitle className={classNames?.title}>{label}</ToastTitle>
+        )}
+        {description && (
+          <ToastDescription className={classNames?.description}>
+            {description}
+          </ToastDescription>
+        )}
       </View>
       {actionLabel && (
         <ToastPartTransition>
-          <ToastAction onPress={handleActionPress}>{actionLabel}</ToastAction>
+          <ToastAction
+            className={classNames?.action}
+            onPress={handleActionPress}
+          >
+            {actionLabel}
+          </ToastAction>
         </ToastPartTransition>
       )}
-      {hasProgress && <ToastProgress />}
+      {hasProgress && (
+        <ToastProgress
+          className={classNames?.progress}
+          classNames={{ indicator: classNames?.progressIndicator }}
+        />
+      )}
     </ToastRoot>
   );
 }

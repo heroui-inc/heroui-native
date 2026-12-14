@@ -248,11 +248,11 @@ const DefaultFallbackIcon: React.FC<{
   colorVariant: AvatarColor;
   iconProps?: AvatarFallbackIconProps;
 }> = ({ sizeVariant, colorVariant, iconProps }) => {
-  const iconSize = iconProps?.size ?? AVATAR_DEFAULT_ICON_SIZE[sizeVariant];
-
   return (
     <StyledPersonIcon
-      size={iconSize}
+      size={iconProps?.size}
+      defaultSize={AVATAR_DEFAULT_ICON_SIZE[sizeVariant]}
+      className={iconProps?.className}
       color={iconProps?.color}
       colorClassName={avatarClassNames.fallbackIcon({
         color: colorVariant,
@@ -331,10 +331,10 @@ const AvatarFallback = forwardRef<AvatarFallbackRef, AvatarFallbackProps>(
         {children ? (
           stringifiedChildren ? (
             <HeroText
-              className={fallbackTextClassName}
-              style={styles?.text}
               maxFontSizeMultiplier={1.4}
               {...textProps}
+              className={fallbackTextClassName}
+              style={[styles?.text, textProps?.style]}
             >
               {stringifiedChildren}
             </HeroText>

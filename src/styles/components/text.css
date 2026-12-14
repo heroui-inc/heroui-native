@@ -62,7 +62,15 @@
     line-height: calc(var(--spacing) * 5);
   }
 
+  /*
+   * The monospace font is a platform name: `monospace` on Android, Menlo on
+   * iOS (which has no `monospace` alias). In this layer, so a font class wins.
+   */
   .text__root--type-code {
+    font-family: monospace;
+    @variant ios {
+      font-family: Menlo;
+    }
     align-self: flex-start;
     font-size: var(--text-sm);
     line-height: var(--text-sm--line-height);

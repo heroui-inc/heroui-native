@@ -355,7 +355,9 @@ const SelectTriggerIndicator = forwardRef<ViewRef, SelectTriggerIndicatorProps>(
       >
         {children ?? (
           <StyledChevronDownIcon
-            size={iconProps?.size ?? DEFAULT_ICON_SIZE}
+            size={iconProps?.size}
+            defaultSize={DEFAULT_ICON_SIZE}
+            className={iconProps?.className}
             color={iconProps?.color}
             colorClassName={selectClassNames.triggerIndicatorIcon({
               className: iconProps?.colorClassName,
@@ -664,6 +666,7 @@ const SelectContentDialog = forwardRef<
 >(
   (
     {
+      className,
       classNames,
       styles,
       style,
@@ -683,7 +686,10 @@ const SelectContentDialog = forwardRef<
     const { wrapper, content } = selectClassNames.dialogContent();
 
     const wrapperClassName = wrapper({ className: classNames?.wrapper });
-    const contentClassName = content({ className: classNames?.content });
+    /** `className` styles the content, like `classNames.content` */
+    const contentClassName = content({
+      className: [className, classNames?.content],
+    });
 
     const dragContainerRef = useRef<ViewRef>(null);
 
@@ -968,7 +974,6 @@ const SelectItemIndicator = forwardRef<
   SelectPrimitivesTypes.ItemIndicatorRef,
   SelectItemIndicatorProps
 >(({ className, children, iconProps, ...props }, ref) => {
-  const iconSize = iconProps?.size ?? 16;
   const dataAttributes = useContext(ItemDataContext);
 
   const itemIndicatorClassName = selectClassNames.itemIndicator({ className });
@@ -982,7 +987,9 @@ const SelectItemIndicator = forwardRef<
     >
       {children || (
         <StyledCheckIcon
-          size={iconSize}
+          size={iconProps?.size}
+          defaultSize={16}
+          className={iconProps?.className}
           color={iconProps?.color}
           colorClassName={selectClassNames.itemIndicatorIcon({
             className: iconProps?.colorClassName,

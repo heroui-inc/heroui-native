@@ -18,9 +18,9 @@ API reference: [SubMenu, in the Menu docs](../../../src/components/menu/menu.md#
 
 ## Migration
 
-| v1                                                                                               | v2                                                            |
-| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| `animation.rootContent.marginHorizontal` / `marginVertical` / `paddingHorizontal` / `paddingTop` | `data-[open=true]:mx-* my-* px-* pt-*` classes on the content |
-| `animation.rootContent.springConfig`                                                             | root `animation={{ duration, bounce }}`                       |
-| `animation.background.exiting`                                                                   | Removed                                                       |
-| TriggerIndicator `rotation.value` / `.springConfig`                                              | `data-[open=true]:rotate-*` / `animation={{ transform: … }}`  |
+| v1                                                                                               | v2                                                                                                                     |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `animation.rootContent.marginHorizontal` / `marginVertical` / `paddingHorizontal` / `paddingTop` | `data-[open=true]:` edge classes on the root: `ml-* mr-* mt-* mb-* pl-* pr-* pt-*` (an edge wins over `mx-*` / `px-*`) |
+| `animation.rootContent.springConfig`                                                             | root `animation={{ duration, bounce }}`                                                                                |
+| `animation.background.exiting`                                                                   | Removed                                                                                                                |
+| TriggerIndicator `rotation.value` / `.springConfig`                                              | `data-[open=true]:rotate-*` / `animation={{ transform: … }}`                                                           |

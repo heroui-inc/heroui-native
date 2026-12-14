@@ -402,3 +402,4 @@ On `ListGroup.Item`, `ListGroup.ItemTitle`, `ListGroup.ItemDescription`, `ListGr
 | `size`           | `number` | `16`             | Size of the chevron icon in pixels                                                     |
 | `color`          | `string` | -                | Color of the chevron icon; wins over `colorClassName`                                  |
 | `colorClassName` | `string` | `'accent-muted'` | Classes for the icon's color (`accent-*`); state classes work (`data-[pressed=true]:`) |
+| `className`      | `string` | -                | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins          |

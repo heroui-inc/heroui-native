@@ -235,9 +235,10 @@ The root stays mounted while `isLoading` is `false`; only the indicator unmounts
 
 ### SpinnerIconProps
 
-| prop             | type               | default                                             | description                                                         |
-| ---------------- | ------------------ | --------------------------------------------------- | ------------------------------------------------------------------- |
-| `width`          | `number \| string` | `24`                                                | Width of the icon                                                   |
-| `height`         | `number \| string` | `24`                                                | Height of the icon                                                  |
-| `color`          | `string`           | -                                                   | Color of the icon; wins over `colorClassName`                       |
-| `colorClassName` | `string`           | the Spinner's `color` as a class (`accent-accent`…) | Classes for the icon's color: an `accent-*` class becomes its color |
+| prop             | type               | default                                             | description                                                                              |
+| ---------------- | ------------------ | --------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `width`          | `number \| string` | `24`                                                | Width of the icon                                                                        |
+| `height`         | `number \| string` | `24`                                                | Height of the icon                                                                       |
+| `color`          | `string`           | -                                                   | Color of the icon; wins over `colorClassName`                                            |
+| `colorClassName` | `string`           | the Spinner's `color` as a class (`accent-accent`…) | Classes for the icon's color: an `accent-*` class becomes its color                      |
+| `className`      | `string`           | -                                                   | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `width` / `height` win |

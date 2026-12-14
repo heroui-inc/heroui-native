@@ -179,8 +179,10 @@ const SpinnerIndicator = forwardRef<ViewRef, SpinnerIndicatorProps>(
         <Animated.View style={[spinnerStyleSheet.spin, spinStyle]}>
           {children || (
             <StyledSpinnerIcon
-              width={iconProps?.width ?? iconSize}
-              height={iconProps?.height ?? iconSize}
+              width={iconProps?.width}
+              height={iconProps?.height}
+              defaultSize={iconSize}
+              className={iconProps?.className}
               color={iconColor}
               colorClassName={iconColorClassName}
             />

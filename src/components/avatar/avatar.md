@@ -346,6 +346,7 @@ Tuned timings:
 | `size`           | `number` | Size of the icon in pixels (optional)                                                                              |
 | `color`          | `string` | Color of the icon (optional); wins over `colorClassName`                                                           |
 | `colorClassName` | `string` | Classes for the icon's color (`accent-*`). Default: the color's soft foreground (`accent-accent-soft-foreground`…) |
+| `className`      | `string` | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins                                      |
 
 ## Hooks
 

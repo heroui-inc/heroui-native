@@ -372,7 +372,9 @@ const Indicator = ({ ref, ...props }: AccordionIndicatorProps) => {
     >
       {children ?? (
         <StyledChevronDownIcon
-          size={iconProps?.size ?? DEFAULT_ICON_SIZE}
+          size={iconProps?.size}
+          defaultSize={DEFAULT_ICON_SIZE}
+          className={iconProps?.className}
           color={iconProps?.color}
           colorClassName={accordionClassNames.indicatorIcon({
             className: iconProps?.colorClassName,

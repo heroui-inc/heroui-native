@@ -42,9 +42,13 @@ The component auto-detects horizontal scrolling from the child's `horizontal` pr
 
 ### Custom Shadow Size
 
-Control the gradient shadow height/width with the `size` prop.
+Control the gradient shadow height/width with an `h-*` (vertical) or `w-*` (horizontal) class in `classNames.shadow`, or with the `size` prop, which wins.
 
 ```tsx
+<ScrollShadow classNames={{ shadow: 'h-24' }}>
+  <ScrollView>...</ScrollView>
+</ScrollShadow>
+
 <ScrollShadow size={100}>
   <ScrollView>...</ScrollView>
 </ScrollShadow>
@@ -70,9 +74,13 @@ Specify which shadows to display using the `visibility` prop.
 
 ### Custom Shadow Color
 
-Override the default shadow color which uses the theme's background.
+Override the default shadow color, the theme's background, with a `bg-*` class in `classNames.shadow` or the `color` prop. The color's alpha is the gradient's strength at the edge.
 
 ```tsx
+<ScrollShadow classNames={{ shadow: 'bg-surface/60' }}>
+  <ScrollView>...</ScrollView>
+</ScrollShadow>
+
 <ScrollShadow color="#ffffff">
   <ScrollView>...</ScrollView>
 </ScrollShadow>
@@ -155,19 +163,19 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### ScrollShadow
 
-| prop                      | type                                                                   | default                       | description                                                                                                     |
-| ------------------------- | ---------------------------------------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `children`                | `React.ReactElement`                                                   | -                             | The scrollable component to enhance with shadows. Must be a single React element (ScrollView, FlatList, etc.)   |
-| `LinearGradientComponent` | `ComponentType<`<br/>`LinearGradientProps>`                            | -                             | **Deprecated.** Optional gradient component (expo-linear-gradient, etc.). Shadows are drawn natively without it |
-| `size`                    | `number`                                                               | `50`                          | Size (height/width) of the gradient shadow in pixels                                                            |
-| `orientation`             | `'horizontal' \| 'vertical'`                                           | auto-detect                   | Orientation of the scroll shadow. If not provided, will auto-detect from child's `horizontal` prop              |
-| `visibility`              | `'auto' \| 'top' \| 'bottom' \| 'left' \| 'right' \| 'both' \| 'none'` | `'auto'`                      | Visibility mode for the shadows. 'auto' shows shadows based on scroll position and content overflow             |
-| `color`                   | `string`                                                               | -                             | Color of the gradient shadow; wins over `classNames.shadow`                                                     |
-| `classNames`              | `{ shadow?: string }`                                                  | `{ shadow: 'bg-background' }` | `shadow`: the gradient's color, read from its `bg-*` class (`bg-surface`)                                       |
-| `isEnabled`               | `boolean`                                                              | `true`                        | Whether the shadow effect is enabled                                                                            |
-| `animation`               | `ScrollShadowRootAnimation`                                            | -                             | Animation configuration                                                                                         |
-| `className`               | `string`                                                               | -                             | Additional CSS classes to apply to the container                                                                |
-| `...ViewProps`            | `ViewProps`                                                            | -                             | All standard React Native View props are supported                                                              |
+| prop                      | type                                                                   | default                       | description                                                                                                      |
+| ------------------------- | ---------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `children`                | `React.ReactElement`                                                   | -                             | The scrollable component to enhance with shadows. Must be a single React element (ScrollView, FlatList, etc.)    |
+| `LinearGradientComponent` | `ComponentType<`<br/>`LinearGradientProps>`                            | -                             | **Deprecated.** Optional gradient component (expo-linear-gradient, etc.). Shadows are drawn natively without it  |
+| `size`                    | `number`                                                               | `50`                          | Size (height/width) of the gradient shadow in pixels; wins over the `h-*` / `w-*` of `classNames.shadow`         |
+| `orientation`             | `'horizontal' \| 'vertical'`                                           | auto-detect                   | Orientation of the scroll shadow. If not provided, will auto-detect from child's `horizontal` prop               |
+| `visibility`              | `'auto' \| 'top' \| 'bottom' \| 'left' \| 'right' \| 'both' \| 'none'` | `'auto'`                      | Visibility mode for the shadows. 'auto' shows shadows based on scroll position and content overflow              |
+| `color`                   | `string`                                                               | -                             | Color of the gradient shadow; wins over `classNames.shadow`                                                      |
+| `classNames`              | `{ shadow?: string }`                                                  | `{ shadow: 'bg-background' }` | `shadow`: read, not rendered. Its `bg-*` color (alpha included) and its `h-*` / `w-*` size become the gradient's |
+| `isEnabled`               | `boolean`                                                              | `true`                        | Whether the shadow effect is enabled                                                                             |
+| `animation`               | `ScrollShadowRootAnimation`                                            | -                             | Animation configuration                                                                                          |
+| `className`               | `string`                                                               | -                             | Additional CSS classes to apply to the container                                                                 |
+| `...ViewProps`            | `ViewProps`                                                            | -                             | All standard React Native View props are supported                                                               |
 
 #### ScrollShadowRootAnimation
 

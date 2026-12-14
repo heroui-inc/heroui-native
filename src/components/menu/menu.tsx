@@ -5,7 +5,7 @@ import {
   useMemo,
   useState,
 } from 'react';
-import type { GestureResponderEvent } from 'react-native';
+import type { GestureResponderEvent, ViewStyle } from 'react-native';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -43,7 +43,9 @@ import type {
 } from '../../helpers/internal/types';
 import {
   childrenToString,
+  resolveIconSize,
   toDataAttributes,
+  type IconSizeProps,
 } from '../../helpers/internal/utils';
 import * as MenuPrimitives from '../../primitives/menu';
 import * as MenuPrimitivesTypes from '../../primitives/menu/menu.types';
@@ -112,16 +114,34 @@ const ItemDataContext = createContext(
   toDataAttributes({ pressed: false, selected: false, disabled: false })
 );
 
-/** The indicator's default dot, with its color as a prop */
-function IndicatorDot({ size, color }: { size: number; color?: string }) {
+/**
+ * The indicator's default dot, with its color as a prop. Its class reaches
+ * it as `style`: `size-*` sizes it (`size` wins), `rounded-*` shapes it
+ * (round by default), and the rest applies as is.
+ */
+function IndicatorDot({
+  size,
+  defaultSize = 8,
+  color,
+  style,
+}: IconSizeProps & { color?: string }) {
+  const { width, height } = resolveIconSize(size, style, defaultSize);
+  const classRadius = (StyleSheet.flatten(style) as ViewStyle | undefined)
+    ?.borderRadius;
   return (
     <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: color,
-      }}
+      style={[
+        style,
+        {
+          width,
+          height,
+          borderRadius:
+            typeof classRadius === 'number'
+              ? classRadius
+              : Math.min(width, height) / 2,
+          backgroundColor: color,
+        },
+      ]}
     />
   );
 }
@@ -791,12 +811,12 @@ const MenuItemIndicator = forwardRef<
     const { isSelected } = useMenuItem();
     const dataAttributes = useContext(ItemDataContext);
 
-    const iconSize = iconProps?.size ?? (variant === 'dot' ? 8 : 16);
-
     const itemIndicatorClassName = menuClassNames.itemIndicator({ className });
 
     // The icon's color comes from a class, matched against the item's state
     const iconColorProps = {
+      size: iconProps?.size,
+      className: iconProps?.className,
       color: iconProps?.color,
       colorClassName: menuClassNames.itemIndicatorIcon({
         className: iconProps?.colorClassName,
@@ -806,9 +826,9 @@ const MenuItemIndicator = forwardRef<
 
     const defaultContent =
       variant === 'dot' ? (
-        <StyledIndicatorDot size={iconSize} {...iconColorProps} />
+        <StyledIndicatorDot defaultSize={8} {...iconColorProps} />
       ) : (
-        <StyledCheckIcon size={iconSize} {...iconColorProps} />
+        <StyledCheckIcon defaultSize={16} {...iconColorProps} />
       );
 
     return (

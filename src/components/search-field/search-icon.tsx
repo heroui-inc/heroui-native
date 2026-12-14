@@ -1,9 +1,11 @@
 import React from 'react';
 import Svg, { Path } from 'react-native-svg';
+import {
+  resolveIconSize,
+  type IconSizeProps,
+} from '../../helpers/internal/utils/icon-size';
 
-interface SearchIconProps {
-  /** @default 16 */
-  size?: number;
+interface SearchIconProps extends IconSizeProps {
   /** Fill color; SearchField passes it from `colorClassName` */
   color?: string;
 }
@@ -11,11 +13,18 @@ interface SearchIconProps {
 /**
  * Default search magnifying glass SVG icon used by SearchField.SearchIcon.
  */
-export const SearchIcon: React.FC<SearchIconProps> = ({ size = 16, color }) => {
+export const SearchIcon: React.FC<SearchIconProps> = ({
+  size,
+  defaultSize = 16,
+  style,
+  color,
+}) => {
+  const { width, height } = resolveIconSize(size, style, defaultSize);
   return (
     <Svg
-      width={size}
-      height={size}
+      width={width}
+      height={height}
+      style={[style, { width, height }]}
       viewBox="0 0 16 16"
       fill="none"
       accessibilityRole="image"

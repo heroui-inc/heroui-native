@@ -511,7 +511,9 @@ const SubMenuTriggerIndicator = forwardRef<
     >
       {children ?? (
         <StyledChevronRightIcon
-          size={iconProps?.size ?? DEFAULT_INDICATOR_ICON_SIZE}
+          size={iconProps?.size}
+          defaultSize={DEFAULT_INDICATOR_ICON_SIZE}
+          className={iconProps?.className}
           color={iconProps?.color}
           colorClassName={subMenuClassNames.triggerIndicatorIcon({
             className: iconProps?.colorClassName,

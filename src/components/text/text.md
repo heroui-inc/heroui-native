@@ -76,7 +76,7 @@ Use `Typography.Paragraph` for body text.
 
 ### Code
 
-Use `Typography.Code` (or equivalently `<Typography type="code">`) for inline code snippets. Both render a chip-styled, monospaced inline element with a subtle background, rounded corners, and a `self-start` layout so it does not stretch in flex containers. The platform monospace `fontFamily` is applied at the `Typography` root, so the two forms are interchangeable.
+Use `Typography.Code` (or equivalently `<Typography type="code">`) for inline code snippets. Both render a chip-styled, monospaced inline element with a subtle background, rounded corners, and a `self-start` layout so it does not stretch in flex containers. The platform monospace font comes from the `code` type's class, so the two forms are interchangeable and a font class (`font-[Courier]`) replaces it.
 
 ```tsx
 <Typography.Code>console.log('hello')</Typography.Code>
@@ -204,7 +204,7 @@ Inherits all `Typography` root props (`align`, `color`, `weight`, `truncate`, `c
 
 ### Typography.Code
 
-Inherits all `Typography` root props (`align`, `color`, `weight`, `truncate`, `className`, `style`, and React Native `TextProps`). Thin wrapper that forces `type="code"`; the platform monospace `fontFamily` is merged in at the `Typography` root, so `<Typography type="code">` and `<Typography.Code>` render identically.
+Inherits all `Typography` root props (`align`, `color`, `weight`, `truncate`, `className`, `style`, and React Native `TextProps`). Thin wrapper that forces `type="code"`, so `<Typography type="code">` and `<Typography.Code>` render identically.
 
 | prop           | type              | default | description                                          |
 | -------------- | ----------------- | ------- | ---------------------------------------------------- |

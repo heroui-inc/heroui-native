@@ -24,11 +24,3 @@ export const DYNAMIC_TYPE_RAMP: Record<TextType, TextProps['dynamicTypeRamp']> =
     'body-xs': 'footnote',
     'code': 'body',
   };
-
-/**
- * Monospaced font family used by `Text.Code` on Android and web.
- *
- * iOS uses `'Menlo'` directly; the platform branch lives in
- * `styleSheet.code` in `text.styles.ts`.
- */
-export const CODE_FONT_FAMILY = 'monospace';

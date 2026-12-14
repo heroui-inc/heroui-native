@@ -8,6 +8,7 @@ import type {
 } from '../../providers/toast/toast-store';
 import type {
   ToastComponentProps,
+  ToastDefaultClassNames,
   ToastDismiss,
   ToastExpansionControls,
   ToastShowOptions,
@@ -171,6 +172,12 @@ export type ToastCloseProps = ButtonRootProps & {
      * @default 'accent-muted'
      */
     colorClassName?: string;
+    /**
+     * Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it, and
+     * `size` wins. Matched against the same data attributes as
+     * `colorClassName` (`data-[pressed=true]:size-5`).
+     */
+    className?: string;
   };
 };
 
@@ -376,4 +383,8 @@ export interface DefaultToastProps extends ToastComponentProps {
    * @default false
    */
   hasProgress?: boolean;
+  /**
+   * Classes for the toast's parts
+   */
+  classNames?: ToastDefaultClassNames;
 }

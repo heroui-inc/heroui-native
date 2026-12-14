@@ -25,6 +25,12 @@ export interface CheckboxIndicatorIconProps {
    * @default 'accent-accent-foreground'
    */
   colorClassName?: string;
+  /**
+   * Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it, and
+   * `size` wins. Matched against the same data attributes as
+   * `colorClassName` (`data-[pressed=true]:size-5`).
+   */
+  className?: string;
 }
 
 /**

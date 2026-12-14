@@ -385,6 +385,7 @@ Absolute-fill container rendered behind the tag surface. With no children, the a
 | `size`           | `number` | `12`                                                                           | Size of the icon                                                                                                |
 | `color`          | `string` | -                                                                              | Color of the icon; wins over `colorClassName`                                                                   |
 | `colorClassName` | `string` | `'accent-field-foreground data-[selected=true]:accent-accent-soft-foreground'` | Classes for the icon's color: an `accent-*` class becomes its color. The icon carries the tag's `data-selected` |
+| `className`      | `string` | -                                                                              | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins                                   |
 
 ## Hooks
 

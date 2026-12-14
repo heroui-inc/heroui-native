@@ -7,7 +7,7 @@ import {
 import type { ViewRef } from '../../helpers/internal/types';
 import * as AlertPrimitives from '../../primitives/alert';
 import type * as AlertPrimitiveTypes from '../../primitives/alert/alert.types';
-import { DEFAULT_ICON_SIZE, DISPLAY_NAME } from './alert.constants';
+import { DISPLAY_NAME } from './alert.constants';
 import { alertClassNames, alertStyleSheet } from './alert.styles';
 import type {
   AlertBackgroundProps,
@@ -106,7 +106,8 @@ const AlertIndicator = forwardRef<
 
   /** The default color is the status color, as a class; `color` wins */
   const resolvedIconProps: AlertIconProps = {
-    size: iconProps?.size ?? DEFAULT_ICON_SIZE,
+    size: iconProps?.size,
+    className: iconProps?.className,
     color: iconProps?.color,
     colorClassName: alertClassNames.indicatorIcon({
       status,

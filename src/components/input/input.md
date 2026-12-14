@@ -94,7 +94,7 @@ import { Input, Label, TextField } from 'heroui-native';
 
 ### Custom Styling
 
-Customize the input appearance using className.
+Customize the input appearance using className. The focus ring is an outline on iOS and a border on Android, so a ring color sets both; each platform uses its own.
 
 ```tsx
 import { Input, Label, TextField } from 'heroui-native';
@@ -103,7 +103,7 @@ import { Input, Label, TextField } from 'heroui-native';
   <Label>Custom Styled</Label>
   <Input
     placeholder="Custom colors"
-    className="bg-blue-50 border-blue-500 data-[focused=true]:border-blue-700"
+    className="bg-blue-50 data-[focused=true]:outline-blue-700 data-[focused=true]:border-blue-700"
   />
 </TextField>;
 ```
@@ -194,10 +194,10 @@ On the text input, `Input.Background`, and the container when there is a backgro
 | `data-readonly` | `editable={false}` while the input is enabled         |
 
 ```tsx
-<Input className="data-[focused=true]:border-success" />
+<Input className="data-[focused=true]:outline-success data-[focused=true]:border-success" />
 ```
 
-The focus and invalid ring is an outline on iOS and a border on Android; its color is the `--input-ring-color` variable.
+The focus and invalid ring is an outline on iOS and a border on Android, so a ring color sets both. Its default color is the `--input-ring-color` variable. The ring and the field shadow are platform classes (`ios:outline`, `ios:shadow-field`, `android:border-[1.5px]`): override them with the same prefix (`ios:shadow-none`, `ios:outline-2`) or a state class.
 
 ## API Reference
 

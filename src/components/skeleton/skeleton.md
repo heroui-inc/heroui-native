@@ -71,7 +71,7 @@ The shimmer's highlight is a shade of the theme background. Set your own with `h
 />
 ```
 
-The pulse runs on a view around the skeleton and the shimmer on a layer inside it, so `opacity-*` and transform classes on the skeleton itself still apply. An `opacity-80` dims the whole pulse:
+The pulse fades the skeleton from half its opacity to all of it, and the shimmer runs on a layer inside it. So layout classes (`flex-1`, `absolute`, `self-*`) lay out the skeleton itself, transform classes apply, and an `opacity-80` dims the whole pulse:
 
 ```tsx
 <Skeleton className="h-16 w-full rounded-lg opacity-80" variant="pulse" />
@@ -172,16 +172,16 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### Skeleton
 
-| prop                    | type                             | default                   | description                                                                       |
-| ----------------------- | -------------------------------- | ------------------------- | --------------------------------------------------------------------------------- |
-| `children`              | `React.ReactNode`                | -                         | Content to show when not loading                                                  |
-| `isLoading`             | `boolean`                        | `true`                    | Whether the skeleton is currently loading                                         |
-| `variant`               | `'shimmer' \| 'pulse' \| 'none'` | `'shimmer'`               | Animation variant                                                                 |
-| `animation`             | `SkeletonRootAnimation`          | -                         | The loop's timing and the swap's presets                                          |
-| `highlightColor`        | `string`                         | a shade of the background | Color of the shimmer's highlight; wins over `classNames.highlight`                |
-| `classNames`            | `{ highlight?: string }`         | -                         | `highlight`: the shimmer's highlight, read from its `bg-*` class (`bg-accent/20`) |
-| `className`             | `string`                         | -                         | Classes for the skeleton; opacity and transform classes work too                  |
-| `...Animated.ViewProps` | `AnimatedProps<ViewProps>`       | -                         | All Reanimated Animated.View props are supported                                  |
+| prop                    | type                                       | default                   | description                                                                                                                                          |
+| ----------------------- | ------------------------------------------ | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`              | `React.ReactNode`                          | -                         | Content to show when not loading                                                                                                                     |
+| `isLoading`             | `boolean`                                  | `true`                    | Whether the skeleton is currently loading                                                                                                            |
+| `variant`               | `'shimmer' \| 'pulse' \| 'none'`           | `'shimmer'`               | Animation variant                                                                                                                                    |
+| `animation`             | `SkeletonRootAnimation`                    | -                         | The loop's timing and the swap's presets                                                                                                             |
+| `highlightColor`        | `string`                                   | a shade of the background | Color of the shimmer's highlight; wins over `classNames.highlight`                                                                                   |
+| `classNames`            | `{ highlight?: string; content?: string }` | -                         | `highlight`: the shimmer's highlight, read from its `bg-*` class (`bg-accent/20`). `content`: the view around the children once `isLoading` is false |
+| `className`             | `string`                                   | -                         | Classes for the placeholder (shape, color, layout); opacity and transform classes work too. Not applied to the loaded content                        |
+| `...Animated.ViewProps` | `AnimatedProps<ViewProps>`                 | -                         | All Reanimated Animated.View props are supported                                                                                                     |
 
 #### SkeletonRootAnimation
 

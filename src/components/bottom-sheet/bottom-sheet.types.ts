@@ -70,6 +70,11 @@ export interface BottomSheetProps
    */
   backgroundClassName?: string;
   /**
+   * Classes for the sheet's content view, resolved into its `style`
+   * (`style` wins). The sheet's color is `backgroundClassName`.
+   */
+  className?: string;
+  /**
    * Animation configuration for the sheet content
    * - `"disable-all"`: Disable all animations including children (cascades down)
    * - `undefined`: Use default animations

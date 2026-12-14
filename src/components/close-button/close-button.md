@@ -122,8 +122,9 @@ For inherited props including `isDisabled`, `className`, `animation`, `feedbackV
 
 #### CloseButtonIconProps
 
-| prop             | type     | default          | description                                                    |
-| ---------------- | -------- | ---------------- | -------------------------------------------------------------- |
-| `size`           | `number` | `18`             | Size of the icon                                               |
-| `colorClassName` | `string` | `'accent-muted'` | Classes for the icon's color: an `accent-*` class is its color |
-| `color`          | `string` | -                | Color of the icon; wins over `colorClassName`                  |
+| prop             | type     | default          | description                                                                   |
+| ---------------- | -------- | ---------------- | ----------------------------------------------------------------------------- |
+| `size`           | `number` | `18`             | Size of the icon                                                              |
+| `colorClassName` | `string` | `'accent-muted'` | Classes for the icon's color: an `accent-*` class is its color                |
+| `className`      | `string` | -                | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins |
+| `color`          | `string` | -                | Color of the icon; wins over `colorClassName`                                 |

@@ -1,19 +1,26 @@
 import React from 'react';
 import Svg, { Path } from 'react-native-svg';
 import { useThemeColor } from '../../external/hooks';
+import { resolveIconSize, type IconSizeProps } from '../utils/icon-size';
 
-interface CloseIconProps {
-  size?: number;
+interface CloseIconProps extends IconSizeProps {
   color?: string;
 }
 
-export const CloseIcon: React.FC<CloseIconProps> = ({ size = 16, color }) => {
+export const CloseIcon: React.FC<CloseIconProps> = ({
+  size,
+  defaultSize = 16,
+  style,
+  color,
+}) => {
   const themeColorForeground = useThemeColor('foreground');
+  const { width, height } = resolveIconSize(size, style, defaultSize);
 
   return (
     <Svg
-      width={size}
-      height={size}
+      width={width}
+      height={height}
+      style={[style, { width, height }]}
       viewBox="0 0 16 16"
       fill={color ?? themeColorForeground}
     >

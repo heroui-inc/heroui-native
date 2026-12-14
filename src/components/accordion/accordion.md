@@ -493,6 +493,7 @@ In controlled mode, `subscribe` reports the accepted `value` prop, not the reque
 | `size`           | `number` | `16`                  | Size of the icon                                                                        |
 | `color`          | `string` | -                     | Color of the icon; wins over `colorClassName`                                           |
 | `colorClassName` | `string` | `'accent-foreground'` | Classes for the icon's color (`accent-*`); state classes work (`data-[expanded=true]:`) |
+| `className`      | `string` | -                     | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins           |
 
 #### AccordionIndicatorAnimation
 

@@ -599,6 +599,7 @@ Props when `presentation="bottom-sheet"`.
 | `presentation`              | `'bottom-sheet'`                     | -          | Presentation mode - must be 'bottom-sheet' and match Menu.Root presentation prop (required)                 |
 | `detents`                   | `('auto' \| 'peek' \| number)[]`     | `['auto']` | Sizes the sheet can rest at, smallest first, up to 3                                                        |
 | `contentContainerClassName` | `string`                             | -          | Additional CSS classes for the content container                                                            |
+| `className`                 | `string`                             | -          | Classes for the sheet's content view (see `BottomSheet`); the sheet's color is `backgroundClassName`        |
 | `scrollableRef`             | `RefObject<ScrollViewInstance \| …>` | -          | Ref of a scroll view inside the sheet                                                                       |
 | `...BottomSheetProps`       | `BottomSheetProps`                   | -          | All [`BottomSheet`](../bottom-sheet/bottom-sheet.md) props except `name` and TrueSheet's own `presentation` |
 
@@ -708,6 +709,7 @@ Props passed to the render function when `children` is a function.
 | `size`           | `number` | `16`             | Size of the indicator icon (8 for dot variant)                                                                               |
 | `color`          | `string` | -                | Color of the indicator icon; wins over `colorClassName`                                                                      |
 | `colorClassName` | `string` | `'accent-muted'` | Classes for the icon's color (`accent-*`). The icon carries its item's data attributes: `data-[selected=true]:accent-accent` |
+| `className`      | `string` | -                | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins                                                |
 
 ### SubMenu
 
@@ -726,10 +728,12 @@ Props passed to the render function when `children` is a function.
 
 ##### SubMenuRootAnimation
 
-The sub-menu expands over the menu when it opens: it grows from the trigger row to the trigger and its content, reaches past the menu's edges and pads around the content. That open look is a `data-open` rule on the container, so margin and padding classes restyle it and animate:
+The sub-menu expands over the menu when it opens: it grows from the trigger row to the trigger and its content, reaches past the menu's edges and pads around the content. That open look is a `data-open` rule on the container, so margin and padding classes restyle it and animate. The rule sets each edge, and in React Native an edge wins over `px-*`, `mx-*` or `m-*`, so use edge classes (`pl-*`, `pr-*`, `pt-*`, `mt-*`, `mb-*`, `ml-*`, `mr-*`):
 
 ```tsx
-<SubMenu className="data-[open=true]:px-3 data-[open=true]:pt-4">...</SubMenu>
+<SubMenu className="data-[open=true]:pl-3 data-[open=true]:pr-3 data-[open=true]:pt-4">
+  ...
+</SubMenu>
 ```
 
 - `undefined`: default motion
@@ -809,6 +813,7 @@ Indicator icon that turns when the submenu opens. Defaults to a chevron-right ic
 | `size`           | `number` | `16`             | Size of the indicator icon                                                                                                      |
 | `color`          | `string` | -                | Color of the indicator icon; wins over `colorClassName`                                                                         |
 | `colorClassName` | `string` | `'accent-muted'` | Classes for the icon's color (`accent-*`). The icon carries its trigger's data attributes: `data-[open=true]:accent-foreground` |
+| `className`      | `string` | -                | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins                                                   |
 
 ##### SubMenuTriggerIndicatorAnimation
 

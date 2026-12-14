@@ -81,7 +81,7 @@ import { Label, TextArea, TextField } from 'heroui-native';
 
 ### Custom Styling
 
-Customize the text area appearance using className.
+Customize the text area appearance using className. The focus ring is an outline on iOS and a border on Android, so a ring color sets both; each platform uses its own.
 
 ```tsx
 import { Label, TextArea, TextField } from 'heroui-native';
@@ -90,7 +90,7 @@ import { Label, TextArea, TextField } from 'heroui-native';
   <Label>Custom Styled</Label>
   <TextArea
     placeholder="Custom colors"
-    className="bg-blue-50 border-blue-500 data-[focused=true]:border-blue-700"
+    className="bg-blue-50 data-[focused=true]:outline-blue-700 data-[focused=true]:border-blue-700"
   />
 </TextField>;
 ```
@@ -142,7 +142,7 @@ On the text input, and the container when there is a background layer:
 | `data-readonly` | `editable={false}` while the text area is enabled         |
 
 ```tsx
-<TextArea className="data-[focused=true]:border-success" />
+<TextArea className="data-[focused=true]:outline-success data-[focused=true]:border-success" />
 ```
 
 TextArea is an `Input`: see [Input](../input/input.md#data-attributes).

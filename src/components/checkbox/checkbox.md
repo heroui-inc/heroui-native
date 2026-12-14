@@ -309,6 +309,7 @@ Props for customizing the default animated check icon. Its timing is `check` in 
 | `strokeWidth`    | `number` | Icon stroke width                                                                                                                                             |
 | `color`          | `string` | Icon color; wins over `colorClassName`                                                                                                                        |
 | `colorClassName` | `string` | Classes for the icon's color: an `accent-*` class becomes its color. The icon carries the indicator's `data-*` attributes. Default `accent-accent-foreground` |
+| `className`      | `string` | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins                                                                                 |
 
 #### CheckboxIndicatorAnimation
 

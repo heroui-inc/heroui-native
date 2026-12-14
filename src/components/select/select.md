@@ -575,6 +575,7 @@ Change the placeholder color with `data-[placeholder=true]:text-muted`.
 | `size`           | `number` | `16`                  | Size of the icon                                                                                  |
 | `color`          | `string` | -                     | Color of the icon; wins over `colorClassName`                                                     |
 | `colorClassName` | `string` | `'accent-foreground'` | Classes for the icon's color: an `accent-*` class becomes its color. The icon carries `data-open` |
+| `className`      | `string` | -                     | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins                     |
 
 #### SelectTriggerIndicatorAnimation
 
@@ -663,6 +664,7 @@ How the content enters and exits (popover presentation).
 | `presentation`              | `'bottom-sheet'`                     | -          | Presentation mode - must be 'bottom-sheet' and match Select.Root presentation prop (required)               |
 | `detents`                   | `('auto' \| 'peek' \| number)[]`     | `['auto']` | Sizes the sheet can rest at, smallest first, up to 3                                                        |
 | `contentContainerClassName` | `string`                             | -          | Additional CSS classes for the content container                                                            |
+| `className`                 | `string`                             | -          | Classes for the sheet's content view (see `BottomSheet`); the sheet's color is `backgroundClassName`        |
 | `scrollableRef`             | `RefObject<ScrollViewInstance \| …>` | -          | Ref of a scroll view inside the sheet                                                                       |
 | `...BottomSheetProps`       | `BottomSheetProps`                   | -          | All [`BottomSheet`](../bottom-sheet/bottom-sheet.md) props except `name` and TrueSheet's own `presentation` |
 
@@ -670,17 +672,18 @@ The sheet is presented when the Select opens and dismissed when it closes. Dismi
 
 ### Select.Content (Dialog Presentation)
 
-| prop           | type                                                     | default | description                                         |
-| -------------- | -------------------------------------------------------- | ------- | --------------------------------------------------- |
-| `children`     | `ReactNode`                                              | -       | The dialog content                                  |
-| `presentation` | `'dialog'`                                               | -       | Presentation mode for the select                    |
-| `classNames`   | `{ wrapper?: string; content?: string }`                 | -       | Additional CSS classes for wrapper and content      |
-| `styles`       | `Partial<Record<DialogContentFallbackSlots, ViewStyle>>` | -       | Styles for different parts of the dialog content    |
-| `animation`    | `SelectContentAnimation`                                 | -       | Animation configuration                             |
-| `isSwipeable`  | `boolean`                                                | `true`  | Whether the dialog content can be swiped to dismiss |
-| `forceMount`   | `boolean`                                                | -       | Whether to force mount the component in the DOM     |
-| `asChild`      | `boolean`                                                | `false` | Whether to render as a child element                |
-| `...ViewProps` | `ViewProps`                                              | -       | All standard React Native View props are supported  |
+| prop           | type                                                     | default | description                                                       |
+| -------------- | -------------------------------------------------------- | ------- | ----------------------------------------------------------------- |
+| `children`     | `ReactNode`                                              | -       | The dialog content                                                |
+| `presentation` | `'dialog'`                                               | -       | Presentation mode for the select                                  |
+| `className`    | `string`                                                 | -       | Additional CSS classes for the content, like `classNames.content` |
+| `classNames`   | `{ wrapper?: string; content?: string }`                 | -       | Additional CSS classes for wrapper and content                    |
+| `styles`       | `Partial<Record<DialogContentFallbackSlots, ViewStyle>>` | -       | Styles for different parts of the dialog content                  |
+| `animation`    | `SelectContentAnimation`                                 | -       | Animation configuration                                           |
+| `isSwipeable`  | `boolean`                                                | `true`  | Whether the dialog content can be swiped to dismiss               |
+| `forceMount`   | `boolean`                                                | -       | Whether to force mount the component in the DOM                   |
+| `asChild`      | `boolean`                                                | `false` | Whether to render as a child element                              |
+| `...ViewProps` | `ViewProps`                                              | -       | All standard React Native View props are supported                |
 
 #### `styles`
 
@@ -769,6 +772,7 @@ When using a render function for `children`, the following props are provided:
 | `size`           | `number` | `16`                              | Size of the icon                                                                                                                                     |
 | `color`          | `string` | -                                 | Color of the icon; wins over `colorClassName`                                                                                                        |
 | `colorClassName` | `string` | `'accent-accent-soft-foreground'` | Classes for the icon's color: an `accent-*` class becomes its color. The icon carries the item's `data-selected`, `data-pressed` and `data-disabled` |
+| `className`      | `string` | -                                 | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins                                                                        |
 
 ## Hooks
 

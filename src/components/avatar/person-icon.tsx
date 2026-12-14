@@ -1,17 +1,29 @@
 import React from 'react';
 import Svg, { Path } from 'react-native-svg';
+import {
+  resolveIconSize,
+  type IconSizeProps,
+} from '../../helpers/internal/utils/icon-size';
 
-export interface PersonIconProps {
-  size?: number;
+export interface PersonIconProps extends IconSizeProps {
   color?: string;
 }
 
 export const PersonIcon: React.FC<PersonIconProps> = ({
-  size = 16,
+  size,
+  defaultSize = 16,
+  style,
   color = 'currentColor',
 }) => {
+  const { width, height } = resolveIconSize(size, style, defaultSize);
   return (
-    <Svg width={size} height={size} viewBox="0 0 16 16" fill="none">
+    <Svg
+      width={width}
+      height={height}
+      style={[style, { width, height }]}
+      viewBox="0 0 16 16"
+      fill="none"
+    >
       <Path
         fillRule="evenodd"
         clipRule="evenodd"

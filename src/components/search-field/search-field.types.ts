@@ -129,6 +129,12 @@ export interface SearchFieldSearchIconIconProps {
    * @default 'accent-muted'
    */
   colorClassName?: string;
+  /**
+   * Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it, and
+   * `size` wins. Matched against the same data attributes as
+   * `colorClassName` (`data-[pressed=true]:size-5`).
+   */
+  className?: string;
 }
 
 /**
@@ -183,6 +189,12 @@ export interface SearchFieldClearButtonIconProps {
    * @default 'accent-muted'
    */
   colorClassName?: string;
+  /**
+   * Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it, and
+   * `size` wins. Matched against the same data attributes as
+   * `colorClassName` (`data-[pressed=true]:size-5`).
+   */
+  className?: string;
 }
 
 /**

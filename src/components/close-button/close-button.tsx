@@ -25,7 +25,9 @@ function CloseButtonIcon({
 
   return (
     <StyledCloseIcon
-      size={iconProps?.size ?? 18}
+      size={iconProps?.size}
+      defaultSize={18}
+      className={iconProps?.className}
       color={iconProps?.color}
       colorClassName={closeButtonClassNames.icon({
         className: iconProps?.colorClassName,

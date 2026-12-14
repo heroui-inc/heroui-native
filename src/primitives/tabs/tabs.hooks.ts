@@ -16,7 +16,10 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { ViewRef } from '../../helpers/internal/types';
+import type {
+  RenderableViewProps,
+  ViewRef,
+} from '../../helpers/internal/types';
 import type {
   RootContext,
   RootMethods,
@@ -47,7 +50,11 @@ function useRoot({
   extra,
   ref,
   ...viewProps
-}: RootProps) {
+}: RootProps): {
+  store: TabsStore;
+  viewRef: React.RefObject<ViewRef | null>;
+  viewProps: RenderableViewProps;
+} {
   const nativeID = useId();
 
   const store = usePropStore(

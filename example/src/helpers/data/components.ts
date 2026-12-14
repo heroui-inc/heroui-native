@@ -102,10 +102,6 @@ export const COMPONENTS: ComponentItem[] = [
     path: 'radio-group',
   },
   {
-    title: 'Render prop',
-    path: 'render-prop',
-  },
-  {
     title: 'ScrollShadow',
     path: 'scroll-shadow',
   },

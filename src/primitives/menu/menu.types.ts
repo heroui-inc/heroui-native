@@ -2,11 +2,12 @@ import type { LayoutRectangle } from 'react-native';
 import type { LayoutPosition } from '../../helpers/internal/hooks';
 import type {
   ForceMountable,
+  PlainTextProps,
+  PlainViewProps,
   PositionedContentProps,
   PressableRef,
-  SlottablePressableProps,
-  SlottableTextProps,
-  SlottableViewProps,
+  RenderablePressableProps,
+  RenderableViewProps,
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
@@ -95,7 +96,7 @@ interface IRootContext {
 /**
  * Props for the Menu Root component
  */
-type RootProps = SlottableViewProps & {
+type RootProps = RenderableViewProps & {
   /**
    * Presentation mode for the menu content
    * - 'popover': Default floating popover with positioning
@@ -146,7 +147,7 @@ interface PortalProps extends ForceMountable {
  * Props for the Menu Overlay component
  */
 type OverlayProps = ForceMountable &
-  SlottablePressableProps & {
+  RenderablePressableProps & {
     /**
      * Whether to close the menu when the overlay is pressed
      * @default true
@@ -157,14 +158,14 @@ type OverlayProps = ForceMountable &
 /**
  * Props for the Menu Trigger component
  */
-type TriggerProps = Omit<SlottablePressableProps, 'disabled'> & {
+type TriggerProps = Omit<RenderablePressableProps, 'disabled'> & {
   isDisabled?: boolean;
 };
 
 /**
  * Props for the Menu Content component
  */
-type ContentProps = SlottableViewProps &
+type ContentProps = RenderableViewProps &
   PositionedContentProps & {
     /**
      * Content width sizing strategy
@@ -180,7 +181,7 @@ type ContentProps = SlottableViewProps &
 /**
  * Props for the Menu Close component
  */
-type CloseProps = SlottablePressableProps;
+type CloseProps = RenderablePressableProps;
 
 // --------------------------------------------------
 // Menu Key
@@ -200,9 +201,9 @@ type GroupSelectionMode = 'none' | 'single' | 'multiple';
  * Props for the Menu Group component.
  * Manages selection state and disabled keys for grouped menu items.
  *
- * @extends SlottableViewProps Inherits view props with asChild support
+ * @extends RenderableViewProps Inherits view props with the `render` prop
  */
-type GroupProps = SlottableViewProps & {
+type GroupProps = RenderableViewProps & {
   /** The type of selection allowed in the group @default "none" */
   selectionMode?: GroupSelectionMode;
   /** The currently selected keys (controlled) */
@@ -289,9 +290,9 @@ interface IItemContext {
  * When used standalone, acts as a regular pressable with optional selection.
  * When used inside a Menu Group, participates in the group's selection logic.
  *
- * @extends SlottablePressableProps Inherits pressable props except 'disabled'
+ * @extends RenderablePressableProps Inherits pressable props except 'disabled'
  */
-type ItemProps = Omit<SlottablePressableProps, 'disabled'> & {
+type ItemProps = Omit<RenderablePressableProps, 'disabled'> & {
   /**
    * Unique identifier for this item. Required when inside a Menu Group.
    */
@@ -332,9 +333,8 @@ type ItemProps = Omit<SlottablePressableProps, 'disabled'> & {
  * Props for the Menu Label component.
  * Renders a non-interactive text label within the menu (e.g. section heading).
  *
- * @extends SlottableTextProps Inherits text props with asChild support
  */
-type LabelProps = SlottableTextProps;
+type LabelProps = PlainTextProps;
 
 // --------------------------------------------------
 // Item sub-components
@@ -344,27 +344,24 @@ type LabelProps = SlottableTextProps;
  * Props for the Menu ItemTitle component.
  * Renders the primary label text of a menu item.
  *
- * @extends SlottableTextProps Inherits text props with asChild support
  */
-type ItemTitleProps = SlottableTextProps;
+type ItemTitleProps = PlainTextProps;
 
 /**
  * Props for the Menu ItemDescription component.
  * Renders secondary description text of a menu item.
  *
- * @extends SlottableTextProps Inherits text props with asChild support
  */
-type ItemDescriptionProps = SlottableTextProps;
+type ItemDescriptionProps = PlainTextProps;
 
 /**
  * Props for the Menu ItemIndicator component.
  * Renders a visual selection indicator (e.g. checkmark) within a menu item.
  * Only visible when the parent item is selected unless `forceMount` is set.
  *
- * @extends SlottableViewProps Inherits view props with asChild support
  * @extends ForceMountable Supports forced mounting behavior
  */
-type ItemIndicatorProps = SlottableViewProps & ForceMountable;
+type ItemIndicatorProps = PlainViewProps & ForceMountable;
 
 // --------------------------------------------------
 // Ref types

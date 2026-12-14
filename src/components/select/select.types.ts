@@ -121,7 +121,7 @@ export interface SelectTriggerProps extends SelectPrimitivesTypes.TriggerProps {
   /**
    * Classes for the trigger. Each state is a data attribute: `data-open`,
    * `data-disabled` (the trigger's `isDisabled` or the root's),
-   * `data-pressed`. With `asChild` the child element receives them.
+   * `data-pressed`. With `render` the rendered element receives them.
    *
    * @example
    * <Select.Trigger className="data-[open=true]:border-accent" />

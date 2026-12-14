@@ -42,7 +42,6 @@ type AccordionStore = {
 const StoreContext = createContext<AccordionStore | null>(null);
 
 function useRoot({
-  asChild,
   selectionMode = 'single',
   isDisabled,
   isCollapsible = true,
@@ -184,7 +183,7 @@ function useRoot({
     return (node ? Object.assign(node, methods) : methods) as RootRef;
   }, [store]);
 
-  return { store, viewRef, asChild, viewProps };
+  return { store, viewRef, viewProps };
 }
 
 function useStore(): AccordionStore {

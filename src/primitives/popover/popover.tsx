@@ -24,7 +24,7 @@ import {
 } from '../../helpers/internal/hooks';
 import { Portal as PrimitivePortal } from '../portal';
 import { OverlayContextReset } from '../portal/portal';
-import * as Slot from '../slot';
+import * as Render from '../render';
 import type {
   CloseProps,
   CloseRef,
@@ -55,7 +55,6 @@ const useRootContext = () => {
 const Root = forwardRef<RootRef, RootProps>(
   (
     {
-      asChild,
       isOpen: isOpenProp,
       isDefaultOpen,
       onOpenChange: onOpenChangeProp,
@@ -78,7 +77,7 @@ const Root = forwardRef<RootRef, RootProps>(
 
     const nativeID = useId();
 
-    const Component = asChild ? Slot.View : View;
+    const Component = viewProps.render ? Render.View : View;
     return (
       <RootContext.Provider
         value={{
@@ -103,7 +102,7 @@ const Root = forwardRef<RootRef, RootProps>(
 // --------------------------------------------------
 
 const Trigger = forwardRef<TriggerRef, TriggerProps>(
-  ({ asChild, onPress: onPressProp, isDisabled, ...props }, ref) => {
+  ({ onPress: onPressProp, isDisabled, ...props }, ref) => {
     const {
       onOpenChange,
       isOpen,
@@ -182,7 +181,7 @@ const Trigger = forwardRef<TriggerRef, TriggerProps>(
       onPressProp?.(ev);
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
 
     return (
       <Component
@@ -236,13 +235,7 @@ function Portal({ forceMount, hostName, inPlace, children }: PortalProps) {
 
 const Overlay = forwardRef<OverlayRef, OverlayProps>(
   (
-    {
-      asChild,
-      forceMount,
-      onPress: OnPressProp,
-      closeOnPress = true,
-      ...props
-    },
+    { forceMount, onPress: OnPressProp, closeOnPress = true, ...props },
     ref
   ) => {
     const { isOpen, onOpenChange, setTriggerPosition, setContentLayout } =
@@ -263,7 +256,7 @@ const Overlay = forwardRef<OverlayRef, OverlayProps>(
       }
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
 
     return <Component ref={ref} onPress={onPress} {...props} />;
   }
@@ -277,7 +270,6 @@ const Overlay = forwardRef<OverlayRef, OverlayProps>(
 const Content = forwardRef<ContentRef, ContentProps>(
   (
     {
-      asChild = false,
       forceMount,
       align = 'start',
       placement = 'bottom',
@@ -362,7 +354,7 @@ const Content = forwardRef<ContentRef, ContentProps>(
       }
     }
 
-    const Component = asChild ? Slot.View : View;
+    const Component = props.render ? Render.View : View;
 
     return (
       <Component
@@ -381,7 +373,7 @@ const Content = forwardRef<ContentRef, ContentProps>(
 // --------------------------------------------------
 
 const Close = forwardRef<CloseRef, CloseProps>(
-  ({ asChild, onPress: onPressProp, disabled = false, ...props }, ref) => {
+  ({ onPress: onPressProp, disabled = false, ...props }, ref) => {
     const { onOpenChange, setContentLayout, setTriggerPosition } =
       useRootContext();
 
@@ -393,7 +385,7 @@ const Close = forwardRef<CloseRef, CloseProps>(
       onPressProp?.(ev);
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
 
     return (
       <Component

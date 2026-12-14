@@ -28,7 +28,7 @@ import {
 } from '../../helpers/internal/hooks';
 import { Portal as PrimitivePortal } from '../portal';
 import { OverlayContextReset } from '../portal/portal';
-import * as Slot from '../slot';
+import * as Render from '../render';
 import type {
   CloseProps,
   CloseRef,
@@ -75,7 +75,6 @@ const useRootContext = () => {
 };
 
 function Root<M extends SelectionMode = 'single'>({
-  asChild,
   ref,
   value: valueProp,
   defaultValue,
@@ -110,7 +109,7 @@ function Root<M extends SelectionMode = 'single'>({
     null
   );
 
-  const Component = asChild ? Slot.View : View;
+  const Component = viewProps.render ? Render.View : View;
   return (
     <RootContext.Provider
       value={{
@@ -139,7 +138,6 @@ function Root<M extends SelectionMode = 'single'>({
 const Trigger = forwardRef<TriggerRef, TriggerProps>(
   (
     {
-      asChild,
       onPress: onPressProp,
       onLayout: onLayoutProp,
       isDisabled = false,
@@ -235,7 +233,7 @@ const Trigger = forwardRef<TriggerRef, TriggerProps>(
       onLayoutProp?.(event);
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
 
     return (
       <Component
@@ -254,7 +252,7 @@ const Trigger = forwardRef<TriggerRef, TriggerProps>(
 // --------------------------------------------------
 
 const Value = React.forwardRef<ValueRef, ValueProps>(
-  ({ asChild, placeholder, ...props }, ref) => {
+  ({ placeholder, ...props }, ref) => {
     const { value, selectionMode } = useRootContext();
 
     /** Resolves the display text based on selection mode and current value */
@@ -276,12 +274,10 @@ const Value = React.forwardRef<ValueRef, ValueProps>(
       return value?.label ?? placeholder;
     }, [value, selectionMode, placeholder]);
 
-    const Component = asChild ? Slot.Text : Text;
-
     return (
-      <Component ref={ref} {...props}>
+      <Text ref={ref} {...props}>
         {displayText}
-      </Component>
+      </Text>
     );
   }
 );
@@ -289,12 +285,8 @@ const Value = React.forwardRef<ValueRef, ValueProps>(
 // --------------------------------------------------
 
 const TriggerIndicator = forwardRef<TriggerIndicatorRef, TriggerIndicatorProps>(
-  ({ asChild, ...props }, ref) => {
-    const Component = asChild ? Slot.View : View;
-
-    return (
-      <Component ref={ref} role="presentation" aria-hidden={true} {...props} />
-    );
+  (props, ref) => {
+    return <View ref={ref} role="presentation" aria-hidden={true} {...props} />;
   }
 );
 
@@ -339,13 +331,7 @@ function Portal({ forceMount, hostName, inPlace, children }: PortalProps) {
 
 const Overlay = forwardRef<OverlayRef, OverlayProps>(
   (
-    {
-      asChild,
-      forceMount,
-      onPress: OnPressProp,
-      closeOnPress = true,
-      ...props
-    },
+    { forceMount, onPress: OnPressProp, closeOnPress = true, ...props },
     ref
   ) => {
     const { isOpen, onOpenChange, setTriggerPosition, setContentLayout } =
@@ -366,7 +352,7 @@ const Overlay = forwardRef<OverlayRef, OverlayProps>(
       }
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
     return <Component ref={ref} onPress={onPress} {...props} />;
   }
 );
@@ -379,7 +365,6 @@ const Overlay = forwardRef<OverlayRef, OverlayProps>(
 const PopoverContent = forwardRef<ContentRef, PopoverContentProps>(
   (
     {
-      asChild = false,
       forceMount,
       align = 'start',
       placement = 'bottom',
@@ -466,7 +451,7 @@ const PopoverContent = forwardRef<ContentRef, PopoverContentProps>(
       }
     }
 
-    const Component = asChild ? Slot.View : View;
+    const Component = props.render ? Render.View : View;
 
     return (
       <Component
@@ -485,7 +470,7 @@ const PopoverContent = forwardRef<ContentRef, PopoverContentProps>(
 // --------------------------------------------------
 
 const DialogContent = forwardRef<ContentRef, DialogContentProps>(
-  ({ asChild, forceMount, ...props }, ref) => {
+  ({ forceMount, ...props }, ref) => {
     const { isOpen, nativeID, onOpenChange } = useRootContext();
 
     useEffect(() => {
@@ -509,7 +494,7 @@ const DialogContent = forwardRef<ContentRef, DialogContentProps>(
       }
     }
 
-    const Component = asChild ? Slot.View : View;
+    const Component = props.render ? Render.View : View;
 
     return (
       <Component
@@ -528,7 +513,7 @@ const DialogContent = forwardRef<ContentRef, DialogContentProps>(
 // --------------------------------------------------
 
 const Close = forwardRef<CloseRef, CloseProps>(
-  ({ asChild, onPress: onPressProp, disabled = false, ...props }, ref) => {
+  ({ onPress: onPressProp, disabled = false, ...props }, ref) => {
     const { onOpenChange, setContentLayout, setTriggerPosition } =
       useRootContext();
 
@@ -540,7 +525,7 @@ const Close = forwardRef<CloseRef, CloseProps>(
       onPressProp?.(ev);
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
 
     return (
       <Component
@@ -577,7 +562,6 @@ function useItemContext() {
 const Item = React.forwardRef<ItemRef, ItemProps>(
   (
     {
-      asChild,
       value: itemValue,
       label,
       onPress: onPressProp,
@@ -627,7 +611,7 @@ const Item = React.forwardRef<ItemRef, ItemProps>(
       onPressProp?.(ev);
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
 
     return (
       <ItemContext.Provider value={{ itemValue, label }}>
@@ -653,15 +637,13 @@ const Item = React.forwardRef<ItemRef, ItemProps>(
 // --------------------------------------------------
 
 const ItemLabel = React.forwardRef<ItemLabelRef, ItemLabelProps>(
-  ({ asChild, ...props }, ref) => {
+  (props, ref) => {
     const { label } = useItemContext();
 
-    const Component = asChild ? Slot.Text : Text;
-
     return (
-      <Component ref={ref} {...props}>
+      <Text ref={ref} {...props}>
         {label}
-      </Component>
+      </Text>
     );
   }
 );
@@ -669,7 +651,7 @@ const ItemLabel = React.forwardRef<ItemLabelRef, ItemLabelProps>(
 // --------------------------------------------------
 
 const ItemIndicator = React.forwardRef<ItemIndicatorRef, ItemIndicatorProps>(
-  ({ asChild, forceMount, ...props }, ref) => {
+  ({ forceMount, ...props }, ref) => {
     const { itemValue } = useItemContext();
     const { value } = useRootContext();
 
@@ -678,29 +660,24 @@ const ItemIndicator = React.forwardRef<ItemIndicatorRef, ItemIndicatorProps>(
         return null;
       }
     }
-    const Component = asChild ? Slot.View : View;
 
-    return <Component ref={ref} role="presentation" {...props} />;
+    return <View ref={ref} role="presentation" {...props} />;
   }
 );
 
 // --------------------------------------------------
 
-const Group = React.forwardRef<GroupRef, GroupProps>(
-  ({ asChild, ...props }, ref) => {
-    const Component = asChild ? Slot.View : View;
+const Group = React.forwardRef<GroupRef, GroupProps>((props, ref) => {
+  const Component = props.render ? Render.View : View;
 
-    return <Component ref={ref} role="group" {...props} />;
-  }
-);
+  return <Component ref={ref} role="group" {...props} />;
+});
 
 // --------------------------------------------------
 
 const GroupLabel = React.forwardRef<GroupLabelRef, GroupLabelProps>(
-  ({ asChild, ...props }, ref) => {
-    const Component = asChild ? Slot.Text : Text;
-
-    return <Component ref={ref} {...props} />;
+  (props, ref) => {
+    return <Text ref={ref} {...props} />;
   }
 );
 

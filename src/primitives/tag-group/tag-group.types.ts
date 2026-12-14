@@ -1,8 +1,8 @@
 import type {
   PressableRef,
-  SlottablePressableProps,
-  SlottableTextProps,
-  SlottableViewProps,
+  RenderablePressableProps,
+  RenderableTextProps,
+  RenderableViewProps,
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
@@ -17,9 +17,9 @@ type SelectionMode = 'none' | 'single' | 'multiple';
  * Props for the TagGroup root component.
  * Manages selection state, disabled keys, and remove functionality.
  *
- * @extends SlottableViewProps Inherits view props with asChild support
+ * @extends RenderableViewProps Inherits view props with the `render` prop
  */
-type RootProps = SlottableViewProps & {
+type RootProps = RenderableViewProps & {
   /** The type of selection allowed in the tag group @default "none" */
   selectionMode?: SelectionMode;
   /** The currently selected keys (controlled) */
@@ -56,16 +56,16 @@ type RootContextValue = Required<
 /**
  * Props for the TagGroup list container component.
  *
- * @extends SlottableViewProps Inherits view props with asChild support
+ * @extends RenderableViewProps Inherits view props with the `render` prop
  */
-type ListProps = SlottableViewProps;
+type ListProps = RenderableViewProps;
 
 /**
  * Props for an individual tag item component.
  *
- * @extends SlottablePressableProps Inherits pressable props with asChild support
+ * @extends RenderablePressableProps Inherits pressable props with the `render` prop
  */
-type ItemProps = Omit<SlottablePressableProps, 'id'> & {
+type ItemProps = Omit<RenderablePressableProps, 'id'> & {
   /** Unique identifier for this tag */
   id: TagKey;
   /** Whether this specific tag is disabled */
@@ -76,16 +76,16 @@ type ItemProps = Omit<SlottablePressableProps, 'id'> & {
  * Props for the tag item label component.
  * Renders the text content of a tag and provides accessibility labeling.
  *
- * @extends SlottableTextProps Inherits text props with asChild support
+ * @extends RenderableTextProps Inherits text props with the `render` prop
  */
-type ItemLabelProps = SlottableTextProps;
+type ItemLabelProps = RenderableTextProps;
 
 /**
  * Props for the tag remove button component.
  *
- * @extends SlottablePressableProps Inherits pressable props with asChild support
+ * @extends RenderablePressableProps Inherits pressable props with the `render` prop
  */
-type RemoveButtonProps = SlottablePressableProps;
+type RemoveButtonProps = RenderablePressableProps;
 
 /** Reference type for the TagGroup root component */
 type RootRef = ViewRef;

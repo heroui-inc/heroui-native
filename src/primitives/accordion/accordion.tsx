@@ -1,5 +1,5 @@
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
-import * as Slot from '../slot';
+import * as Render from '../render';
 import {
   ItemContext,
   StoreContext,
@@ -19,9 +19,9 @@ import type {
 } from './accordion.types';
 
 const Root = (props: RootProps) => {
-  const { store, viewRef, asChild, viewProps } = useRoot(props);
+  const { store, viewRef, viewProps } = useRoot(props);
 
-  const Component = asChild ? Slot.View : View;
+  const Component = viewProps.render ? Render.View : View;
 
   return (
     <StoreContext.Provider value={store}>
@@ -38,8 +38,8 @@ type ItemViewProps = Omit<ItemProps, 'value' | 'isDisabled'> & {
   state: ItemContextValue;
 };
 
-const ItemView = ({ asChild, state, ref, ...viewProps }: ItemViewProps) => {
-  const Component = asChild ? Slot.View : View;
+const ItemView = ({ state, ref, ...viewProps }: ItemViewProps) => {
+  const Component = viewProps.render ? Render.View : View;
 
   return (
     <ItemContext.Provider value={state}>
@@ -59,10 +59,10 @@ Item.displayName = 'HeroUINative.Primitive.Accordion.Item';
 
 // --------------------------------------------------
 
-const Header = ({ asChild, ref, ...props }: HeaderProps) => {
+const Header = ({ ref, ...props }: HeaderProps) => {
   const { isDisabled: itemDisabled, isExpanded, config } = useItemContext();
 
-  const Component = asChild ? Slot.View : View;
+  const Component = props.render ? Render.View : View;
   return (
     <Component
       ref={ref}
@@ -79,7 +79,6 @@ Header.displayName = 'HeroUINative.Primitive.Accordion.Header';
 // --------------------------------------------------
 
 const Trigger = ({
-  asChild,
   onPress: onPressProp,
   isDisabled: disabledProp,
   ref,
@@ -104,7 +103,7 @@ const Trigger = ({
     onPressProp?.(event);
   }
 
-  const Component = asChild ? Slot.Pressable : Pressable;
+  const Component = props.render ? Render.Pressable : Pressable;
 
   return (
     <Component
@@ -127,26 +126,22 @@ Trigger.displayName = 'HeroUINative.Primitive.Accordion.Trigger';
 
 // --------------------------------------------------
 
-const Indicator = ({ asChild, ref, ...props }: IndicatorProps) => {
-  const Component = asChild ? Slot.View : View;
-
-  return (
-    <Component ref={ref} role="presentation" aria-hidden={true} {...props} />
-  );
+const Indicator = ({ ref, ...props }: IndicatorProps) => {
+  return <View ref={ref} role="presentation" aria-hidden={true} {...props} />;
 };
 
 Indicator.displayName = 'HeroUINative.Primitive.Accordion.Indicator';
 
 // --------------------------------------------------
 
-const Content = ({ asChild, ref, ...props }: ContentProps) => {
+const Content = ({ ref, ...props }: ContentProps) => {
   const { nativeID, isExpanded } = useItemContext();
 
   if (!isExpanded) {
     return null;
   }
 
-  const Component = asChild ? Slot.View : View;
+  const Component = props.render ? Render.View : View;
 
   return (
     <Component ref={ref} aria-labelledby={nativeID} role="region" {...props} />

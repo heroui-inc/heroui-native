@@ -9,6 +9,7 @@ import type {
   ViewRef,
 } from '../../helpers/internal/types';
 import { toDataAttributes } from '../../helpers/internal/utils';
+import * as Render from '../../primitives/render';
 import Surface from '../surface/surface';
 import { DEFAULT_ICON_SIZE, DISPLAY_NAME } from './list-group.constants';
 import listGroupClassNames, { styleSheet } from './list-group.styles';
@@ -79,9 +80,11 @@ const ListGroupItem = forwardRef<PressableRef, ListGroupItemProps>(
 
     const itemClassName = listGroupClassNames.item({ className });
 
+    const Component = restProps.render ? Render.Pressable : Pressable;
+
     return (
       <ItemDataContext.Provider value={dataAttributes}>
-        <Pressable
+        <Component
           ref={ref}
           className={itemClassName}
           onPressIn={handlePressIn}
@@ -90,7 +93,7 @@ const ListGroupItem = forwardRef<PressableRef, ListGroupItemProps>(
           {...dataAttributes}
         >
           {children}
-        </Pressable>
+        </Component>
       </ItemDataContext.Provider>
     );
   }

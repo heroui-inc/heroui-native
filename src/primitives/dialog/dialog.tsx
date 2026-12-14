@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { useControllableState } from '../../helpers/internal/hooks';
 import { Portal as PortalPrimitive } from '../portal';
-import * as Slot from '../slot';
+import * as Render from '../render';
 import type {
   CloseProps,
   CloseRef,
@@ -35,7 +35,6 @@ const DialogContext = createContext<
 const Root = forwardRef<RootRef, RootProps>(
   (
     {
-      asChild,
       isOpen: isOpenProp,
       isDefaultOpen,
       onOpenChange: onOpenChangeProp,
@@ -51,7 +50,7 @@ const Root = forwardRef<RootRef, RootProps>(
 
     const nativeID = useId();
 
-    const Component = asChild ? Slot.View : View;
+    const Component = viewProps.render ? Render.View : View;
 
     return (
       <DialogContext.Provider
@@ -82,7 +81,7 @@ Root.displayName = 'HeroUINative.Primitive.Dialog.Root';
 // --------------------------------------------------
 
 const Trigger = forwardRef<TriggerRef, TriggerProps>(
-  ({ asChild, onPress: onPressProp, disabled = false, ...props }, ref) => {
+  ({ onPress: onPressProp, disabled = false, ...props }, ref) => {
     const { isOpen, onOpenChange } = useRootContext();
 
     function onPress(ev: GestureResponderEvent) {
@@ -92,7 +91,7 @@ const Trigger = forwardRef<TriggerRef, TriggerProps>(
       onPressProp?.(ev);
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
     return (
       <Component
         ref={ref}
@@ -138,13 +137,7 @@ function Portal({ forceMount, hostName, inPlace, children }: PortalProps) {
 
 const Overlay = forwardRef<OverlayRef, OverlayProps>(
   (
-    {
-      asChild,
-      forceMount,
-      isCloseOnPress = true,
-      onPress: OnPressProp,
-      ...props
-    },
+    { forceMount, isCloseOnPress = true, onPress: OnPressProp, ...props },
     ref
   ) => {
     const { isOpen, onOpenChange } = useRootContext();
@@ -162,7 +155,7 @@ const Overlay = forwardRef<OverlayRef, OverlayProps>(
       }
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
     return <Component ref={ref} onPress={onPress} {...props} />;
   }
 );
@@ -172,7 +165,7 @@ Overlay.displayName = 'HeroUINative.Primitive.Dialog.Overlay';
 // --------------------------------------------------
 
 const Content = forwardRef<ContentRef, ContentProps>(
-  ({ asChild, forceMount, ...props }, ref) => {
+  ({ forceMount, ...props }, ref) => {
     const { isOpen, nativeID, onOpenChange } = useRootContext();
 
     useEffect(() => {
@@ -196,7 +189,7 @@ const Content = forwardRef<ContentRef, ContentProps>(
       }
     }
 
-    const Component = asChild ? Slot.View : View;
+    const Component = props.render ? Render.View : View;
 
     return (
       <Component
@@ -217,7 +210,7 @@ Content.displayName = 'HeroUINative.Primitive.Dialog.Content';
 // --------------------------------------------------
 
 const Close = forwardRef<CloseRef, CloseProps>(
-  ({ asChild, onPress: onPressProp, disabled = false, ...props }, ref) => {
+  ({ onPress: onPressProp, disabled = false, ...props }, ref) => {
     const { onOpenChange } = useRootContext();
 
     function onPress(ev: GestureResponderEvent) {
@@ -226,7 +219,7 @@ const Close = forwardRef<CloseRef, CloseProps>(
       onPressProp?.(ev);
     }
 
-    const Component = asChild ? Slot.Pressable : Pressable;
+    const Component = props.render ? Render.Pressable : Pressable;
     return (
       <Component
         ref={ref}

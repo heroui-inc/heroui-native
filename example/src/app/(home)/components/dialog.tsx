@@ -40,8 +40,8 @@ const BasicDialogContent = () => {
     <View className="flex-1">
       <View className="flex-1 items-center justify-center">
         <Dialog isOpen={basicDialogOpen} onOpenChange={setBasicDialogOpen}>
-          <Dialog.Trigger asChild>
-            <Button variant="secondary">{t`Basic dialog`}</Button>
+          <Dialog.Trigger render={<Button variant="secondary" />}>
+            {t`Basic dialog`}
           </Dialog.Trigger>
           <Dialog.Portal>
             <Dialog.Overlay />
@@ -93,12 +93,10 @@ const BlurBackdropDialogContent = () => {
           isOpen={blurBackdropDialogOpen}
           onOpenChange={setBlurBackdropDialogOpen}
         >
-          <Dialog.Trigger asChild>
-            <Button variant="secondary">
-              <Button.Label maxFontSizeMultiplier={1.2}>
-                {t`Dialog with blur backdrop`}
-              </Button.Label>
-            </Button>
+          <Dialog.Trigger render={<Button variant="secondary" />}>
+            <Button.Label maxFontSizeMultiplier={1.2}>
+              {t`Dialog with blur backdrop`}
+            </Button.Label>
           </Dialog.Trigger>
           <Dialog.Portal>
             <DialogBlurBackdrop />
@@ -302,12 +300,10 @@ const TextInputDialogContent = () => {
             setTextInputDialogOpen(isOpen);
           }}
         >
-          <Dialog.Trigger asChild>
-            <Button variant="secondary">
-              <Button.Label maxFontSizeMultiplier={1.6}>
-                {t`Dialog with text input`}
-              </Button.Label>
-            </Button>
+          <Dialog.Trigger render={<Button variant="secondary" />}>
+            <Button.Label maxFontSizeMultiplier={1.6}>
+              {t`Dialog with text input`}
+            </Button.Label>
           </Dialog.Trigger>
           <Dialog.Portal className="justify-start">
             <DialogBlurBackdrop />
@@ -334,12 +330,10 @@ const LongContentDialogContent = () => {
     <View className="flex-1">
       <View className="flex-1 items-center justify-center">
         <Dialog isOpen={scrollDialogOpen} onOpenChange={setScrollDialogOpen}>
-          <Dialog.Trigger asChild>
-            <Button variant="secondary">
-              <Button.Label maxFontSizeMultiplier={1.6}>
-                {t`Dialog with long content`}
-              </Button.Label>
-            </Button>
+          <Dialog.Trigger render={<Button variant="secondary" />}>
+            <Button.Label maxFontSizeMultiplier={1.6}>
+              {t`Dialog with long content`}
+            </Button.Label>
           </Dialog.Trigger>
           <Dialog.Portal>
             <Dialog.Overlay

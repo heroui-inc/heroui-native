@@ -1,5 +1,9 @@
 import { forwardRef, useMemo } from 'react';
-import { Image, type ImageSourcePropType } from 'react-native';
+import {
+  Image,
+  type ImageSourcePropType,
+  type ImageProps as RNImageProps,
+} from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { withUniwind } from 'uniwind';
 import {
@@ -26,7 +30,7 @@ import {
   toDataAttributes,
 } from '../../helpers/internal/utils';
 import * as AvatarPrimitives from '../../primitives/avatar';
-import type { ImageProps } from '../../primitives/avatar/avatar.types';
+import * as Render from '../../primitives/render';
 import {
   AVATAR_DEFAULT_ICON_SIZE,
   AVATAR_DISPLAY_NAME,
@@ -41,7 +45,6 @@ import type {
   AvatarFallbackIconProps,
   AvatarFallbackProps,
   AvatarFallbackRef,
-  AvatarImageAnimation,
   AvatarImageProps,
   AvatarImageRef,
   AvatarRootProps,
@@ -54,11 +57,22 @@ const AnimatedFallback = Animated.createAnimatedComponent(
   AvatarPrimitives.Fallback
 );
 
+/** The Image, or the element `render` puts in its place */
+const ImageHost = forwardRef<
+  AvatarImageRef,
+  RNImageProps & Pick<AvatarImageProps, 'render'>
+>((props, ref) => {
+  const Component = props.render ? Render.Image : Image;
+
+  return <Component ref={ref} {...props} />;
+});
+
 /**
  * The image resolves `className` before Reanimated sees the style, so the
  * change of class once it loads (`data-loaded`) runs as a CSS transition.
+ * An image given to `render` (expo-image…) gets the same class and fade.
  */
-const MotionImage = createMotionComponent(Image);
+const MotionImage = createMotionComponent(ImageHost);
 
 /** The fallback icon takes its color from a class (`colorClassName`) */
 const StyledPersonIcon = withUniwind(PersonIcon);
@@ -176,15 +190,9 @@ const AvatarImage = forwardRef<AvatarImageRef, AvatarImageProps>(
       className,
       style: styleProp,
       source,
-      asChild,
-      children,
-      ...otherProps
+      animation,
+      ...restProps
     } = props;
-
-    // `animation` exists only without `asChild`
-    const { animation, ...restProps } = otherProps as typeof otherProps & {
-      animation?: AvatarImageAnimation;
-    };
 
     const { status } = useAvatar();
 
@@ -206,37 +214,22 @@ const AvatarImage = forwardRef<AvatarImageRef, AvatarImageProps>(
       className,
     });
 
-    // An image you pass with `asChild` renders as is, as in v1: no
-    // `data-loaded` and no fade
-    if (asChild) {
-      return (
-        <AvatarPrimitives.Image
-          ref={ref}
-          source={source}
-          className={imageClassName}
-          style={styleProp}
-          asChild
-          {...(restProps as Omit<ImageProps, 'source' | 'style' | 'asChild'>)}
-        >
-          {children}
-        </AvatarPrimitives.Image>
-      );
-    }
-
+    // The primitive tracks the loading status; the Motion image is the
+    // element it renders, and takes the app's `render` in turn
     return (
       <AvatarPrimitives.Image
         ref={ref}
         source={source as ImageSourcePropType}
-        asChild
-      >
-        <MotionImage
-          className={imageClassName}
-          style={styleProp as MotionStyle}
-          motionLayer={motionLayer}
-          {...(restProps as Record<string, unknown>)}
-          {...toDataAttributes({ loaded: status === 'loaded' })}
-        />
-      </AvatarPrimitives.Image>
+        render={
+          <MotionImage
+            className={imageClassName}
+            style={styleProp as MotionStyle}
+            motionLayer={motionLayer}
+            {...(restProps as Record<string, unknown>)}
+            {...toDataAttributes({ loaded: status === 'loaded' })}
+          />
+        }
+      />
     );
   }
 );

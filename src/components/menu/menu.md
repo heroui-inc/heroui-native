@@ -188,8 +188,8 @@ Nest a `SubMenu` inside `Menu.Content` to reveal additional items on press.
 
 ```tsx
 <Menu>
-  <Menu.Trigger asChild>
-    <Button variant="secondary">Editor Menu</Button>
+  <Menu.Trigger render={<Button variant="secondary" />}>
+    Editor Menu
   </Menu.Trigger>
   <Menu.Portal>
     <Menu.Overlay />
@@ -414,8 +414,8 @@ export default function MenuExample() {
 
   return (
     <Menu>
-      <Menu.Trigger asChild>
-        <Button variant="secondary">Styles</Button>
+      <Menu.Trigger render={<Button variant="secondary" />}>
+        Styles
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Overlay />
@@ -515,13 +515,13 @@ The item parts are `Menu.Item`, `Menu.ItemTitle`, `Menu.ItemDescription`, `Menu.
 
 ### Menu.Trigger
 
-| prop                | type              | default | description                                                         |
-| ------------------- | ----------------- | ------- | ------------------------------------------------------------------- |
-| `children`          | `React.ReactNode` | -       | The trigger element content                                         |
-| `className`         | `string`          | -       | Classes for the trigger. It carries `data-open` and `data-disabled` |
-| `isDisabled`        | `boolean`         | `false` | Whether the trigger is disabled                                     |
-| `asChild`           | `boolean`         | -       | Render as child element using Slot pattern                          |
-| `...PressableProps` | `PressableProps`  | -       | All standard React Native Pressable props are supported             |
+| prop                | type                                               | default | description                                                           |
+| ------------------- | -------------------------------------------------- | ------- | --------------------------------------------------------------------- |
+| `children`          | `React.ReactNode`                                  | -       | The trigger element content                                           |
+| `className`         | `string`                                           | -       | Classes for the trigger. It carries `data-open` and `data-disabled`   |
+| `isDisabled`        | `boolean`                                          | `false` | Whether the trigger is disabled                                       |
+| `render`            | `ReactElement \| ((props, state) => ReactElement)` | -       | Replaces the element this part renders; its children stay on the part |
+| `...PressableProps` | `PressableProps`                                   | -       | All standard React Native Pressable props are supported               |
 
 ### Menu.Portal
 
@@ -782,16 +782,16 @@ Passing `background={null}` removes the layer entirely, leaving the open sub-men
 
 #### SubMenu.Trigger
 
-| prop                | type                                  | default | description                                                                                                                                                                    |
-| ------------------- | ------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `children`          | `React.ReactNode`                     | -       | The trigger content (title, icons, indicator, etc.)                                                                                                                            |
-| `textValue`         | `string`                              | -       | Accessible text value announced by screen readers                                                                                                                              |
-| `className`         | `string`                              | -       | Classes for the trigger. It carries `data-open`, `data-pressed` and `data-disabled`; the disabled look is a `data-disabled` rule                                               |
-| `style`             | `ViewStyle \| ((state) => ViewStyle)` | -       | Raw override: wins over className and the trigger's own motion                                                                                                                 |
-| `isDisabled`        | `boolean`                             | `false` | Whether the trigger is disabled                                                                                                                                                |
-| `animation`         | `SubMenuTriggerAnimation`             | -       | How the trigger moves between states: its dim while another sub-menu is open, and any state class you add, on the base timing (200 ms, `ease-out`); `false` changes it at once |
-| `asChild`           | `boolean`                             | -       | Render as child element using Slot pattern                                                                                                                                     |
-| `...PressableProps` | `PressableProps`                      | -       | All standard React Native Pressable props are supported                                                                                                                        |
+| prop                | type                                               | default | description                                                                                                                                                                    |
+| ------------------- | -------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `children`          | `React.ReactNode`                                  | -       | The trigger content (title, icons, indicator, etc.)                                                                                                                            |
+| `textValue`         | `string`                                           | -       | Accessible text value announced by screen readers                                                                                                                              |
+| `className`         | `string`                                           | -       | Classes for the trigger. It carries `data-open`, `data-pressed` and `data-disabled`; the disabled look is a `data-disabled` rule                                               |
+| `style`             | `ViewStyle \| ((state) => ViewStyle)`              | -       | Raw override: wins over className and the trigger's own motion                                                                                                                 |
+| `isDisabled`        | `boolean`                                          | `false` | Whether the trigger is disabled                                                                                                                                                |
+| `animation`         | `SubMenuTriggerAnimation`                          | -       | How the trigger moves between states: its dim while another sub-menu is open, and any state class you add, on the base timing (200 ms, `ease-out`); `false` changes it at once |
+| `render`            | `ReactElement \| ((props, state) => ReactElement)` | -       | Replaces the element this part renders; its children stay on the part                                                                                                          |
+| `...PressableProps` | `PressableProps`                                   | -       | All standard React Native Pressable props are supported                                                                                                                        |
 
 #### SubMenu.TriggerIndicator
 

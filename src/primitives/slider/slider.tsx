@@ -9,7 +9,7 @@ import {
 import { View } from 'react-native';
 import { useControllableState } from '../../helpers/internal/hooks';
 import { createContext } from '../../helpers/internal/utils';
-import * as Slot from '../slot';
+import * as Render from '../render';
 import type {
   FillProps,
   FillRef,
@@ -52,7 +52,6 @@ const [SliderProvider, useSlider] = createContext<SliderContextValue>({
 const Root = forwardRef<RootRef, RootProps>(
   (
     {
-      asChild,
       children,
       'value': valueProp,
       defaultValue,
@@ -299,7 +298,7 @@ const Root = forwardRef<RootRef, RootProps>(
       ]
     );
 
-    const Component = asChild ? Slot.View : View;
+    const Component = restProps.render ? Render.View : View;
 
     return (
       <SliderProvider value={contextValue}>
@@ -324,7 +323,7 @@ Root.displayName = 'HeroUINative.Primitive.Slider.Root';
 // --------------------------------------------------
 
 const Track = forwardRef<TrackRef, TrackProps>(
-  ({ asChild, children, onLayout, ...restProps }, ref) => {
+  ({ children, onLayout, ...restProps }, ref) => {
     const {
       values,
       orientation,
@@ -352,12 +351,10 @@ const Track = forwardRef<TrackRef, TrackProps>(
       [orientation, setTrackSize, onLayout]
     );
 
-    const Component = asChild ? Slot.View : View;
-
     return (
-      <Component ref={ref} onLayout={handleLayout} {...restProps}>
+      <View ref={ref} onLayout={handleLayout} {...restProps}>
         {resolvedChildren}
-      </Component>
+      </View>
     );
   }
 );
@@ -368,10 +365,8 @@ Track.displayName = 'HeroUINative.Primitive.Slider.Track';
 // Fill – unstyled placeholder
 // --------------------------------------------------
 
-const Fill = forwardRef<FillRef, FillProps>(({ asChild, ...props }, ref) => {
-  const Component = asChild ? Slot.View : View;
-
-  return <Component ref={ref} {...props} />;
+const Fill = forwardRef<FillRef, FillProps>((props, ref) => {
+  return <View ref={ref} {...props} />;
 });
 
 Fill.displayName = 'HeroUINative.Primitive.Slider.Fill';
@@ -381,7 +376,7 @@ Fill.displayName = 'HeroUINative.Primitive.Slider.Fill';
 // --------------------------------------------------
 
 const Thumb = forwardRef<ThumbRef, ThumbProps>(
-  ({ asChild, index = 0, onLayout, ...props }, ref) => {
+  ({ index = 0, onLayout, ...props }, ref) => {
     const {
       orientation,
       isDisabled,
@@ -389,8 +384,6 @@ const Thumb = forwardRef<ThumbRef, ThumbProps>(
       getThumbValueLabel,
       setThumbSize,
     } = useSlider();
-
-    const Component = asChild ? Slot.View : View;
 
     /**
      * RN's native bridge converts `accessibilityValue.min/max/now` to integers
@@ -410,7 +403,7 @@ const Thumb = forwardRef<ThumbRef, ThumbProps>(
     );
 
     return (
-      <Component
+      <View
         ref={ref}
         role="slider"
         aria-disabled={isDisabled}
@@ -435,7 +428,7 @@ Thumb.displayName = 'HeroUINative.Primitive.Slider.Thumb';
 // --------------------------------------------------
 
 const Output = forwardRef<OutputRef, OutputProps>(
-  ({ asChild, children, ...restProps }, ref) => {
+  ({ children, ...restProps }, ref) => {
     const { values, orientation, isDisabled, getThumbValueLabel } = useSlider();
 
     const state = useMemo<SliderState>(
@@ -448,12 +441,10 @@ const Output = forwardRef<OutputRef, OutputProps>(
     const resolvedChildren =
       typeof children === 'function' ? children(renderProps) : children;
 
-    const Component = asChild ? Slot.View : View;
-
     return (
-      <Component ref={ref} {...restProps}>
+      <View ref={ref} {...restProps}>
         {resolvedChildren}
-      </Component>
+      </View>
     );
   }
 );

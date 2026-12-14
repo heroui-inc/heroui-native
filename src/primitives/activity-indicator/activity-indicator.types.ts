@@ -1,11 +1,14 @@
-import type { SlottableViewProps, ViewRef } from '../../helpers/internal/types';
+import type {
+  RenderableViewProps,
+  ViewRef,
+} from '../../helpers/internal/types';
 
 /**
  * Props for the activity indicator root component.
  *
- * @extends SlottableViewProps Inherits view props
+ * @extends RenderableViewProps Inherits view props
  */
-export interface RootProps extends SlottableViewProps {
+export interface RootProps extends RenderableViewProps {
   /** Whether the activity indicator is loading */
   isLoading?: boolean;
 }
@@ -16,9 +19,9 @@ export type RootRef = ViewRef;
 /**
  * Props for the activity indicator indicator component.
  *
- * @extends SlottableViewProps Inherits view props
+ * @extends RenderableViewProps Inherits view props
  */
-export interface IndicatorProps extends SlottableViewProps {}
+export interface IndicatorProps extends RenderableViewProps {}
 
 /** Reference type for the activity indicator indicator component */
 export type IndicatorRef = ViewRef;

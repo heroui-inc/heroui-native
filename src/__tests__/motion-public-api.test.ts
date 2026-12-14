@@ -50,6 +50,7 @@ describe('public motion API', () => {
       'isMotion',
       'layerMotion',
       'mergeMotion',
+      'mergeProps',
       'pickMotion',
       'resolvePressableStyle',
       'scaleFadeLayoutAnimation',

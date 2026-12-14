@@ -1,8 +1,9 @@
 import type { Ref } from 'react';
 import type {
+  PlainViewProps,
   PressableRef,
-  SlottablePressableProps,
-  SlottableViewProps,
+  RenderablePressableProps,
+  RenderableViewProps,
   ViewRef,
 } from '../../helpers/internal/types';
 
@@ -115,7 +116,7 @@ type RootProps = (SingleRootProps | MultipleRootProps) & {
   extra?: unknown;
   /** The native view, plus `getValue()` and `subscribe()` */
   ref?: Ref<RootRef>;
-} & SlottableViewProps;
+} & RenderableViewProps;
 
 type RootRef = ViewRef & RootMethods;
 
@@ -128,7 +129,7 @@ type ItemProps = {
   /** Whether this specific item is disabled */
   isDisabled?: boolean;
   ref?: Ref<ItemRef>;
-} & SlottableViewProps;
+} & RenderableViewProps;
 
 type ItemRef = ViewRef;
 
@@ -149,17 +150,17 @@ type ItemContextValue = {
 };
 
 /** Props for accordion item content */
-type ContentProps = SlottableViewProps & { ref?: Ref<ContentRef> };
+type ContentProps = RenderableViewProps & { ref?: Ref<ContentRef> };
 /** Ref type for accordion content */
 type ContentRef = ViewRef;
 
 /** Props for accordion item header */
-type HeaderProps = SlottableViewProps & { ref?: Ref<HeaderRef> };
+type HeaderProps = RenderableViewProps & { ref?: Ref<HeaderRef> };
 /** Ref type for accordion header */
 type HeaderRef = ViewRef;
 
 /** Props for accordion item trigger */
-type TriggerProps = Omit<SlottablePressableProps, 'disabled'> & {
+type TriggerProps = Omit<RenderablePressableProps, 'disabled'> & {
   isDisabled?: boolean;
   ref?: Ref<TriggerRef>;
 };
@@ -167,7 +168,7 @@ type TriggerProps = Omit<SlottablePressableProps, 'disabled'> & {
 type TriggerRef = PressableRef;
 
 /** Props for accordion item indicator */
-type IndicatorProps = SlottableViewProps & { ref?: Ref<IndicatorRef> };
+type IndicatorProps = PlainViewProps & { ref?: Ref<IndicatorRef> };
 /** Ref type for accordion indicator */
 type IndicatorRef = ViewRef;
 

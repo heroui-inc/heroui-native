@@ -8,6 +8,14 @@ export type {
   DataState,
 } from '../../internal/utils/data-attributes';
 
+// The `render` prop: merge a part's props into your own in a render function
+export { mergeProps } from '../../../primitives/render/utils';
+export type {
+  RenderFunction,
+  RenderProp,
+  RenderState,
+} from '../../internal/types/primitives';
+
 // Motion: the helpers the library's own parts are built with
 export {
   BASE_MOTION,

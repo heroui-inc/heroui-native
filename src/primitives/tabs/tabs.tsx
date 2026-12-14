@@ -5,7 +5,7 @@ import {
   View,
   type GestureResponderEvent,
 } from 'react-native';
-import * as Slot from '../slot';
+import * as Render from '../render';
 import {
   StoreContext,
   TriggerContext,
@@ -27,9 +27,9 @@ import type {
 import { getTabNativeID } from './tabs.utils';
 
 const Root = (props: RootProps) => {
-  const { store, viewRef, asChild, viewProps } = useRoot(props);
+  const { store, viewRef, viewProps } = useRoot(props);
 
-  const Component = asChild ? Slot.View : View;
+  const Component = viewProps.render ? Render.View : View;
 
   return (
     <StoreContext.Provider value={store}>
@@ -42,8 +42,8 @@ Root.displayName = 'HeroUINative.Primitive.Tabs.Root';
 
 // --------------------------------------------------
 
-const List = ({ asChild, ...props }: ListProps) => {
-  const Component = asChild ? Slot.View : View;
+const List = (props: ListProps) => {
+  const Component = props.render ? Render.View : View;
   return <Component role="tablist" {...props} />;
 };
 
@@ -51,9 +51,8 @@ List.displayName = 'HeroUINative.Primitive.Tabs.List';
 
 // --------------------------------------------------
 
-const Indicator = ({ asChild, ...props }: IndicatorProps) => {
-  const Component = asChild ? Slot.View : View;
-  return <Component role="presentation" aria-hidden={true} {...props} />;
+const Indicator = (props: IndicatorProps) => {
+  return <View role="presentation" aria-hidden={true} {...props} />;
 };
 
 Indicator.displayName = 'HeroUINative.Primitive.Tabs.Indicator';
@@ -65,7 +64,6 @@ type TriggerViewProps = Omit<TriggerProps, 'value' | 'disabled'> & {
 };
 
 const TriggerView = ({
-  asChild,
   state,
   onPress: onPressProp,
   ...props
@@ -79,7 +77,7 @@ const TriggerView = ({
     onPressProp?.(event);
   }
 
-  const Component = asChild ? Slot.Pressable : Pressable;
+  const Component = props.render ? Render.Pressable : Pressable;
 
   return (
     <TriggerContext.Provider value={state}>
@@ -111,11 +109,10 @@ Trigger.displayName = 'HeroUINative.Primitive.Tabs.Trigger';
 
 // --------------------------------------------------
 
-const Label = ({ asChild, ...props }: LabelProps) => {
+const Label = (props: LabelProps) => {
   const { nativeID } = useTriggerContext();
-  const Component = asChild ? Slot.Text : Text;
   return (
-    <Component
+    <Text
       nativeID={`${nativeID}-label`}
       aria-labelledby={nativeID}
       {...props}
@@ -128,7 +125,6 @@ Label.displayName = 'HeroUINative.Primitive.Tabs.Label';
 // --------------------------------------------------
 
 const Content = ({
-  asChild,
   value: tabValue,
   disableActivity = false,
   ...props
@@ -139,7 +135,7 @@ const Content = ({
 
   if (!mode) return null;
 
-  const Component = asChild ? Slot.View : View;
+  const Component = props.render ? Render.View : View;
   const panel = (
     <Component
       aria-labelledby={getTabNativeID(store.nativeID, tabValue)}

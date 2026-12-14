@@ -11,10 +11,10 @@ export default function DialogNativeModalScreen() {
     <PortalScope>
       <View className="pt-24 px-5">
         <Dialog isOpen={isOpen} onOpenChange={setIsOpen}>
-          <Dialog.Trigger asChild>
-            <Button variant="secondary" className="self-center">
-              {t`Basic dialog`}
-            </Button>
+          <Dialog.Trigger
+            render={<Button variant="secondary" className="self-center" />}
+          >
+            {t`Basic dialog`}
           </Dialog.Trigger>
           <Dialog.Portal fullWindow>
             <Dialog.Overlay />

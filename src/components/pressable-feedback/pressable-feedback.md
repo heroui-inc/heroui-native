@@ -182,7 +182,7 @@ On `PressableFeedback`, `PressableFeedback.Scale` and `PressableFeedback.Highlig
 </PressableFeedback>
 ```
 
-With `asChild` the attributes, handlers and resolved style reach the child. Inside a trigger with `asChild` (`<Select.Trigger asChild><Button /></Select.Trigger>`), the trigger's disabled state counts: the button carries `data-disabled="true"` and can't be pressed.
+With `render` the attributes, handlers and resolved style reach the rendered element, and a render function gets `isPressed` and `isDisabled` as state. Rendered by a trigger (`<Select.Trigger render={<Button />}>`), the trigger's disabled state counts: the button carries `data-disabled="true"` and can't be pressed.
 
 ### Default state styles
 
@@ -198,14 +198,14 @@ A transform class replaces the default press scale with a fixed one:
 
 ### PressableFeedback
 
-| prop                | type                             | default | description                                                                    |
-| ------------------- | -------------------------------- | ------- | ------------------------------------------------------------------------------ |
-| `isDisabled`        | `boolean`                        | `false` | Whether the pressable component is disabled                                    |
-| `className`         | `string`                         | -       | Classes for the root; it carries `data-pressed` and `data-disabled`            |
-| `style`             | `MotionPressableStyle`           | -       | Raw override: wins over className and the root's motion; a function is allowed |
-| `animation`         | `PressableFeedbackRootAnimation` | -       | How the root moves                                                             |
-| `asChild`           | `boolean`                        | `false` | Merges press behavior and the press scale onto the single child (Slot pattern) |
-| `...PressableProps` | `PressableProps`                 | -       | All React Native Pressable props are supported                                 |
+| prop                | type                                               | default | description                                                                    |
+| ------------------- | -------------------------------------------------- | ------- | ------------------------------------------------------------------------------ |
+| `isDisabled`        | `boolean`                                          | `false` | Whether the pressable component is disabled                                    |
+| `className`         | `string`                                           | -       | Classes for the root; it carries `data-pressed` and `data-disabled`            |
+| `style`             | `MotionPressableStyle`                             | -       | Raw override: wins over className and the root's motion; a function is allowed |
+| `animation`         | `PressableFeedbackRootAnimation`                   | -       | How the root moves                                                             |
+| `render`            | `ReactElement \| ((props, state) => ReactElement)` | -       | Replaces the element this part renders; its children stay on the part          |
+| `...PressableProps` | `PressableProps`                                   | -       | All React Native Pressable props are supported                                 |
 
 #### PressableFeedbackRootAnimation
 

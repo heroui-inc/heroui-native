@@ -88,9 +88,9 @@ const SearchableSelectContent = () => {
         }}
       >
         <View className="flex-row items-center justify-between mb-2">
-          <Select.ListLabel
-            maxFontSizeMultiplier={1}
-          >{t`Country`}</Select.ListLabel>
+          <Select.ListLabel maxFontSizeMultiplier={1}>
+            {t`Country`}
+          </Select.ListLabel>
           <Select.Close variant="ghost" />
         </View>
         <View className="w-full mb-2">
@@ -168,26 +168,24 @@ export function SearchableDialogSelect() {
       }}
       className="flex-1"
     >
-      <Select.Trigger variant="unstyled" asChild>
-        <Button variant="tertiary">
-          {value ? (
-            <View className="flex-row items-center gap-2">
-              <AppText className="text-base" maxFontSizeMultiplier={1}>
-                {value.flag}
-              </AppText>
-              <AppText
-                className="text-sm text-accent font-medium"
-                maxFontSizeMultiplier={1}
-              >
-                {value.code}
-              </AppText>
-            </View>
-          ) : (
-            <AppText className="text-accent" maxFontSizeMultiplier={1}>
-              {t`Dialog`}
+      <Select.Trigger variant="unstyled" render={<Button variant="tertiary" />}>
+        {value ? (
+          <View className="flex-row items-center gap-2">
+            <AppText className="text-base" maxFontSizeMultiplier={1}>
+              {value.flag}
             </AppText>
-          )}
-        </Button>
+            <AppText
+              className="text-sm text-accent font-medium"
+              maxFontSizeMultiplier={1}
+            >
+              {value.code}
+            </AppText>
+          </View>
+        ) : (
+          <AppText className="text-accent" maxFontSizeMultiplier={1}>
+            {t`Dialog`}
+          </AppText>
+        )}
       </Select.Trigger>
       <Select.Portal>
         <SelectBlurBackdrop />

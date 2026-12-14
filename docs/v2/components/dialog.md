@@ -11,7 +11,7 @@ API reference: [Dialog](../../../src/components/dialog/dialog.md). Shared rules:
 - The swipe and the entrance run on wrapper views, so every class on the content applies.
 - `Dialog.Overlay`: its strength is its color class (`bg-black/40`); v1's `opacity.value` triple is gone. `entering` / `exiting` time its fade; during a swipe its opacity follows the content, on a view around the overlay, so `opacity-*` classes and `style` on it still apply. `variant="blur"` animates blur intensity instead.
 - The root takes `'disable-all'`.
-- `Dialog.Trigger` carries `data-open` and `data-disabled` (its `disabled` prop); with `asChild` the child gets them.
+- `Dialog.Trigger` carries `data-open` and `data-disabled` (its `disabled` prop); with `render` the rendered element gets them (see [The `render` prop](../render-prop.md)).
 - `animation={false}` and Reduce Motion also turn off swipe-to-dismiss (open decision; Toast keeps its gesture).
 - Removed: `isAnimatedStyleActive` (overlay).
 

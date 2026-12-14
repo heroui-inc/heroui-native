@@ -226,8 +226,7 @@ export type MenuCloseProps = CloseButtonProps;
 /**
  * Menu Group component props
  */
-export interface MenuGroupProps
-  extends Omit<MenuPrimitivesTypes.GroupProps, 'asChild'> {
+export interface MenuGroupProps extends MenuPrimitivesTypes.GroupProps {
   /**
    * Additional CSS class for the group container
    */

@@ -246,22 +246,14 @@ export function createMotionComponent<TProps extends object>(
    * - the memo compares the rest (className, data attributes, `style`,
    *   `motionLayer`…), so an unchanged part skips Uniwind and Reanimated
    *
-   * With `asChild` the children go straight through: `Slot` clones its one
-   * child with the part's props, and would clone the slot placeholder
-   * instead (the child would get no handlers, style or data attributes).
+   * `render` is not a callback: a function given to it returns what the
+   * part shows, so a new one re-renders the part (see `useStableCallbacks`).
    */
   const MotionPart = (props: any) => {
-    const { children, ...rest } = props as {
-      children?: ReactNode;
-      asChild?: boolean;
-    };
+    const { children, ...rest } = props as { children?: ReactNode };
     const stableProps = useStableCallbacks(rest);
 
-    if (
-      children === undefined ||
-      typeof children === 'function' ||
-      rest.asChild === true
-    ) {
+    if (children === undefined || typeof children === 'function') {
       return <MotionPartInner {...stableProps}>{children}</MotionPartInner>;
     }
 
@@ -299,6 +291,8 @@ const MOTION_SLOT = <MotionSlot />;
 /**
  * Replaces function props with stable functions that call the latest one,
  * so a callback created on every render doesn't re-render the part.
+ * `render` keeps its identity: its result is the part's output, so the part
+ * has to render again when the function changes.
  */
 function useStableCallbacks(props: Record<string, unknown>) {
   const latest = useRef<Record<string, unknown>>({});
@@ -306,7 +300,7 @@ function useStableCallbacks(props: Record<string, unknown>) {
   const result: Record<string, unknown> = {};
   for (const key in props) {
     const value = props[key];
-    if (typeof value === 'function' && key !== 'ref') {
+    if (typeof value === 'function' && key !== 'ref' && key !== 'render') {
       latest.current[key] = value;
       result[key] = stable.current[key] ??= (...args: unknown[]) =>
         (latest.current[key] as (...a: unknown[]) => unknown)?.(...args);

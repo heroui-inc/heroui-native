@@ -1,9 +1,10 @@
 import type { Ref } from 'react';
 import type {
+  PlainTextProps,
+  PlainViewProps,
   PressableRef,
-  SlottablePressableProps,
-  SlottableTextProps,
-  SlottableViewProps,
+  RenderablePressableProps,
+  RenderableViewProps,
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
@@ -66,7 +67,7 @@ type RootContext = {
 /**
  * Props for the Tabs root component
  */
-type RootProps = SlottableViewProps & {
+type RootProps = RenderableViewProps & {
   /** Selected tab (controlled) */
   value?: string;
   /** Selected tab on mount (uncontrolled) */
@@ -86,14 +87,14 @@ type RootProps = SlottableViewProps & {
 type RootRef = ViewRef & RootMethods;
 
 /** Props for the Tabs list container */
-type ListProps = SlottableViewProps & { ref?: Ref<ListRef> };
+type ListProps = RenderableViewProps & { ref?: Ref<ListRef> };
 /** Ref type for Tabs list */
 type ListRef = ViewRef;
 
 /**
  * Props for individual tab triggers
  */
-type TriggerProps = SlottablePressableProps & {
+type TriggerProps = RenderablePressableProps & {
   /** Unique value to identify this tab */
   value: string;
   ref?: Ref<TriggerRef>;
@@ -120,21 +121,21 @@ type TriggerContextValue = {
 /**
  * Props for tab trigger labels
  */
-type LabelProps = SlottableTextProps & { ref?: Ref<LabelRef> };
+type LabelProps = PlainTextProps & { ref?: Ref<LabelRef> };
 /** Ref type for tab label */
 type LabelRef = TextRef;
 
 /**
  * Props for tab indicator
  */
-type IndicatorProps = SlottableViewProps & { ref?: Ref<IndicatorRef> };
+type IndicatorProps = PlainViewProps & { ref?: Ref<IndicatorRef> };
 /** Ref type for tab indicator */
 type IndicatorRef = ViewRef;
 
 /**
  * Props for tab content panels
  */
-type ContentProps = SlottableViewProps & {
+type ContentProps = RenderableViewProps & {
   /** Value of the tab this content belongs to */
   value: string;
   /**

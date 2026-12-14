@@ -1,18 +1,18 @@
 import type { ViewStyle } from 'react-native';
 import type {
+  PlainTextProps,
   PressableRef,
-  SlottablePressableProps,
-  SlottableTextProps,
+  RenderablePressableProps,
   TextRef,
 } from '../../helpers/internal/types';
 
 /**
  * Props for the label root component.
  *
- * @extends SlottablePressableProps Inherits pressable props except 'children', 'hitSlop', and 'style'
+ * @extends RenderablePressableProps Inherits pressable props except 'children', 'hitSlop', and 'style'
  */
 type RootProps = Omit<
-  SlottablePressableProps,
+  RenderablePressableProps,
   'children' | 'hitSlop' | 'disabled' | 'style'
 > & {
   /** The content to be rendered inside the label */
@@ -26,9 +26,8 @@ type RootProps = Omit<
 /**
  * Props for the label text component.
  *
- * @extends SlottableTextProps Inherits text props for slot-based styling
  */
-type TextProps = SlottableTextProps & {
+type TextProps = PlainTextProps & {
   /** Equivalent to `id` so that the same value can be passed as `aria-labelledby` to the input element */
   nativeID?: string;
 };

@@ -1,15 +1,15 @@
 import type {
+  PlainViewProps,
   PressableRef,
-  SlottablePressableProps,
-  SlottableViewProps,
+  RenderablePressableProps,
   ViewRef,
 } from '../../helpers/internal/types';
 
 /**
  * Props for the primitive Root Switch component
- * Extends SlottablePressableProps to support slot-based styling and pressable behavior
+ * Extends RenderablePressableProps for the `render` prop and pressable behavior
  */
-interface RootProps extends Omit<SlottablePressableProps, 'disabled'> {
+interface RootProps extends Omit<RenderablePressableProps, 'disabled'> {
   /**
    * Whether the switch is currently selected/checked
    * @type {boolean}
@@ -33,10 +33,10 @@ interface RootProps extends Omit<SlottablePressableProps, 'disabled'> {
 
 /**
  * Props for the primitive Switch Thumb component
- * Extends SlottableViewProps to support slot-based styling for the thumb element
- * @type {SlottableViewProps}
+ * The thumb always renders its own View
+ * @type {PlainViewProps}
  */
-type ThumbProps = SlottableViewProps;
+type ThumbProps = PlainViewProps;
 
 /**
  * Ref type for the primitive Root Switch component

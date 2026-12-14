@@ -158,10 +158,13 @@ const AlertTitle = forwardRef<AlertPrimitiveTypes.TitleRef, AlertTitleProps>(
     const titleClassName = alertClassNames.title({ status, className });
 
     return (
-      <AlertPrimitives.Title asChild {...restProps}>
-        <HeroText ref={ref} className={titleClassName}>
-          {children}
-        </HeroText>
+      <AlertPrimitives.Title
+        ref={ref}
+        className={titleClassName}
+        {...restProps}
+        render={<HeroText />}
+      >
+        {children}
       </AlertPrimitives.Title>
     );
   }
@@ -178,10 +181,13 @@ const AlertDescription = forwardRef<
   const descriptionClassName = alertClassNames.description({ className });
 
   return (
-    <AlertPrimitives.Description asChild {...restProps}>
-      <HeroText ref={ref} className={descriptionClassName}>
-        {children}
-      </HeroText>
+    <AlertPrimitives.Description
+      ref={ref}
+      className={descriptionClassName}
+      {...restProps}
+      render={<HeroText />}
+    >
+      {children}
     </AlertPrimitives.Description>
   );
 });

@@ -73,15 +73,11 @@ export type ButtonRootAnimation<TOverlay extends object = object> =
   MotionRootAnimation<TOverlay>;
 
 /**
- * Props shared by every `feedbackVariant`. No `asChild`: the button renders
- * its own layers (background, highlight or ripple) next to the content, and a
- * slotted child can't take them. Wrap the child in `PressableFeedback asChild`
- * instead.
+ * Props shared by every `feedbackVariant`. `render` replaces the button's
+ * Pressable; the button's layers (background, highlight or ripple) and its
+ * content go to the rendered element as children.
  */
-type ButtonRootPropsBase = Omit<
-  PressableFeedbackProps,
-  'animation' | 'asChild'
-> & {
+type ButtonRootPropsBase = Omit<PressableFeedbackProps, 'animation'> & {
   /**
    * Visual variant of the button
    * @default 'primary'

@@ -1,4 +1,5 @@
 import type { PressableProps, TextProps, ViewProps } from 'react-native';
+import type { RenderablePressableProps } from '../../helpers/internal/types';
 import type { SurfaceVariant } from '../surface/surface.types';
 
 /**
@@ -39,6 +40,15 @@ export interface ListGroupItemProps extends PressableProps {
    * <ListGroup.Item className="data-[pressed=true]:bg-default" />
    */
   className?: string;
+  /**
+   * Replaces the row's Pressable: an element the row's props are merged
+   * into, or a function that gets the props and the state (`isPressed`,
+   * `isDisabled`). The row's content stays in the item.
+   *
+   * @example
+   * <ListGroup.Item render={<Link href="/settings/profile" />}>…</ListGroup.Item>
+   */
+  render?: RenderablePressableProps['render'];
 }
 
 /**

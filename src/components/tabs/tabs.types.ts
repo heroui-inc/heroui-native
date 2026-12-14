@@ -8,7 +8,7 @@ import type {
   MotionStyle,
 } from '../../helpers/internal/motion';
 import type { ScrollViewRef, ViewRef } from '../../helpers/internal/types';
-import type * as TabsPrimitivesTypes from '../../primitives/tabs/tabs.types';
+import type * as TabsPrimitivesTypes from '../../primitives/tabs';
 
 /**
  * Props for the Tabs root component

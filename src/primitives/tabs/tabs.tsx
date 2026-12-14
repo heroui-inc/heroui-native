@@ -7,11 +7,11 @@ import {
 } from 'react-native';
 import * as Slot from '../slot';
 import {
-  TabsContext,
-  TabsTriggerContext,
+  StoreContext,
+  TriggerContext,
   useContentMode,
   useRoot,
-  useRootStore,
+  useStore,
   useTriggerContext,
   useTriggerState,
 } from './tabs.hooks';
@@ -32,9 +32,9 @@ const Root = (props: RootProps) => {
   const Component = asChild ? Slot.View : View;
 
   return (
-    <TabsContext.Provider value={store}>
+    <StoreContext.Provider value={store}>
       <Component ref={viewRef} {...viewProps} />
-    </TabsContext.Provider>
+    </StoreContext.Provider>
   );
 };
 
@@ -70,7 +70,7 @@ const TriggerView = ({
   onPress: onPressProp,
   ...props
 }: TriggerViewProps) => {
-  const { setValue } = useRootStore();
+  const { setValue } = useStore();
   const { value, nativeID, isSelected, isDisabled } = state;
 
   function onPress(event: GestureResponderEvent) {
@@ -82,7 +82,7 @@ const TriggerView = ({
   const Component = asChild ? Slot.Pressable : Pressable;
 
   return (
-    <TabsTriggerContext.Provider value={state}>
+    <TriggerContext.Provider value={state}>
       <Component
         nativeID={nativeID}
         aria-disabled={isDisabled}
@@ -96,7 +96,7 @@ const TriggerView = ({
         disabled={isDisabled}
         {...props}
       />
-    </TabsTriggerContext.Provider>
+    </TriggerContext.Provider>
   );
 };
 
@@ -133,7 +133,7 @@ const Content = ({
   disableActivity = false,
   ...props
 }: ContentProps) => {
-  const store = useRootStore();
+  const store = useStore();
 
   const mode = useContentMode(store, tabValue, disableActivity);
 
@@ -157,11 +157,4 @@ const Content = ({
 
 Content.displayName = 'HeroUINative.Primitive.Tabs.Content';
 
-export {
-  useRootContext,
-  useRootStore,
-  useTriggerContext,
-  useTriggerState,
-} from './tabs.hooks';
-export type { TabsStore } from './tabs.hooks';
 export { Content, Indicator, Label, List, Root, Trigger, TriggerView };

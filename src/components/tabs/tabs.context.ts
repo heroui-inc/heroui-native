@@ -7,7 +7,7 @@ import {
 } from '@heroui-native/store-core';
 import type { ViewRef } from '../../helpers/internal/types';
 import type { LegendListRefLike } from '../../optional/legend-list';
-import type { TabsValue } from '../../primitives/tabs/tabs.types';
+import type { TabsValue } from '../../primitives/tabs';
 import type { ItemMeasurements, TabsVariant } from './tabs.types';
 import { getScrollViewPosition, type TabsScrollAlign } from './tabs.utils';
 

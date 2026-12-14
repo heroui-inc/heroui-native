@@ -13,12 +13,13 @@ import {
   pressByTestId,
   renderModes,
 } from 'test-utils';
-import { Content, Root, Trigger, useRootStore } from '../tabs';
+import { Content, Root, Trigger } from '../tabs';
+import { useStore } from '../tabs.hooks';
 
-type Store = ReturnType<typeof useRootStore>;
+type Store = ReturnType<typeof useStore>;
 
 function StoreProbe({ onStore }: { onStore: (store: Store) => void }) {
-  onStore(useRootStore());
+  onStore(useStore());
   return null;
 }
 

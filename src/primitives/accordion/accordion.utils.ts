@@ -1,7 +1,7 @@
 import type { AccordionValue } from './accordion.types';
 
 export function toStringArray(value?: string | string[]) {
-  return Array.isArray(value) ? value : value ? [value] : [];
+  return Array.isArray(value) ? value : value === undefined ? [] : [value];
 }
 
 /**

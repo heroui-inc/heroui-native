@@ -13,7 +13,7 @@ import type {
   AccordionSubscribeOptions,
 } from './accordion.types';
 
-export const useAccordion = AccordionPrimitive.useRootContext;
+export const useAccordion = AccordionPrimitive.useRootState;
 
 export function useAccordionStyleConfig(): AccordionStyleConfig {
   return AccordionPrimitive.useItemContext().config

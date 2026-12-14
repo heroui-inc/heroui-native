@@ -24,7 +24,7 @@ import type {
   RootProps,
   RootRef,
 } from './accordion.types';
-import { normalizeValue } from './accordion.utils';
+import { getNextValue, normalizeValue } from './accordion.utils';
 
 type AccordionMembership = ReturnType<typeof keyedMembership<AccordionValue>>;
 
@@ -36,9 +36,10 @@ type AccordionStore = {
   setValue: (
     next: AccordionValue | ((latest: AccordionValue) => AccordionValue)
   ) => void;
+  toggle: (itemValue: string) => void;
 };
 
-const AccordionContext = createContext<AccordionStore | null>(null);
+const StoreContext = createContext<AccordionStore | null>(null);
 
 function useRoot({
   asChild,
@@ -116,6 +117,29 @@ function useRoot({
             | undefined;
           notify?.(value);
         },
+
+        toggle(itemValue) {
+          const config = root.config.peek();
+
+          root.setValue((current) => {
+            const next = getNextValue(
+              current,
+              itemValue,
+              config.selectionMode,
+              config.isCollapsible
+            );
+
+            if (
+              current !== next &&
+              Array.isArray(current) &&
+              Array.isArray(next)
+            ) {
+              selection.members.hintToggle(current, next, itemValue);
+            }
+
+            return next;
+          });
+        },
       };
 
       return { props, store: root };
@@ -163,8 +187,8 @@ function useRoot({
   return { store, viewRef, asChild, viewProps };
 }
 
-function useRootStore(): AccordionStore {
-  const context = useContext(AccordionContext);
+function useStore(): AccordionStore {
+  const context = useContext(StoreContext);
 
   if (!context) {
     throw new Error(
@@ -175,8 +199,8 @@ function useRootStore(): AccordionStore {
   return context;
 }
 
-function useRootContext(): RootContext {
-  const store = useRootStore();
+function useRootState(): RootContext {
+  const store = useStore();
 
   const readRoot = useCallback(() => {
     const { selectionMode, isDisabled, isCollapsible } = store.config.get();
@@ -195,10 +219,10 @@ function useRootContext(): RootContext {
 
 // --------------------------------------------------
 
-const AccordionItemContext = createContext<ItemContextValue | null>(null);
+const ItemContext = createContext<ItemContextValue | null>(null);
 
 function useItemState(value: string, isDisabled?: boolean): ItemContextValue {
-  const store = useRootStore();
+  const store = useStore();
   const nativeID = useId();
 
   const readItem = useCallback(
@@ -216,7 +240,7 @@ function useItemState(value: string, isDisabled?: boolean): ItemContextValue {
 }
 
 function useItemContext(): ItemContextValue {
-  const context = useContext(AccordionItemContext);
+  const context = useContext(ItemContext);
 
   if (!context) {
     throw new Error(
@@ -228,11 +252,11 @@ function useItemContext(): ItemContextValue {
 }
 
 export {
-  AccordionContext,
-  AccordionItemContext,
+  ItemContext,
+  StoreContext,
   useItemContext,
   useItemState,
   useRoot,
-  useRootContext,
-  useRootStore,
+  useRootState,
+  useStore,
 };

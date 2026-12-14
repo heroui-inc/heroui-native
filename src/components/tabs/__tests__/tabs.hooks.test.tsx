@@ -3,7 +3,7 @@ import { act, render, renderHook, screen } from '@testing-library/react-native';
 import { createRef } from 'react';
 import { Pressable, Text } from 'react-native';
 import { pressByTestId } from 'test-utils';
-import { Root, Trigger, useRootStore } from '../../../primitives/tabs';
+import { Root, Trigger, useStore } from '../../../primitives/tabs';
 import { createTabsLayoutStore, type TabsStyleConfig } from '../tabs.context';
 import {
   useIndicatorState,
@@ -91,7 +91,7 @@ describe('useIndicatorState', () => {
     const hook = await renderHook(
       () => {
         rendered();
-        return { store: useRootStore(), ...useIndicatorState(mirrored) };
+        return { store: useStore(), ...useIndicatorState(mirrored) };
       },
       {
         wrapper: ({ children }) => (

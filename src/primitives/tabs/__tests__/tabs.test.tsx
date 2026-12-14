@@ -8,16 +8,8 @@ import {
   createRenderCounter,
   renderModes,
 } from 'test-utils';
-import {
-  Content,
-  Label,
-  List,
-  Root,
-  Trigger,
-  useRootContext,
-  useRootStore,
-  useTriggerContext,
-} from '../tabs';
+import { Content, Label, List, Root, Trigger } from '../tabs';
+import { useRootState, useStore, useTriggerContext } from '../tabs.hooks';
 import type { RootProps, RootRef } from '../tabs.types';
 
 /** Render counts per trigger, reset per test. */
@@ -83,11 +75,11 @@ function renderTabs(props: RootProps, ref?: React.Ref<RootRef>) {
   );
 }
 
-type Store = ReturnType<typeof useRootStore>;
+type Store = ReturnType<typeof useStore>;
 
 /** Hands the Tabs store to the test (reading it does not subscribe). */
 function StoreProbe({ onStore }: { onStore: (store: Store) => void }) {
-  onStore(useRootStore());
+  onStore(useStore());
   return null;
 }
 
@@ -334,7 +326,7 @@ describe('Tabs primitive ref', () => {
 
 describe('useTabs (public root context)', () => {
   function ValueProbe() {
-    const { value } = useRootContext();
+    const { value } = useRootState();
     countRender('probe');
     return <Text testID="root-value">{String(value)}</Text>;
   }
@@ -366,7 +358,7 @@ describe('useTabs (public root context)', () => {
   it('sets the value through onValueChange', async () => {
     let setValue: ((value: string) => void) | undefined;
     function Setter() {
-      setValue = useRootContext().onValueChange;
+      setValue = useRootState().onValueChange;
       return null;
     }
     await render(
@@ -527,7 +519,7 @@ describe.each(renderModes)('Tabs primitive leaks, %s', (_mode, renderIn) => {
     let store: Store | undefined;
     let hideConsumer: (() => void) | undefined;
     function Consumer() {
-      useRootContext();
+      useRootState();
       return null;
     }
     function Tree() {

@@ -8,17 +8,9 @@ import {
   createRenderCounter,
   renderModes,
 } from 'test-utils';
-import {
-  Content,
-  Item,
-  Root,
-  Trigger,
-  useItemContext,
-  useRootContext,
-  useRootStore,
-} from '../accordion';
+import { Content, Item, Root, Trigger } from '../accordion';
+import { useItemContext, useRootState, useStore } from '../accordion.hooks';
 import type { RootProps, RootRef } from '../accordion.types';
-import { getNextValue } from '../accordion.utils';
 
 /** Render counts per item, reset per test. */
 const renders = createRenderCounter();
@@ -77,26 +69,6 @@ function renderAccordion(props: RootProps, ref?: React.Ref<RootRef>) {
     </Root>
   );
 }
-
-describe('Accordion primitive utils', () => {
-  it('computes the next value for single mode', async () => {
-    expect(getNextValue(undefined, 'a', 'single', true)).toBe('a');
-    expect(getNextValue('a', 'b', 'single', true)).toBe('b');
-    expect(getNextValue('a', 'a', 'single', true)).toBeUndefined();
-    expect(getNextValue('a', 'a', 'single', false)).toBe('a');
-  });
-
-  it('computes the next value for multiple mode', async () => {
-    expect(getNextValue(undefined, 'a', 'multiple', true)).toEqual(['a']);
-    expect(getNextValue(['a'], 'b', 'multiple', true)).toEqual(['a', 'b']);
-    expect(getNextValue(['a', 'b'], 'a', 'multiple', true)).toEqual(['b']);
-  });
-
-  it('returns the same value when a press changes nothing', async () => {
-    const current = ['a'];
-    expect(getNextValue(current, 'a', 'multiple', false)).toBe(current);
-  });
-});
 
 describe('Accordion primitive, uncontrolled', () => {
   it('expands the default value and toggles on press', async () => {
@@ -374,7 +346,7 @@ describe('Accordion primitive ref', () => {
 
 describe('useAccordion (public root context)', () => {
   function ValueProbe() {
-    const { value } = useRootContext();
+    const { value } = useRootState();
     countRender('probe');
     return <Text testID="root-value">{JSON.stringify(value ?? null)}</Text>;
   }
@@ -407,7 +379,7 @@ describe('useAccordion (public root context)', () => {
   it('sets the value through onValueChange', async () => {
     let setValue: ((value: string) => void) | undefined;
     function Setter() {
-      setValue = useRootContext().onValueChange as (value: string) => void;
+      setValue = useRootState().onValueChange as (value: string) => void;
       return null;
     }
     await render(
@@ -425,11 +397,11 @@ describe('useAccordion (public root context)', () => {
 // StrictMode: mount → cleanup → mount must not break or duplicate anything
 // --------------------------------------------------
 
-type Store = ReturnType<typeof useRootStore>;
+type Store = ReturnType<typeof useStore>;
 
 /** Hands the Accordion's store to the test (reading it does not subscribe). */
 function StoreProbe({ onStore }: { onStore: (store: Store) => void }) {
-  onStore(useRootStore());
+  onStore(useStore());
   return null;
 }
 
@@ -577,7 +549,7 @@ describe.each(renderModes)(
       let store: Store | undefined;
       let hideConsumer: (() => void) | undefined;
       function Consumer() {
-        useRootContext();
+        useRootState();
         return null;
       }
       function Tree() {

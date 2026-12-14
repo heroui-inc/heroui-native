@@ -7,19 +7,14 @@ import { act, render, screen } from '@testing-library/react-native';
 import { createRef, useState } from 'react';
 import { Text } from 'react-native';
 import { pressByTestId } from 'test-utils';
-import {
-  Content,
-  Root,
-  Trigger,
-  useRootStore,
-  useTriggerContext,
-} from '../tabs';
+import { Content, Root, Trigger } from '../tabs';
+import { useStore, useTriggerContext } from '../tabs.hooks';
 import type { RootRef, TabsValue } from '../tabs.types';
 
-type Store = ReturnType<typeof useRootStore>;
+type Store = ReturnType<typeof useStore>;
 
 function StoreProbe({ onStore }: { onStore: (store: Store) => void }) {
-  onStore(useRootStore());
+  onStore(useStore());
   return null;
 }
 

@@ -7,20 +7,14 @@ import { act, render, screen } from '@testing-library/react-native';
 import { createRef, memo, useState, type ReactNode } from 'react';
 import { Text } from 'react-native';
 import { Committed, createCommitCounter, pressByTestId } from 'test-utils';
-import {
-  Item,
-  Root,
-  Trigger,
-  useItemContext,
-  useRootStore,
-} from '../accordion';
+import { Item, Root, Trigger } from '../accordion';
+import { useItemContext, useStore } from '../accordion.hooks';
 import type { AccordionValue, RootRef } from '../accordion.types';
-import { getNextValue } from '../accordion.utils';
 
-type Store = ReturnType<typeof useRootStore>;
+type Store = ReturnType<typeof useStore>;
 
 function StoreProbe({ onStore }: { onStore: (store: Store) => void }) {
-  onStore(useRootStore());
+  onStore(useStore());
   return null;
 }
 
@@ -273,7 +267,34 @@ describe('values', () => {
   });
 });
 
-describe('several changes in one tick', () => {
+describe('store.toggle', () => {
+  it('uses the latest selection mode and collapse policy after a rerender', async () => {
+    let store: Store | undefined;
+    const onValueChange = jest.fn();
+    const probe = <StoreProbe onStore={(next) => (store = next)} />;
+    const { rerender } = await render(
+      <Root defaultValue="a" onValueChange={onValueChange}>
+        {probe}
+      </Root>
+    );
+    const { toggle } = store!;
+
+    await rerender(
+      <Root
+        selectionMode="multiple"
+        isCollapsible={false}
+        onValueChange={onValueChange}
+      >
+        {probe}
+      </Root>
+    );
+    await act(() => toggle('a'));
+    expect(onValueChange).not.toHaveBeenCalled();
+
+    await act(() => toggle('b'));
+    expect(onValueChange).toHaveBeenCalledWith(['a', 'b']);
+  });
+
   it('composes two presses in one tick (multiple mode, controlled)', async () => {
     const onValueChange = jest.fn();
     let store: Store | undefined;
@@ -295,14 +316,11 @@ describe('several changes in one tick', () => {
     }
     await render(<Parent />);
 
-    // What two Trigger presses in one tick do: two updaters on the latest
-    // value, before React renders (and before the parent accepts either).
     await act(() => {
-      store!.setValue((latest) => getNextValue(latest, 'a', 'multiple', true));
-      store!.setValue((latest) => getNextValue(latest, 'b', 'multiple', true));
+      store!.toggle('a');
+      store!.toggle('b');
     });
 
-    // The second update built on the first request.
     expect(onValueChange.mock.calls).toEqual([[['a']], [['a', 'b']]]);
     expect([state('a'), state('b')]).toEqual(['open', 'open']);
   });

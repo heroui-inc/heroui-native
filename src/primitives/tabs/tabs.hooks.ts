@@ -38,7 +38,7 @@ type TabsStore = {
   nativeID: string;
 };
 
-const TabsContext = createContext<TabsStore | null>(null);
+const StoreContext = createContext<TabsStore | null>(null);
 
 function useRoot({
   asChild,
@@ -143,8 +143,8 @@ function useRoot({
   return { store, viewRef, asChild, viewProps };
 }
 
-function useRootStore(): TabsStore {
-  const context = useContext(TabsContext);
+function useStore(): TabsStore {
+  const context = useContext(StoreContext);
 
   if (!context) {
     throw new Error(
@@ -155,8 +155,8 @@ function useRootStore(): TabsStore {
   return context;
 }
 
-function useRootContext(): RootContext {
-  const store = useRootStore();
+function useRootState(): RootContext {
+  const store = useStore();
 
   const readRoot = useCallback(
     () => ({
@@ -170,13 +170,13 @@ function useRootContext(): RootContext {
   return useTracked(readRoot);
 }
 
-const TabsTriggerContext = createContext<TriggerContextValue | null>(null);
+const TriggerContext = createContext<TriggerContextValue | null>(null);
 
 function useTriggerState(
   value: string,
   isDisabled?: boolean
 ): TriggerContextValue {
-  const store = useRootStore();
+  const store = useStore();
   const disabled = !!isDisabled;
 
   const readTrigger = useCallback(
@@ -194,7 +194,7 @@ function useTriggerState(
 }
 
 function useTriggerContext(): TriggerContextValue {
-  const context = useContext(TabsTriggerContext);
+  const context = useContext(TriggerContext);
 
   if (!context) {
     throw new Error(
@@ -226,12 +226,12 @@ function useContentMode(
 }
 
 export {
-  TabsContext,
-  TabsTriggerContext,
+  StoreContext,
+  TriggerContext,
   useContentMode,
   useRoot,
-  useRootContext,
-  useRootStore,
+  useRootState,
+  useStore,
   useTriggerContext,
   useTriggerState,
 };

@@ -525,7 +525,7 @@ const TabsSeparator = ({ ref, ...props }: TabsSeparatorProps) => {
     ...restProps
   } = props;
 
-  const store = TabsPrimitives.useRootStore();
+  const store = TabsPrimitives.useStore();
 
   const isVisible = useTracked(() => {
     if (isAlwaysVisible) return true;

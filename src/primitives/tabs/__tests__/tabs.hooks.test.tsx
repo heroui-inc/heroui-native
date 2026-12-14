@@ -4,8 +4,8 @@ import { createRenderCounter, pressByTestId } from 'test-utils';
 import { Root, Trigger } from '../tabs';
 import {
   useContentMode,
-  useRootContext,
-  useRootStore,
+  useRootState,
+  useStore,
   useTriggerState,
 } from '../tabs.hooks';
 
@@ -13,7 +13,7 @@ describe('Tabs primitive hooks', () => {
   it('does not retain a panel skipped by a same-turn selection change', async () => {
     const { result } = await renderHook(
       () => {
-        const store = useRootStore();
+        const store = useStore();
         return {
           select: store.setValue,
           mode: useContentMode(store, 'b', false),
@@ -36,7 +36,7 @@ describe('Tabs primitive hooks', () => {
   });
 
   it('reuses the root snapshot until the selected value changes', async () => {
-    const { result, rerender } = await renderHook(() => useRootContext(), {
+    const { result, rerender } = await renderHook(() => useRootState(), {
       wrapper: ({ children }) => <Root defaultValue="a">{children}</Root>,
     });
     const root = result.current;

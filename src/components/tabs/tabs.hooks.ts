@@ -43,19 +43,19 @@ import {
   type TabsScrollAlign,
 } from './tabs.utils';
 
-const useTabs = TabsPrimitives.useRootContext;
+const useTabs = TabsPrimitives.useRootState;
 
 const selectExtra = (config: { extra: unknown }) =>
   config.extra as TabsStyleConfig;
 
 function useTabsStyleConfig(): TabsStyleConfig {
-  const store = TabsPrimitives.useRootStore();
+  const store = TabsPrimitives.useStore();
 
   return useTracked(() => selectExtra(store.config.get()));
 }
 
 function useIndicatorState(isAnchorMirrored: boolean) {
-  const store = TabsPrimitives.useRootStore();
+  const store = TabsPrimitives.useStore();
 
   const readIndicator = useCallback(() => {
     const { variant, layout } = selectExtra(store.config.get());
@@ -81,7 +81,7 @@ function useIndicatorState(isAnchorMirrored: boolean) {
  * @throws Error if used outside of Tabs component
  */
 function useTabsMeasurements(): MeasurementsContextValue {
-  const store = TabsPrimitives.useRootStore();
+  const store = TabsPrimitives.useStore();
 
   const readMeasurements = useCallback((): MeasurementsContextValue => {
     const { variant, layout } = selectExtra(store.config.get());
@@ -183,7 +183,7 @@ function useTabsScroll({
   isRTL: boolean;
   scrollAlign: NonNullable<TabsScrollViewProps['scrollAlign']>;
 }) {
-  const store = TabsPrimitives.useRootStore();
+  const store = TabsPrimitives.useStore();
   const listRef = useRef<LegendListRefLike>(null);
 
   useLayoutEffect(() => {

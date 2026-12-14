@@ -2,13 +2,13 @@ import { render, renderHook, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { createRenderCounter, pressByTestId } from 'test-utils';
 import { Item, Root, Trigger } from '../accordion';
-import { useItemState, useRootContext } from '../accordion.hooks';
+import { useItemState, useRootState } from '../accordion.hooks';
 
 describe('Accordion primitive hooks', () => {
   it('reuses root and item snapshots across unrelated renders', async () => {
     const { result, rerender } = await renderHook(
       ({ value }: { value: string }) => ({
-        root: useRootContext(),
+        root: useRootState(),
         item: useItemState(value),
       }),
       {

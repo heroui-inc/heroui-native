@@ -1,12 +1,12 @@
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
 import * as Slot from '../slot';
 import {
-  AccordionContext,
-  AccordionItemContext,
+  ItemContext,
+  StoreContext,
   useItemContext,
   useItemState,
   useRoot,
-  useRootStore,
+  useStore,
 } from './accordion.hooks';
 import type {
   ContentProps,
@@ -17,7 +17,6 @@ import type {
   RootProps,
   TriggerProps,
 } from './accordion.types';
-import { getNextValue } from './accordion.utils';
 
 const Root = (props: RootProps) => {
   const { store, viewRef, asChild, viewProps } = useRoot(props);
@@ -25,9 +24,9 @@ const Root = (props: RootProps) => {
   const Component = asChild ? Slot.View : View;
 
   return (
-    <AccordionContext.Provider value={store}>
+    <StoreContext.Provider value={store}>
       <Component ref={viewRef} {...viewProps} />
-    </AccordionContext.Provider>
+    </StoreContext.Provider>
   );
 };
 
@@ -43,9 +42,9 @@ const ItemView = ({ asChild, state, ref, ...viewProps }: ItemViewProps) => {
   const Component = asChild ? Slot.View : View;
 
   return (
-    <AccordionItemContext.Provider value={state}>
+    <ItemContext.Provider value={state}>
       <Component ref={ref} {...viewProps} />
-    </AccordionItemContext.Provider>
+    </ItemContext.Provider>
   );
 };
 
@@ -86,7 +85,7 @@ const Trigger = ({
   ref,
   ...props
 }: TriggerProps) => {
-  const { setValue, expanded } = useRootStore();
+  const { toggle } = useStore();
 
   const {
     nativeID,
@@ -96,23 +95,14 @@ const Trigger = ({
     config,
   } = useItemContext();
 
-  const { isDisabled: rootDisabled, selectionMode, isCollapsible } = config;
+  const isTriggerDisabled = disabledProp || config.isDisabled || itemDisabled;
 
   function onPress(event: GestureResponderEvent) {
-    if (rootDisabled || itemDisabled) return;
+    if (isTriggerDisabled) return;
 
-    setValue((latest) => {
-      const next = getNextValue(latest, value, selectionMode, isCollapsible);
-      if (latest !== next && Array.isArray(latest) && Array.isArray(next)) {
-        expanded.hintToggle(latest, next, value);
-      }
-      return next;
-    });
-
+    toggle(value);
     onPressProp?.(event);
   }
-
-  const isTriggerDisabled = disabledProp || rootDisabled || itemDisabled;
 
   const Component = asChild ? Slot.Pressable : Pressable;
 
@@ -157,18 +147,12 @@ const Content = ({ asChild, ref, ...props }: ContentProps) => {
   }
 
   const Component = asChild ? Slot.View : View;
+
   return (
     <Component ref={ref} aria-labelledby={nativeID} role="region" {...props} />
   );
 };
 
 Content.displayName = 'HeroUINative.Primitive.Accordion.Content';
-
-export {
-  useItemContext,
-  useItemState,
-  useRootContext,
-  useRootStore,
-} from './accordion.hooks';
 
 export { Content, Header, Indicator, Item, ItemView, Root, Trigger };

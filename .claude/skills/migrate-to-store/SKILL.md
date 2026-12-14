@@ -24,8 +24,8 @@ Reference implementations:
 
 | File                                          | Pattern                                                       |
 | --------------------------------------------- | ------------------------------------------------------------- |
-| `src/primitives/tabs/tabs.tsx`                | Single selection, `usePropStore`, trigger and panel selectors |
-| `src/primitives/accordion/accordion.tsx`      | Single/multiple selection, normalized public values           |
+| `src/primitives/tabs/tabs.hooks.ts`           | Single selection, `usePropStore`, trigger and panel selectors |
+| `src/primitives/accordion/accordion.hooks.ts` | Single/multiple selection, normalized public values           |
 | `src/primitives/accordion/accordion.utils.ts` | Pure next-value logic and normalization                       |
 | `src/components/tabs/tabs.context.ts`         | Per-key layout cells, dynamic dependencies and cleanup        |
 | `src/components/accordion/accordion.hooks.ts` | Public hooks that hide store internals                        |
@@ -62,7 +62,8 @@ render with an unchanged `undefined` prop must not erase uncontrolled edits.
   or when a new prop arrives. Never force a root render to reset a request.
   Read the latest callback from its prop cell with `peek()`; don't subscribe
   items to callback identity.
-- Build updates from `setValue(latest => getNextValue(latest, ...))`.
+- Put selection rules in store actions such as `toggle(key)`, not in the
+  trigger. Build updates from `setValue(latest => getNextValue(latest, ...))`.
   Preserve identity for no-ops. Do not mutate arrays, write directly to
   membership cells or maintain your own changed-key diff. `''` is valid.
 - `get()` tracks a dependency; `peek()` reads without tracking. Methods
@@ -70,6 +71,21 @@ render with an unchanged `undefined` prop must not erase uncontrolled edits.
   unbound. A function passed to `set` is an updater.
 
 ## 3. Items, parts and reactions
+
+Use consistent local names in `<name>.hooks.ts`:
+
+- `useRoot` initializes the root. `StoreContext` provides the stable store.
+- `useStore` reads that store without subscribing. `useRootState` subscribes
+  to the public root snapshot. Keep these separate.
+- `useItemState` selects a keyed snapshot. `ItemContext` shares it with parts
+  through `useItemContext`. For trigger-based parts use `useTriggerState`,
+  `TriggerContext` and `useTriggerContext`.
+
+Export views from `<name>.tsx` and hooks directly from `<name>.hooks.ts`.
+List only the views, hooks and types needed by the styled layer in the
+primitive `index.ts`. Keep providers and initialization hooks out of the
+barrel. Check the public component barrel and package entry points for
+accidental exports; preserve existing public names and types.
 
 Read `useTracked(() => store.selected.get(key))` for a boolean. A row
 needing both selection and settings should read them in one selector.
@@ -120,15 +136,32 @@ same-tick updates, no-ops, StrictMode, changed-key commits, recycled rows,
 subscription cleanup, native ref methods, accessibility and RTL. Test the
 production selector rather than a parallel test-only subscription.
 
+For each migrated layer that defines hooks (primitive, styled, or both),
+add or update its own `__tests__/<name>.hooks.test.tsx`. Run each
+[hook suite](references/testing.md#hook-tests) explicitly before the full
+suite. Component integration tests alone do not satisfy this requirement.
+
+For each styled component, audit its style branches and add or update
+`src/components/<name>/__tests__/<name>.styles.test.ts`. Run the
+[style suite](references/testing.md#component-style-tests) with the hook
+suites and report any gaps that need rendering or device checks.
+
 Run targeted tests first, then `yarn test --runInBand --roots src packages`,
 `yarn typecheck`, `yarn typecheck:stores`, `yarn lint` and `yarn prepare`.
 If changing package code, also run `yarn test:store-core` and
 `yarn test:store-react`. Verify the built library resolves the store without
 requiring consumers to install private Yarn portals.
 
-Update component docs, migration notes and examples. Check the requested
-devices, including RTL, accessibility and rotation where relevant. Do not
-modify device settings or install a different build without authorization.
+Update component docs, migration notes and examples.
 For performance claims use [Release measurements](references/measuring.md)
 on the same device and workload with Compiler on and off. Do not attribute
 legacy benchmarks to the package implementation.
+
+## 6. Required device checks with Argent
+
+Run [the Argent device matrix](references/testing.md#argent-device-matrix)
+after the last behavior change. Exercise **every example variant** in both
+LTR and RTL, in portrait and landscape. Verify state across live rotation.
+Report interaction and layout results separately. A portrait lock, missing
+device or unavailable tool is a coverage gap, not a pass. Ask before using
+an unrequested physical device, changing system settings or replacing a build.

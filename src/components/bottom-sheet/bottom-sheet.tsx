@@ -15,6 +15,7 @@ import {
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
 import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
+import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import type {
   PressableRef,
   TextRef,
@@ -23,10 +24,7 @@ import type {
 import { createContext } from '../../helpers/internal/utils';
 import TrueSheetReanimatedPackage from '../../optional/true-sheet-reanimated';
 import { CloseButton } from '../close-button';
-import {
-  useBottomSheetAnimation,
-  useBottomSheetRootAnimation,
-} from './bottom-sheet.animation';
+import { useBottomSheetAnimation } from './bottom-sheet.animation';
 import {
   DEFAULT_DETENTS,
   DISPLAY_NAME,
@@ -86,9 +84,7 @@ const BottomSheetRoot = forwardRef<BottomSheetRef, BottomSheetProps>(
     const hasDefaultThemeBackground = useHasDefaultThemeBackground();
     const themeColorOverlay = useThemeColor('overlay');
 
-    const { isAllAnimationsDisabled } = useBottomSheetRootAnimation({
-      animation,
-    });
+    const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
     /**
      * A theme with its own background (glass) keeps the platform's sheet
@@ -113,10 +109,36 @@ const BottomSheetRoot = forwardRef<BottomSheetRef, BottomSheetProps>(
     const hasGrabberInset = Platform.OS === 'android' && grabber;
 
     const sheetRef = useRef<BottomSheetRef>(null);
-    useImperativeHandle(ref, () => sheetRef.current as BottomSheetRef, []);
+
+    /**
+     * Whether the sheet's own presentation animates. TrueSheet animates by
+     * default, so the global setting, Reduce Motion and `'disable-all'` reach
+     * it only through the `animated` argument. Read through a ref, so the
+     * handle stays stable.
+     */
+    const isAnimatedRef = useRef(!isAllAnimationsDisabled);
+    isAnimatedRef.current = !isAllAnimationsDisabled;
+
+    /**
+     * The ref's methods default `animated` to the animation settings; an
+     * explicit argument still wins.
+     */
+    useImperativeHandle(
+      ref,
+      (): BottomSheetRef => ({
+        present: (index, animated = isAnimatedRef.current) =>
+          sheetRef.current?.present(index, animated) ?? Promise.resolve(),
+        resize: (index) => sheetRef.current?.resize(index) ?? Promise.resolve(),
+        dismiss: (animated = isAnimatedRef.current) =>
+          sheetRef.current?.dismiss(animated) ?? Promise.resolve(),
+        dismissStack: (animated = isAnimatedRef.current) =>
+          sheetRef.current?.dismissStack(animated) ?? Promise.resolve(),
+      }),
+      []
+    );
 
     const dismiss = useCallback(() => {
-      sheetRef.current?.dismiss();
+      sheetRef.current?.dismiss(isAnimatedRef.current);
     }, []);
 
     const hasStickyHeader = stickyHeader != null;
@@ -176,6 +198,7 @@ const BottomSheetRoot = forwardRef<BottomSheetRef, BottomSheetProps>(
                 )
               }
               grabber={grabber}
+              initialDetentAnimated={!isAllAnimationsDisabled}
               {...restProps}
             >
               {children}

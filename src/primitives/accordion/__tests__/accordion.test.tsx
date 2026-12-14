@@ -1,9 +1,9 @@
+import { countSubscribers } from '@heroui-native/store-core/testing';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef, useState, type ReactNode } from 'react';
 import { Text } from 'react-native';
 import {
   Committed,
-  countSubscribers,
   createCommitCounter,
   createRenderCounter,
   renderModes,
@@ -19,7 +19,7 @@ import {
   useRootStore,
 } from '../accordion';
 import type { RootProps, RootRef } from '../accordion.types';
-import { changedItems, getNextValue } from '../accordion.utils';
+import { getNextValue } from '../accordion.utils';
 
 /** Render counts per item, reset per test. */
 const renders = createRenderCounter();
@@ -80,13 +80,6 @@ function renderAccordion(props: RootProps, ref?: React.Ref<RootRef>) {
 }
 
 describe('Accordion primitive utils', () => {
-  it('reports every item expanded before or after as changed', async () => {
-    expect(changedItems(undefined, 'a')).toEqual(['a']);
-    expect(changedItems('a', 'b')).toEqual(['a', 'b']);
-    expect(changedItems(['a', 'b'], ['b', 'c'])).toEqual(['a', 'b', 'b', 'c']);
-    expect(changedItems('', undefined)).toEqual(['']);
-  });
-
   it('computes the next value for single mode', async () => {
     expect(getNextValue(undefined, 'a', 'single', true)).toBe('a');
     expect(getNextValue('a', 'b', 'single', true)).toBe('b');
@@ -546,8 +539,8 @@ describe.each(renderModes)('Accordion primitive, %s', (_mode, renderIn) => {
     for (const value of ITEMS) {
       expect(countSubscribers(store!.expanded.at(value))).toBe(1);
     }
-    // The keyed selector follows the value with one subscription.
-    expect(countSubscribers(store!.value)).toBe(1);
+    // Membership cells are written alongside the value, not subscribed to it.
+    expect(countSubscribers(store!.value)).toBe(0);
   });
 });
 

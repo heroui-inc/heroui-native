@@ -1,6 +1,6 @@
 # Tabs on the signal store
 
-In v2 the Tabs keep their state in an internal signal store instead of React context. Switching tabs re-renders only the previous and the next trigger and panel, plus the indicator. Before, every trigger and every panel re-rendered, and measuring the triggers on mount re-rendered the whole Tabs once per trigger. The Tabs follow the [Accordion](./accordion.md), the first component built on the store.
+In v2 the Tabs keep their state in an internal signal store shared through React context. Switching tabs updates the previous and next triggers and panels, the indicator and any separators whose visibility changes. Before, every trigger and every panel re-rendered, and measuring the triggers on mount re-rendered the whole Tabs once per trigger.
 
 The controlled API stays the same: `value`, `onValueChange` and the compound parts work as before. v2 adds an uncontrolled mode (`defaultValue`) and a ref that can read and listen to the selected tab.
 
@@ -13,7 +13,7 @@ API reference: [Tabs](../../../src/components/tabs/tabs.md).
 - Trigger measurements, the list width and the scroll mode live in signals instead of React state on the root. A trigger's layout wakes only the indicator (when that trigger is selected), not the whole Tabs.
 - `Tabs.ScrollView` is built on Legend List (`@legendapp/list`, a new **optional peer dependency**): triggers are virtualized and recycled, the indicator follows the selected tab from the list's own layout, and `scrollToKey` aligns the selected tab against the list's viewport (it used to use the window width, so centering was off in padded layouts). The selected tab stays aligned on rotation.
 - Triggers of a fixed `Tabs.List` are measured against the list synchronously before the first paint (`measureLayout` in a layout effect), then only on native layout changes (rotation, font loading). Wrapped triggers are measured correctly.
-- The indicator never re-renders to move: it follows the store outside React and animates one shared value.
+- The indicator tracks the selected tab's measurements and uses a CSS transition to move between measured tabs.
 - `Tabs.ScrollView` takes a `gap` prop; a `gap-*` class on its content container no longer spaces the triggers.
 - The `Tabs.ScrollView` ref adds `scrollToTab(value, { align?, animated? })`, which scrolls to a tab without selecting it. `align` takes `'nearest'` to scroll only when the tab is cut off. A far tab lands exactly where asked, also before it has been measured. New types: `TabsScrollViewRef` and `TabsScrollToTabOptions`.
 - `Tabs.Separator` re-renders only when its own visibility flips.
@@ -54,7 +54,7 @@ v2: store.value 'a' → 'c' → only the flags of 'a' and 'c' change
 - **The selected tab can be read and watched without re-rendering**, through `ref.current.getValue()`, `ref.current.subscribe()` or `useTabsSubscription`.
 - **The Tabs can be uncontrolled**, so switching tabs does not re-render the screen.
 
-Measured on a low-end Android phone (Redmi 25128RN17Y, Unisoc UMS9230E, Android 16) and on the iOS simulator (iPhone 18 Pro). Release builds, 60 tabs in a `Tabs.ScrollView`, median of 12 tab switches, press → commit.
+These measurements predate the migration to `store-core` and `store-react`. They compare v1 with the original v2 signal implementation on a low-end Android phone (Redmi 25128RN17Y, Unisoc UMS9230E, Android 16) and the iOS simulator (iPhone 18 Pro). Release builds, 60 tabs in a `Tabs.ScrollView`, median of 12 tab switches, press → commit.
 
 | Tab switch                    | React Compiler | Android v1              | Android v2              | iOS sim v1 | iOS sim v2 |
 | ----------------------------- | -------------- | ----------------------- | ----------------------- | ---------- | ---------- |
@@ -78,9 +78,8 @@ With inline children and no React Compiler, the parent's re-render re-creates ev
 
 These stay the same:
 
-- `value`, `onValueChange`, `variant` and `animation`.
+- `value`, `onValueChange` and `variant`.
 - The compound structure, the `Tabs.Trigger` render function `({ isSelected, value, isDisabled }) => …` and `Tabs.ScrollView`'s `scrollAlign`.
-- The indicator and separator animations and their `animation` props.
 - `useTabs()` and `useTabsTrigger()`. `useTabs()` still re-renders on every change, so call it only where you need the selected value during render.
 
 ## How it affects your app
@@ -171,3 +170,29 @@ These stay the same:
    ```
 
 5. Replace `useTabsMeasurements()` in custom parts. For the selected tab use `useTabs()`; for a custom indicator, keep `Tabs.Indicator` and style it with `className` or children.
+
+## Indicator and separator animations
+
+See the shared [animation rules](../animations.md).
+
+- `Tabs.Indicator`: its size and offset still come from the measurement of the selected tab; every other look is a class. `animation` is one `Motion` (default spring `{ 180, -0.42 }`) with keys `width`, `height` (layout, `Motion | boolean`) and `transform`.
+- `Tabs.Separator` carries `data-visible`; its hidden look is a class. `animation` times `opacity` (default 200 ms).
+- The Tabs root takes `'disable-all'`.
+- A tab selected before it was measured, or a list whose width drops to 0, places the indicator without animating.
+- Removed: `isAnimatedStyleActive` on the indicator and the separator.
+
+### Migrating animation props
+
+| v1                                                                   | v2                                                                            |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Indicator `width` / `height` / `translateX`: `{ type, config }` each | `animation={{ duration, bounce }}` with `width` / `height` / `transform` keys |
+| Separator `opacity.value` / `.timingConfig`                          | classes on `data-[visible=…]` / `animation={{ duration }}`                    |
+| `isAnimatedStyleActive={false}`                                      | Remove                                                                        |
+
+```tsx
+// v1
+<Tabs.Indicator animation={{ width: { type: 'spring', config: { damping: 30 } }, translateX: { type: 'timing', config: { duration: 200 } } }} />
+
+// v2
+<Tabs.Indicator animation={{ duration: 220, bounce: 0.1, width: { duration: 200, easing: 'ease-out' } }} />
+```

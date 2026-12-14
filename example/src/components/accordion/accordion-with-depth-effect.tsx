@@ -317,11 +317,7 @@ export const AccordionWithDepthEffect: FC = () => {
         description={t`Enable depth effect for the accordion`}
       >
         <Accordion
-          animation={{
-            layout: {
-              value: LAYOUT_TRANSITION as any,
-            },
-          }}
+          animation={{ layout: LAYOUT_TRANSITION }}
           defaultValue="2"
           hideSeparator
           className="w-full overflow-visible"

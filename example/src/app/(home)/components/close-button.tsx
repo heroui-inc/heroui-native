@@ -19,16 +19,11 @@ const BasicUsageContent = () => {
 // ------------------------------------------------------------------------------
 
 const CustomIconColorContent = () => {
-  const [themeColorDanger, themeColorAccent] = useThemeColor([
-    'danger',
-    'accent',
-  ]);
-
   return (
     <View className="flex-1 px-5 items-center justify-center">
       <View className="flex-row items-center gap-4">
-        <CloseButton iconProps={{ color: themeColorDanger }} />
-        <CloseButton iconProps={{ color: themeColorAccent }} />
+        <CloseButton iconProps={{ colorClassName: 'accent-danger' }} />
+        <CloseButton iconProps={{ colorClassName: 'accent-accent' }} />
         <CloseButton />
       </View>
     </View>

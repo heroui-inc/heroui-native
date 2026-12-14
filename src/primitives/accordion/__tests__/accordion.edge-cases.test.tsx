@@ -2,15 +2,11 @@
  * Edge cases of the Accordion primitive: props that change at runtime,
  * unusual values, dynamic items and re-entrant subscribers.
  */
+import { countSubscribers } from '@heroui-native/store-core/testing';
 import { act, render, screen } from '@testing-library/react-native';
 import { createRef, memo, useState, type ReactNode } from 'react';
 import { Text } from 'react-native';
-import {
-  Committed,
-  countSubscribers,
-  createCommitCounter,
-  pressByTestId,
-} from 'test-utils';
+import { Committed, createCommitCounter, pressByTestId } from 'test-utils';
 import {
   Item,
   Root,

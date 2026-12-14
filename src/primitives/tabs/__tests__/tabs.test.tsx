@@ -1,9 +1,9 @@
+import { countSubscribers } from '@heroui-native/store-core/testing';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { createRef, useState, type ReactNode } from 'react';
 import { Text } from 'react-native';
 import {
   Committed,
-  countSubscribers,
   createCommitCounter,
   createRenderCounter,
   renderModes,
@@ -476,8 +476,8 @@ describe.each(renderModes)('Tabs primitive, %s', (_mode, renderIn) => {
     for (const value of TABS) {
       expect(countSubscribers(store!.selected.at(value))).toBe(2);
     }
-    // The keyed selector follows the value with one subscription.
-    expect(countSubscribers(store!.value)).toBe(1);
+    // Membership is published alongside the value, without a root listener.
+    expect(countSubscribers(store!.value)).toBe(0);
   });
 });
 

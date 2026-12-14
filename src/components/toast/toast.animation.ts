@@ -3,13 +3,11 @@ import { useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
 import {
   cancelAnimation,
+  cubicBezier,
   Easing,
   Extrapolation,
   FadeIn,
-  FadeInDown,
-  FadeInUp,
   interpolate,
-  Keyframe,
   LinearTransition,
   ReduceMotion,
   useAnimatedReaction,
@@ -23,62 +21,73 @@ import {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useAnimationSettings } from '../../helpers/internal/contexts';
-import { useCombinedAnimationDisabledState } from '../../helpers/internal/hooks';
 import {
-  getAnimationValueMergedConfig,
-  getAnimationValueProperty,
-  getIsAnimationDisabledValue,
-  getRootAnimationState,
-} from '../../helpers/internal/utils';
+  animateTo,
+  mergeMotion,
+  pickMotion,
+  toSpringPhysics,
+  toWorkletMotion,
+  useMotionRootDisabled,
+  type Motion,
+  type WorkletMotion,
+} from '../../helpers/internal/motion';
 import type { ToastStacks } from '../../providers/toast/toast-store';
 import type { ToastTimerControls } from '../../providers/toast/types';
+import type { ToastPresenceByPlacement } from './toast.base-types';
 import { EXPANDED_PILE_SIZE } from './toast.constants';
 import type { UseToastRootAnimationOptions } from './toast.types';
 
 // --------------------------------------------------
 
-export const enteringTop = FadeInUp.springify()
-  .withInitialValues({
-    opacity: 1,
-    transform: [{ translateY: -100 }],
-  })
-  .mass(3);
-
-export const exitingTop = new Keyframe({
-  0: {
-    opacity: 1,
-    transform: [{ translateY: 0 }, { scale: 1 }],
-  },
-  100: {
-    opacity: 0.5,
-    transform: [{ translateY: -100 }, { scale: 0.97 }],
-    easing: Easing.bezier(0.4, 0, 1, 1),
-  },
-}).duration(150);
-
-export const enteringBottom = FadeInDown.springify()
-  .withInitialValues({
-    opacity: 1,
-    transform: [{ translateY: 100 }],
-  })
-  .mass(3);
-
-export const exitingBottom = new Keyframe({
-  0: {
-    opacity: 1,
-    transform: [{ translateY: 0 }, { scale: 1 }],
-  },
-  100: {
-    opacity: 0.5,
-    transform: [{ translateY: 100 }, { scale: 0.97 }],
-    easing: Easing.bezier(0.4, 0, 1, 1),
-  },
-}).duration(150);
-
 /**
- * Distance the default entering animation slides a toast in from
+ * Distance the default entering animation slides a toast in from, and the
+ * default exit slides it out to
  */
 const ENTER_OFFSET = 100;
+
+/**
+ * Timing of the default exit: v1's keyframe, 150 ms on a curve close to
+ * `ease-in`. A `Motion` in `exiting` replaces it.
+ */
+const EXIT_MOTION: Motion = {
+  duration: 150,
+  easing: cubicBezier(0.4, 0, 1, 1),
+};
+
+/**
+ * The default exit: the toast slides towards its screen edge, scales to
+ * 0.97 and fades to half. A worklet, so any `Motion` (a curve or a spring)
+ * times it, which a `Keyframe` cannot.
+ */
+function createToastExit(edge: -1 | 1, motion: WorkletMotion) {
+  return () => {
+    'worklet';
+    return {
+      initialValues: {
+        opacity: 1,
+        transform: [{ translateY: 0 }, { scale: 1 }],
+      },
+      animations: {
+        opacity: animateTo(motion, 0.5),
+        transform: [
+          { translateY: animateTo(motion, edge * ENTER_OFFSET) },
+          { scale: animateTo(motion, 0.97) },
+        ],
+      },
+    };
+  };
+}
+
+/** `entering` / `exiting` given per placement, not as a timing */
+function isPresenceByPlacement(
+  value: ToastPresenceByPlacement | Motion | undefined
+): value is ToastPresenceByPlacement {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    ('top' in value || 'bottom' in value)
+  );
+}
 
 /**
  * Spring of the default entering animation (same motion as `enteringTop` /
@@ -194,7 +203,35 @@ const PART_LEAVE_HOLD_DURATION = 1000;
  * Wiggle animation: the toast pulses twice to this scale and back
  */
 const WIGGLE_SCALE = 1.025;
-const WIGGLE_TIMING_CONFIG = { duration: 125 };
+
+/**
+ * Each half of a wiggle pulse. v1's `withTiming` without an easing used
+ * Reanimated's default curve, the motion default.
+ */
+const WIGGLE_MOTION: Motion = { duration: 125 };
+
+/**
+ * A toast's moves in the stack (opacity, offset, scale) and in the expanded
+ * list. v1 had one 300 ms timing per value; they were always the same.
+ */
+const STACK_MOTION: Motion = { duration: 300 };
+
+/** The stack's fixed look: fully shown at the front, faded out past it */
+const STACK_OPACITY: [number, number] = [1, 0];
+
+/** Offset of a toast behind the front one, towards the screen's middle */
+const STACK_OFFSET: [number, number] = [0, 10];
+
+/** Scale of a toast behind the front one */
+const STACK_SCALE: [number, number] = [1, 0.97];
+
+/**
+ * The spring that returns a dragged toast to its place: v1's `withSpring(0)`
+ * (Reanimated's default, stiffness 900, damping 120, mass 4) as a period and
+ * no bounce, rounded to 5 ms (418.9 → 420). It starts with the finger's
+ * speed.
+ */
+const SETTLE_SPRING = toSpringPhysics({ duration: 420, bounce: 0 });
 
 /**
  * Fade of the content when a toast moves behind the front toast or back to
@@ -246,116 +283,85 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
     expansion,
     dismiss,
     isBehindStack = false,
-    isAnimatedStyleActive = true,
     isRowLayout = false,
+    isHeightAppOwned = false,
   } = options;
 
   const { height: screenHeight, width: screenWidth } = useWindowDimensions();
 
-  const { animationConfig, isAnimationDisabled } =
-    getRootAnimationState(animation);
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
-  const isAllAnimationsDisabled = useCombinedAnimationDisabledState(animation);
+  const isAnimationDisabledValue =
+    isAllAnimationsDisabled || animation === false;
 
-  const isAnimationDisabledValue = getIsAnimationDisabledValue({
-    isAnimationDisabled,
-    isAllAnimationsDisabled,
-  });
+  const custom = typeof animation === 'object' ? animation : undefined;
 
-  // Entering animation
-  const enteringTopValue = getAnimationValueProperty({
-    animationValue: animationConfig?.entering,
-    property: 'top',
-    defaultValue: enteringTop,
-  });
+  // Entering and exiting: a preset per placement, or a timing for the
+  // default motion
+  const enteringOption = custom?.entering;
+  const exitingOption = custom?.exiting;
+  const enteringPreset = isPresenceByPlacement(enteringOption)
+    ? enteringOption[placement]
+    : undefined;
+  const exitingPreset = isPresenceByPlacement(exitingOption)
+    ? exitingOption[placement]
+    : undefined;
+  const enteringMotion = isPresenceByPlacement(enteringOption)
+    ? undefined
+    : enteringOption;
+  const exitingMotion = isPresenceByPlacement(exitingOption)
+    ? undefined
+    : exitingOption;
 
-  const enteringBottomValue = getAnimationValueProperty({
-    animationValue: animationConfig?.entering,
-    property: 'bottom',
-    defaultValue: enteringBottom,
-  });
+  // The stack's fixed look
+  const opacityValue = STACK_OPACITY;
+  const translateYValue = STACK_OFFSET;
+  const scaleValue = STACK_SCALE;
 
-  // Exiting animation
-  const exitingTopValue = getAnimationValueProperty({
-    animationValue: animationConfig?.exiting,
-    property: 'top',
-    defaultValue: exitingTop,
-  });
+  /**
+   * Timings resolved for worklets: the stack's moves from the top-level
+   * timing, the wiggle from its own key (`false` turns it off)
+   */
+  const topLevel = custom ? pickMotion(custom) : undefined;
+  const ownWiggle = custom?.wiggle;
+  const timingKey = JSON.stringify([topLevel ?? null, ownWiggle ?? null]);
+  const { stackMotion, wiggleMotion } = useMemo(
+    () => ({
+      stackMotion: toWorkletMotion(mergeMotion(STACK_MOTION, topLevel)),
+      wiggleMotion:
+        ownWiggle === false
+          ? null
+          : toWorkletMotion(mergeMotion(WIGGLE_MOTION, ownWiggle)),
+    }),
+    // `timingKey` captures `topLevel` and `ownWiggle`
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [timingKey]
+  );
+  const wiggleScaleValue = WIGGLE_SCALE;
 
-  const exitingBottomValue = getAnimationValueProperty({
-    animationValue: animationConfig?.exiting,
-    property: 'bottom',
-    defaultValue: exitingBottom,
-  });
+  const exitingMotionKey = JSON.stringify(exitingMotion ?? null);
 
-  // Opacity animation
-  const opacityValue = getAnimationValueProperty({
-    animationValue: animationConfig?.opacity,
-    property: 'value',
-    defaultValue: [1, 0] as [number, number],
-  });
-
-  const opacityTimingConfig = getAnimationValueMergedConfig({
-    animationValue: animationConfig?.opacity,
-    property: 'timingConfig',
-    defaultValue: { duration: 300 },
-  });
-
-  // TranslateY animation
-  const translateYValue = getAnimationValueProperty({
-    animationValue: animationConfig?.translateY,
-    property: 'value',
-    defaultValue: [0, 10] as [number, number],
-  });
-
-  const translateYTimingConfig = getAnimationValueMergedConfig({
-    animationValue: animationConfig?.translateY,
-    property: 'timingConfig',
-    defaultValue: { duration: 300 },
-  });
-
-  // Scale animation
-  const scaleValue = getAnimationValueProperty({
-    animationValue: animationConfig?.scale,
-    property: 'value',
-    defaultValue: [1, 0.97] as [number, number],
-  });
-
-  const scaleTimingConfig = getAnimationValueMergedConfig({
-    animationValue: animationConfig?.scale,
-    property: 'timingConfig',
-    defaultValue: { duration: 300 },
-  });
-
-  // Wiggle animation
-  const wiggleScaleValue = getAnimationValueProperty({
-    animationValue: animationConfig?.wiggle,
-    property: 'value',
-    defaultValue: WIGGLE_SCALE,
-  });
-
-  const wiggleTimingConfig = getAnimationValueMergedConfig({
-    animationValue: animationConfig?.wiggle,
-    property: 'timingConfig',
-    defaultValue: WIGGLE_TIMING_CONFIG,
-  });
-
-  const enteringAnimation =
-    placement === 'top' ? enteringTopValue : enteringBottomValue;
-  const exitingAnimation =
-    placement === 'top' ? exitingTopValue : exitingBottomValue;
+  const exitingAnimation = useMemo(
+    () =>
+      exitingPreset ??
+      createToastExit(
+        placement === 'top' ? -1 : 1,
+        toWorkletMotion(exitingMotion ?? EXIT_MOTION)
+      ),
+    // `exitingMotionKey` captures `exitingMotion`
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [exitingPreset, placement, exitingMotionKey]
+  );
 
   /**
    * The default entering animation is driven by the container's animated
    * style, not by a Reanimated layout animation. With a layout animation, the
    * first toast after the overlay mounts never renders a Liquid Glass
    * background (expo-glass-effect, iOS 26): the effect stays invisible for
-   * the lifetime of that toast. A custom `entering` animation, and a toast
-   * without animated styles, still use the layout animation.
+   * the lifetime of that toast. A preset in `entering` is a layout
+   * animation.
    */
-  const isDefaultEntering =
-    isAnimatedStyleActive &&
-    enteringAnimation === (placement === 'top' ? enteringTop : enteringBottom);
+  const isDefaultEntering = !enteringPreset;
 
   const enterTranslateY = useSharedValue(
     isDefaultEntering && !isAnimationDisabledValue && !isBehindStack
@@ -365,9 +371,16 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       : 0
   );
 
+  // The entrance runs once, with the timing the toast mounted with
+  const enterMotionRef = useRef(
+    enteringMotion ? toWorkletMotion(enteringMotion) : null
+  );
   useEffect(() => {
     if (enterTranslateY.get() !== 0) {
-      enterTranslateY.set(withSpring(0, ENTER_SPRING_CONFIG));
+      const motion = enterMotionRef.current;
+      enterTranslateY.set(
+        motion ? animateTo(motion, 0) : withSpring(0, ENTER_SPRING_CONFIG)
+      );
     }
   }, [enterTranslateY]);
 
@@ -390,16 +403,17 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         previous === undefined ||
         event.token === previous.token ||
         event.id !== id ||
-        isAnimationDisabledValue
+        isAnimationDisabledValue ||
+        wiggleMotion === null
       ) {
         return;
       }
       wiggleScale.set(
         withSequence(
-          withTiming(wiggleScaleValue, wiggleTimingConfig),
-          withTiming(1, wiggleTimingConfig),
-          withTiming(wiggleScaleValue, wiggleTimingConfig),
-          withTiming(1, wiggleTimingConfig)
+          animateTo(wiggleMotion, wiggleScaleValue),
+          animateTo(wiggleMotion, 1),
+          animateTo(wiggleMotion, wiggleScaleValue),
+          animateTo(wiggleMotion, 1)
         )
       );
     }
@@ -693,11 +707,15 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       setTimeout(() => hideSwiped(toastId), velocityBasedTimeout);
     };
 
-    // Returns a dragged toast to its place: with a spring, or at once when
-    // animations are disabled
-    const settle = (value: SharedValue<number>) => {
+    // Returns a dragged toast to its place: with a spring that starts at the
+    // finger's speed, or at once when animations are disabled
+    const settle = (value: SharedValue<number>, velocity = 0) => {
       'worklet';
-      value.set(isAnimationDisabledValue ? 0 : withSpring(0));
+      value.set(
+        isAnimationDisabledValue
+          ? 0
+          : withSpring(0, { ...SETTLE_SPRING, velocity })
+      );
     };
 
     // The gesture is not an animation: it stays available when animations
@@ -858,7 +876,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
               )
             );
           } else {
-            settle(gestureTranslateX);
+            settle(gestureTranslateX, velocityX);
             release();
           }
           return;
@@ -882,7 +900,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
           if (isSwipedToEdge) {
             scheduleOnRN(expansion.set, false);
           }
-          settle(gestureTranslateY);
+          settle(gestureTranslateY, velocityY);
           release();
           return;
         }
@@ -924,7 +942,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
           scheduleOnRN(delayedHide, id, velocityY);
         } else {
           // Not dismissed: back to its place
-          settle(gestureTranslateY);
+          settle(gestureTranslateY, velocityY);
           release();
         }
       });
@@ -1042,7 +1060,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
         pointerEvents,
         opacity: isAnimationDisabledValue
           ? opacity
-          : withTiming(opacity, opacityTimingConfig),
+          : animateTo(stackMotion, opacity),
         transform: [
           { translateY: enterTranslateY.get() },
           { translateY: translateY + gestureTranslateY.get() },
@@ -1074,13 +1092,13 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
 
     return {
       pointerEvents,
-      opacity: withTiming(opacity, opacityTimingConfig),
+      opacity: animateTo(stackMotion, opacity),
       transform: [
         { translateY: enterTranslateY.get() },
-        { translateY: withTiming(translateY, translateYTimingConfig) },
+        { translateY: animateTo(stackMotion, translateY) },
         // Returns a toast that was dragged sideways and released
-        { translateX: withTiming(0, translateYTimingConfig) },
-        { scale: withTiming(scale, scaleTimingConfig) },
+        { translateX: animateTo(stackMotion, 0) },
+        { scale: animateTo(stackMotion, scale) },
         { scale: wiggleScale.get() },
       ],
     };
@@ -1095,7 +1113,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
   const rPositionStyle = useAnimatedStyle(() => {
     const offset = isAnimationDisabledValue
       ? listOffset.get()
-      : withTiming(listOffset.get(), translateYTimingConfig);
+      : animateTo(stackMotion, listOffset.get());
     return placement === 'top' ? { top: offset } : { bottom: offset };
   });
 
@@ -1105,10 +1123,15 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
    * view against its unscaled bounds, so scaling the clipping view itself
    * lets a strip of overflowing content show at its bottom edge.
    */
-  const rRootStyle = useAnimatedStyle(() => ({
-    // `auto` lets the front toast lay out (and be measured) at its natural height
-    height: isHeightFree.get() ? 'auto' : animatedHeight.get(),
-  }));
+  const rRootStyle = useAnimatedStyle(() =>
+    isHeightAppOwned
+      ? {}
+      : {
+          // `auto` lets the front toast lay out (and be measured) at its
+          // natural height
+          height: isHeightFree.get() ? 'auto' : animatedHeight.get(),
+        }
+  );
 
   /**
    * Content of the toast: faded out while the toast is stacked behind the
@@ -1144,10 +1167,7 @@ export function useToastRootAnimation(options: UseToastRootAnimationOptions) {
       ? undefined
       : ROOT_LAYOUT_TRANSITION,
     isAllAnimationsDisabled,
-    entering:
-      isAnimationDisabledValue || isDefaultEntering
-        ? undefined
-        : enteringAnimation,
+    entering: isAnimationDisabledValue ? undefined : enteringPreset,
     exiting: isAnimationDisabledValue ? undefined : exitingAnimation,
     panGesture,
   };

@@ -14,26 +14,32 @@ import {
 import {
   I18nManager,
   ScrollView,
+  View,
   type LayoutChangeEvent,
   type ScrollViewProps,
   type ViewStyle,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
 import {
   ThemeBackground,
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
-import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
+import {
+  AnimationSettingsProvider,
+  useAnimationSettings,
+} from '../../helpers/internal/contexts';
 import {
   useIsRTL,
   useMergedRefs,
   useResolvedStyleProperty,
 } from '../../helpers/internal/hooks';
 import {
-  useSignal,
-  useSignalEffect,
-  useSubscription,
-} from '../../helpers/internal/store';
+  createMotionComponent,
+  useMotionRootDisabled,
+  useMotionTransition,
+  type MotionLayer,
+} from '../../helpers/internal/motion';
+import { useTracked } from '../../helpers/internal/store-react';
+import { useSubscription } from '../../helpers/internal/store-v2';
 import type {
   PressableRef,
   ScrollViewRef,
@@ -44,17 +50,16 @@ import LegendListPackage, {
 } from '../../optional/legend-list';
 import * as TabsPrimitives from '../../primitives/tabs';
 import {
-  useTabsIndicatorAnimation,
-  useTabsRootAnimation,
-  useTabsSeparatorAnimation,
-} from './tabs.animation';
-import { DISPLAY_NAME } from './tabs.constants';
+  DISPLAY_NAME,
+  INDICATOR_MOTION,
+  SEPARATOR_MOTION,
+} from './tabs.constants';
 import {
   connectLegendListGeometry,
   createTabsLayoutStore,
   scrollListToTab,
   scrollToKeyAligned,
-  subscribeSelectedMeasurement,
+  useSelectedMeasurement,
   useTabsMeasurements,
   useTabsStyleConfig,
   useTabsTrigger,
@@ -79,15 +84,26 @@ import type {
   TabsTriggerRenderProps,
 } from './tabs.types';
 import {
+  getIndicatorTranslateX,
   getIsIndicatorAnchorMirrored,
   getScrollItems,
+  isIndicatorWaitingForListWidth,
   type ScrollItem,
   type TabsScrollAlign,
 } from './tabs.utils';
 
-const AnimatedIndicator = Animated.createAnimatedComponent(
-  TabsPrimitives.Indicator
-);
+/**
+ * The indicator owns its measured size and offset (`motionLayer.resolve`),
+ * so a new selection runs as a CSS transition on them; its other looks are
+ * classes.
+ */
+const MotionIndicator = createMotionComponent(TabsPrimitives.Indicator);
+
+/**
+ * The separator resolves `className` before Reanimated sees the style, so
+ * its `data-visible` looks run as a CSS transition.
+ */
+const MotionSeparator = createMotionComponent(View);
 
 const useTabs = TabsPrimitives.useRootContext;
 
@@ -113,7 +129,7 @@ const TabsRoot = ({ ref, ...props }: TabsProps) => {
     [variant, layout]
   );
 
-  const { isAllAnimationsDisabled } = useTabsRootAnimation({ animation });
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
   // Shared with every HeroUI component rendered inside (e.g. a Button in
   // a panel), so it stays a context.
@@ -358,13 +374,19 @@ const TabsScrollView = ({ ref, ...props }: TabsScrollViewProps) => {
   // the offset from its own viewport and measurements.
   const viewPosition =
     scrollAlign === 'none' ? undefined : SCROLL_VIEW_POSITION[scrollAlign];
-  const scrollToSelected = (animated: boolean) => {
-    const selected = store.value.get();
-    const list = listRef.current;
-    if (!list || viewPosition === undefined || selected === undefined) return;
-    scrollToKeyAligned(list, selected, viewPosition, animated);
-  };
-  useSignalEffect(store.value, identity, () => scrollToSelected(true));
+  const scrollToSelected = useCallback(
+    (animated: boolean) => {
+      const selected = store.value.get();
+      const list = listRef.current;
+      if (!list || viewPosition === undefined || selected === undefined) return;
+      scrollToKeyAligned(list, selected, viewPosition, animated);
+    },
+    [store, viewPosition]
+  );
+  useLayoutEffect(() => {
+    const subscription = store.value.subscribe(() => scrollToSelected(true));
+    return () => subscription.dispose();
+  }, [store, scrollToSelected]);
 
   // Rotation or a resized container changes the viewport natively: keep
   // the selected tab aligned, without animating the jump.
@@ -438,8 +460,6 @@ const TabsScrollView = ({ ref, ...props }: TabsScrollViewProps) => {
   );
 };
 
-const identity = <T,>(value: T) => value;
-
 function toNumber(value: unknown): number {
   return typeof value === 'number' ? value : 0;
 }
@@ -447,7 +467,8 @@ function toNumber(value: unknown): number {
 /**
  * Feeds the layout store from LegendList's own layout: the selected tab's
  * position (it moves when items before it resize) and every item's size.
- * The triggers never measure themselves here, and nothing re-renders.
+ * The triggers never measure themselves here; only the indicator follows
+ * the selected tab's geometry.
  */
 function useLegendListGeometry({
   listRef,
@@ -598,39 +619,32 @@ const TabsLabel = ({ ref, ...props }: TabsLabelProps) => {
 // --------------------------------------------------
 
 const TabsIndicator = ({ ref, ...props }: TabsIndicatorProps) => {
-  const {
-    children,
-    className,
-    style,
-    animation,
-    isAnimatedStyleActive = true,
-    ...restProps
-  } = props;
+  const { children, className, style, animation, ...restProps } = props;
 
   const store = TabsPrimitives.useRootStore();
   const { variant, layout } = useTabsStyleConfig();
-  // Re-renders only when the list switches between fixed and scrollable.
-  const isScrollView = useSignal(layout.isScrollView);
+  const isScrollView = useTracked(() => layout.isScrollView.get());
 
-  const { rContainerStyle, place } = useTabsIndicatorAnimation({ animation });
+  // Only the selected trigger's geometry drives the CSS transition.
+  const activeMeasurements = useSelectedMeasurement(store.value, layout);
 
-  // Follows the selected tab's geometry without re-rendering: a tab change,
-  // a re-measured trigger or a new list width writes the animation target.
-  // A layout effect, so the first placement happens before paint.
-  useLayoutEffect(() => {
-    const update = () =>
-      place(layout.measurements.get(store.value.get()), layout.listWidth.get());
-    const unsubscribeSelected = subscribeSelectedMeasurement(
-      store.value,
-      layout,
-      update
-    );
-    const unsubscribeWidth = layout.listWidth.subscribe(update);
-    return () => {
-      unsubscribeSelected();
-      unsubscribeWidth();
-    };
-  }, [store, layout, place]);
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
+  // The indicator is absolutely positioned with a physical `left: 0`, which
+  // React Native re-anchors to the right edge only under app-wide RTL
+  // (`I18nManager.forceRTL`). A soft direction (`HeroUINativeProvider`
+  // `config.isRTL` or a `direction` style) leaves the anchor on the left while
+  // still laying the triggers out right-to-left, and `onLayout` reports `x`
+  // from the left edge in both cases. So the re-basing keys off the anchor
+  // swap, not off the direction the tabs are rendered in.
+  const isAnchorMirrored = getIsIndicatorAnchorMirrored(
+    I18nManager.isRTL,
+    I18nManager.doLeftAndRightSwapInRTL
+  );
+  const listWidth = useTracked(() =>
+    isAnchorMirrored ? layout.listWidth.get() : 0
+  );
 
   const indicatorClassName = tabsClassNames.indicator({
     variant,
@@ -638,19 +652,64 @@ const TabsIndicator = ({ ref, ...props }: TabsIndicatorProps) => {
     className,
   });
 
-  const indicatorStyle = isAnimatedStyleActive
-    ? [rContainerStyle, style]
-    : style;
+  const transition = useMotionTransition({
+    animation,
+    defaults: INDICATOR_MOTION,
+    isAllAnimationsDisabled,
+  });
+
+  /**
+   * The selected tab's measured box. Until it is known (and, with a
+   * mirrored anchor, until the list width is) the indicator is hidden and
+   * not ready, so it lands on the tab without animating; later selections
+   * transition.
+   */
+  const tabWidth = activeMeasurements?.width;
+  const tabHeight = activeMeasurements?.height;
+  const tabX = activeMeasurements?.x;
+  const motionLayer = useMemo<MotionLayer>(() => {
+    const isMeasured =
+      tabWidth !== undefined &&
+      tabHeight !== undefined &&
+      tabX !== undefined &&
+      !isIndicatorWaitingForListWidth(isAnchorMirrored, listWidth);
+    return {
+      transition,
+      resolve: () => {
+        if (!isMeasured) {
+          return {
+            style: { width: 0, height: 0, opacity: 0 },
+            transform: [{ translateX: 0 }],
+            isReady: false,
+          };
+        }
+        return {
+          style: { width: tabWidth, height: tabHeight },
+          transform: [
+            {
+              translateX: getIndicatorTranslateX({
+                isAnchorMirrored,
+                listWidth,
+                tabWidth,
+                tabX,
+              }),
+            },
+          ],
+        };
+      },
+    };
+  }, [transition, tabWidth, tabHeight, tabX, isAnchorMirrored, listWidth]);
 
   return (
-    <AnimatedIndicator
+    <MotionIndicator
       ref={ref}
       className={indicatorClassName}
-      style={indicatorStyle}
+      style={style}
+      motionLayer={motionLayer}
       {...restProps}
     >
       {children}
-    </AnimatedIndicator>
+    </MotionIndicator>
   );
 };
 
@@ -661,7 +720,6 @@ const TabsSeparator = ({ ref, ...props }: TabsSeparatorProps) => {
     betweenValues,
     isAlwaysVisible = false,
     animation,
-    isAnimatedStyleActive = true,
     className,
     style,
     ...restProps
@@ -670,28 +728,35 @@ const TabsSeparator = ({ ref, ...props }: TabsSeparatorProps) => {
   const store = TabsPrimitives.useRootStore();
 
   // Re-renders only when its visibility flips, not on every tab change.
-  const isBetweenSelected = useSignal(
-    store.value,
-    (value) => value !== undefined && betweenValues.includes(value)
-  );
-
-  const { rContainerStyle } = useTabsSeparatorAnimation({
-    animation,
-    isBetweenSelected,
-    isAlwaysVisible,
+  const isVisible = useTracked(() => {
+    if (isAlwaysVisible) return true;
+    const value = store.value.get();
+    return value === undefined || !betweenValues.includes(value);
   });
+
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
   const separatorClassName = tabsClassNames.separator({ className });
 
-  const separatorStyle = isAnimatedStyleActive
-    ? [rContainerStyle, style]
-    : style;
+  const transition = useMotionTransition({
+    animation,
+    defaults: SEPARATOR_MOTION,
+    isAllAnimationsDisabled,
+  });
+
+  const motionLayer = useMemo<MotionLayer>(
+    () => ({ transition }),
+    [transition]
+  );
 
   return (
-    <Animated.View
+    <MotionSeparator
       ref={ref}
       className={separatorClassName}
-      style={separatorStyle}
+      style={style}
+      motionLayer={motionLayer}
+      data-visible={isVisible}
       {...restProps}
     />
   );

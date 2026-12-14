@@ -134,7 +134,7 @@ const DefaultVariantContent = () => {
         {accordionData.map((item) => (
           <Accordion.Item key={item.id} value={item.id}>
             <Accordion.Trigger asChild>
-              <PressableFeedback animation={{ scale: false }}>
+              <PressableFeedback animation={false}>
                 <PressableFeedback.Scale
                   className={classNames.triggerContentContainer}
                 >
@@ -142,9 +142,7 @@ const DefaultVariantContent = () => {
                   <TriggerTitle title={item.title} />
                 </PressableFeedback.Scale>
                 <Accordion.Indicator />
-                <PressableFeedback.Highlight
-                  animation={{ opacity: { value: [0, 0.05] } }}
-                />
+                <PressableFeedback.Highlight className="data-[pressed=true]:opacity-50" />
               </PressableFeedback>
             </Accordion.Trigger>
             <Accordion.Content>
@@ -279,27 +277,19 @@ const CustomEnteringAnimationContent = () => {
               </View>
               <Accordion.Indicator
                 animation={{
-                  rotation: {
-                    springConfig:
-                      index === 0
-                        ? { damping: 60, stiffness: 900, mass: 3 }
-                        : index === 1
-                          ? { damping: 50, stiffness: 900, mass: 3 }
-                          : { damping: 40, stiffness: 900, mass: 3 },
-                  },
+                  duration: 360,
+                  bounce: index === 0 ? 0.4 : index === 1 ? 0.5 : 0.6,
                 }}
               />
             </Accordion.Trigger>
             <Accordion.Content
               animation={{
-                entering: {
-                  value:
-                    index === 0
-                      ? FadeInRight.delay(50).easing(Easing.inOut(Easing.ease))
-                      : index === 1
-                        ? FadeInLeft.delay(50).easing(Easing.inOut(Easing.ease))
-                        : ZoomIn.delay(50).easing(Easing.out(Easing.exp)),
-                },
+                entering:
+                  index === 0
+                    ? FadeInRight.delay(50).easing(Easing.inOut(Easing.ease))
+                    : index === 1
+                      ? FadeInLeft.delay(50).easing(Easing.inOut(Easing.ease))
+                      : ZoomIn.delay(50).easing(Easing.out(Easing.exp)),
               }}
             >
               <ContentText text={item.content} />

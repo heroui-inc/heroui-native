@@ -1,3 +1,6 @@
+import type { MotionDefaults } from '../../helpers/internal/motion';
+import type { SliderThumbChannel } from './slider.types';
+
 /**
  * Display names for Slider components
  */
@@ -11,10 +14,10 @@ export const DISPLAY_NAME = {
 };
 
 /**
- * Spring animation configuration for thumb scale feedback
+ * Thumb knob: the squeeze while dragging. v1's spring (stiffness 200,
+ * damping 15, mass 0.5) as a period and a bounce, rounded to 5 ms
+ * (314.2 → 315).
  */
-export const THUMB_SPRING_CONFIG = {
-  damping: 15,
-  stiffness: 200,
-  mass: 0.5,
+export const THUMB_KNOB_MOTION: MotionDefaults<SliderThumbChannel> = {
+  transform: { duration: 315, bounce: 0.25 },
 };

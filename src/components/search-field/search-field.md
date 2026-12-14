@@ -158,24 +158,22 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### SearchField
 
-| prop           | type                      | default | description                                              |
-| -------------- | ------------------------- | ------- | -------------------------------------------------------- |
-| `children`     | `React.ReactNode`         | -       | Children elements to be rendered inside the search field |
-| `value`        | `string`                  | -       | Controlled search text value                             |
-| `onChange`     | `(value: string) => void` | -       | Callback fired when the search text changes              |
-| `isDisabled`   | `boolean`                 | `false` | Whether the search field is disabled                     |
-| `isInvalid`    | `boolean`                 | `false` | Whether the search field is in an invalid state          |
-| `isRequired`   | `boolean`                 | `false` | Whether the search field is required                     |
-| `className`    | `string`                  | -       | Additional CSS classes                                   |
-| `animation`    | `AnimationRootDisableAll` | -       | Animation configuration for the search field             |
-| `...ViewProps` | `ViewProps`               | -       | All standard React Native View props are supported       |
+| prop           | type                        | default | description                                              |
+| -------------- | --------------------------- | ------- | -------------------------------------------------------- |
+| `children`     | `React.ReactNode`           | -       | Children elements to be rendered inside the search field |
+| `value`        | `string`                    | -       | Controlled search text value                             |
+| `onChange`     | `(value: string) => void`   | -       | Callback fired when the search text changes              |
+| `isDisabled`   | `boolean`                   | `false` | Whether the search field is disabled                     |
+| `isInvalid`    | `boolean`                   | `false` | Whether the search field is in an invalid state          |
+| `isRequired`   | `boolean`                   | `false` | Whether the search field is required                     |
+| `className`    | `string`                    | -       | Additional CSS classes                                   |
+| `animation`    | `MotionDisableAllAnimation` | -       | Animation configuration for the search field             |
+| `...ViewProps` | `ViewProps`                 | -       | All standard React Native View props are supported       |
 
-#### AnimationRootDisableAll
+#### MotionDisableAllAnimation
 
-Animation configuration for the SearchField root component. Can be:
-
-- `"disable-all"`: Disable all animations including children (cascades down)
-- `undefined`: Use default animations
+- `"disable-all"`: no motion for the search field and every part inside it
+- `undefined`: default motion
 
 ### SearchField.Group
 

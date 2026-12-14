@@ -15,7 +15,11 @@ PR: https://github.com/heroui-inc/heroui-native/pull/565
 - The root ref is the native view plus two methods: `getValue()` and `subscribe({ callback, signal? })`. The new `useAccordionSubscription(ref, { callback, signal? })` hook is the hook form of `subscribe`.
 - New props `items`, `renderItem`, `keyExtractor` and `extraData` render items from data. `renderItem` returns the same compound structure (an `Accordion.Item`). Rows are memoized.
 - Separators are drawn inside each item, below its content, instead of as animated views between items.
-- `Accordion.Indicator` rotates with a CSS transition by default (300 ms, ease-out). It uses a spring only when `animation.rotation.springConfig` is passed.
+- Animations follow the [v2 animation API](../animations.md):
+  - `Accordion.Indicator` carries `data-expanded` and `data-disabled`. The default chevron's turn is a class (`data-[expanded=true]:-rotate-180`); custom children turn only with a class of their own. `animation` times `transform` (300 ms, ease-out; a spring through `{ duration, bounce }`).
+  - The root's `animation` is a timing plus `layout` (default spring `{ 315, 0.125 }`), or `'disable-all'`. v1's `layout.value` is flattened to `layout`.
+  - `Accordion.Content`: `entering` / `exiting` take a timing per direction or a preset (default fade, 200 ms).
+  - `isAnimatedStyleActive` is removed from every part.
 - `forceMount` is removed from `Accordion.Content`. Collapsed content is always unmounted.
 - `Accordion.Content` always has `role="region"`. In v1 it had `role="summary"` in multiple mode.
 - `forwardRef` is gone from every part. `ref` is a regular prop.
@@ -73,7 +77,7 @@ These stay the same:
 | Area                             | Impact                                                                                                                                                                                               |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Accordion.Content` `forceMount` | Removed. Collapsed content is not mounted. Keep state that must survive collapsing outside the content.                                                                                              |
-| Indicator animation              | Rotates with a 300 ms ease-out CSS transition instead of a spring. Pass `rotation.springConfig` to keep a spring.                                                                                    |
+| Indicator animation              | Rotates with a 300 ms ease-out CSS transition instead of a spring. `animation={{ transform: { duration: 395, bounce: -0.1 } }}` brings a spring back.                                                |
 | Separators                       | Drawn inside each item, below its content. Item styles such as padding, borders or `overflow: hidden` now also apply around the separator. `classNames.separator` and `styles.separator` still work. |
 | Accessibility                    | `Accordion.Content` is always `role="region"` (was `"summary"` in multiple mode).                                                                                                                    |
 | Root ref                         | It is still the native view, with `getValue()` and `subscribe()` added. Type it as `AccordionRootRef`.                                                                                               |
@@ -98,10 +102,12 @@ These stay the same:
    </Accordion.Content>;
    ```
 
-2. To keep the v1 spring on the indicator, pass a `springConfig`. An empty object uses the v1 defaults (`{ damping: 140, stiffness: 1000, mass: 4 }`):
+2. To keep the v1 spring on the indicator (`{ damping: 140, stiffness: 1000, mass: 4 }`), pass it as a duration and a bounce. The turn's look is a class, so `rotation.value` becomes `data-[expanded=true]:rotate-*`:
 
    ```tsx
-   <Accordion.Indicator animation={{ rotation: { springConfig: {} } }} />
+   <Accordion.Indicator
+     animation={{ transform: { duration: 395, bounce: -0.1 } }}
+   />
    ```
 
 3. Check custom item styles around separators. If an item has padding, a border, a background or `overflow: hidden`, check that the separator still looks right. You can style it with `classNames={{ separator: '…' }}` or `styles={{ separator: … }}` on the Accordion.

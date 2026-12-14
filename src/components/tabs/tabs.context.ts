@@ -1,12 +1,11 @@
 import { useMemo } from 'react';
 import {
-  keyedSignal,
+  batch,
   signal,
-  useSignal,
-  useSignals,
-  type KeyedSignal,
-  type Signal,
-} from '../../helpers/internal/store';
+  type Cell,
+  type Source,
+} from '../../helpers/internal/store-core';
+import { useTracked } from '../../helpers/internal/store-react';
 import type { ViewRef } from '../../helpers/internal/types';
 import type { LegendListRefLike } from '../../optional/legend-list';
 import * as TabsPrimitives from '../../primitives/tabs';
@@ -28,22 +27,25 @@ import { getScrollViewPosition, type TabsScrollAlign } from './tabs.utils';
  */
 type TabsLayoutStore = {
   /** Measurements of each trigger, keyed by tab value */
-  measurements: KeyedSignal<TabsValue, ItemMeasurements | undefined>;
+  measurements: {
+    get(key: TabsValue): ItemMeasurements | undefined;
+    at(key: TabsValue): Source<ItemMeasurements | undefined>;
+  };
   /**
    * Every measurement as one record, for the deprecated
    * `useTabsMeasurements` only. Nothing in the library subscribes to it.
    */
-  measurementsRecord: Signal<Record<string, ItemMeasurements>>;
+  measurementsRecord: Source<Record<string, ItemMeasurements>>;
   /**
    * Width the indicator re-bases against under app-wide RTL: the tab strip
    * for a fixed list, the scroll content for `Tabs.ScrollView`.
    */
-  listWidth: Signal<number>;
+  listWidth: Cell<number>;
   /**
    * Whether the triggers live in `Tabs.ScrollView`. Set by the scroll view
    * itself on mount (no inspection of the list's children).
    */
-  isScrollView: Signal<boolean>;
+  isScrollView: Cell<boolean>;
   /**
    * The `Tabs.List` host view: triggers of a fixed list measure themselves
    * against it. Not a signal: nothing renders from it.
@@ -67,15 +69,23 @@ type TabsLayoutStore = {
 };
 
 function createTabsLayoutStore(): TabsLayoutStore {
-  const measurements = keyedSignal<TabsValue, ItemMeasurements | undefined>(
-    () => undefined
-  );
+  const cells = new Map<TabsValue, Cell<ItemMeasurements | undefined>>();
+  const at = (key: TabsValue) => {
+    let cell = cells.get(key);
+    if (!cell) {
+      cell = signal<ItemMeasurements | undefined>(undefined);
+      cells.set(key, cell);
+    }
+    return cell;
+  };
+  const measurements = { at, get: (key: TabsValue) => at(key).get() };
   const measurementsRecord = signal<Record<string, ItemMeasurements>>({});
   const listNode: { current: ViewRef | null } = { current: null };
   const triggerNodes = new Map<string, ViewRef>();
 
   const setMeasurements = (key: string, next: ItemMeasurements) => {
-    const previous = measurements.get(key);
+    const cell = at(key);
+    const previous = cell.peek();
     if (
       previous !== undefined &&
       previous.width === next.width &&
@@ -84,8 +94,10 @@ function createTabsLayoutStore(): TabsLayoutStore {
     ) {
       return;
     }
-    measurements.set(key, next);
-    measurementsRecord.set({ ...measurementsRecord.get(), [key]: next });
+    batch(() => {
+      cell.set(next);
+      measurementsRecord.set({ ...measurementsRecord.peek(), [key]: next });
+    });
   };
 
   const measureTrigger = (key: string) => {
@@ -120,42 +132,12 @@ function createTabsLayoutStore(): TabsLayoutStore {
 
 const noop = () => {};
 
-/**
- * Calls `callback` with the selected tab's measurements now, whenever the
- * selected tab changes, and whenever that tab is re-measured; never for
- * other tabs. Outside React: callers react without re-rendering.
- *
- * @returns The unsubscribe function
- */
-function subscribeSelectedMeasurement(
-  value: { get: () => TabsValue; subscribe: (cb: () => void) => () => void },
-  layout: TabsLayoutStore,
-  callback: (
-    measurements: ItemMeasurements | undefined,
-    selected: TabsValue
-  ) => void
-): () => void {
-  const notify = () => {
-    const selected = value.get();
-    callback(layout.measurements.get(selected), selected);
-  };
-
-  let unsubscribeMeasurement = layout.measurements.subscribe(
-    value.get(),
-    notify
-  );
-  const unsubscribeValue = value.subscribe(() => {
-    unsubscribeMeasurement();
-    unsubscribeMeasurement = layout.measurements.subscribe(value.get(), notify);
-    notify();
-  });
-
-  notify();
-
-  return () => {
-    unsubscribeValue();
-    unsubscribeMeasurement();
-  };
+/** Retarget the indicator even when both the old and new tabs are unmeasured. */
+function useSelectedMeasurement(
+  value: Source<TabsValue>,
+  layout: TabsLayoutStore
+) {
+  return useTracked(() => layout.measurements.get(value.get()));
 }
 
 /**
@@ -176,7 +158,7 @@ function subscribeSelectedMeasurement(
  */
 function connectLegendListGeometry(
   list: LegendListRefLike,
-  value: { get: () => TabsValue; subscribe: (cb: () => void) => () => void },
+  value: Source<TabsValue>,
   layout: TabsLayoutStore,
   options: {
     offsetX: number;
@@ -232,7 +214,7 @@ function connectLegendListGeometry(
     sync(key);
   };
   follow();
-  const unsubscribeValue = value.subscribe(follow);
+  const selection = value.subscribe(follow);
 
   return {
     sync,
@@ -240,7 +222,7 @@ function connectLegendListGeometry(
       unsubscribeHeight();
       unsubscribeTotal();
       unsubscribePosition();
-      unsubscribeValue();
+      selection.dispose();
     },
   };
 }
@@ -264,7 +246,7 @@ const selectExtra = (config: { extra: unknown }) =>
  */
 function useTabsStyleConfig(): TabsStyleConfig {
   const store = TabsPrimitives.useRootStore();
-  return useSignal(store.config, selectExtra);
+  return useTracked(() => selectExtra(store.config.get()));
 }
 
 /**
@@ -278,21 +260,19 @@ function useTabsStyleConfig(): TabsStyleConfig {
  */
 function useTabsMeasurements(): MeasurementsContextValue {
   const { variant, layout } = useTabsStyleConfig();
-  const [measurements, listWidth, isScrollView] = useSignals([
-    layout.measurementsRecord,
-    layout.listWidth,
-    layout.isScrollView,
-  ]);
+  const measurements = useTracked(() => layout.measurementsRecord.get());
+  const listWidth = useTracked(() => layout.listWidth.get());
+  const isScrollView = useTracked(() => layout.isScrollView.get());
 
   return useMemo(
     () => ({
       measurements,
       setMeasurements: layout.setMeasurements,
       listWidth,
-      setListWidth: layout.listWidth.set,
+      setListWidth: (width: number) => layout.listWidth.set(width),
       variant,
       isScrollView,
-      setIsScrollView: layout.isScrollView.set,
+      setIsScrollView: (scroll: boolean) => layout.isScrollView.set(scroll),
     }),
     [measurements, listWidth, isScrollView, layout, variant]
   );
@@ -384,7 +364,7 @@ export {
   createTabsLayoutStore,
   scrollListToTab,
   scrollToKeyAligned,
-  subscribeSelectedMeasurement,
+  useSelectedMeasurement,
   useTabsMeasurements,
   useTabsStyleConfig,
   useTabsTrigger,

@@ -15,9 +15,10 @@ import { PopupSheetContent } from '../../helpers/internal/components/popup-sheet
 import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import {
   usePopupOverlayAnimation,
-  usePopupPopoverContentAnimation,
+  usePopupPopoverContentMotion,
   usePopupRootAnimation,
 } from '../../helpers/internal/hooks';
+import { createMotionComponent } from '../../helpers/internal/motion';
 import type {
   PressableRef,
   TextRef,
@@ -63,6 +64,13 @@ const AnimatedOverlay = Animated.createAnimatedComponent(
 const AnimatedContent = Animated.createAnimatedComponent(
   PopoverPrimitives.Content
 );
+
+/**
+ * The content resolves `className` before Reanimated sees the style, so its
+ * `data-ready` looks (hidden while placed, shown once on screen) run as a
+ * CSS transition: the default entrance.
+ */
+const MotionContent = createMotionComponent(PopoverPrimitives.Content);
 
 const usePopover = PopoverPrimitives.useRootContext;
 
@@ -182,46 +190,44 @@ const PopoverPortal = ({
 const PopoverOverlay = forwardRef<
   PopoverPrimitivesTypes.OverlayRef,
   PopoverOverlayProps
->(
-  (
-    { className, style, animation, isAnimatedStyleActive = true, ...props },
-    ref
-  ) => {
-    const { isOpen, presentation } = usePopover();
+>(({ className, style, animation, ...props }, ref) => {
+  const { isOpen, presentation } = usePopover();
 
-    const overlayClassName = popoverClassNames.overlay({ className });
+  const overlayClassName = popoverClassNames.overlay({ className });
 
-    const { rContainerStyle, entering, exiting } = usePopupOverlayAnimation({
-      animation,
-    });
+  const { rContainerStyle, entering, exiting } = usePopupOverlayAnimation({
+    animation,
+  });
 
-    const overlayStyle = isAnimatedStyleActive
-      ? [rContainerStyle, style]
-      : style;
+  // The opacity worklet runs on a view of its own, so the overlay's
+  // className and `style` (an `opacity-*` class, the app's own worklet)
+  // are never overridden
+  const motionStyle = [StyleSheet.absoluteFill, rContainerStyle];
 
-    // The bottom sheet dims the screen natively.
-    if (presentation === 'bottom-sheet') {
-      return null;
-    }
+  // The bottom sheet dims the screen natively.
+  if (presentation === 'bottom-sheet') {
+    return null;
+  }
 
-    return (
-      <Animated.View
-        entering={entering}
-        exiting={exiting}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="box-none"
-      >
+  return (
+    <Animated.View
+      entering={entering}
+      exiting={exiting}
+      style={StyleSheet.absoluteFill}
+      pointerEvents="box-none"
+    >
+      <Animated.View style={motionStyle} pointerEvents="box-none">
         <AnimatedOverlay
           ref={ref}
           className={overlayClassName}
-          style={overlayStyle}
+          style={style}
           pointerEvents={isOpen ? 'auto' : 'none'}
           {...props}
         />
       </Animated.View>
-    );
-  }
-);
+    </Animated.View>
+  );
+});
 
 // --------------------------------------------------
 
@@ -291,12 +297,13 @@ const PopoverContentPopover = forwardRef<
       className,
     });
 
-    const { isDrivenEntering, rEnteringStyle, entering, exiting } =
-      usePopupPopoverContentAnimation({
+    const { motionLayer, isCustomEntering, entering, exiting } =
+      usePopupPopoverContentMotion({
         placement,
         offset,
         animation,
         isReady,
+        base: popoverStyleSheet.contentContainer,
       });
 
     /**
@@ -313,9 +320,9 @@ const PopoverContentPopover = forwardRef<
       </>
     );
 
-    // Single-mount path: the content subtree is rendered once and animated in
-    // via a shared value once it has been measured and positioned (`isReady`).
-    if (isDrivenEntering) {
+    // Single-mount path: the content subtree is rendered once and its CSS
+    // entrance runs once it has been measured and positioned (`data-ready`).
+    if (!isCustomEntering) {
       return (
         <PopoverContentContext value={{ placement }}>
           {/* The wrapper must fill the portal: Android only dispatches native
@@ -327,7 +334,7 @@ const PopoverContentPopover = forwardRef<
             style={popoverStyleSheet.contentWrapper}
             pointerEvents="box-none"
           >
-            <AnimatedContent
+            <MotionContent
               ref={ref}
               placement={placement}
               align={align}
@@ -338,15 +345,13 @@ const PopoverContentPopover = forwardRef<
               collapsable={false}
               pointerEvents={isReady ? undefined : 'none'}
               className={contentClassName}
-              style={[
-                popoverStyleSheet.contentContainer,
-                style,
-                rEnteringStyle,
-              ]}
+              style={style}
+              motionLayer={motionLayer}
+              data-ready={isReady}
               {...props}
             >
               {contentChildren}
-            </AnimatedContent>
+            </MotionContent>
           </Animated.View>
         </PopoverContentContext>
       );

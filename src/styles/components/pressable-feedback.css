@@ -3,9 +3,25 @@
     overflow: hidden;
   }
 
+  /*
+   * Highlight: transparent at rest, its color while pressed. The default
+   * color is close to the foreground at 10%, as in v1 (zinc-700 in light,
+   * zinc-300 in dark, at 0.1).
+   */
   .pressable-feedback__highlight {
     position: absolute;
     inset: 0;
+    opacity: 0;
+    background-color: color-mix(
+      in oklab,
+      color-mix(in oklab, var(--color-foreground) 80%, var(--color-background))
+        10%,
+      transparent
+    );
+  }
+
+  .pressable-feedback__highlight[data-pressed='true'] {
+    opacity: 1;
   }
 
   .pressable-feedback__ripple-container {
@@ -17,11 +33,19 @@
    * The ripple origin stays physical (top/left) because its position is driven
    * by animated translateX/translateY computed from the touch point, which React
    * Native reports in physical coordinates regardless of layout direction.
+   * Its background color is the wave's color: the part reads it and draws a
+   * radial gradient with it.
    */
   .pressable-feedback__ripple {
     position: absolute;
     top: 0;
     left: 0;
     border-radius: 9999px;
+    background-color: color-mix(
+      in oklab,
+      color-mix(in oklab, var(--color-foreground) 80%, var(--color-background))
+        10%,
+      transparent
+    );
   }
 }

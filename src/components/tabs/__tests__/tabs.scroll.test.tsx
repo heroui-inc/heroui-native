@@ -4,11 +4,12 @@
  * `Tabs.ScrollView` turns children into list items and reads geometry
  * from LegendList. Native views and LegendList's state are small fakes.
  */
-import { act, render } from '@testing-library/react-native';
+import { signal } from '@heroui-native/store-core';
+import { countSubscribers } from '@heroui-native/store-core/testing';
+import { act, render, renderHook } from '@testing-library/react-native';
 import { createRef, useState, type ReactElement } from 'react';
 import { Text, View } from 'react-native';
 import { useMergedRefs } from '../../../helpers/internal/hooks/use-merged-refs';
-import { signal } from '../../../helpers/internal/store';
 import type { ViewRef } from '../../../helpers/internal/types';
 import type { LegendListRefLike } from '../../../optional/legend-list';
 import {
@@ -16,7 +17,7 @@ import {
   createTabsLayoutStore,
   scrollListToTab,
   scrollToKeyAligned,
-  subscribeSelectedMeasurement,
+  useSelectedMeasurement,
 } from '../tabs.context';
 import { getScrollItems, getScrollViewPosition } from '../tabs.utils';
 
@@ -177,46 +178,44 @@ describe('Tabs fixed list measurement', () => {
 // Following the selected tab
 // --------------------------------------------------
 
-describe('subscribeSelectedMeasurement', () => {
-  it('reports the selected tab now, on a tab change and on its re-measure only', () => {
+describe('useSelectedMeasurement', () => {
+  it('renders only for the selected tab’s measurements', async () => {
     const layout = createTabsLayoutStore();
     const value = signal<string | undefined>('a');
     layout.setMeasurements('a', { x: 0, width: 80, height: 36 });
     layout.setMeasurements('b', { x: 80, width: 120, height: 36 });
-    const callback = jest.fn();
-
-    subscribeSelectedMeasurement(value, layout, callback);
-    expect(callback).toHaveBeenLastCalledWith(
-      { x: 0, width: 80, height: 36 },
-      'a'
+    const rendered = jest.fn();
+    const { result } = await renderHook(() => {
+      rendered();
+      return useSelectedMeasurement(value, layout);
+    });
+    expect(result.current?.x).toBe(0);
+    await act(() => value.set('b'));
+    expect(result.current?.x).toBe(80);
+    rendered.mockClear();
+    await act(() =>
+      layout.setMeasurements('a', { x: 0, width: 90, height: 36 })
     );
-
-    value.set('b');
-    expect(callback).toHaveBeenLastCalledWith(
-      { x: 80, width: 120, height: 36 },
-      'b'
+    expect(rendered).not.toHaveBeenCalled();
+    await act(() =>
+      layout.setMeasurements('b', { x: 90, width: 120, height: 36 })
     );
-
-    callback.mockClear();
-    layout.setMeasurements('a', { x: 0, width: 90, height: 36 });
-    expect(callback).not.toHaveBeenCalled();
-
-    layout.setMeasurements('b', { x: 90, width: 120, height: 36 });
-    expect(callback).toHaveBeenCalledTimes(1);
+    expect(result.current?.x).toBe(90);
   });
 
-  it('stops after unsubscribe', () => {
+  it('moves between unmeasured keys and releases the new key on unmount', async () => {
     const layout = createTabsLayoutStore();
     const value = signal<string | undefined>('a');
-    const callback = jest.fn();
-    const unsubscribe = subscribeSelectedMeasurement(value, layout, callback);
-    callback.mockClear();
-
-    unsubscribe();
-    value.set('b');
-    layout.setMeasurements('b', { x: 0, width: 1, height: 1 });
-
-    expect(callback).not.toHaveBeenCalled();
+    const { result, unmount } = await renderHook(() =>
+      useSelectedMeasurement(value, layout)
+    );
+    await act(() => value.set('b'));
+    expect(countSubscribers(layout.measurements.at('a'))).toBe(0);
+    await act(() => layout.setMeasurements('b', { x: 0, width: 1, height: 1 }));
+    expect(result.current?.width).toBe(1);
+    await unmount();
+    expect(countSubscribers(layout.measurements.at('b'))).toBe(0);
+    expect(countSubscribers(value)).toBe(0);
   });
 });
 

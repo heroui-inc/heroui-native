@@ -1,10 +1,10 @@
 import {
   Activity,
   createContext,
+  useCallback,
   useContext,
   useId,
   useImperativeHandle,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -16,18 +16,16 @@ import {
   type GestureResponderEvent,
 } from 'react-native';
 import {
-  bindAbortSignal,
-  keyedSelector,
+  batch,
+  keyedMembership,
   signal,
-  subscribeSelection,
-  useControllableSignal,
-  useKeyedSelection,
-  useSignal,
-  useSignals,
-  type KeyedSelector,
-  type ReadonlySignal,
-  type Signal,
-} from '../../helpers/internal/store';
+  type Source,
+} from '../../helpers/internal/store-core';
+import { usePropStore, useTracked } from '../../helpers/internal/store-react';
+import {
+  subscribeValue,
+  useControllableStore,
+} from '../../helpers/internal/store-v2';
 import type { ViewRef } from '../../helpers/internal/types';
 import * as Slot from '../slot';
 import type {
@@ -40,12 +38,11 @@ import type {
   RootProps,
   RootRef,
   TabsConfig,
-  TabsSubscribeOptions,
   TabsValue,
   TriggerContextValue,
   TriggerProps,
 } from './tabs.types';
-import { getSelectedKey, getTabNativeID } from './tabs.utils';
+import { getTabNativeID } from './tabs.utils';
 
 /**
  * The one store of a Tabs, created once per Root and shared through a
@@ -63,9 +60,9 @@ import { getSelectedKey, getTabNativeID } from './tabs.utils';
  * hands the result to its parts through the trigger context.
  */
 type TabsStore = {
-  value: ReadonlySignal<TabsValue>;
-  selected: KeyedSelector<TabsValue>;
-  config: Signal<TabsConfig>;
+  value: Source<TabsValue>;
+  selected: ReturnType<typeof keyedMembership<TabsValue>>['members'];
+  config: Source<TabsConfig>;
   /** Requests a value; the updater sees the latest request */
   setValue: (next: string | ((latest: TabsValue) => string)) => void;
   /** Id prefix linking triggers and panels for accessibility */
@@ -85,39 +82,39 @@ const Root = ({
 }: RootProps) => {
   const nativeID = useId();
 
-  const { store: value, setValue } = useControllableSignal<string>({
-    prop: valueProp,
-    defaultProp: defaultValue,
-    onChange: onValueChange,
-  });
+  const { store: selection, setValue } = useControllableStore(
+    {
+      prop: valueProp,
+      defaultProp: defaultValue,
+      onChange: onValueChange,
+    },
+    keyedMembership<TabsValue>
+  );
 
+  const value = selection.source;
   const config = useMemo<TabsConfig>(() => ({ extra }), [extra]);
-
-  // `value`, `setValue` and `nativeID` keep their identity for the Root's
-  // lifetime, so the store is assembled once.
-  const store = useState<TabsStore>(() => ({
-    value,
-    selected: keyedSelector(value, getSelectedKey),
-    config: signal(config),
-    setValue,
-    nativeID,
-  }))[0];
-
-  // A changed setting reaches the triggers before paint, in one round.
-  useLayoutEffect(() => {
-    store.config.set(config);
-  }, [store, config]);
+  const store = usePropStore(
+    { config },
+    (initial) => {
+      const props = { config: signal(initial.config) };
+      const root: TabsStore = {
+        value,
+        selected: selection.members,
+        config: props.config,
+        setValue,
+        nativeID,
+      };
+      return { props, store: root };
+    },
+    batch
+  );
 
   const viewRef = useRef<ViewRef>(null);
 
   useImperativeHandle(ref, () => {
     const methods: RootMethods = {
-      getValue: () => value.get(),
-      subscribe: ({ callback, signal: abortSignal }: TabsSubscribeOptions) =>
-        bindAbortSignal(
-          subscribeSelection(value, getSelectedKey, callback),
-          abortSignal
-        ),
+      getValue: () => value.peek(),
+      subscribe: (options) => subscribeValue(value, options),
     };
     // Methods go onto the native view itself (not a copy of it), so its
     // prototype methods (`measure`, `focus`) and Reanimated keep working.
@@ -158,7 +155,7 @@ function useRootStore(): TabsStore {
  */
 function useRootContext(): RootContext {
   const store = useRootStore();
-  const value = useSignal(store.value);
+  const value = useTracked(() => store.value.get());
 
   return useMemo(
     () => ({
@@ -203,23 +200,19 @@ function useTriggerState(
   isDisabled?: boolean
 ): TriggerContextValue {
   const store = useRootStore();
-  const sources = useMemo(
-    () => [store.selected.at(value), store.config] as const,
-    [store, value]
-  );
-  const [isSelected, config] = useSignals(sources);
   const disabled = !!isDisabled;
 
-  return useMemo(
+  const readTrigger = useCallback(
     () => ({
       value,
       nativeID: getTabNativeID(store.nativeID, value),
-      isSelected,
+      isSelected: store.selected.get(value),
       isDisabled: disabled,
-      config,
+      config: store.config.get(),
     }),
-    [value, store, isSelected, disabled, config]
+    [value, store, disabled]
   );
+  return useTracked(readTrigger);
 }
 
 type TriggerViewProps = Omit<TriggerProps, 'value' | 'disabled'> & {
@@ -318,7 +311,7 @@ const Content = ({
 }: ContentProps) => {
   const store = useRootStore();
   // Wakes only when this panel is selected or deselected.
-  const isSelected = useKeyedSelection(store.selected, tabValue);
+  const isSelected = useTracked(() => store.selected.get(tabValue));
 
   // Panels mount lazily, on their first selection. Set during render (the
   // documented pattern for state derived from a previous render), so the

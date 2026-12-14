@@ -10,16 +10,16 @@ import {
 } from 'react';
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
 import {
-  bindAbortSignal,
-  keyedComputed,
+  keyedMembership,
   signal,
-  subscribeSelection,
-  useControllableSignal,
-  useSignals,
-  type KeyedComputed,
-  type ReadonlySignal,
-  type Signal,
-} from '../../helpers/internal/store';
+  type Cell,
+  type Source,
+} from '../../helpers/internal/store-core';
+import { useTracked } from '../../helpers/internal/store-react';
+import {
+  subscribeValue,
+  useControllableStore,
+} from '../../helpers/internal/store-v2';
 import type { ViewRef } from '../../helpers/internal/types';
 import * as Slot from '../slot';
 import type {
@@ -37,12 +37,9 @@ import type {
   RootRef,
   TriggerProps,
 } from './accordion.types';
-import {
-  changedItems,
-  getNextValue,
-  isItemSelected,
-  normalizeValue,
-} from './accordion.utils';
+import { getNextValue, normalizeValue } from './accordion.utils';
+
+type AccordionMembership = ReturnType<typeof keyedMembership<AccordionValue>>;
 
 /**
  * The one store of an Accordion, created once per Root and shared through a
@@ -60,9 +57,9 @@ import {
  * the result to its parts through the item context.
  */
 type AccordionStore = {
-  value: ReadonlySignal<AccordionValue>;
-  expanded: KeyedComputed<string, boolean>;
-  config: Signal<AccordionConfig>;
+  value: Source<AccordionValue>;
+  expanded: AccordionMembership['members'];
+  config: Cell<AccordionConfig>;
   /** Requests a value; the updater sees the latest request */
   setValue: (
     next: AccordionValue | ((latest: AccordionValue) => AccordionValue)
@@ -85,11 +82,17 @@ const Root = ({
   ref,
   ...viewProps
 }: RootProps) => {
-  const { store: value, setValue } = useControllableSignal<AccordionValue>({
-    prop: valueProp,
-    defaultProp: defaultValue,
-    onChange: onValueChangeProps as (value: AccordionValue) => void,
-  });
+  const {
+    store: { source: value, members: expanded },
+    setValue,
+  } = useControllableStore<AccordionValue, AccordionMembership>(
+    {
+      prop: valueProp,
+      defaultProp: defaultValue,
+      onChange: onValueChangeProps as (value: AccordionValue) => void,
+    },
+    keyedMembership<AccordionValue>
+  );
 
   const config = useMemo<AccordionConfig>(
     () => ({ selectionMode, isDisabled, isCollapsible, extra }),
@@ -102,10 +105,10 @@ const Root = ({
     const configSignal = signal(config);
     return {
       value,
-      expanded: keyedComputed(value, isItemSelected, changedItems),
+      expanded,
       config: configSignal,
       setValue,
-      getSelectionMode: () => configSignal.get().selectionMode,
+      getSelectionMode: () => configSignal.peek().selectionMode,
     };
   })[0];
 
@@ -118,19 +121,21 @@ const Root = ({
 
   useImperativeHandle(ref, () => {
     const methods: RootMethods = {
-      getValue: () => normalizeValue(value.get(), store.getSelectionMode()),
+      getValue: () => normalizeValue(value.peek(), store.getSelectionMode()),
       subscribe: ({
         callback,
         signal: abortSignal,
       }: AccordionSubscribeOptions) =>
-        bindAbortSignal(
-          subscribeSelection(
-            value,
-            (next) => normalizeValue(next, store.getSelectionMode()),
-            callback
-          ),
-          abortSignal
-        ),
+        subscribeValue(value, {
+          signal: abortSignal,
+          callback(next, previous) {
+            const mode = store.getSelectionMode();
+            callback(
+              normalizeValue(next, mode),
+              normalizeValue(previous, mode)
+            );
+          },
+        }),
     };
     // Methods go onto the native view itself (not a copy of it), so its
     // prototype methods (`measure`, `focus`) and Reanimated keep working.
@@ -165,21 +170,16 @@ function useRootStore(): AccordionStore {
   return context;
 }
 
-const selectRootContext = (value: AccordionValue, config: AccordionConfig) => ({
-  value,
-  config,
-});
-
 /**
  * The root state for app code (`useAccordion`): re-renders on every value or
  * setting change. Parts never call it; they read the item context.
  */
 function useRootContext(): RootContext {
   const store = useRootStore();
-  const { value, config } = useSignals(
-    [store.value, store.config],
-    selectRootContext
-  );
+  const { value, config } = useTracked(() => ({
+    value: store.value.get(),
+    config: store.config.get(),
+  }));
 
   return {
     selectionMode: config.selectionMode,
@@ -202,20 +202,14 @@ const AccordionItemContext = createContext<ItemContextValue | null>(null);
 function useItemState(value: string, isDisabled?: boolean): ItemContextValue {
   const store = useRootStore();
   const nativeID = useId();
-  const sources = useItemSources(store, value);
-  const [isExpanded, config] = useSignals(sources);
+  const { isExpanded, config } = useTracked(() => ({
+    isExpanded: store.expanded.get(value),
+    config: store.config.get(),
+  }));
 
   return useMemo(
     () => ({ value, isDisabled, nativeID, isExpanded, config }),
     [value, isDisabled, nativeID, isExpanded, config]
-  );
-}
-
-/** The item's sources, with a stable array while the item value is stable. */
-function useItemSources(store: AccordionStore, value: string) {
-  return useMemo(
-    () => [store.expanded.at(value), store.config] as const,
-    [store, value]
   );
 }
 
@@ -290,7 +284,7 @@ const Trigger = ({
 }: TriggerProps) => {
   // The store's context never changes: reading `setValue` from it costs no
   // subscription.
-  const { setValue } = useRootStore();
+  const { setValue, expanded } = useRootStore();
   const {
     nativeID,
     isDisabled: itemDisabled,
@@ -306,9 +300,13 @@ const Trigger = ({
     // An updater reads the latest value at press time, so the trigger
     // does not subscribe to the root value (and two presses in one tick
     // compose).
-    setValue((latest) =>
-      getNextValue(latest, value, selectionMode, isCollapsible)
-    );
+    setValue((latest) => {
+      const next = getNextValue(latest, value, selectionMode, isCollapsible);
+      if (latest !== next && Array.isArray(latest) && Array.isArray(next)) {
+        expanded.hintToggle(latest, next, value);
+      }
+      return next;
+    });
 
     onPressProp?.(ev);
   }

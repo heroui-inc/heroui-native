@@ -7,18 +7,26 @@ import {
   ThemeBackground,
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
-import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
-import { useSubscription } from '../../helpers/internal/store';
+import {
+  AnimationSettingsProvider,
+  useAnimationSettings,
+} from '../../helpers/internal/contexts';
+import {
+  createMotionComponent,
+  useMotionPresence,
+  useMotionRootDisabled,
+  useMotionTransition,
+  type MotionLayer,
+} from '../../helpers/internal/motion';
+import { useSubscription } from '../../helpers/internal/store-v2';
 import * as AccordionPrimitive from '../../primitives/accordion';
 import {
-  getAccordionIndicatorTransitionStyle,
-  useAccordionContentAnimation,
-  useAccordionIndicatorSettings,
-  useAccordionIndicatorSpringStyle,
-  useAccordionRootAnimation,
-  type AccordionIndicatorAnimationSettings,
-} from './accordion.animation';
-import { DEFAULT_ICON_SIZE, DISPLAY_NAME } from './accordion.constants';
+  CONTENT_PRESENCE,
+  DEFAULT_ICON_SIZE,
+  DISPLAY_NAME,
+  INDICATOR_MOTION,
+  ROOT_PRESENCE,
+} from './accordion.constants';
 import { useAccordionItem, useAccordionStyleConfig } from './accordion.hooks';
 import { useAccordionList, useIsLastItem } from './accordion.list';
 import { accordionClassNames, accordionStyleSheet } from './accordion.styles';
@@ -43,9 +51,12 @@ const AnimatedItemView = Animated.createAnimatedComponent(
   AccordionPrimitive.ItemView
 );
 
-const AnimatedIndicator = Animated.createAnimatedComponent(
-  AccordionPrimitive.Indicator
-);
+/**
+ * The indicator resolves `className` before Reanimated sees the style, so a
+ * change of class between states (`data-expanded`) runs as a CSS
+ * transition.
+ */
+const MotionIndicator = createMotionComponent(AccordionPrimitive.Indicator);
 
 // ------------------------------------------------------------------------------
 
@@ -103,10 +114,13 @@ function Root<T = unknown>({ ref, ...props }: AccordionRootProps<T>) {
 
   const separatorClassName = separator({ className: classNames?.separator });
 
-  const { layoutTransition, isAllAnimationsDisabled } =
-    useAccordionRootAnimation({
-      animation,
-    });
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
+
+  const { layout: layoutTransition } = useMotionPresence({
+    animation: animation === 'disable-all' ? false : animation,
+    defaults: ROOT_PRESENCE,
+    isAllAnimationsDisabled,
+  });
 
   // Stored with the root settings in the Accordion store: items read it
   // through their single subscription.
@@ -271,90 +285,43 @@ const Trigger = ({ ref, ...props }: AccordionTriggerProps) => {
 
 // ------------------------------------------------------------------------------
 
-type IndicatorViewProps = Omit<
-  AccordionIndicatorProps,
-  'animation' | 'iconProps' | 'isAnimatedStyleActive'
-> & {
-  settings: AccordionIndicatorAnimationSettings;
-  isExpanded: boolean;
-  /** Apply the rotation style (false: custom children or opted out) */
-  isRotating: boolean;
-};
-
-/** Default: the rotation is a CSS transition (no shared value or worklet). */
-const TransitionIndicatorView = ({
-  settings,
-  isExpanded,
-  isRotating,
-  style,
-  ref,
-  ...restProps
-}: IndicatorViewProps) => (
-  <AnimatedIndicator
-    ref={ref}
-    style={
-      isRotating
-        ? [getAccordionIndicatorTransitionStyle(settings, isExpanded), style]
-        : style
-    }
-    {...restProps}
-  />
-);
-
-/** Opt-in for a custom `rotation.springConfig`: a shared-value spring. */
-const SpringIndicatorView = ({
-  settings,
-  isExpanded,
-  isRotating,
-  style,
-  ref,
-  ...restProps
-}: IndicatorViewProps) => {
-  const rSpringStyle = useAccordionIndicatorSpringStyle(settings, isExpanded);
-  return (
-    <AnimatedIndicator
-      ref={ref}
-      style={isRotating ? [rSpringStyle, style] : style}
-      {...restProps}
-    />
-  );
-};
-
 const Indicator = ({ ref, ...props }: AccordionIndicatorProps) => {
-  const {
-    children,
-    className,
-    iconProps,
-    animation,
-    isAnimatedStyleActive = true,
-    style,
-    ...restProps
-  } = props;
+  const { children, className, iconProps, animation, style, ...restProps } =
+    props;
 
-  const { isExpanded } = AccordionPrimitive.useItemContext();
+  const { isExpanded, isDisabled } = useAccordionItem();
+
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
   const themeColorForeground = useThemeColor('foreground');
 
-  const indicatorClassName = accordionClassNames.indicator({ className });
+  // Only the default chevron rotates: custom children (an icon that swaps
+  // between states) are left alone, as in v1
+  const indicatorClassName = accordionClassNames.indicator({
+    hasChevron: !children,
+    className,
+  });
 
-  const settings = useAccordionIndicatorSettings({ animation });
+  const transition = useMotionTransition({
+    animation,
+    defaults: INDICATOR_MOTION,
+    isAllAnimationsDisabled,
+  });
 
-  // Separate components, so switching between the transition and the
-  // spring remounts instead of changing the hooks of one component.
-  const IndicatorView =
-    settings.springConfig !== undefined
-      ? SpringIndicatorView
-      : TransitionIndicatorView;
+  const motionLayer = useMemo<MotionLayer>(
+    () => ({ transition }),
+    [transition]
+  );
 
   return (
-    <IndicatorView
+    <MotionIndicator
       ref={ref}
       className={indicatorClassName}
       style={style}
-      settings={settings}
-      isExpanded={isExpanded}
-      // Custom children are not rotated, as before.
-      isRotating={!children && isAnimatedStyleActive}
+      motionLayer={motionLayer}
+      data-expanded={isExpanded}
+      data-disabled={isDisabled ?? false}
       {...restProps}
     >
       {children ?? (
@@ -363,7 +330,7 @@ const Indicator = ({ ref, ...props }: AccordionIndicatorProps) => {
           color={iconProps?.color ?? themeColorForeground}
         />
       )}
-    </IndicatorView>
+    </MotionIndicator>
   );
 };
 
@@ -378,9 +345,14 @@ const Content = ({ ref, ...props }: AccordionContentProps) => {
 
   const contentClassName = accordionClassNames.content({ variant, className });
 
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
   const { entering: animatedEntering, exiting: animatedExiting } =
-    useAccordionContentAnimation({
+    useMotionPresence({
       animation,
+      defaults: CONTENT_PRESENCE,
+      isAllAnimationsDisabled,
     });
 
   if (!isExpanded) {
@@ -457,12 +429,13 @@ Content.displayName = DISPLAY_NAME.CONTENT;
  * Built on Header and Trigger primitives.
  *
  * @component Accordion.Indicator - Optional visual indicator showing expansion state.
- * Defaults to an animated chevron icon that rotates based on item state.
- * Supports custom animation configuration.
+ * Defaults to a chevron that turns over when the item expands. Its states
+ * are data attributes (`data-expanded`, `data-disabled`), so each state's
+ * look is a class; changes run as Reanimated CSS transitions.
  *
- * @component Accordion.Content - Container for expandable content.
- * Animated with layout transitions for smooth expand/collapse effects.
- * Supports custom entering and exiting animations.
+ * @component Accordion.Content - Container for expandable content. Fades in
+ * and out (`entering` / `exiting` layout animations), retimed by its
+ * `animation` prop or replaced with your own presets.
  *
  * State lives in one store per Accordion (expanded value + root settings,
  * including variant and layout transition). Each Item subscribes once and

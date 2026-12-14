@@ -7,23 +7,10 @@ const portal = tv({
 });
 
 /**
- * Overlay style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following property is animated and cannot be overridden using Tailwind classes:
- * - `opacity` - Animated for overlay show/hide transitions (idle: 0, open: 1, close: 0)
- *
- * To customize this property, use the `animation` prop on `Dialog.Overlay`:
- * ```tsx
- * <Dialog.Overlay
- *   animation={{
- *     opacity: { value: [0, 1, 0] }
- *   }}
- * />
- * ```
- *
- * To completely disable animated styles and apply your own via className or style prop,
- * set `isAnimatedStyleActive={false}` on `Dialog.Overlay`.
+ * Overlay. Its strength is its color (`bg-black/40`). In the dialog and
+ * bottom-sheet presentations its opacity follows the content and the swipe
+ * on a view around the overlay, so `opacity-*` classes and `style` here
+ * still apply; `animation={false}` keeps it fully shown while open.
  */
 const overlay = tv({
   base: 'dialog__overlay',
@@ -39,25 +26,9 @@ const overlay = tv({
 });
 
 /**
- * Content style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following properties are animated and cannot be overridden using Tailwind classes:
- * - `opacity` - Animated for content show/hide transitions (idle: 0, open: 1, close: 0)
- * - `transform` (specifically `scale`) - Animated for content show/hide transitions (idle: 0.97, open: 1, close: 0.97)
- *
- * To customize these properties, use the `animation` prop on `Dialog.Content`:
- * ```tsx
- * <Dialog.Content
- *   animation={{
- *     opacity: { value: [0, 1, 0] },
- *     scale: { value: [0.97, 1, 0.97] }
- *   }}
- * />
- * ```
- *
- * To completely disable animated styles and apply your own via className or style prop,
- * set `isAnimatedStyleActive={false}` on `Dialog.Content`.
+ * Content. It scales and fades in and out as it mounts and unmounts, and
+ * the swipe moves it; both run on views around it, so every class here
+ * applies.
  */
 const content = tv({
   base: 'dialog__content',

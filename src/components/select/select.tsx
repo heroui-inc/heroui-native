@@ -4,7 +4,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { withUniwind } from 'uniwind';
 import { cn } from '../../helpers/external/utils';
 import {
   CheckIcon,
@@ -17,13 +17,23 @@ import {
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
 import { PopupSheetContent } from '../../helpers/internal/components/popup-sheet-content';
-import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
+import {
+  AnimationSettingsProvider,
+  useAnimationSettings,
+} from '../../helpers/internal/contexts';
 import {
   usePopupDialogContentAnimation,
   usePopupOverlayAnimation,
-  usePopupPopoverContentAnimation,
+  usePopupPopoverContentMotion,
   usePopupRootAnimation,
 } from '../../helpers/internal/hooks';
+import {
+  createMotionComponent,
+  resolvePressableStyle,
+  useMotionTransition,
+  usePressState,
+  type MotionLayer,
+} from '../../helpers/internal/motion';
 import type {
   PressableRef,
   TextRef,
@@ -37,7 +47,6 @@ import { CloseButton } from '../close-button';
 import {
   SelectAnimationProvider,
   useSelectAnimation,
-  useSelectTriggerIndicatorAnimation,
 } from './select.animation';
 import {
   DEFAULT_ALIGN_OFFSET,
@@ -45,6 +54,8 @@ import {
   DEFAULT_INSETS,
   DEFAULT_OFFSET,
   DISPLAY_NAME,
+  ITEM_MOTION,
+  TRIGGER_INDICATOR_MOTION,
 } from './select.constants';
 import { selectClassNames, selectStyleSheet } from './select.styles';
 import type {
@@ -77,13 +88,28 @@ const AnimatedPopoverContent = Animated.createAnimatedComponent(
   SelectPrimitives.PopoverContent
 );
 
-const AnimatedTriggerIndicator = Animated.createAnimatedComponent(
+/**
+ * These parts resolve `className` before Reanimated sees the style, so a
+ * change of class between states (`data-open`, `data-ready`,
+ * `data-pressed`) runs as a CSS transition.
+ */
+const MotionPopoverContent = createMotionComponent(
+  SelectPrimitives.PopoverContent
+);
+
+const MotionTriggerIndicator = createMotionComponent(
   SelectPrimitives.TriggerIndicator
 );
+
+const MotionItem = createMotionComponent(SelectPrimitives.Item);
 
 const useSelect = SelectPrimitives.useRootContext;
 
 const useSelectItem = SelectPrimitives.useItemContext;
+
+/** The icons take their color from a class (`colorClassName`) */
+const StyledChevronDownIcon = withUniwind(ChevronDownIcon);
+const StyledCheckIcon = withUniwind(CheckIcon);
 
 // --------------------------------------------------
 
@@ -254,47 +280,49 @@ const SelectValue = forwardRef<
 
 const SelectTriggerIndicator = forwardRef<ViewRef, SelectTriggerIndicatorProps>(
   (props, ref) => {
-    const {
-      children,
-      className,
-      iconProps,
-      animation,
-      isAnimatedStyleActive = true,
-      style,
-      ...restProps
-    } = props;
+    const { children, className, iconProps, animation, style, ...restProps } =
+      props;
 
     const { isOpen } = useSelect();
 
-    const themeColorForeground = useThemeColor('foreground');
+    const isAllAnimationsDisabled =
+      useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
     const triggerIndicatorClassName = selectClassNames.triggerIndicator({
       className,
     });
 
-    const { rContainerStyle } = useSelectTriggerIndicatorAnimation({
+    const transition = useMotionTransition({
       animation,
-      isOpen,
+      defaults: TRIGGER_INDICATOR_MOTION,
+      isAllAnimationsDisabled,
     });
 
-    const triggerIndicatorStyle = isAnimatedStyleActive
-      ? [rContainerStyle, style]
-      : style;
+    const motionLayer = useMemo<MotionLayer>(
+      () => ({ transition }),
+      [transition]
+    );
 
     return (
-      <AnimatedTriggerIndicator
+      <MotionTriggerIndicator
         ref={ref}
         className={triggerIndicatorClassName}
-        style={triggerIndicatorStyle}
+        style={style}
+        motionLayer={motionLayer}
+        data-open={isOpen}
         {...restProps}
       >
         {children ?? (
-          <ChevronDownIcon
+          <StyledChevronDownIcon
             size={iconProps?.size ?? DEFAULT_ICON_SIZE}
-            color={iconProps?.color ?? themeColorForeground}
+            color={iconProps?.color}
+            colorClassName={selectClassNames.triggerIndicatorIcon({
+              className: iconProps?.colorClassName,
+            })}
+            data-open={isOpen}
           />
         )}
-      </AnimatedTriggerIndicator>
+      </MotionTriggerIndicator>
     );
   }
 );
@@ -345,56 +373,52 @@ const SelectPortal = ({
 const SelectOverlay = forwardRef<
   SelectPrimitivesTypes.OverlayRef,
   SelectOverlayProps
->(
-  (
-    { className, style, animation, isAnimatedStyleActive = true, ...props },
-    ref
-  ) => {
-    const { isOpen, presentation } = useSelect();
-    const { progress, isDragging, isGestureReleaseAnimationRunning } =
-      useSelectAnimation();
+>(({ className, style, animation, ...props }, ref) => {
+  const { isOpen, presentation } = useSelect();
+  const { progress, isDragging, isGestureReleaseAnimationRunning } =
+    useSelectAnimation();
 
-    const overlayClassName = selectClassNames.overlay({
-      className,
-    });
+  const overlayClassName = selectClassNames.overlay({
+    className,
+  });
 
-    const { rContainerStyle, entering, exiting } = usePopupOverlayAnimation({
-      progress: presentation === 'dialog' ? progress : undefined,
-      isDragging: presentation === 'dialog' ? isDragging : undefined,
-      isGestureReleaseAnimationRunning:
-        presentation === 'dialog'
-          ? isGestureReleaseAnimationRunning
-          : undefined,
-      animation,
-    });
+  const { rContainerStyle, entering, exiting } = usePopupOverlayAnimation({
+    progress: presentation === 'dialog' ? progress : undefined,
+    isDragging: presentation === 'dialog' ? isDragging : undefined,
+    isGestureReleaseAnimationRunning:
+      presentation === 'dialog' ? isGestureReleaseAnimationRunning : undefined,
+    animation,
+  });
 
-    const overlayStyle = isAnimatedStyleActive
-      ? [rContainerStyle, style]
-      : style;
+  // The opacity worklet runs on a view of its own, so the overlay's
+  // className and `style` (an `opacity-*` class, the app's own worklet)
+  // are never overridden
+  const motionStyle = [StyleSheet.absoluteFill, rContainerStyle];
 
-    // The bottom sheet dims the screen natively.
-    if (presentation === 'bottom-sheet') {
-      return null;
-    }
+  // The bottom sheet dims the screen natively.
+  if (presentation === 'bottom-sheet') {
+    return null;
+  }
 
-    return (
-      <Animated.View
-        entering={entering}
-        exiting={exiting}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="box-none"
-      >
+  return (
+    <Animated.View
+      entering={entering}
+      exiting={exiting}
+      style={StyleSheet.absoluteFill}
+      pointerEvents="box-none"
+    >
+      <Animated.View style={motionStyle} pointerEvents="box-none">
         <AnimatedOverlay
           ref={ref}
           className={overlayClassName}
-          style={overlayStyle}
+          style={style}
           pointerEvents={isOpen ? 'auto' : 'none'}
           {...props}
         />
       </Animated.View>
-    );
-  }
-);
+    </Animated.View>
+  );
+});
 
 // --------------------------------------------------
 
@@ -465,12 +489,13 @@ const SelectContentPopover = forwardRef<
       className,
     });
 
-    const { isDrivenEntering, rEnteringStyle, entering, exiting } =
-      usePopupPopoverContentAnimation({
+    const { motionLayer, isCustomEntering, entering, exiting } =
+      usePopupPopoverContentMotion({
         placement,
         offset,
         animation,
         isReady,
+        base: selectStyleSheet.contentContainer,
       });
 
     /**
@@ -487,9 +512,9 @@ const SelectContentPopover = forwardRef<
       </>
     );
 
-    // Single-mount path: the content subtree is rendered once and animated in
-    // via a shared value once it has been measured and positioned (`isReady`).
-    if (isDrivenEntering) {
+    // Single-mount path: the content subtree is rendered once and its CSS
+    // entrance runs once it has been measured and positioned (`data-ready`).
+    if (!isCustomEntering) {
       return (
         // The wrapper must fill the portal: Android only dispatches native
         // touches to children inside their parent's bounds, so a zero-height
@@ -500,7 +525,7 @@ const SelectContentPopover = forwardRef<
           style={selectStyleSheet.contentWrapper}
           pointerEvents="box-none"
         >
-          <AnimatedPopoverContent
+          <MotionPopoverContent
             ref={ref}
             placement={placement}
             align={align}
@@ -511,11 +536,13 @@ const SelectContentPopover = forwardRef<
             collapsable={false}
             pointerEvents={isReady ? undefined : 'none'}
             className={contentClassName}
-            style={[selectStyleSheet.contentContainer, style, rEnteringStyle]}
+            style={style}
+            motionLayer={motionLayer}
+            data-ready={isReady}
             {...props}
           >
             {contentChildren}
-          </AnimatedPopoverContent>
+          </MotionPopoverContent>
         </Animated.View>
       );
     }
@@ -758,14 +785,26 @@ const SelectItem = forwardRef<SelectPrimitivesTypes.ItemRef, SelectItemProps>(
     {
       children,
       className,
+      style,
       disabled = false,
       value: itemValue,
       label,
+      animation,
+      onPressIn,
+      onPressOut,
       ...props
     },
     ref
   ) => {
     const { value } = useSelect();
+
+    const isAllAnimationsDisabled =
+      useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
+    const { isPressed, handlePressIn, handlePressOut } = usePressState({
+      onPressIn,
+      onPressOut,
+    });
 
     const isSelected = Array.isArray(value)
       ? value.some((v) => v?.value === itemValue)
@@ -774,10 +813,22 @@ const SelectItem = forwardRef<SelectPrimitivesTypes.ItemRef, SelectItemProps>(
 
     const itemClassName = selectClassNames.item({ className });
 
+    const transition = useMotionTransition({
+      animation,
+      defaults: ITEM_MOTION,
+      isAllAnimationsDisabled,
+    });
+
+    const motionLayer = useMemo<MotionLayer>(
+      () => ({ transition }),
+      [transition]
+    );
+
     const renderProps: SelectItemRenderProps = {
       isSelected,
       value: itemValue,
       isDisabled,
+      isPressed,
     };
 
     const content =
@@ -791,16 +842,23 @@ const SelectItem = forwardRef<SelectPrimitivesTypes.ItemRef, SelectItemProps>(
           ));
 
     return (
-      <SelectPrimitives.Item
+      <MotionItem
         ref={ref}
         className={itemClassName}
+        style={resolvePressableStyle(style, isPressed)}
+        motionLayer={motionLayer}
+        data-pressed={isPressed}
+        data-selected={isSelected}
+        data-disabled={isDisabled}
         disabled={disabled}
         value={itemValue}
         label={label}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
         {...props}
       >
         {content}
-      </SelectPrimitives.Item>
+      </MotionItem>
     );
   }
 );
@@ -852,12 +910,7 @@ const SelectItemIndicator = forwardRef<
   SelectPrimitivesTypes.ItemIndicatorRef,
   SelectItemIndicatorProps
 >(({ className, children, iconProps, ...props }, ref) => {
-  const themeColorAccentSoftForeground = useThemeColor(
-    'accent-soft-foreground'
-  );
-
   const iconSize = iconProps?.size ?? 16;
-  const iconColor = iconProps?.color ?? themeColorAccentSoftForeground;
 
   const itemIndicatorClassName = selectClassNames.itemIndicator({ className });
 
@@ -867,7 +920,15 @@ const SelectItemIndicator = forwardRef<
       className={itemIndicatorClassName}
       {...props}
     >
-      {children || <CheckIcon size={iconSize} color={iconColor} />}
+      {children || (
+        <StyledCheckIcon
+          size={iconSize}
+          color={iconProps?.color}
+          colorClassName={selectClassNames.itemIndicatorIcon({
+            className: iconProps?.colorClassName,
+          })}
+        />
+      )}
     </SelectPrimitives.ItemIndicator>
   );
 });

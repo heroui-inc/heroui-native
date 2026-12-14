@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { AnimationRootDisableAll } from '../../helpers/internal/types/animation';
+import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
 
 /**
  * Props for GlobalAnimationSettingsProvider component
@@ -9,7 +9,7 @@ export interface GlobalAnimationSettingsProviderProps {
    * Global animation setting
    * When set to 'disable-all', all animations across the app will be disabled
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
   /**
    * Child components to render within the provider
    */

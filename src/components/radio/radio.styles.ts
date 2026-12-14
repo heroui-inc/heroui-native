@@ -7,7 +7,12 @@ const root = tv({
   base: 'radio__root',
 });
 
-/** Indicator container style (the radio circle) */
+/**
+ * Indicator (the radio circle). Its states live in `radio.css` as
+ * data-attribute rules (`data-selected`, `data-invalid`); override any of
+ * them with utilities, e.g. `data-[selected=true]:bg-success`. The variant
+ * stays a class: it is a look, not a state.
+ */
 const indicator = tv({
   base: 'radio__indicator',
   variants: {
@@ -15,26 +20,9 @@ const indicator = tv({
       primary: 'radio__indicator--variant-primary',
       secondary: 'radio__indicator--variant-secondary',
     },
-    isSelected: {
-      true: 'radio__indicator--is-selected',
-      false: '',
-    },
-    isInvalid: {
-      true: 'radio__indicator--is-invalid',
-      false: '',
-    },
   },
-  compoundVariants: [
-    {
-      isInvalid: true,
-      isSelected: true,
-      className: 'radio__indicator--is-invalid--is-selected',
-    },
-  ],
   defaultVariants: {
     variant: 'primary',
-    isSelected: false,
-    isInvalid: false,
   },
 });
 
@@ -49,32 +37,12 @@ const indicatorBackground = tv({
 });
 
 /**
- * Indicator thumb style definition
- *
- * @note ANIMATED PROPERTIES (cannot be set via className):
- * The following property is animated and cannot be overridden using Tailwind classes:
- * - `transform` (specifically `scale`) - Animated for selection transitions (unselected: 1.5, selected: 1)
- *
- * To customize this property, use the `animation` prop on `Radio.IndicatorThumb`:
- * ```tsx
- * <Radio.IndicatorThumb
- *   animation={{
- *     scale: { value: [1.5, 1], timingConfig: { duration: 300, easing: Easing.out(Easing.ease) } }
- *   }}
- * />
- * ```
- *
- * To completely disable animated styles and apply your own via className or style prop,
- * set `isAnimatedStyleActive={false}` on `Radio.IndicatorThumb`.
+ * Indicator thumb. Hidden and larger while unselected, it fades in and
+ * shrinks into place when selected (`radio.css`). Each of those values is a
+ * class on a state, e.g. `scale-125 data-[selected=true]:scale-100`.
  */
 const indicatorThumb = tv({
   base: 'radio__indicator-thumb',
-  variants: {
-    isSelected: {
-      true: 'radio__indicator-thumb--is-selected',
-      false: 'radio__indicator-thumb--is-selected-false',
-    },
-  },
 });
 
 export const radioClassNames = combineStyles({

@@ -220,10 +220,10 @@ const CustomStylesContent = () => {
             <Slider.Thumb
               classNames={{
                 thumbContainer: 'size-6 rounded-full bg-success',
-                thumbKnob: 'bg-success-foreground rounded-full',
-              }}
-              animation={{
-                scale: { value: [1, 0.7] },
+                /* eslint-disable lingui/no-unlocalized-strings -- class names */
+                thumbKnob:
+                  'bg-success-foreground rounded-full data-[dragging=true]:scale-70',
+                /* eslint-enable lingui/no-unlocalized-strings */
               }}
             />
           </Slider.Track>
@@ -240,10 +240,10 @@ const CustomStylesContent = () => {
             <Slider.Thumb
               classNames={{
                 thumbContainer: 'size-5 rounded-sm bg-warning',
-                thumbKnob: 'bg-amber-900 border border-warning rounded-sm',
-              }}
-              animation={{
-                scale: { value: [1, 1.5] },
+                /* eslint-disable lingui/no-unlocalized-strings -- class names */
+                thumbKnob:
+                  'bg-amber-900 border border-warning rounded-sm data-[dragging=true]:scale-150',
+                /* eslint-enable lingui/no-unlocalized-strings */
               }}
             />
           </Slider.Track>
@@ -266,10 +266,8 @@ const CustomStylesContent = () => {
             <Slider.Thumb
               classNames={{
                 thumbContainer: 'w-5 h-7 rounded-xl bg-teal-200',
-                thumbKnob: 'bg-white rounded-xl',
-              }}
-              animation={{
-                scale: { value: [1, 1.25] },
+                // eslint-disable-next-line lingui/no-unlocalized-strings -- class names
+                thumbKnob: 'bg-white rounded-xl data-[dragging=true]:scale-125',
               }}
             />
           </Slider.Track>

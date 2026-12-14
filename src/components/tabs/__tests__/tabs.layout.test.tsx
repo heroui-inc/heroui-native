@@ -25,8 +25,8 @@ describe('Tabs layout store', () => {
     const layout = createTabsLayoutStore();
     const onA = jest.fn();
     const onB = jest.fn();
-    layout.measurements.subscribe('a', onA);
-    layout.measurements.subscribe('b', onB);
+    layout.measurements.at('a').subscribe(onA);
+    layout.measurements.at('b').subscribe(onB);
 
     layout.setMeasurements('a', tab(0));
 
@@ -42,7 +42,7 @@ describe('Tabs layout store', () => {
     layout.setMeasurements('a', tab(0));
     const record = layout.measurementsRecord.get();
     const onA = jest.fn();
-    layout.measurements.subscribe('a', onA);
+    layout.measurements.at('a').subscribe(onA);
 
     layout.setMeasurements('a', tab(0));
 

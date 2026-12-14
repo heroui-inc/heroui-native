@@ -91,4 +91,17 @@
     border-radius: var(--radius-xl);
     box-shadow: var(--shadow-field);
   }
+
+  /*
+   * Knob - squeezes while dragged. Both states declare the scale, so the
+   * transform keeps its shape.
+   */
+
+  .slider__thumb-knob[data-dragging='false'] {
+    @apply scale-100;
+  }
+
+  .slider__thumb-knob[data-dragging='true'] {
+    @apply scale-90;
+  }
 }

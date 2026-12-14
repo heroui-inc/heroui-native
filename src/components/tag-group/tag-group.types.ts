@@ -1,5 +1,5 @@
 import type { TextProps, ViewProps } from 'react-native';
-import type { AnimationRootDisableAll } from '../../helpers/internal/types';
+import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
 import type * as TagGroupPrimitivesTypes from '../../primitives/tag-group/tag-group.types';
 
 /**
@@ -42,7 +42,7 @@ export interface TagGroupProps
    * - `"disable-all"`: Disable all animations including children
    * - `undefined`: Use default animations
    */
-  animation?: AnimationRootDisableAll;
+  animation?: MotionDisableAllAnimation;
 }
 
 /**
@@ -115,8 +115,14 @@ export interface TagGroupItemLabelProps extends TextProps {
 export interface TagRemoveButtonIconProps {
   /** Size of the icon @default 12 */
   size?: number;
-  /** Color of the icon */
+  /** Color of the icon; wins over `colorClassName` */
   color?: string;
+  /**
+   * Classes for the icon's color: an `accent-*` class becomes its color,
+   * and the icon carries the tag's `data-selected`
+   * @default 'accent-field-foreground data-[selected=true]:accent-accent-soft-foreground'
+   */
+  colorClassName?: string;
 }
 
 /**

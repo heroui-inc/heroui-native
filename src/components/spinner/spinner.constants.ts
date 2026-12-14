@@ -1,4 +1,10 @@
-import { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
+import type { CSSAnimationKeyframes } from 'react-native-reanimated';
+import { FadeIn, FadeOut } from 'react-native-reanimated';
+import {
+  EASE_IN_OUT_QUAD,
+  type MotionLoopDefault,
+  type MotionPresenceDefaults,
+} from '../../helpers/internal/motion';
 
 /**
  * Display names for Spinner components
@@ -10,11 +16,6 @@ export const DISPLAY_NAME = {
 } as const;
 
 /**
- * Default animation duration for spinner rotation (in milliseconds)
- */
-export const DEFAULT_ROTATION_DURATION = 1000;
-
-/**
  * Size mappings for spinner icon dimensions
  */
 export const SPINNER_SIZE_MAP = {
@@ -24,13 +25,28 @@ export const SPINNER_SIZE_MAP = {
 } as const;
 
 /**
- * Default entering animation configuration for spinner indicator
+ * Root: fades in as it mounts and out as it unmounts. v1's
+ * `Easing.out(Easing.ease)` is CSS `ease-out`; its exit had Reanimated's
+ * default curve.
  */
-export const DEFAULT_SPINNER_INDICATOR_ENTERING = FadeIn.duration(200).easing(
-  Easing.out(Easing.ease)
-);
+export const ROOT_PRESENCE: MotionPresenceDefaults = {
+  entering: {
+    create: () => FadeIn.createInstance(),
+    motion: { duration: 200, easing: 'ease-out' },
+  },
+  exiting: {
+    create: () => FadeOut.createInstance(),
+    motion: { duration: 100, easing: EASE_IN_OUT_QUAD },
+  },
+};
 
-/**
- * Default exiting animation configuration for spinner indicator
- */
-export const DEFAULT_SPINNER_INDICATOR_EXITING = FadeOut.duration(100);
+/** Indicator: one full turn */
+export const SPIN_KEYFRAMES: CSSAnimationKeyframes = {
+  from: { transform: [{ rotate: '0deg' }] },
+  to: { transform: [{ rotate: '360deg' }] },
+};
+
+/** v1 turned at speed 1.1 of a 1000 ms period: 909 ms, rounded to 910 */
+export const INDICATOR_LOOP: MotionLoopDefault = {
+  motion: { duration: 910, easing: 'linear' },
+};

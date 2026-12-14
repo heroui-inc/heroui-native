@@ -9,8 +9,14 @@ const root = tv({
   base: '',
 });
 
+/** The shadow's color: its `bg-*` color is read and drawn as the gradient */
+const shadow = tv({
+  base: 'bg-background',
+});
+
 export const scrollShadowClassNames = combineStyles({
   root,
+  shadow,
 });
 
 /**

@@ -15,10 +15,7 @@ export const CardContent = () => {
 
   return (
     <View className="flex-row gap-4">
-      <PressableFeedback
-        className="flex-1 aspect-[1/1.3] overflow-auto rounded-3xl"
-        animation={{ scale: { value: 0.995 } }}
-      >
+      <PressableFeedback className="flex-1 aspect-[1/1.3] overflow-auto rounded-3xl data-[pressed=true]:scale-[0.995]">
         <Card className="flex-1">
           <View className="flex-1 gap-4">
             <Card.Header>
@@ -53,17 +50,11 @@ export const CardContent = () => {
             </Card.Footer>
           </View>
           <PressableFeedback.Ripple
-            animation={{
-              backgroundColor: { value: '#fecdd3' },
-              opacity: { value: [0, 0.2, 0] },
-            }}
+            classNames={{ ripple: 'bg-[#fecdd3]/20' }}
           />
         </Card>
       </PressableFeedback>
-      <PressableFeedback
-        className="flex-1 aspect-[1/1.3] overflow-auto rounded-3xl"
-        animation={{ scale: { value: 0.995 } }}
-      >
+      <PressableFeedback className="flex-1 aspect-[1/1.3] overflow-auto rounded-3xl data-[pressed=true]:scale-[0.995]">
         <Card className="flex-1">
           <View className="flex-1 gap-4">
             <Card.Header>
@@ -98,9 +89,7 @@ export const CardContent = () => {
             </Card.Footer>
           </View>
           <PressableFeedback.Ripple
-            animation={{
-              backgroundColor: { value: '#67e8f9' },
-            }}
+            classNames={{ ripple: 'bg-[#67e8f9]/10' }}
           />
         </Card>
       </PressableFeedback>

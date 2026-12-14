@@ -18,7 +18,7 @@ const SOURCES = [
   'styles/components/accordion.css',
   'components/accordion/accordion.styles.ts',
   'components/accordion/accordion.tsx',
-  'components/accordion/accordion.animation.ts',
+  'components/accordion/accordion.constants.ts',
   'primitives/accordion/accordion.tsx',
 ];
 

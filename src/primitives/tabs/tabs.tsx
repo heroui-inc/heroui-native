@@ -72,10 +72,7 @@ List.displayName = 'HeroUINative.Primitive.Tabs.List';
 // --------------------------------------------------
 
 const Indicator = forwardRef<IndicatorRef, IndicatorProps>((props, ref) => {
-  const Component = props.render ? Render.View : View;
-  return (
-    <Component ref={ref} role="presentation" aria-hidden={true} {...props} />
-  );
+  return <View ref={ref} role="presentation" aria-hidden={true} {...props} />;
 });
 
 Indicator.displayName = 'HeroUINative.Primitive.Tabs.Indicator';
@@ -145,9 +142,8 @@ function useTriggerContext() {
 
 const Label = forwardRef<LabelRef, LabelProps>((props, ref) => {
   const { nativeID } = useTriggerContext();
-  const Component = props.render ? Render.Text : Text;
   return (
-    <Component
+    <Text
       ref={ref}
       nativeID={`${nativeID}-label`}
       aria-labelledby={nativeID}

@@ -351,12 +351,10 @@ const Track = forwardRef<TrackRef, TrackProps>(
       [orientation, setTrackSize, onLayout]
     );
 
-    const Component = restProps.render ? Render.View : View;
-
     return (
-      <Component ref={ref} onLayout={handleLayout} {...restProps}>
+      <View ref={ref} onLayout={handleLayout} {...restProps}>
         {resolvedChildren}
-      </Component>
+      </View>
     );
   }
 );
@@ -368,9 +366,7 @@ Track.displayName = 'HeroUINative.Primitive.Slider.Track';
 // --------------------------------------------------
 
 const Fill = forwardRef<FillRef, FillProps>((props, ref) => {
-  const Component = props.render ? Render.View : View;
-
-  return <Component ref={ref} {...props} />;
+  return <View ref={ref} {...props} />;
 });
 
 Fill.displayName = 'HeroUINative.Primitive.Slider.Fill';
@@ -388,8 +384,6 @@ const Thumb = forwardRef<ThumbRef, ThumbProps>(
       getThumbValueLabel,
       setThumbSize,
     } = useSlider();
-
-    const Component = props.render ? Render.View : View;
 
     /**
      * RN's native bridge converts `accessibilityValue.min/max/now` to integers
@@ -409,7 +403,7 @@ const Thumb = forwardRef<ThumbRef, ThumbProps>(
     );
 
     return (
-      <Component
+      <View
         ref={ref}
         role="slider"
         aria-disabled={isDisabled}
@@ -447,12 +441,10 @@ const Output = forwardRef<OutputRef, OutputProps>(
     const resolvedChildren =
       typeof children === 'function' ? children(renderProps) : children;
 
-    const Component = restProps.render ? Render.View : View;
-
     return (
-      <Component ref={ref} {...restProps}>
+      <View ref={ref} {...restProps}>
         {resolvedChildren}
-      </Component>
+      </View>
     );
   }
 );

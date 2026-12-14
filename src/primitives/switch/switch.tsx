@@ -50,9 +50,7 @@ Root.displayName = 'HeroUINative.Primitive.Switch.Root';
 // --------------------------------------------------
 
 const Thumb = forwardRef<ThumbRef, ThumbProps>((props, ref) => {
-  const Component = props.render ? Render.View : View;
-
-  return <Component ref={ref} role="presentation" {...props} />;
+  return <View ref={ref} role="presentation" {...props} />;
 });
 
 Thumb.displayName = 'HeroUINative.Primitive.Switch.Thumb';

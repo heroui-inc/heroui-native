@@ -1,7 +1,7 @@
 import type {
+  PlainViewProps,
   PressableRef,
   RenderablePressableProps,
-  RenderableViewProps,
   ViewRef,
 } from '../../helpers/internal/types';
 
@@ -24,9 +24,8 @@ type RootProps = Omit<RenderablePressableProps, 'disabled'> & {
 /**
  * Props for the checkbox indicator component.
  *
- * @extends RenderableViewProps Inherits view props except 'disabled'
  */
-type IndicatorProps = Omit<RenderableViewProps, 'disabled'>;
+type IndicatorProps = Omit<PlainViewProps, 'disabled'>;
 
 /** Reference type for the checkbox root component */
 type RootRef = PressableRef;

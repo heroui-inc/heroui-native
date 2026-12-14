@@ -336,11 +336,7 @@ Trigger.displayName = 'HeroUINative.Primitive.Accordion.Trigger';
 // --------------------------------------------------
 
 const Indicator = ({ ref, ...props }: IndicatorProps) => {
-  const Component = props.render ? Render.View : View;
-
-  return (
-    <Component ref={ref} role="presentation" aria-hidden={true} {...props} />
-  );
+  return <View ref={ref} role="presentation" aria-hidden={true} {...props} />;
 };
 
 Indicator.displayName = 'HeroUINative.Primitive.Accordion.Indicator';

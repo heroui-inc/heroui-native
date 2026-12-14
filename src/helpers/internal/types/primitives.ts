@@ -143,6 +143,20 @@ type TextInputComponent<Props> = React.ForwardRefExoticComponent<
   React.PropsWithoutRef<Props> & React.RefAttributes<TextInputRef>
 >;
 
+// Component props without `render`
+
+/**
+ * View props of a part that always renders its own View: a layer, an
+ * indicator, a thumb. Its content is replaceable through `children`.
+ */
+type PlainViewProps = React.ComponentPropsWithoutRef<typeof View>;
+
+/**
+ * Text props of a part that always renders its own Text. Its look is
+ * `className` and `style`, its content `children`.
+ */
+type PlainTextProps = React.ComponentPropsWithoutRef<typeof Text>;
+
 // Component props with `render`
 
 /** View props, and `render` to replace the View */
@@ -243,6 +257,8 @@ export type {
   ForceMountable,
   ImageRef,
   Insets,
+  PlainTextProps,
+  PlainViewProps,
   PositionedContentProps,
   PressableRef,
   RenderablePressableProps,

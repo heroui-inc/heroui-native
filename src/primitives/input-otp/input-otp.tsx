@@ -422,10 +422,8 @@ const Separator = forwardRef<SeparatorRef, SeparatorProps>(
   ({ accessible = false, accessibilityRole = 'none', ...props }, ref) => {
     useInputOTPContext(); // Ensure we're inside InputOTP
 
-    const Component = props.render ? Render.View : View;
-
     return (
-      <Component
+      <View
         ref={ref}
         accessible={accessible}
         accessibilityRole={accessibilityRole}

@@ -14,9 +14,7 @@ Root.displayName = 'HeroUINative.Primitive.Label.Root';
 // --------------------------------------------------
 
 const Text = forwardRef<TextRef, TextProps>((props, ref) => {
-  const Component = props.render ? Render.Text : RNText;
-
-  return <Component ref={ref} {...props} />;
+  return <RNText ref={ref} {...props} />;
 });
 
 Text.displayName = 'HeroUINative.Primitive.Label.Text';

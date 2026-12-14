@@ -1,8 +1,9 @@
 import type {
   ForceMountable,
+  PlainTextProps,
+  PlainViewProps,
   PressableRef,
   RenderablePressableProps,
-  RenderableTextProps,
   RenderableViewProps,
   TextRef,
   ViewRef,
@@ -39,14 +40,14 @@ type TriggerRef = PressableRef;
 /**
  * Props for tab trigger labels
  */
-type LabelProps = RenderableTextProps;
+type LabelProps = PlainTextProps;
 /** Ref type for tab label */
 type LabelRef = TextRef;
 
 /**
  * Props for tab indicator
  */
-type IndicatorProps = RenderableViewProps;
+type IndicatorProps = PlainViewProps;
 /** Ref type for tab indicator */
 type IndicatorRef = ViewRef;
 

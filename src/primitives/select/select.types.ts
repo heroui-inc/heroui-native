@@ -2,10 +2,11 @@ import type { LayoutRectangle } from 'react-native';
 import type { LayoutPosition } from '../../helpers/internal/hooks';
 import type {
   ForceMountable,
+  PlainTextProps,
+  PlainViewProps,
   PositionedContentProps,
   PressableRef,
   RenderablePressableProps,
-  RenderableTextProps,
   RenderableViewProps,
   TextRef,
   ViewRef,
@@ -233,7 +234,7 @@ type TriggerProps = Omit<RenderablePressableProps, 'disabled'> & {
 /**
  * Props for the Select Trigger Indicator component
  */
-type TriggerIndicatorProps = RenderableViewProps;
+type TriggerIndicatorProps = PlainViewProps;
 
 /**
  * Props for the Select Content component
@@ -264,7 +265,7 @@ type CloseProps = RenderablePressableProps;
 /**
  * Props for the Select Value component
  */
-type ValueProps = RenderableTextProps & {
+type ValueProps = PlainTextProps & {
   /**
    * Placeholder text to show when no value is selected
    */
@@ -293,12 +294,12 @@ type ItemProps = RenderablePressableProps & {
 /**
  * Props for the Select Item Label component
  */
-type ItemLabelProps = Omit<RenderableTextProps, 'children'>;
+type ItemLabelProps = Omit<PlainTextProps, 'children'>;
 
 /**
  * Props for the Select Item Indicator component
  */
-type ItemIndicatorProps = RenderableViewProps & ForceMountable;
+type ItemIndicatorProps = PlainViewProps & ForceMountable;
 
 /**
  * Props for the Select Group component
@@ -308,7 +309,7 @@ type GroupProps = RenderableViewProps;
 /**
  * Props for the Select Group Label component
  */
-type GroupLabelProps = RenderableTextProps;
+type GroupLabelProps = PlainTextProps;
 
 /**
  * Ref type for the Select Close component

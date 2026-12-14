@@ -5,6 +5,7 @@ import type {
   TextInputProps,
 } from 'react-native';
 import type {
+  PlainViewProps,
   RenderableViewProps,
   TextInputRef,
   ViewRef,
@@ -166,7 +167,7 @@ export type SlotRef = ViewRef;
 /**
  * Props for the InputOTP.Separator component
  */
-export type SeparatorProps = RenderableViewProps;
+export type SeparatorProps = PlainViewProps;
 
 /** Ref type for InputOTP.Separator */
 export type SeparatorRef = ViewRef;

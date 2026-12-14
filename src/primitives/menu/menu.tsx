@@ -746,9 +746,7 @@ const Item = forwardRef<ItemRef, ItemProps>(
 const ItemTitle = forwardRef<ItemTitleRef, ItemTitleProps>((props, ref) => {
   useItemContext();
 
-  const Component = props.render ? Render.Text : Text;
-
-  return <Component ref={ref} {...props} />;
+  return <Text ref={ref} {...props} />;
 });
 
 // --------------------------------------------------
@@ -759,9 +757,7 @@ const ItemDescription = forwardRef<ItemDescriptionRef, ItemDescriptionProps>(
   (props, ref) => {
     useItemContext();
 
-    const Component = props.render ? Render.Text : Text;
-
-    return <Component ref={ref} {...props} />;
+    return <Text ref={ref} {...props} />;
   }
 );
 
@@ -777,10 +773,8 @@ const ItemIndicator = forwardRef<ItemIndicatorRef, ItemIndicatorProps>(
       return null;
     }
 
-    const Component = props.render ? Render.View : View;
-
     return (
-      <Component
+      <View
         ref={ref}
         role="presentation"
         aria-hidden={!isSelected}
@@ -795,9 +789,7 @@ const ItemIndicator = forwardRef<ItemIndicatorRef, ItemIndicatorProps>(
 // --------------------------------------------------
 
 const Label = forwardRef<LabelRef, LabelProps>((props, ref) => {
-  const Component = props.render ? Render.Text : Text;
-
-  return <Component ref={ref} accessibilityRole="header" {...props} />;
+  return <View ref={ref} accessibilityRole="header" {...props} />;
 });
 
 // --------------------------------------------------

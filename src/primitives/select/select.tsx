@@ -274,12 +274,10 @@ const Value = React.forwardRef<ValueRef, ValueProps>(
       return value?.label ?? placeholder;
     }, [value, selectionMode, placeholder]);
 
-    const Component = props.render ? Render.Text : Text;
-
     return (
-      <Component ref={ref} {...props}>
+      <Text ref={ref} {...props}>
         {displayText}
-      </Component>
+      </Text>
     );
   }
 );
@@ -288,11 +286,7 @@ const Value = React.forwardRef<ValueRef, ValueProps>(
 
 const TriggerIndicator = forwardRef<TriggerIndicatorRef, TriggerIndicatorProps>(
   (props, ref) => {
-    const Component = props.render ? Render.View : View;
-
-    return (
-      <Component ref={ref} role="presentation" aria-hidden={true} {...props} />
-    );
+    return <View ref={ref} role="presentation" aria-hidden={true} {...props} />;
   }
 );
 
@@ -646,12 +640,10 @@ const ItemLabel = React.forwardRef<ItemLabelRef, ItemLabelProps>(
   (props, ref) => {
     const { label } = useItemContext();
 
-    const Component = props.render ? Render.Text : Text;
-
     return (
-      <Component ref={ref} {...props}>
+      <Text ref={ref} {...props}>
         {label}
-      </Component>
+      </Text>
     );
   }
 );
@@ -668,9 +660,8 @@ const ItemIndicator = React.forwardRef<ItemIndicatorRef, ItemIndicatorProps>(
         return null;
       }
     }
-    const Component = props.render ? Render.View : View;
 
-    return <Component ref={ref} role="presentation" {...props} />;
+    return <View ref={ref} role="presentation" {...props} />;
   }
 );
 
@@ -686,9 +677,7 @@ const Group = React.forwardRef<GroupRef, GroupProps>((props, ref) => {
 
 const GroupLabel = React.forwardRef<GroupLabelRef, GroupLabelProps>(
   (props, ref) => {
-    const Component = props.render ? Render.Text : Text;
-
-    return <Component ref={ref} {...props} />;
+    return <Text ref={ref} {...props} />;
   }
 );
 

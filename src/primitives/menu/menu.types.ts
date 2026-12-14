@@ -2,10 +2,11 @@ import type { LayoutRectangle } from 'react-native';
 import type { LayoutPosition } from '../../helpers/internal/hooks';
 import type {
   ForceMountable,
+  PlainTextProps,
+  PlainViewProps,
   PositionedContentProps,
   PressableRef,
   RenderablePressableProps,
-  RenderableTextProps,
   RenderableViewProps,
   TextRef,
   ViewRef,
@@ -332,9 +333,8 @@ type ItemProps = Omit<RenderablePressableProps, 'disabled'> & {
  * Props for the Menu Label component.
  * Renders a non-interactive text label within the menu (e.g. section heading).
  *
- * @extends RenderableTextProps Inherits text props with the `render` prop
  */
-type LabelProps = RenderableTextProps;
+type LabelProps = PlainTextProps;
 
 // --------------------------------------------------
 // Item sub-components
@@ -344,27 +344,24 @@ type LabelProps = RenderableTextProps;
  * Props for the Menu ItemTitle component.
  * Renders the primary label text of a menu item.
  *
- * @extends RenderableTextProps Inherits text props with the `render` prop
  */
-type ItemTitleProps = RenderableTextProps;
+type ItemTitleProps = PlainTextProps;
 
 /**
  * Props for the Menu ItemDescription component.
  * Renders secondary description text of a menu item.
  *
- * @extends RenderableTextProps Inherits text props with the `render` prop
  */
-type ItemDescriptionProps = RenderableTextProps;
+type ItemDescriptionProps = PlainTextProps;
 
 /**
  * Props for the Menu ItemIndicator component.
  * Renders a visual selection indicator (e.g. checkmark) within a menu item.
  * Only visible when the parent item is selected unless `forceMount` is set.
  *
- * @extends RenderableViewProps Inherits view props with the `render` prop
  * @extends ForceMountable Supports forced mounting behavior
  */
-type ItemIndicatorProps = RenderableViewProps & ForceMountable;
+type ItemIndicatorProps = PlainViewProps & ForceMountable;
 
 // --------------------------------------------------
 // Ref types

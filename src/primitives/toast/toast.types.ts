@@ -1,7 +1,7 @@
 import type {
+  PlainTextProps,
   PressableRef,
   RenderablePressableProps,
-  RenderableTextProps,
   RenderableViewProps,
   TextRef,
   ViewRef,
@@ -26,12 +26,12 @@ type RootProps = RenderableViewProps & {
 /**
  * Props for the toast title component
  */
-type TitleProps = RenderableTextProps;
+type TitleProps = PlainTextProps;
 
 /**
  * Props for the toast description component
  */
-type DescriptionProps = RenderableTextProps;
+type DescriptionProps = PlainTextProps;
 
 /**
  * Props for the toast action component

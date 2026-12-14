@@ -7,9 +7,11 @@ import {
   Button,
   Card,
   Checkbox,
+  Chip,
   cn,
   Dialog,
   Label,
+  ListGroup,
   Menu,
   mergeProps,
   Popover,
@@ -103,13 +105,6 @@ const OutlinedView = ({
     className={cn('rounded-xl border border-dashed border-accent', className)}
     {...props}
   />
-);
-
-const UnderlinedText = ({
-  className,
-  ...props
-}: ComponentProps<typeof AppText>) => (
-  <AppText className={cn('underline text-accent', className)} {...props} />
 );
 
 // ------------------------------------------------------------------------------
@@ -620,37 +615,72 @@ const ImageHost = () => {
 };
 
 // ------------------------------------------------------------------------------
-// 6. View and Text hosts
+// 6. Containers, and the pressables that got `render` in v2
 
-const ViewAndTextHosts = () => {
+const ContainersAndPressables = () => {
   const { t } = useLingui();
-  const [isOn, setIsOn] = useState(true);
+  const [chipPresses, setChipPresses] = useState(0);
+  const [rowPresses, setRowPresses] = useState(0);
 
   return (
-    <Section title={t`6. View and Text parts`}>
-      <Case title={t`Alert root, title and description replaced`}>
+    <Section title={t`6. Containers, Chip and list rows`}>
+      <Case title={t`Alert root as an outlined view`}>
         <Alert status="accent" render={<OutlinedView />}>
           <Alert.Indicator />
           <Alert.Content>
-            <Alert.Title render={<UnderlinedText />}>
-              {t`Underlined title`}
-            </Alert.Title>
-            <Alert.Description
-              render={(props) => <AppText {...props} numberOfLines={1} />}
-            >
-              {t`A description rendered by a function, cut to one line however long the sentence gets on this row`}
+            <Alert.Title>{t`Outlined alert`}</Alert.Title>
+            <Alert.Description>
+              {t`Its title and description keep their own text elements`}
             </Alert.Description>
           </Alert.Content>
         </Alert>
       </Case>
 
-      <Case title={t`Switch thumb as an outlined view`}>
-        <View className="flex-row items-center gap-4">
-          <Switch isSelected={isOn} onSelectedChange={setIsOn}>
-            <Switch.Thumb render={<View style={DASHED_STYLE} />} />
-          </Switch>
-          <Status label={t`Switch`} value={String(isOn)} />
+      <Case title={t`Chip as another Pressable, element and function form`}>
+        <View className="flex-row items-center gap-3">
+          <Chip
+            variant="secondary"
+            render={<Pressable style={DASHED_STYLE} />}
+            onPress={() => setChipPresses((count) => count + 1)}
+          >
+            {t`Element chip`}
+          </Chip>
+          <Chip
+            variant="secondary"
+            onPress={() => setChipPresses((count) => count + 1)}
+            render={(props, { isPressed }) => (
+              <Pressable
+                {...props}
+                style={
+                  mergeProps(props, {
+                    style: isPressed ? DASHED_STYLE : undefined,
+                  }).style
+                }
+              />
+            )}
+          >
+            {t`Dashed while pressed`}
+          </Chip>
         </View>
+        <Status label={t`Chip presses`} value={String(chipPresses)} />
+      </Case>
+
+      <Case title={t`List row as another Pressable`}>
+        <ListGroup>
+          <ListGroup.Item
+            render={<Pressable style={DASHED_STYLE} />}
+            onPress={() => setRowPresses((count) => count + 1)}
+          >
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle>{t`Element row`}</ListGroup.ItemTitle>
+              <ListGroup.ItemDescription>
+                {t`Press to count`}
+              </ListGroup.ItemDescription>
+            </ListGroup.ItemContent>
+            <ListGroup.ItemSuffix />
+          </ListGroup.Item>
+        </ListGroup>
+        <Status label={t`Row presses`} value={String(rowPresses)} />
       </Case>
     </Section>
   );
@@ -825,7 +855,7 @@ export default function RenderPropScreen() {
       <FunctionForm />
       <PartsKeepLayers />
       <ImageHost />
-      <ViewAndTextHosts />
+      <ContainersAndPressables />
       <NestedAndFresh />
       <NewlyRenderable />
     </ScreenScrollView>

@@ -99,10 +99,8 @@ Trigger.displayName = 'HeroUINative.Primitive.Checkbox.Trigger';
 
 const Indicator = forwardRef<IndicatorRef, IndicatorProps>((props, ref) => {
   const { isSelected, isDisabled } = useCheckboxContext();
-
-  const Component = props.render ? Render.View : View;
   return (
-    <Component
+    <View
       ref={ref}
       aria-disabled={isDisabled}
       aria-hidden={!isSelected}

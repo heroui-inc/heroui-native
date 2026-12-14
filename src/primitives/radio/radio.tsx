@@ -113,10 +113,8 @@ Trigger.displayName = 'HeroUINative.Primitive.Radio.Trigger';
  */
 const Indicator = forwardRef<IndicatorRef, IndicatorProps>((props, ref) => {
   const { isSelected, isDisabled } = useRadioContext();
-
-  const Component = props.render ? Render.View : View;
   return (
-    <Component
+    <View
       ref={ref}
       aria-disabled={isDisabled}
       aria-hidden={!isSelected}

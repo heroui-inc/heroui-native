@@ -1,4 +1,5 @@
 import type {
+  PlainViewProps,
   RenderableTextProps,
   RenderableViewProps,
   TextRef,
@@ -47,9 +48,8 @@ export type RootProps = RenderableViewProps & {
  * Props for the Alert indicator component.
  * Visual indicator (e.g., icon, status dot) - decorative, hidden from assistive tech.
  *
- * @extends RenderableViewProps Inherits view props with the `render` prop
  */
-export type IndicatorProps = RenderableViewProps;
+export type IndicatorProps = PlainViewProps;
 
 /**
  * Props for the Alert content wrapper component.

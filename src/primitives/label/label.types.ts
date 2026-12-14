@@ -1,8 +1,8 @@
 import type { ViewStyle } from 'react-native';
 import type {
+  PlainTextProps,
   PressableRef,
   RenderablePressableProps,
-  RenderableTextProps,
   TextRef,
 } from '../../helpers/internal/types';
 
@@ -26,9 +26,8 @@ type RootProps = Omit<
 /**
  * Props for the label text component.
  *
- * @extends RenderableTextProps Inherits text props with the `render` prop
  */
-type TextProps = RenderableTextProps & {
+type TextProps = PlainTextProps & {
   /** Equivalent to `id` so that the same value can be passed as `aria-labelledby` to the input element */
   nativeID?: string;
 };

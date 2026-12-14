@@ -1,4 +1,5 @@
 import type {
+  PlainViewProps,
   RenderableViewProps,
   ViewRef,
 } from '../../helpers/internal/types';
@@ -152,7 +153,7 @@ interface RootProps extends Omit<RenderableViewProps, 'children'> {
  * Props for the primitive Slider Track component.
  * Supports render-function children that receive slider state.
  */
-interface TrackProps extends Omit<RenderableViewProps, 'children'> {
+interface TrackProps extends Omit<PlainViewProps, 'children'> {
   /** Children content or render function receiving slider state */
   children?: React.ReactNode | ((props: SliderRenderProps) => React.ReactNode);
 }
@@ -160,12 +161,12 @@ interface TrackProps extends Omit<RenderableViewProps, 'children'> {
 /**
  * Props for the primitive Slider Fill component
  */
-type FillProps = RenderableViewProps;
+type FillProps = PlainViewProps;
 
 /**
  * Props for the primitive Slider Thumb component
  */
-interface ThumbProps extends RenderableViewProps {
+interface ThumbProps extends PlainViewProps {
   /**
    * Index of this thumb within the slider (for range sliders)
    * @default 0
@@ -177,7 +178,7 @@ interface ThumbProps extends RenderableViewProps {
  * Props for the primitive Slider Output component.
  * Supports render-function children that receive slider state.
  */
-interface OutputProps extends Omit<RenderableViewProps, 'children'> {
+interface OutputProps extends Omit<PlainViewProps, 'children'> {
   /** Children content or render function receiving slider state */
   children?: React.ReactNode | ((props: SliderRenderProps) => React.ReactNode);
 }

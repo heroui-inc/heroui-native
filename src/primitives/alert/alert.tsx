@@ -62,11 +62,7 @@ Root.displayName = 'HeroUINative.Primitive.Alert.Root';
 // --------------------------------------------------
 
 const Indicator = forwardRef<IndicatorRef, IndicatorProps>((props, ref) => {
-  const Component = props.render ? Render.View : View;
-
-  return (
-    <Component ref={ref} role="presentation" aria-hidden={true} {...props} />
-  );
+  return <View ref={ref} role="presentation" aria-hidden={true} {...props} />;
 });
 
 Indicator.displayName = 'HeroUINative.Primitive.Alert.Indicator';

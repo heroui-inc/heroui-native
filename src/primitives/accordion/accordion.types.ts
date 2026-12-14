@@ -1,5 +1,6 @@
 import type { Ref } from 'react';
 import type {
+  PlainViewProps,
   PressableRef,
   RenderablePressableProps,
   RenderableViewProps,
@@ -167,7 +168,7 @@ type TriggerProps = Omit<RenderablePressableProps, 'disabled'> & {
 type TriggerRef = PressableRef;
 
 /** Props for accordion item indicator */
-type IndicatorProps = RenderableViewProps & { ref?: Ref<IndicatorRef> };
+type IndicatorProps = PlainViewProps & { ref?: Ref<IndicatorRef> };
 /** Ref type for accordion indicator */
 type IndicatorRef = ViewRef;
 

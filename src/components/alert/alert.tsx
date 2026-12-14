@@ -161,8 +161,8 @@ const AlertTitle = forwardRef<AlertPrimitiveTypes.TitleRef, AlertTitleProps>(
       <AlertPrimitives.Title
         ref={ref}
         className={titleClassName}
-        render={<HeroText />}
         {...restProps}
+        render={<HeroText />}
       >
         {children}
       </AlertPrimitives.Title>
@@ -184,8 +184,8 @@ const AlertDescription = forwardRef<
     <AlertPrimitives.Description
       ref={ref}
       className={descriptionClassName}
-      render={<HeroText />}
       {...restProps}
+      render={<HeroText />}
     >
       {children}
     </AlertPrimitives.Description>

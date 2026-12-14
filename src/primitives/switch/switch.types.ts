@@ -1,7 +1,7 @@
 import type {
+  PlainViewProps,
   PressableRef,
   RenderablePressableProps,
-  RenderableViewProps,
   ViewRef,
 } from '../../helpers/internal/types';
 
@@ -33,10 +33,10 @@ interface RootProps extends Omit<RenderablePressableProps, 'disabled'> {
 
 /**
  * Props for the primitive Switch Thumb component
- * Extends RenderableViewProps for the `render` prop on the thumb element
- * @type {RenderableViewProps}
+ * The thumb always renders its own View
+ * @type {PlainViewProps}
  */
-type ThumbProps = RenderableViewProps;
+type ThumbProps = PlainViewProps;
 
 /**
  * Ref type for the primitive Root Switch component

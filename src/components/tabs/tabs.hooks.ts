@@ -54,19 +54,24 @@ function useTabsStyleConfig(): TabsStyleConfig {
   return useTracked(() => selectExtra(store.config.get()));
 }
 
-function useIndicatorState(isAnchorMirrored: boolean) {
+function useIndicatorState(isAnchorMirrored: boolean, followPager = false) {
   const store = TabsPrimitives.useStore();
 
   const readIndicator = useCallback(() => {
     const { variant, layout } = selectExtra(store.config.get());
+    const strip = layout.strip.get();
+    const pager = followPager ? strip.pager : undefined;
 
     return {
+      pager,
       variant,
-      isScrollView: layout.isScrollView.get(),
-      activeMeasurements: layout.measurements.get(store.value.get()),
+      isScrollView: strip.isScrollView,
+      activeMeasurements: pager
+        ? undefined
+        : layout.measurements.get(store.value.get()),
       listWidth: isAnchorMirrored ? layout.listWidth.get() : 0,
     };
-  }, [store, isAnchorMirrored]);
+  }, [store, isAnchorMirrored, followPager]);
 
   return useTracked(readIndicator);
 }
@@ -92,8 +97,9 @@ function useTabsMeasurements(): MeasurementsContextValue {
       listWidth: layout.listWidth.get(),
       setListWidth: (width: number) => layout.listWidth.set(width),
       variant,
-      isScrollView: layout.isScrollView.get(),
-      setIsScrollView: (scroll: boolean) => layout.isScrollView.set(scroll),
+      isScrollView: layout.strip.get().isScrollView,
+      setIsScrollView: (scroll: boolean) =>
+        layout.strip.set((state) => ({ ...state, isScrollView: scroll })),
     };
   }, [store]);
 
@@ -122,7 +128,8 @@ function useTriggerLayout({
   ref,
   value,
   onLayout,
-}: Pick<TabsTriggerProps, 'ref' | 'value' | 'onLayout'> & {
+  isDisabled,
+}: Pick<TabsTriggerProps, 'ref' | 'value' | 'onLayout' | 'isDisabled'> & {
   layout: TabsLayoutStore;
 }) {
   const isInScrollView = useContext(TabsScrollContext);
@@ -150,7 +157,14 @@ function useTriggerLayout({
   // before paint; on the first mount the list measures every trigger.
   useLayoutEffect(() => {
     if (!isInScrollView) layout.measureTrigger(value);
-  }, [layout, value, isInScrollView]);
+    if (!isDisabled) return;
+
+    const disabledValues = (layout.disabledValues ??= new Set());
+    disabledValues.add(value);
+    return () => {
+      disabledValues.delete(value);
+    };
+  }, [layout, value, isInScrollView, isDisabled]);
 
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
@@ -187,8 +201,9 @@ function useTabsScroll({
   const listRef = useRef<LegendListRefLike>(null);
 
   useLayoutEffect(() => {
-    layout.isScrollView.set(true);
-    return () => layout.isScrollView.set(false);
+    layout.strip.set((state) => ({ ...state, isScrollView: true }));
+    return () =>
+      layout.strip.set((state) => ({ ...state, isScrollView: false }));
   }, [layout]);
 
   const { handleItemSizeChanged, geometry } = useLegendListGeometry({

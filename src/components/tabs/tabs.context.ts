@@ -5,6 +5,7 @@ import {
   type Cell,
   type Source,
 } from '@heroui-native/store-core';
+import type { SharedValue } from 'react-native-reanimated';
 import type { ViewRef } from '../../helpers/internal/types';
 import type { LegendListRefLike } from '../../optional/legend-list';
 import type { TabsValue } from '../../primitives/tabs';
@@ -13,7 +14,16 @@ import { getScrollViewPosition, type TabsScrollAlign } from './tabs.utils';
 
 // --------------------------------------------------
 
+type PagerGeometry = {
+  keys: readonly string[];
+  mirror: boolean;
+  progress: SharedValue<number>;
+};
+
 type TabsLayoutStore = {
+  strip: Cell<{ isScrollView: boolean; pager?: PagerGeometry }>;
+  disabledValues?: Set<string>;
+  refreshPages?: () => void;
   measurements: {
     get(key: TabsValue): ItemMeasurements | undefined;
     at(key: TabsValue): Source<ItemMeasurements | undefined>;
@@ -28,7 +38,6 @@ type TabsLayoutStore = {
    * for a fixed list, the scroll content for `Tabs.ScrollView`.
    */
   listWidth: Cell<number>;
-  isScrollView: Cell<boolean>;
   listNode: { current: ViewRef | null };
   triggerNodes: Map<string, ViewRef>;
   /**
@@ -98,10 +107,12 @@ function createTabsLayoutStore(): TabsLayoutStore {
   };
 
   return {
+    strip: signal<{ isScrollView: boolean; pager?: PagerGeometry }>({
+      isScrollView: false,
+    }),
     measurements,
     measurementsRecord,
     listWidth: signal(0),
-    isScrollView: signal(false),
     listNode,
     triggerNodes,
     setMeasurements,
@@ -173,13 +184,19 @@ function connectLegendListGeometry(
   };
 
   const state = list.getState();
+  const refresh = () => {
+    const pager = layout.strip.peek().pager;
+    if (!pager) return sync(value.get());
+    batch(() => pager.keys.forEach(sync));
+  };
+  layout.refreshPages = refresh;
   const unsubscribeHeight = state.listen('otherAxisSize', (next) => {
     dimensions.height = next;
-    sync(value.get());
+    refresh();
   });
   const unsubscribeTotal = state.listen('totalSize', (next) => {
     dimensions.total = next;
-    sync(value.get());
+    refresh();
   });
 
   let unsubscribePosition = noop;
@@ -195,19 +212,21 @@ function connectLegendListGeometry(
     sync(key);
   };
   follow();
+  if (layout.strip.peek().pager) refresh();
   const selection = value.subscribe(follow);
 
   return {
     sync,
     resize(width: number) {
       dimensions.viewport = width;
-      sync(value.get());
+      refresh();
     },
     disconnect: () => {
       unsubscribeHeight();
       unsubscribeTotal();
       unsubscribePosition();
       selection.dispose();
+      if (layout.refreshPages === refresh) layout.refreshPages = undefined;
     },
   };
 }
@@ -288,4 +307,4 @@ export {
   scrollListToTab,
   scrollToKeyAligned,
 };
-export type { TabsLayoutStore, TabsStyleConfig };
+export type { PagerGeometry, TabsLayoutStore, TabsStyleConfig };

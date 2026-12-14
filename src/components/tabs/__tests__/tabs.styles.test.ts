@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { tabsClassNames } from '../tabs.styles';
+import { tabsClassNames, tabsStyleSheet } from '../tabs.styles';
 
 describe('tabsClassNames', () => {
   it('switches the list and both scroll slots together without leaking primary styles', () => {
@@ -89,5 +89,16 @@ describe('tabsClassNames', () => {
     expect(classes).toContain(
       'tabs__indicator--variant-primary--is-scroll-view'
     );
+  });
+});
+
+describe('native page layout', () => {
+  it('fills the bounded viewport without forcing an intrinsic height on standalone panels', () => {
+    expect(tabsStyleSheet.page).toMatchObject({
+      width: '100%',
+      height: '100%',
+    });
+    expect(tabsClassNames.content()).not.toContain('flex-1');
+    expect(tabsClassNames.content({ className: 'flex-1' })).toContain('flex-1');
   });
 });

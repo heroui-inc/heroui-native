@@ -3141,6 +3141,10 @@ msgstr "Surface variant"
 msgid "Swimming pool"
 msgstr "Swimming pool"
 
+#: src/app/(home)/components/tabs.tsx
+msgid "Swipeable tabs"
+msgstr "Swipeable tabs"
+
 #: src/app/(home)/components/control-field.tsx
 #: src/app/(home)/components/switch.tsx
 msgid "Switch between light and dark theme"

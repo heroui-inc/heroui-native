@@ -1,8 +1,8 @@
 import { countSubscribers } from '@heroui-native/store-core/testing';
 import { act, render, renderHook, screen } from '@testing-library/react-native';
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { Pressable, Text } from 'react-native';
-import { pressByTestId } from 'test-utils';
+import { createRenderCounter, pressByTestId, renderModes } from 'test-utils';
 import { Root, Trigger, useStore } from '../../../primitives/tabs';
 import { createTabsLayoutStore, type TabsStyleConfig } from '../tabs.context';
 import {
@@ -20,6 +20,29 @@ import type {
 } from '../tabs.types';
 
 describe('useTriggerLayout', () => {
+  it('updates disabled swipe destinations when a trigger is recycled or enabled', async () => {
+    const layout = createTabsLayoutStore();
+    function Button({
+      value,
+      isDisabled,
+    }: {
+      value: string;
+      isDisabled: boolean;
+    }) {
+      useTriggerLayout({ layout, value, isDisabled });
+      return null;
+    }
+    const { rerender } = await render(<Button value="a" isDisabled={false} />);
+    expect(layout.disabledValues).toBeUndefined();
+    await rerender(<Button value="a" isDisabled />);
+    expect(layout.disabledValues?.has('a')).toBe(true);
+    await rerender(<Button value="b" isDisabled />);
+    expect(layout.disabledValues?.has('a')).toBe(false);
+    expect(layout.disabledValues?.has('b')).toBe(true);
+    await rerender(<Button value="b" isDisabled={false} />);
+    expect(layout.disabledValues?.size).toBe(0);
+  });
+
   it('keeps the replacement trigger registered when the old one unmounts', async () => {
     const layout = createTabsLayoutStore();
     function Button() {
@@ -50,6 +73,98 @@ describe('useTriggerLayout', () => {
 });
 
 describe('useTabsSubscription', () => {
+  describe.each(renderModes)('%s', (_mode, renderIn) => {
+    it.each(['uncontrolled', 'controlled'])(
+      'reports %s changes without re-rendering the analytics listener',
+      async (mode) => {
+        const ref = createRef<TabsRootRef>();
+        const renders = createRenderCounter();
+        const track = jest.fn();
+
+        function SettingsTabs() {
+          const [value, setValue] = useState('general');
+          const selection =
+            mode === 'controlled'
+              ? { value, onValueChange: setValue }
+              : { defaultValue: 'general' };
+
+          return (
+            <Root ref={ref} {...selection}>
+              <Trigger value="general" testID="general" />
+              <Trigger value="profile" testID="profile" />
+            </Root>
+          );
+        }
+
+        function Analytics() {
+          renders.count('analytics');
+          useTabsSubscription(ref, { callback: track });
+
+          return <SettingsTabs />;
+        }
+
+        await renderIn(<Analytics />);
+        renders.clear();
+
+        await pressByTestId('profile');
+        await pressByTestId('general');
+
+        expect(track.mock.calls).toEqual([
+          ['profile', 'general'],
+          ['general', 'profile'],
+        ]);
+        expect(renders.get('analytics')).toBe(0);
+      }
+    );
+  });
+
+  it('tracks accepted values across control changes and replaces an aborted signal', async () => {
+    const ref = createRef<TabsRootRef>();
+    const first = new AbortController();
+    const second = new AbortController();
+    const callback = jest.fn();
+    const request = jest.fn();
+
+    function Example({
+      value,
+      signal,
+    }: {
+      value?: string;
+      signal: AbortSignal;
+    }) {
+      useTabsSubscription(ref, { callback, signal });
+      return (
+        <Root ref={ref} value={value} defaultValue="a" onValueChange={request}>
+          <Trigger value="b" testID="b" />
+        </Root>
+      );
+    }
+
+    const { rerender } = await render(
+      <Example value="a" signal={first.signal} />
+    );
+    await pressByTestId('b');
+    expect(request).toHaveBeenCalledWith('b');
+    expect(callback).not.toHaveBeenCalled();
+
+    await rerender(<Example value="b" signal={first.signal} />);
+    expect(callback.mock.calls).toEqual([['b', 'a']]);
+    first.abort();
+    await rerender(<Example value="" signal={first.signal} />);
+    expect(callback).toHaveBeenCalledTimes(1);
+
+    await rerender(<Example value="" signal={second.signal} />);
+    await rerender(<Example signal={second.signal} />);
+    expect(ref.current!.getValue()).toBeUndefined();
+    await pressByTestId('b');
+    expect(callback.mock.calls).toEqual([
+      ['b', 'a'],
+      [undefined, ''],
+      ['b', undefined],
+    ]);
+    expect(ref.current!.getValue()).toBe('b');
+  });
+
   it('uses the latest callback without resubscribing and stops on unmount', async () => {
     const ref = createRef<TabsRootRef>();
     function Listener(options: TabsSubscribeOptions) {

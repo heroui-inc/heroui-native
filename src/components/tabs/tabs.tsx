@@ -16,6 +16,7 @@ import {
   type LayoutChangeEvent,
   type ScrollViewProps,
 } from 'react-native';
+import { useAnimatedStyle } from 'react-native-reanimated';
 import {
   ThemeBackground,
   useHasDefaultThemeBackground,
@@ -48,7 +49,12 @@ import {
   SEPARATOR_MOTION,
   TRIGGER_MOTION,
 } from './tabs.constants';
-import { createTabsLayoutStore, type TabsStyleConfig } from './tabs.context';
+import { TabsContent } from './tabs.content';
+import {
+  createTabsLayoutStore,
+  type PagerGeometry,
+  type TabsStyleConfig,
+} from './tabs.context';
 import {
   TabsScrollContext,
   useIndicatorState,
@@ -56,9 +62,10 @@ import {
   useTabsStyleConfig,
   useTriggerLayout,
 } from './tabs.hooks';
+import { TabsPager } from './tabs.pager';
+import { interpolatePageFrame } from './tabs.pager.utils';
 import { tabsClassNames, tabsStyleSheet } from './tabs.styles';
 import type {
-  TabsContentProps,
   TabsIndicatorProps,
   TabsLabelProps,
   TabsListBackgroundProps,
@@ -190,7 +197,7 @@ const TabsList = ({ ref, ...props }: TabsListProps) => {
   // is already computed on the New Architecture, so one synchronous pass
   // places the indicator on the first frame. No `onLayout` round trip.
   useLayoutEffect(() => {
-    if (layout.isScrollView.get()) return;
+    if (layout.strip.get().isScrollView) return;
     layout.listNode.current?.measure((_x, _y, width) => {
       layout.listWidth.set(width);
     });
@@ -200,7 +207,7 @@ const TabsList = ({ ref, ...props }: TabsListProps) => {
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
       onLayout?.(event);
-      if (!layout.isScrollView.get()) {
+      if (!layout.strip.get().isScrollView) {
         layout.listWidth.set(event.nativeEvent.layout.width);
       }
     },
@@ -400,6 +407,7 @@ const TabsTrigger = ({ ref, ...props }: TabsTriggerProps) => {
     layout,
     ref,
     value,
+    isDisabled,
     onLayout,
   });
 
@@ -501,6 +509,61 @@ const TabsLabel = ({ ref, ...props }: TabsLabelProps) => {
 
 // --------------------------------------------------
 
+const PagerIndicator = ({
+  pager: { keys, progress, mirror },
+  animation: _animation,
+  className,
+  style,
+  ...props
+}: TabsIndicatorProps & { pager: PagerGeometry }) => {
+  const { layout, variant } = useTabsStyleConfig();
+  const mirrored = getIsIndicatorAnchorMirrored(
+    I18nManager.isRTL,
+    I18nManager.doLeftAndRightSwapInRTL
+  );
+  const { frames, listWidth, isScrollView } = useTracked(
+    useCallback(
+      () => ({
+        frames: keys.map((key) => layout.measurements.get(key)),
+        listWidth: mirrored ? layout.listWidth.get() : 0,
+        isScrollView: layout.strip.get().isScrollView,
+      }),
+      [keys, layout, mirrored]
+    )
+  );
+  const position = useAnimatedStyle(() => {
+    const offset = progress.get();
+    const frame = interpolatePageFrame(
+      frames,
+      mirror ? frames.length - 1 - offset : offset
+    );
+    if (!frame || (mirrored && !listWidth)) return { opacity: 0 };
+    return {
+      opacity: 1,
+      width: frame.width,
+      height: frame.height,
+      transform: [
+        {
+          translateX: getIndicatorTranslateX({
+            tabX: frame.x,
+            tabWidth: frame.width,
+            isAnchorMirrored: mirrored,
+            listWidth,
+          }),
+        },
+      ],
+    };
+  });
+  return (
+    <MotionIndicator
+      {...props}
+      className={tabsClassNames.indicator({ variant, isScrollView, className })}
+      style={[position, style]}
+      data-ready={frames.some(Boolean)}
+    />
+  );
+};
+
 const TabsIndicator = ({ ref, ...props }: TabsIndicatorProps) => {
   const { children, className, style, animation, ...restProps } = props;
 
@@ -519,8 +582,11 @@ const TabsIndicator = ({ ref, ...props }: TabsIndicatorProps) => {
     I18nManager.doLeftAndRightSwapInRTL
   );
 
-  const { variant, isScrollView, activeMeasurements, listWidth } =
-    useIndicatorState(isAnchorMirrored);
+  const { variant, isScrollView, activeMeasurements, listWidth, pager } =
+    useIndicatorState(
+      isAnchorMirrored,
+      animation !== false && !isAllAnimationsDisabled
+    );
 
   const indicatorClassName = tabsClassNames.indicator({
     variant,
@@ -583,6 +649,8 @@ const TabsIndicator = ({ ref, ...props }: TabsIndicatorProps) => {
     isAnchorMirrored,
     listWidth,
   ]);
+
+  if (pager) return <PagerIndicator ref={ref} {...props} pager={pager} />;
 
   return (
     <MotionIndicator
@@ -648,25 +716,6 @@ const TabsSeparator = ({ ref, ...props }: TabsSeparatorProps) => {
 
 // --------------------------------------------------
 
-const TabsContent = ({ ref, ...props }: TabsContentProps) => {
-  const { children, value, className, ...restProps } = props;
-
-  const contentClassName = tabsClassNames.content({ className });
-
-  return (
-    <TabsPrimitives.Content
-      ref={ref}
-      value={value}
-      className={contentClassName}
-      {...restProps}
-    >
-      {children}
-    </TabsPrimitives.Content>
-  );
-};
-
-// --------------------------------------------------
-
 TabsRoot.displayName = DISPLAY_NAME.ROOT;
 TabsList.displayName = DISPLAY_NAME.LIST;
 TabsListBackground.displayName = DISPLAY_NAME.LIST_BACKGROUND;
@@ -675,7 +724,6 @@ TabsTrigger.displayName = DISPLAY_NAME.TRIGGER;
 TabsLabel.displayName = DISPLAY_NAME.LABEL;
 TabsIndicator.displayName = DISPLAY_NAME.INDICATOR;
 TabsSeparator.displayName = DISPLAY_NAME.SEPARATOR;
-TabsContent.displayName = DISPLAY_NAME.CONTENT;
 
 /**
  * Compound Tabs component with sub-components
@@ -699,6 +747,8 @@ TabsContent.displayName = DISPLAY_NAME.CONTENT;
  *
  * @component Tabs.Separator - Visual separator between tabs
  *
+ * @component Tabs.Pager - Optional native swipeable viewport for content panels
+ *
  * @component Tabs.Content - Content panel for each tab
  *
  * @see Full documentation: https://heroui.com/docs/native/components/tabs
@@ -718,6 +768,8 @@ const Tabs = Object.assign(TabsRoot, {
   Indicator: TabsIndicator,
   /** Visual separator between tabs */
   Separator: TabsSeparator,
+  /** Native swipeable pages with lazy content. */
+  Pager: TabsPager,
   /** Content panel for each tab */
   Content: TabsContent,
 });

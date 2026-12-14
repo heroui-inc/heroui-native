@@ -4,9 +4,9 @@
  * styled components.
  */
 import { render } from '@testing-library/react-native';
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { Text } from 'react-native';
-import { pressByTestId } from 'test-utils';
+import { createRenderCounter, pressByTestId, renderModes } from 'test-utils';
 import {
   Content,
   Header,
@@ -19,6 +19,7 @@ import type {
   AccordionItemContextValue,
   AccordionRootRef,
   AccordionStyleConfig,
+  AccordionSubscribeOptions,
 } from '../accordion.types';
 
 const extra: AccordionStyleConfig = {
@@ -32,6 +33,94 @@ const extra: AccordionStyleConfig = {
 type Results = Record<string, AccordionItemContextValue>;
 
 describe('useAccordionSubscription', () => {
+  describe.each(renderModes)('%s', (_mode, renderIn) => {
+    it.each(['uncontrolled', 'controlled'])(
+      'reports %s changes without re-rendering the analytics listener',
+      async (mode) => {
+        const ref = createRef<AccordionRootRef>();
+        const renders = createRenderCounter();
+        const track = jest.fn();
+
+        function FaqItems() {
+          const [value, setValue] = useState<string[]>([]);
+          const selection =
+            mode === 'controlled'
+              ? { value, onValueChange: setValue }
+              : { defaultValue: [] };
+
+          return (
+            <Root ref={ref} selectionMode="multiple" {...selection}>
+              <Item value="shipping">
+                <Trigger testID="shipping" />
+              </Item>
+            </Root>
+          );
+        }
+
+        function Analytics() {
+          renders.count('analytics');
+          useAccordionSubscription(ref, { callback: track });
+
+          return <FaqItems />;
+        }
+
+        await renderIn(<Analytics />);
+        renders.clear();
+
+        await pressByTestId('shipping');
+        await pressByTestId('shipping');
+
+        expect(track.mock.calls).toEqual([
+          [['shipping'], []],
+          [[], ['shipping']],
+        ]);
+        expect(renders.get('analytics')).toBe(0);
+      }
+    );
+  });
+
+  it('uses the latest callback without resubscribing or reporting rejected changes', async () => {
+    const ref = createRef<AccordionRootRef>();
+    const first = jest.fn();
+    const second = jest.fn();
+    const request = jest.fn();
+
+    function Listener({ callback }: AccordionSubscribeOptions) {
+      useAccordionSubscription(ref, { callback });
+      return null;
+    }
+
+    const tree = (
+      value: string,
+      callback?: AccordionSubscribeOptions['callback']
+    ) => (
+      <Root
+        ref={ref}
+        selectionMode="single"
+        value={value}
+        onValueChange={request}
+      >
+        <Item value="b">
+          <Trigger testID="b" />
+        </Item>
+        {callback && <Listener callback={callback} />}
+      </Root>
+    );
+
+    const { rerender } = await render(tree('a'));
+    const subscribe = jest.spyOn(ref.current!, 'subscribe');
+
+    await rerender(tree('a', first));
+    await pressByTestId('b');
+    expect(request).toHaveBeenCalledWith('b');
+    expect(first).not.toHaveBeenCalled();
+
+    await rerender(tree('b', second));
+    expect(subscribe).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+    expect(second.mock.calls).toEqual([['b', 'a']]);
+  });
+
   it('replaces an aborted subscription when the signal changes and cleans up on unmount', async () => {
     const ref = createRef<AccordionRootRef>();
     const callback = jest.fn();

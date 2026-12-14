@@ -11,6 +11,19 @@ import type {
 import type { ScrollViewRef, ViewRef } from '../../helpers/internal/types';
 import type * as TabsPrimitivesTypes from '../../primitives/tabs';
 
+export interface TabsPagerProps extends Pick<ViewProps, 'style' | 'testID'> {
+  /** Direct Tabs.Content children in swipe order. */
+  children: React.ReactNode;
+  className?: string;
+  /** Enable native horizontal gestures. Defaults to true. */
+  isSwipeEnabled?: boolean;
+  /** Mount pages on demand and retain them after visiting. Defaults to true. */
+  isLazy?: boolean;
+  /** Neighbors mounted on each side before dragging. Defaults to zero. */
+  preloadDistance?: number;
+  renderPlaceholder?: (value: string) => React.ReactNode;
+}
+
 /**
  * Props for the Tabs root component
  */

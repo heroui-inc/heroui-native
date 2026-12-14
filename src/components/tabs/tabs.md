@@ -36,6 +36,7 @@ import { Tabs } from 'heroui-native';
 - **Tabs.Label**: Text content for tab triggers. Displays the tab title with appropriate styling.
 - **Tabs.Indicator**: Animated visual indicator for active tab. Smoothly transitions between tabs using spring or timing animations.
 - **Tabs.Separator**: Visual separator between tabs. Shows when the current tab value is not in the `betweenValues` array, with animated opacity transitions.
+- **Tabs.Pager** wraps direct content panels for [native swiping](#swipeable-pages-android-and-ios).
 - **Tabs.Content**: Container for tab panel content. Shows content when its value matches the active tab.
 
 ## Usage
@@ -305,6 +306,97 @@ The indicator moves and resizes to the selected tab with a 180 ms spring; its fi
 />
 ```
 
+### Swipeable pages (Android and iOS)
+
+Install `react-native-pager-view` version 9.0.7 or a compatible 9.x release
+and rebuild the native app. Give `Tabs.Pager` a bounded height and use direct
+`Tabs.Content` children with unique values in swipe order.
+
+```tsx
+<Tabs defaultValue="photos">
+  <Tabs.List>
+    <Tabs.Indicator />
+    <Tabs.Trigger value="photos">
+      <Tabs.Label>Photos</Tabs.Label>
+    </Tabs.Trigger>
+    <Tabs.Trigger value="saved">
+      <Tabs.Label>Saved</Tabs.Label>
+    </Tabs.Trigger>
+  </Tabs.List>
+  <Tabs.Pager style={{ height: 320 }}>
+    <Tabs.Content value="photos">
+      <Photos />
+    </Tabs.Content>
+    <Tabs.Content value="saved">
+      <Saved />
+    </Tabs.Content>
+  </Tabs.Pager>
+</Tabs>
+```
+
+The root owns selection for both taps and swipes. With `defaultValue`, a
+settled swipe updates the store directly. With `value`, a swipe requests a
+change through `onValueChange`. If the parent keeps the previous value,
+the pager returns to that page.
+
+To observe accepted changes without rendering the parent, attach a ref to
+`Tabs` and call [`useTabsSubscription`](#listening-to-changes). The callback
+runs once per accepted change, including external updates to `value`.
+Dragging, cancellation, disabled destinations and rejected requests do
+not emit a selection.
+
+Pages mount lazily. A drag prepares neighboring pages. Set `preloadDistance={1}`
+to prepare them before dragging, or `isLazy={false}` to mount all pages.
+`renderPlaceholder(value)` fills unloaded pages. Set `isSwipeEnabled={false}`
+to allow only programmatic and trigger navigation.
+
+Visited pages stay mounted with active effects so the native pager can show
+two pages during a swipe. `disableActivity` discards a page when it leaves
+the loaded range. For automatic height or paused effects, use standalone
+`Tabs.Content` without the native peer.
+
+### Vertical lists inside panels
+
+Use React Native's `ScrollView` or `FlatList`, or import `LegendList` from
+`@legendapp/list/react-native`. Each list owns its vertical scrolling and
+keeps its usual props, ref and event handlers. `Tabs.ScrollView` is for the
+horizontal trigger strip.
+
+Give the lists a bounded viewport. For example, inside a full-height screen,
+let the root and panels fill the available space with `flex-1`.
+
+```tsx
+<Tabs defaultValue="about" className="flex-1">
+  <Tabs.List>
+    <Tabs.Indicator />
+    <Tabs.Trigger value="about">
+      <Tabs.Label>About</Tabs.Label>
+    </Tabs.Trigger>
+    <Tabs.Trigger value="posts">
+      <Tabs.Label>Posts</Tabs.Label>
+    </Tabs.Trigger>
+    <Tabs.Trigger value="saved">
+      <Tabs.Label>Saved</Tabs.Label>
+    </Tabs.Trigger>
+  </Tabs.List>
+  <Tabs.Content value="about" className="flex-1">
+    <ScrollView>
+      <Biography />
+    </ScrollView>
+  </Tabs.Content>
+  <Tabs.Content value="posts" className="flex-1">
+    <FlatList data={posts} renderItem={renderPost} />
+  </Tabs.Content>
+  <Tabs.Content value="saved" className="flex-1">
+    <LegendList data={saved} renderItem={renderPost} />
+  </Tabs.Content>
+</Tabs>
+```
+
+To add horizontal swiping, wrap the three `Tabs.Content` panels together in
+`<Tabs.Pager className="flex-1">`. Keep each list directly inside its panel
+so it can measure the viewport and handle vertical gestures.
+
 ## Example
 
 ```tsx
@@ -458,7 +550,7 @@ Each part carries its state as `data-*` attributes, always `"true"` or `"false"`
 | `variant`       | `'primary' \| 'secondary'`   | `'primary'` | Visual variant of the tabs                                                                |
 | `className`     | `string`                     | -           | Additional CSS classes for the container                                                  |
 | `animation`     | `"disable-all" \| undefined` | `undefined` | Animation configuration. Use `"disable-all"` to disable all animations including children |
-| `onValueChange` | `(value: string) => void`    | -           | Called when the user selects another tab (not when the selected tab is pressed again)     |
+| `onValueChange` | `(value: string) => void`    | -           | Requests a different tab on press or when a swipe settles                                 |
 | `...ViewProps`  | `ViewProps`                  | -           | All standard React Native View props are supported                                        |
 
 ### Tabs.List
@@ -570,6 +662,19 @@ The first placement, and any while the selected tab is not measured yet, is inst
 | property  | animates | default             |
 | --------- | -------- | ------------------- |
 | `opacity` | The fade | `{ duration: 200 }` |
+
+### Tabs.Pager
+
+| Prop                           | Type                                 | Default  | Description                                                                  |
+| ------------------------------ | ------------------------------------ | -------- | ---------------------------------------------------------------------------- |
+| `children`                     | `React.ReactNode`                    | Required | Direct `Tabs.Content` children in swipe order, each with a unique value.     |
+| `isLazy`                       | `boolean`                            | `true`   | Mount pages when selected or within the preload range.                       |
+| `preloadDistance`              | `number`                             | `0`      | Number of neighboring pages to prepare on each side before a gesture starts. |
+| `isSwipeEnabled`               | `boolean`                            | `true`   | Allow horizontal gestures. Trigger presses still work when disabled.         |
+| `renderPlaceholder`            | `(value: string) => React.ReactNode` | —        | Render an unloaded page.                                                     |
+| `className`, `style`, `testID` | Corresponding view props             | —        | Configure the outer viewport.                                                |
+
+Set `defaultValue` or `value` on `Tabs` to a page value. When no page matches, the pager renders nothing. A completed swipe requests a selection once. If the destination trigger is disabled or the controlled parent declines the request, the pager returns to the accepted page.
 
 ### Tabs.Content
 

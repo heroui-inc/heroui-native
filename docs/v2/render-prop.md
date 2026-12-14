@@ -1,7 +1,5 @@
 # The `render` prop replaces `asChild`
 
-> Work in progress
-
 In v2, `asChild` is gone. The parts whose element you might replace take `render` instead: an element or a function that replaces the element the part renders. The part's children stay on the part.
 
 ```tsx

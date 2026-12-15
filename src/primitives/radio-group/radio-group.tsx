@@ -1,110 +1,65 @@
-import { createContext, forwardRef, useContext } from 'react';
 import { Pressable, View, type GestureResponderEvent } from 'react-native';
 import * as Render from '../render';
-import type {
-  IndicatorProps,
-  IndicatorRef,
-  ItemProps,
-  ItemRef,
-  RootProps,
-  RootRef,
-} from './radio-group.types';
+import {
+  StoreContext,
+  useItemState,
+  useRoot,
+  useStore,
+} from './radio-group.hooks';
+import type { ItemProps, ItemState, RootProps } from './radio-group.types';
 
-const RadioGroupContext = createContext<RootProps | null>(null);
+const Root = (props: RootProps) => {
+  const { store, viewRef, viewProps } = useRoot(props);
+  const Component = viewProps.render ? Render.View : View;
 
-const Root = forwardRef<RootRef, RootProps>(
-  (
-    {
-      value,
-      onValueChange,
-      isDisabled = false,
-      isInvalid = false,
-      variant,
-      ...viewProps
-    },
-    ref
-  ) => {
-    const Component = viewProps.render ? Render.View : View;
-
-    return (
-      <RadioGroupContext.Provider
-        value={{
-          value,
-          isDisabled,
-          onValueChange,
-          isInvalid,
-          variant,
-        }}
-      >
-        <Component ref={ref} role="radiogroup" {...viewProps} />
-      </RadioGroupContext.Provider>
-    );
-  }
-);
+  return (
+    <StoreContext.Provider value={store}>
+      <Component ref={viewRef} role="radiogroup" {...viewProps} />
+    </StoreContext.Provider>
+  );
+};
 
 Root.displayName = 'HeroUINative.Primitive.RadioGroup.Root';
 
-function useRadioGroupContext() {
-  const context = useContext(RadioGroupContext);
-
-  if (!context) {
-    throw new Error(
-      'RadioGroup compound components cannot be rendered outside the RadioGroup component'
-    );
-  }
-
-  return context;
-}
-
 // --------------------------------------------------
 
-const Item = forwardRef<ItemRef, ItemProps>(
-  (
-    {
-      value: itemValue,
-      isDisabled: disabledProp = false,
-      onPress: onPressProp,
-      ...props
-    },
-    ref
-  ) => {
-    const { isDisabled, value, onValueChange } = useRadioGroupContext();
+type ItemViewProps = Omit<ItemProps, 'value' | 'isDisabled'> & {
+  state: ItemState;
+};
 
-    function onPress(ev: GestureResponderEvent) {
-      if (isDisabled || disabledProp) return;
-      onValueChange(itemValue);
-      onPressProp?.(ev);
-    }
+const ItemView = ({ state, onPress: onPressProp, ...props }: ItemViewProps) => {
+  const { setValue } = useStore();
+  const { value, isDisabled, isSelected } = state;
 
-    const Component = props.render ? Render.Pressable : Pressable;
+  function onPress(event: GestureResponderEvent) {
+    if (isDisabled) return;
 
-    return (
-      <Component
-        ref={ref}
-        role="radio"
-        onPress={onPress}
-        aria-checked={value === itemValue}
-        disabled={(isDisabled || disabledProp) ?? false}
-        accessibilityState={{
-          disabled: (isDisabled || disabledProp) ?? false,
-          checked: value === itemValue,
-        }}
-        {...props}
-      />
-    );
+    setValue(value);
+    onPressProp?.(event);
   }
-);
+
+  const Component = props.render ? Render.Pressable : Pressable;
+
+  return (
+    <Component
+      role="radio"
+      onPress={onPress}
+      aria-checked={isSelected}
+      disabled={isDisabled}
+      accessibilityState={{ disabled: isDisabled, checked: isSelected }}
+      {...props}
+    />
+  );
+};
+
+ItemView.displayName = 'HeroUINative.Primitive.RadioGroup.ItemView';
+
+const Item = ({ value, isDisabled, ...props }: ItemProps) => {
+  const state = useItemState(value, isDisabled);
+
+  return <ItemView state={state} {...props} />;
+};
 
 Item.displayName = 'HeroUINative.Primitive.RadioGroup.Item';
 
-// --------------------------------------------------
-
-const Indicator = forwardRef<IndicatorRef, IndicatorProps>((props, ref) => {
-  const Component = props.render ? Render.View : View;
-
-  return <Component ref={ref} role="presentation" {...props} />;
-});
-
-Indicator.displayName = 'HeroUINative.Primitive.RadioGroup.Indicator';
-
-export { Indicator, Item, Root, useRadioGroupContext };
+export { Item, ItemView, Root };

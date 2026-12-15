@@ -52,8 +52,7 @@ type ItemViewProps = Omit<ItemProps, 'value' | 'isDisabled'> & {
 
 /**
  * Provider + pressable of a tag whose state was read by the caller. Lets the
- * styled Item read the state once (it needs `isSelected` for its classes and
- * render props) and share that one subscription with the parts.
+ * styled Item share its selection and disabled state with all its parts.
  */
 const ItemView = ({
   state,

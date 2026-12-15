@@ -276,17 +276,7 @@ const TagGroupItem = ({ ref, ...props }: TagGroupItemProps) => {
       <TagGroupItemBackground />
     ) : null;
 
-  let content: React.ReactNode;
-  if (typeof children === 'function') {
-    content = children({ isSelected, isDisabled, isPressed });
-  } else {
-    const stringifiedChildren = childrenToString(children);
-    content = stringifiedChildren ? (
-      <TagGroupItemLabel>{stringifiedChildren}</TagGroupItemLabel>
-    ) : (
-      children
-    );
-  }
+  const text = childrenToString(children);
 
   return (
     <TagDataContext.Provider value={dataAttributes}>
@@ -302,7 +292,7 @@ const TagGroupItem = ({ ref, ...props }: TagGroupItemProps) => {
         {...dataAttributes}
       >
         {backgroundElement}
-        {content}
+        {text ? <TagGroupItemLabel>{text}</TagGroupItemLabel> : children}
       </MotionItem>
     </TagDataContext.Provider>
   );
@@ -402,8 +392,7 @@ TagGroupItemRemoveButton.displayName =
  * with optional empty state rendering.
  *
  * @component TagGroup.Item - Individual tag within the group. Supports string
- * children (auto-wrapped in TagGroup.ItemLabel), render function children,
- * or custom layouts.
+ * children (auto-wrapped in TagGroup.ItemLabel) or custom layouts.
  *
  * @component TagGroup.ItemBackground - Absolute-fill background container
  * behind the surface variant's tag. With no children, the active library

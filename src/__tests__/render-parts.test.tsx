@@ -41,6 +41,7 @@ import {
   Tabs,
   TagGroup,
   Toast,
+  useTagGroupItem,
   useToast,
   type ToastComponentProps,
 } from '../index';
@@ -659,6 +660,46 @@ beforeEach(() => {
 });
 afterEach(() => {
   warn.mockRestore();
+});
+
+it('updates a TagGroup child that reads selection without rerendering static siblings', async () => {
+  const renderStatic = jest.fn();
+
+  function StaticContent() {
+    renderStatic();
+    return null;
+  }
+
+  function Selection() {
+    const { isSelected } = useTagGroupItem();
+
+    return (
+      <TagGroup.ItemLabel>
+        {isSelected ? 'Selected' : 'News'}
+      </TagGroup.ItemLabel>
+    );
+  }
+
+  await renderInProvider(
+    <TagGroup selectionMode="single">
+      <TagGroup.List>
+        <TagGroup.Item value="news" testID="news">
+          <StaticContent />
+          <Selection />
+        </TagGroup.Item>
+      </TagGroup.List>
+    </TagGroup>
+  );
+
+  expect(renderStatic).toHaveBeenCalled();
+  renderStatic.mockClear();
+
+  await fireEvent.press(screen.getByTestId('news'));
+  expect(screen.getByText('Selected')).toBeTruthy();
+
+  await fireEvent.press(screen.getByTestId('news'));
+  expect(screen.getByText('News')).toBeTruthy();
+  expect(renderStatic).not.toHaveBeenCalled();
 });
 
 it('shares TagGroup state with rendered items, labels and remove buttons', async () => {

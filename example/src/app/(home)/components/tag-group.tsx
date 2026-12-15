@@ -3,12 +3,11 @@ import { useLingui } from '@lingui/react/macro';
 import {
   Avatar,
   Chip,
-  cn,
   Description,
   FieldError,
   Label,
   TagGroup,
-  useThemeColor,
+  useTagGroupItem,
 } from 'heroui-native';
 import React, { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -51,6 +50,25 @@ type CategoriesTagGroupProps = (
   ariaLabel?: string;
 };
 
+function CategoryIcon({
+  icon: Icon,
+  size,
+}: {
+  icon: typeof SquareArticleIcon;
+  size: number;
+}) {
+  const { isSelected } = useTagGroupItem();
+
+  return (
+    <Icon
+      size={size}
+      colorClassName={
+        isSelected ? 'accent-accent-soft-foreground' : 'accent-field-foreground'
+      }
+    />
+  );
+}
+
 /**
  * Reusable Categories TagGroup with News, Travel, and Gaming tags and icons.
  * Supports both single and multiple selection modes.
@@ -61,47 +79,20 @@ const CategoriesTagGroup: React.FC<CategoriesTagGroupProps> = ({
 }) => {
   const { t } = useLingui();
 
-  const getColorClassName = (isSelected: boolean) => {
-    return cn(
-      isSelected ? 'accent-accent-soft-foreground' : 'accent-field-foreground'
-    );
-  };
-
   return (
     <TagGroup aria-label={ariaLabel ?? t`Categories`} {...selection}>
       <TagGroup.List className="justify-center">
         <TagGroup.Item value="news">
-          {({ isSelected }) => (
-            <>
-              <SquareArticleIcon
-                size={16}
-                colorClassName={getColorClassName(isSelected)}
-              />
-              <TagGroup.ItemLabel>{t`News`}</TagGroup.ItemLabel>
-            </>
-          )}
+          <CategoryIcon icon={SquareArticleIcon} size={16} />
+          <TagGroup.ItemLabel>{t`News`}</TagGroup.ItemLabel>
         </TagGroup.Item>
         <TagGroup.Item value="travel">
-          {({ isSelected }) => (
-            <>
-              <GlobeIcon
-                size={14}
-                colorClassName={getColorClassName(isSelected)}
-              />
-              <TagGroup.ItemLabel>{t`Travel`}</TagGroup.ItemLabel>
-            </>
-          )}
+          <CategoryIcon icon={GlobeIcon} size={14} />
+          <TagGroup.ItemLabel>{t`Travel`}</TagGroup.ItemLabel>
         </TagGroup.Item>
         <TagGroup.Item value="gaming">
-          {({ isSelected }) => (
-            <>
-              <RocketIcon
-                size={14}
-                colorClassName={getColorClassName(isSelected)}
-              />
-              <TagGroup.ItemLabel>{t`Gaming`}</TagGroup.ItemLabel>
-            </>
-          )}
+          <CategoryIcon icon={RocketIcon} size={14} />
+          <TagGroup.ItemLabel>{t`Gaming`}</TagGroup.ItemLabel>
         </TagGroup.Item>
       </TagGroup.List>
     </TagGroup>
@@ -329,9 +320,6 @@ const WithRemoveButtonFullContent = () => {
     { id: 'svelte', name: 'Svelte' },
   ]);
 
-  const themeColorBackground = useThemeColor('background');
-  const themeColorAccentForeground = useThemeColor('accent-foreground');
-
   const onRemoveTags = (value: string) => {
     setTags((prev) => prev.filter((tag) => tag.id !== value));
   };
@@ -345,60 +333,50 @@ const WithRemoveButtonFullContent = () => {
       <TagGroup selectionMode="single" onRemove={onRemoveTags}>
         <Label>{t`Default Remove Button`}</Label>
         <TagGroup.List
-          renderEmptyState={() => (
-            <AppText className="text-sm text-muted p-1">
-              {t`No categories found`}
-            </AppText>
-          )}
-        >
-          {tags.map((tag) => (
+          items={tags}
+          renderItem={({ item: tag }) => (
             <AnimatedTagGroupItem
-              key={tag.id}
               value={tag.id}
               layout={LinearTransition.springify()}
             >
               <TagGroup.ItemLabel>{tag.name}</TagGroup.ItemLabel>
               <TagGroup.ItemRemoveButton />
             </AnimatedTagGroupItem>
-          ))}
-        </TagGroup.List>
+          )}
+          renderEmptyState={() => (
+            <AppText className="text-sm text-muted p-1">
+              {t`No categories found`}
+            </AppText>
+          )}
+        />
         <Description>{t`Tap the X to remove tags`}</Description>
       </TagGroup>
 
       <TagGroup selectionMode="single" onRemove={onRemoveFrameworks}>
         <Label>{t`Custom Remove Button`}</Label>
         <TagGroup.List
+          items={frameworks}
+          renderItem={({ item: framework }) => (
+            <AnimatedTagGroupItem
+              value={framework.id}
+              layout={LinearTransition.springify()}
+            >
+              <TagGroup.ItemLabel>{framework.name}</TagGroup.ItemLabel>
+              <TagGroup.ItemRemoveButton
+                className="p-0.5 bg-muted data-[selected=true]:bg-accent-soft-foreground"
+                iconProps={{
+                  colorClassName:
+                    'accent-background data-[selected=true]:accent-accent-foreground',
+                }}
+              />
+            </AnimatedTagGroupItem>
+          )}
           renderEmptyState={() => (
             <AppText className="text-sm text-muted p-1">
               {t`No frameworks found`}
             </AppText>
           )}
-        >
-          {frameworks.map((framework) => (
-            <AnimatedTagGroupItem
-              key={framework.id}
-              value={framework.id}
-              layout={LinearTransition.springify()}
-            >
-              {({ isSelected }) => (
-                <>
-                  <TagGroup.ItemLabel>{framework.name}</TagGroup.ItemLabel>
-                  <TagGroup.ItemRemoveButton
-                    className={cn(
-                      'p-0.5 bg-muted',
-                      isSelected && 'bg-accent-soft-foreground'
-                    )}
-                    iconProps={{
-                      color: isSelected
-                        ? themeColorAccentForeground
-                        : themeColorBackground,
-                    }}
-                  />
-                </>
-              )}
-            </AnimatedTagGroupItem>
-          ))}
-        </TagGroup.List>
+        />
         <Description>{t`Custom remove button styles`}</Description>
       </TagGroup>
     </View>

@@ -24,5 +24,4 @@ export type {
   TagGroupVariant,
   TagKey,
   TagRemoveButtonIconProps,
-  TagRenderProps,
 } from './tag-group.types';

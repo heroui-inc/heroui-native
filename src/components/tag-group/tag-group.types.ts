@@ -50,18 +50,6 @@ export type TagGroupRootRef = TagGroupPrimitivesTypes.RootRef;
 export type TagKey = string | number;
 
 /**
- * Render props passed to TagGroup.Item's render function children
- */
-export interface TagRenderProps {
-  /** Whether the tag is currently selected */
-  isSelected: boolean;
-  /** Whether the tag is disabled (merged from root, disabledValues, and item prop) */
-  isDisabled: boolean;
-  /** Whether the tag is pressed */
-  isPressed: boolean;
-}
-
-/**
  * Props for the TagGroup root component.
  * Wraps the primitive Root with size, variant, and animation support.
  */
@@ -154,10 +142,6 @@ export type TagGroupItemBackgroundProps = ViewProps & {
 };
 
 /**
- * Props for the TagGroup.Item component.
- * Represents an individual tag within a TagGroup.
- */
-/**
  * Motion of a tag, or of its label, between states.
  * - `undefined`: default motion: the selected colors fade on the base
  *   timing (200 ms, `ease-out`)
@@ -172,10 +156,8 @@ export type TagGroupItemAnimation = MotionAnimation;
 
 export interface TagGroupItemProps
   extends Omit<TagGroupPrimitivesTypes.ItemProps, 'children' | 'style'> {
-  /** Tag content: string, elements, or a render function receiving TagRenderProps */
-  children?:
-    | React.ReactNode
-    | ((renderProps: TagRenderProps) => React.ReactNode);
+  /** Text is wrapped in TagGroup.ItemLabel. Custom parts can read useTagGroupItem(). */
+  children?: React.ReactNode;
 
   /**
    * Classes for the tag. Each state is a data attribute: `data-selected`,

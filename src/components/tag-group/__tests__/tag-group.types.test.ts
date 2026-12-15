@@ -66,7 +66,9 @@ function typeOnly(TagGroup: TagGroupComponent, users: User[]) {
   // @ts-expect-error keyExtractor must return a string
   TagGroup.List({ items: users, keyExtractor: (user) => user });
 
-  TagGroup.Item({ value: 'a' });
+  TagGroup.Item({ value: 'a', children: 'News' });
+  // @ts-expect-error Read item state in a child component with useTagGroupItem.
+  TagGroup.Item({ value: 'a', children: () => 'News' });
   // @ts-expect-error a tag needs a value
   TagGroup.Item({});
 }

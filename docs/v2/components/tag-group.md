@@ -30,6 +30,8 @@ const [selected, setSelected] = useState<string[]>(['news']);
 </TagGroup>;
 ```
 
+`TagGroup.Item` now accepts text and elements as children. Move logic that used function children into a child component and read `isSelected` and `isDisabled` with `useTagGroupItem()`. Remove imports of `TagRenderProps`. For styling, use `data-[selected=true]`, `data-[disabled=true]` and `data-[pressed=true]` on the tag or its parts. The `render` prop still replaces the native element.
+
 For uncontrolled selection, use `defaultValue` at mount. A defined `value` puts the parent in control. Removing the controlled value clears selection and returns the group to uncontrolled mode. In single mode a second press on the same tag clears it. In multiple mode each press toggles one tag. The default mode, `none`, disables selection and still allows presses and removal.
 
 When an uncontrolled group switches to multiple mode, the selected value becomes a one-element array. Switching to single mode retains the first tag. Switching to `none` clears selection.

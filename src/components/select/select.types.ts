@@ -393,20 +393,6 @@ export interface SelectListLabelProps extends TextProps {
 }
 
 /**
- * Render function props for SelectItem children
- */
-export interface SelectItemRenderProps {
-  /** Whether this item is currently selected */
-  isSelected: boolean;
-  /** The value of the item */
-  value: string;
-  /** Whether the item is disabled */
-  isDisabled: boolean;
-  /** Whether the item is pressed */
-  isPressed: boolean;
-}
-
-/**
  * Motion of an item: every change you style on `data-pressed`,
  * `data-selected` or `data-disabled`. The item has no pressed look by
  * default.
@@ -440,9 +426,9 @@ export interface SelectItemProps
   /** How the item moves between states, see {@link SelectItemAnimation} */
   animation?: SelectItemAnimation;
   /**
-   * Child elements to render inside the item, or a render function
+   * Custom item content. Read the current state with useSelectItem().
    */
-  children?: ReactNode | ((props: SelectItemRenderProps) => ReactNode);
+  children?: ReactNode;
 }
 
 /**

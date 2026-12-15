@@ -56,7 +56,12 @@ const SearchableSelectContent = () => {
   const insets = useSafeAreaInsets();
 
   const insetTop = insets.top + 12;
-  const maxDialogHeight = (height - insetTop) / 2;
+  // In landscape, the title, search field and keyboard can hide all results.
+  const compact = height < 520;
+  const marginHorizontal = compact ? Math.max(insets.left, insets.right) : 0;
+  const dialogHeight = compact
+    ? height - insetTop - insets.bottom - 40
+    : (height - insetTop) / 2;
 
   /**
    * Filters countries based on the search query.
@@ -79,9 +84,17 @@ const SearchableSelectContent = () => {
       <Select.Content
         presentation="dialog"
         classNames={{
-          content: cn('gap-2 rounded-3xl', isDark && 'bg-surface'),
+          content: cn(
+            'gap-2 rounded-3xl',
+            compact && 'p-3 gap-1',
+            isDark && 'bg-surface'
+          ),
         }}
-        style={{ marginTop: insetTop, height: maxDialogHeight }}
+        style={{
+          marginTop: insetTop,
+          height: dialogHeight,
+          marginHorizontal,
+        }}
         animation={{
           entering: FadeInDown.duration(250).easing(Easing.out(Easing.ease)),
           exiting: FadeOutDown.duration(200).easing(Easing.in(Easing.ease)),
@@ -100,7 +113,9 @@ const SearchableSelectContent = () => {
             placeholder={t`Search country...`}
             placeholderTextColor={themeColorMuted}
             className="p-3 rounded-xl bg-surface-secondary/80 text-foreground rtl:text-right"
-            autoFocus
+            autoFocus={!compact}
+            // eslint-disable-next-line lingui/no-unlocalized-strings -- Native keyboard action, localized by the OS.
+            returnKeyType="done"
             maxFontSizeMultiplier={1}
           />
         </View>

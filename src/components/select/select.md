@@ -225,49 +225,29 @@ Customize item appearance with custom content and indicators.
 </Select>
 ```
 
-### With Render Function
+### Custom item state
 
-Use a render function on `Select.Item` to access state and customize content based on selection.
+Pass JSX to `Select.Item`. Use state classes for styling or call `useSelectItem()` inside a child when the content depends on selection.
 
 ```tsx
-<Select>
-  <Select.Trigger>...</Select.Trigger>
-  <Select.Portal>
-    <Select.Overlay />
-    <Select.Content presentation="popover">
-      <Select.Item value="us" label="United States">
-        {({ isSelected, value, isDisabled }) => (
-          <>
-            <View className="flex-row items-center gap-3 flex-1">
-              <Text>🇺🇸</Text>
-              <Select.ItemLabel
-                className={
-                  isSelected ? 'text-accent font-medium' : 'text-foreground'
-                }
-              />
-            </View>
-            <Select.ItemIndicator />
-          </>
-        )}
-      </Select.Item>
-      <Select.Item value="uk" label="United Kingdom">
-        {({ isSelected }) => (
-          <>
-            <View className="flex-row items-center gap-3 flex-1">
-              <Text>🇬🇧</Text>
-              <Select.ItemLabel
-                className={
-                  isSelected ? 'text-accent font-medium' : 'text-foreground'
-                }
-              />
-            </View>
-            <Select.ItemIndicator />
-          </>
-        )}
-      </Select.Item>
-    </Select.Content>
-  </Select.Portal>
-</Select>
+import { Select, useSelectItem } from 'heroui-native';
+
+function CountryDescription() {
+  const { isSelected } = useSelectItem();
+
+  return (
+    <Select.ItemDescription>
+      {isSelected ? 'Current country' : 'Choose this country'}
+    </Select.ItemDescription>
+  );
+}
+
+// Inside Select.Content
+<Select.Item value="us" label="United States">
+  <Select.ItemLabel className="data-[selected=true]:text-accent" />
+  <CountryDescription />
+  <Select.ItemIndicator />
+</Select.Item>;
 ```
 
 ### With Item Description
@@ -717,27 +697,17 @@ Select.Close extends [CloseButton](../close-button/close-button.md) and automati
 
 ### Select.Item
 
-| prop                | type                                                         | default | description                                                                          |
-| ------------------- | ------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------ |
-| `children`          | `ReactNode \| ((props: SelectItemRenderProps) => ReactNode)` | -       | Custom item content. Defaults to label and indicator, or a render function           |
-| `value`             | `any`                                                        | -       | The value associated with this item (required)                                       |
-| `label`             | `string`                                                     | -       | The label text for this item (required)                                              |
-| `disabled`          | `boolean`                                                    | `false` | Whether this item is disabled. A disabled item is dimmed                             |
-| `className`         | `string`                                                     | -       | Classes for the item. It carries `data-pressed`, `data-selected` and `data-disabled` |
-| `style`             | `ViewStyle \| ((state) => ViewStyle)`                        | -       | Raw override: wins over className and the item's own motion                          |
-| `animation`         | `SelectItemAnimation`                                        | -       | How the item moves between states (200 ms by default; `false` for none)              |
-| `...PressableProps` | `PressableProps`                                             | -       | All standard React Native Pressable props are supported                              |
-
-#### SelectItemRenderProps
-
-When using a render function for `children`, the following props are provided:
-
-| property     | type      | description                             |
-| ------------ | --------- | --------------------------------------- |
-| `isSelected` | `boolean` | Whether this item is currently selected |
-| `value`      | `string`  | The value of the item                   |
-| `isDisabled` | `boolean` | Whether the item is disabled            |
-| `isPressed`  | `boolean` | Whether the item is pressed             |
+| prop                | type                                  | default          | description                                                                          |
+| ------------------- | ------------------------------------- | ---------------- | ------------------------------------------------------------------------------------ |
+| `children`          | `ReactNode`                           | -                | Custom item content. Defaults to the label and indicator                             |
+| `value`             | `string`                              | -                | The value associated with this item (required)                                       |
+| `label`             | `string`                              | -                | The label text for this item (required)                                              |
+| `closeOnPress`      | `boolean`                             | Single mode only | Close the popup after pressing this item                                             |
+| `disabled`          | `boolean`                             | `false`          | Whether this item is disabled. A disabled item is dimmed                             |
+| `className`         | `string`                              | -                | Classes for the item. It carries `data-pressed`, `data-selected` and `data-disabled` |
+| `style`             | `ViewStyle \| ((state) => ViewStyle)` | -                | Raw override: wins over className and the item's own motion                          |
+| `animation`         | `SelectItemAnimation`                 | -                | How the item moves between states (200 ms by default; `false` for none)              |
+| `...PressableProps` | `PressableProps`                      | -                | All standard React Native Pressable props are supported                              |
 
 ### Select.ItemLabel
 
@@ -756,6 +726,8 @@ When using a render function for `children`, the following props are provided:
 
 ### Select.ItemIndicator
 
+The indicator mounts only while its item is selected. For an always-mounted custom indicator, render a child of `Select.Item` that reads `isSelected` from `useSelectItem()`.
+
 | prop           | type                           | default | description                                                                                               |
 | -------------- | ------------------------------ | ------- | --------------------------------------------------------------------------------------------------------- |
 | `children`     | `ReactNode`                    | -       | Custom indicator content. Defaults to check icon                                                          |
@@ -773,6 +745,46 @@ When using a render function for `children`, the following props are provided:
 | `className`      | `string` | -                                 | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins                                                                        |
 
 ## Hooks
+
+### useSelectSubscription
+
+Use `useSelectSubscription` for analytics or other side effects. The listener receives the next and previous accepted selections without subscribing the calling component to renders. It does not fire on mount, on a repeated selection, or when a controlled parent rejects a request. A label change counts as a change even when the key stays the same.
+
+```tsx
+import { Select, useSelectSubscription, type SelectRef } from 'heroui-native';
+import { useRef } from 'react';
+
+function CityPicker() {
+  const ref = useRef<SelectRef>(null);
+
+  useSelectSubscription(ref, {
+    callback(next, previous) {
+      console.log('City changed', { next, previous });
+    },
+  });
+
+  return (
+    <Select ref={ref} defaultValue={{ value: 'kyiv', label: 'Kyiv' }}>
+      <Select.Trigger>
+        <Select.Value placeholder="Choose a city" />
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Overlay />
+        <Select.Content>
+          <Select.Item value="kyiv" label="Kyiv" />
+          <Select.Item value="lviv" label="Lviv" />
+        </Select.Content>
+      </Select.Portal>
+    </Select>
+  );
+}
+```
+
+The root ref keeps its native view methods. Use `ref.current?.getValue()` to read the current selection or `ref.current?.subscribe({ callback, signal })` to register a listener imperatively. Call the returned function to unsubscribe. Both APIs accept an optional `AbortSignal`. The hook cleans up on unmount.
+
+Single selection returns a `{ value, label }` option or `undefined`. Multiple selection returns an array, with `[]` for an empty selection. Use `defaultValue` to initialize uncontrolled selection once. Pass `value` and `onValueChange` for controlled selection. Removing a controlled value clears selection and returns control to the component.
+
+Each item tracks its own string key. For large controlled lists, keep the JSX children stable so the parent does not recreate every row when the selection changes.
 
 ### useSelect
 
@@ -846,20 +858,23 @@ const { selectState, progress, isDragging, isGestureReleaseAnimationRunning } =
 
 ### useSelectItem
 
-Hook to access the Select Item context. Returns the item's value and label.
+Read the item's key, label and current state inside a child of `Select.Item`.
 
 ```tsx
 import { useSelectItem } from 'heroui-native';
 
-const { itemValue, label } = useSelectItem();
+const { itemValue, label, isSelected, isDisabled, isPressed } = useSelectItem();
 ```
 
 #### Return Value
 
-| property    | type     | description                        |
-| ----------- | -------- | ---------------------------------- |
-| `itemValue` | `string` | The value of the current item      |
-| `label`     | `string` | The label text of the current item |
+| property     | type      | description                                      |
+| ------------ | --------- | ------------------------------------------------ |
+| `itemValue`  | `string`  | The value of the current item                    |
+| `label`      | `string`  | The label text of the current item               |
+| `isSelected` | `boolean` | Whether the current selection includes this item |
+| `isDisabled` | `boolean` | Whether the item or root is disabled             |
+| `isPressed`  | `boolean` | Whether the item is pressed                      |
 
 ## Special Notes
 

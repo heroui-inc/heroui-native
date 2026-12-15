@@ -43,11 +43,13 @@ import {
   TagGroup,
   Toast,
   useMenuItem,
+  useSelectItem,
   useTagGroupItem,
   useToast,
   type ToastComponentProps,
 } from '../index';
 import { useStore as useMenuGroupStore } from '../primitives/menu/menu.hooks';
+import { useStore as useSelectStore } from '../primitives/select/select.hooks';
 
 /**
  * A stand-in for a native module, good enough to render through: hooks
@@ -703,6 +705,61 @@ it('updates a TagGroup child that reads selection without rerendering static sib
   await fireEvent.press(screen.getByTestId('news'));
   expect(screen.getByText('News')).toBeTruthy();
   expect(renderStatic).not.toHaveBeenCalled();
+});
+
+it('shares one Select subscription across composed items and their parts', async () => {
+  let store!: ReturnType<typeof useSelectStore>;
+  let snapshot!: ReturnType<typeof useSelectItem>;
+  function Details() {
+    store = useSelectStore();
+    snapshot = useSelectItem();
+    return null;
+  }
+  await renderInProvider(
+    <Select selectionMode="multiple">
+      <Select.Value placeholder="Choose" testID="value" />
+      <Select.Item
+        value=""
+        label="None"
+        render={<Pressable testID="item" />}
+        animation={false}
+      >
+        <Details />
+        <Select.ItemLabel testID="label" />
+        <Select.ItemDescription testID="description">
+          No selection
+        </Select.ItemDescription>
+        <Select.ItemIndicator testID="indicator">
+          <View />
+        </Select.ItemIndicator>
+      </Select.Item>
+      <Select.Item value="locked" label="Locked" testID="locked" disabled />
+    </Select>
+  );
+
+  const item = screen.getByTestId('item');
+  expect(countSubscribers(store.selected.at(''))).toBe(1);
+  expect(screen.getByTestId('value').props['data-placeholder']).toBe(true);
+  expect(screen.getByTestId('locked').props['data-disabled']).toBe(true);
+  expect(screen.queryByTestId('indicator')).toBeNull();
+  await fireEvent(item, 'pressIn');
+  expect(snapshot.isPressed).toBe(true);
+  await fireEvent(item, 'pressOut');
+  await fireEvent.press(item);
+  expect(snapshot).toEqual({
+    itemValue: '',
+    label: 'None',
+    isSelected: true,
+    isDisabled: false,
+    isPressed: false,
+  });
+  expect(screen.getByTestId('value').props['data-placeholder']).toBe(false);
+  for (const testID of ['item', 'label', 'description', 'indicator']) {
+    const element = screen.getByTestId(testID);
+    expect(element.props['data-selected']).toBe(true);
+    expect(element.props['data-disabled']).toBe(false);
+  }
+  expect(countSubscribers(store.selected.at(''))).toBe(1);
 });
 
 it('shares effective Menu.Group state with the composed item and all its parts', async () => {

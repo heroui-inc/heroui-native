@@ -668,13 +668,17 @@ export const LayerCases = () => (
                 variant={variant}
                 size={size}
                 selectionMode="single"
-                selectedKeys={new Set(['a'])}
-                disabledKeys={new Set(['c'])}
+                value="a"
+                disabledValues={['c']}
                 className={o(ov, OV_VIEW)}
               >
                 <TagGroup.List className={o(ov, OV_VIEW)}>
                   {['a', 'b', 'c'].map((id) => (
-                    <TagGroup.Item key={id} id={id} className={o(ov, OV_VIEW)}>
+                    <TagGroup.Item
+                      key={id}
+                      value={id}
+                      className={o(ov, OV_VIEW)}
+                    >
                       <TagGroup.ItemLabel className={o(ov, OV_TEXT)}>
                         {id}
                       </TagGroup.ItemLabel>

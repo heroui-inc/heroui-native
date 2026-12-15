@@ -25,13 +25,28 @@ const AnimatedChip = Animated.createAnimatedComponent(Chip);
 
 // ------------------------------------------------------------------------------
 
-type CategoriesTagGroupProps = {
-  /** Selection mode: single or multiple */
-  selectionMode: 'single' | 'multiple';
-  /** Controlled selected keys (optional for uncontrolled mode) */
-  selectedKeys?: Set<string | number>;
-  /** Callback when selection changes (optional for uncontrolled mode) */
-  onSelectionChange?: (keys: Set<string | number>) => void;
+/** Tag values shown as disabled in the Disabled example. */
+// eslint-disable-next-line lingui/no-unlocalized-strings -- These tag values identify data.
+const DISABLED_TAGS = ['travel', 'gaming'];
+
+type CategoriesTagGroupProps = (
+  | {
+      /** One tag at a time */
+      selectionMode: 'single';
+      /** Controlled selected tag (optional for uncontrolled mode) */
+      value?: string;
+      /** Called when the selected tag changes */
+      onValueChange?: (value: string | undefined) => void;
+    }
+  | {
+      /** Any number of tags */
+      selectionMode: 'multiple';
+      /** Controlled selected tags (optional for uncontrolled mode) */
+      value?: string[];
+      /** Called when the selected tags change */
+      onValueChange?: (value: string[]) => void;
+    }
+) & {
   /** Accessible label for the tag group */
   ariaLabel?: string;
 };
@@ -41,10 +56,8 @@ type CategoriesTagGroupProps = {
  * Supports both single and multiple selection modes.
  */
 const CategoriesTagGroup: React.FC<CategoriesTagGroupProps> = ({
-  selectionMode,
-  selectedKeys,
-  onSelectionChange,
   ariaLabel,
+  ...selection
 }) => {
   const { t } = useLingui();
 
@@ -55,14 +68,9 @@ const CategoriesTagGroup: React.FC<CategoriesTagGroupProps> = ({
   };
 
   return (
-    <TagGroup
-      aria-label={ariaLabel ?? t`Categories`}
-      selectionMode={selectionMode}
-      selectedKeys={selectedKeys}
-      onSelectionChange={onSelectionChange}
-    >
+    <TagGroup aria-label={ariaLabel ?? t`Categories`} {...selection}>
       <TagGroup.List className="justify-center">
-        <TagGroup.Item id="news">
+        <TagGroup.Item value="news">
           {({ isSelected }) => (
             <>
               <SquareArticleIcon
@@ -73,7 +81,7 @@ const CategoriesTagGroup: React.FC<CategoriesTagGroupProps> = ({
             </>
           )}
         </TagGroup.Item>
-        <TagGroup.Item id="travel">
+        <TagGroup.Item value="travel">
           {({ isSelected }) => (
             <>
               <GlobeIcon
@@ -84,7 +92,7 @@ const CategoriesTagGroup: React.FC<CategoriesTagGroupProps> = ({
             </>
           )}
         </TagGroup.Item>
-        <TagGroup.Item id="gaming">
+        <TagGroup.Item value="gaming">
           {({ isSelected }) => (
             <>
               <RocketIcon
@@ -123,9 +131,9 @@ const VariantsContent = () => {
         <AppText className="text-sm text-muted text-center">{t`Default`}</AppText>
         <TagGroup selectionMode="single" variant="default">
           <TagGroup.List className="justify-center">
-            <TagGroup.Item id="news">{t`News`}</TagGroup.Item>
-            <TagGroup.Item id="travel">{t`Travel`}</TagGroup.Item>
-            <TagGroup.Item id="gaming">{t`Gaming`}</TagGroup.Item>
+            <TagGroup.Item value="news">{t`News`}</TagGroup.Item>
+            <TagGroup.Item value="travel">{t`Travel`}</TagGroup.Item>
+            <TagGroup.Item value="gaming">{t`Gaming`}</TagGroup.Item>
           </TagGroup.List>
         </TagGroup>
       </View>
@@ -133,9 +141,9 @@ const VariantsContent = () => {
         <AppText className="text-sm text-muted text-center">{t`Surface`}</AppText>
         <TagGroup selectionMode="single" variant="surface">
           <TagGroup.List className="justify-center">
-            <TagGroup.Item id="news">{t`News`}</TagGroup.Item>
-            <TagGroup.Item id="travel">{t`Travel`}</TagGroup.Item>
-            <TagGroup.Item id="gaming">{t`Gaming`}</TagGroup.Item>
+            <TagGroup.Item value="news">{t`News`}</TagGroup.Item>
+            <TagGroup.Item value="travel">{t`Travel`}</TagGroup.Item>
+            <TagGroup.Item value="gaming">{t`Gaming`}</TagGroup.Item>
           </TagGroup.List>
         </TagGroup>
       </View>
@@ -154,9 +162,9 @@ const SizesContent = () => {
         <AppText className="text-sm text-muted text-center">sm</AppText>
         <TagGroup selectionMode="single" size="sm">
           <TagGroup.List className="justify-center">
-            <TagGroup.Item id="news">{t`News`}</TagGroup.Item>
-            <TagGroup.Item id="travel">{t`Travel`}</TagGroup.Item>
-            <TagGroup.Item id="gaming">{t`Gaming`}</TagGroup.Item>
+            <TagGroup.Item value="news">{t`News`}</TagGroup.Item>
+            <TagGroup.Item value="travel">{t`Travel`}</TagGroup.Item>
+            <TagGroup.Item value="gaming">{t`Gaming`}</TagGroup.Item>
           </TagGroup.List>
         </TagGroup>
       </View>
@@ -164,9 +172,9 @@ const SizesContent = () => {
         <AppText className="text-sm text-muted text-center">md</AppText>
         <TagGroup selectionMode="single" size="md">
           <TagGroup.List className="justify-center">
-            <TagGroup.Item id="news">{t`News`}</TagGroup.Item>
-            <TagGroup.Item id="travel">{t`Travel`}</TagGroup.Item>
-            <TagGroup.Item id="gaming">{t`Gaming`}</TagGroup.Item>
+            <TagGroup.Item value="news">{t`News`}</TagGroup.Item>
+            <TagGroup.Item value="travel">{t`Travel`}</TagGroup.Item>
+            <TagGroup.Item value="gaming">{t`Gaming`}</TagGroup.Item>
           </TagGroup.List>
         </TagGroup>
       </View>
@@ -174,9 +182,9 @@ const SizesContent = () => {
         <AppText className="text-sm text-muted text-center">lg</AppText>
         <TagGroup selectionMode="single" size="lg">
           <TagGroup.List className="justify-center">
-            <TagGroup.Item id="news">{t`News`}</TagGroup.Item>
-            <TagGroup.Item id="travel">{t`Travel`}</TagGroup.Item>
-            <TagGroup.Item id="gaming">{t`Gaming`}</TagGroup.Item>
+            <TagGroup.Item value="news">{t`News`}</TagGroup.Item>
+            <TagGroup.Item value="travel">{t`Travel`}</TagGroup.Item>
+            <TagGroup.Item value="gaming">{t`Gaming`}</TagGroup.Item>
           </TagGroup.List>
         </TagGroup>
       </View>
@@ -188,19 +196,17 @@ const SizesContent = () => {
 
 const SingleSelectionContent = () => {
   const { t } = useLingui();
-  const [selected, setSelected] = useState<Set<string | number>>(
-    new Set(['news'])
-  );
+  const [selected, setSelected] = useState<string | undefined>('news');
 
-  const selectedLabel = Array.from(selected).join(', ') || t`None`;
+  const selectedLabel = selected ?? t`None`;
 
   return (
     <View className="flex-1 px-5 items-center justify-center gap-4">
       <View className="w-full">
         <CategoriesTagGroup
           selectionMode="single"
-          selectedKeys={selected}
-          onSelectionChange={setSelected}
+          value={selected}
+          onValueChange={setSelected}
         />
       </View>
       <AppText className="text-sm text-muted">
@@ -214,19 +220,17 @@ const SingleSelectionContent = () => {
 
 const MultipleSelectionContent = () => {
   const { t } = useLingui();
-  const [selected, setSelected] = useState<Set<string | number>>(
-    new Set(['news', 'travel'])
-  );
+  const [selected, setSelected] = useState<string[]>(['news', 'travel']);
 
-  const selectedLabel = Array.from(selected).join(', ') || t`None`;
+  const selectedLabel = selected.join(', ') || t`None`;
 
   return (
     <View className="flex-1 px-5 items-center justify-center gap-4">
       <View className="w-full">
         <CategoriesTagGroup
           selectionMode="multiple"
-          selectedKeys={selected}
-          onSelectionChange={setSelected}
+          value={selected}
+          onValueChange={setSelected}
         />
       </View>
       <AppText className="text-sm text-muted">
@@ -249,11 +253,11 @@ const DisabledContent = () => {
         </AppText>
         <TagGroup selectionMode="single">
           <TagGroup.List className="justify-center">
-            <TagGroup.Item id="news">{t`News`}</TagGroup.Item>
-            <TagGroup.Item id="travel" isDisabled>
+            <TagGroup.Item value="news">{t`News`}</TagGroup.Item>
+            <TagGroup.Item value="travel" isDisabled>
               {t`Travel`}
             </TagGroup.Item>
-            <TagGroup.Item id="gaming">{t`Gaming`}</TagGroup.Item>
+            <TagGroup.Item value="gaming">{t`Gaming`}</TagGroup.Item>
           </TagGroup.List>
         </TagGroup>
       </View>
@@ -261,14 +265,11 @@ const DisabledContent = () => {
         <AppText className="text-sm text-muted text-center">
           {t`Disabled keys`}
         </AppText>
-        <TagGroup
-          selectionMode="single"
-          disabledKeys={new Set(['travel', 'gaming'])}
-        >
+        <TagGroup selectionMode="single" disabledValues={DISABLED_TAGS}>
           <TagGroup.List className="justify-center">
-            <TagGroup.Item id="news">{t`News`}</TagGroup.Item>
-            <TagGroup.Item id="travel">{t`Travel`}</TagGroup.Item>
-            <TagGroup.Item id="gaming">{t`Gaming`}</TagGroup.Item>
+            <TagGroup.Item value="news">{t`News`}</TagGroup.Item>
+            <TagGroup.Item value="travel">{t`Travel`}</TagGroup.Item>
+            <TagGroup.Item value="gaming">{t`Gaming`}</TagGroup.Item>
           </TagGroup.List>
         </TagGroup>
       </View>
@@ -280,30 +281,27 @@ const DisabledContent = () => {
 
 const WithErrorMessageContent = () => {
   const { t } = useLingui();
-  const [selected, setSelected] = useState<Set<string | number>>(new Set());
+  const [selected, setSelected] = useState<string[]>([]);
 
-  const isInvalid = useMemo(
-    () => Array.from(selected).length === 0,
-    [selected]
-  );
+  const isInvalid = useMemo(() => selected.length === 0, [selected]);
 
-  const selectedLabel = Array.from(selected).join(', ');
+  const selectedLabel = selected.join(', ');
 
   return (
     <View className="flex-1 px-5 items-center justify-center">
       <TagGroup
-        selectedKeys={selected}
         selectionMode="multiple"
-        onSelectionChange={setSelected}
+        value={selected}
+        onValueChange={setSelected}
         isInvalid={isInvalid}
       >
         <Label isInvalid={false}>{t`Amenities`}</Label>
         <TagGroup.List>
-          <TagGroup.Item id="laundry">{t`Laundry`}</TagGroup.Item>
-          <TagGroup.Item id="fitness">{t`Fitness center`}</TagGroup.Item>
-          <TagGroup.Item id="parking">{t`Parking`}</TagGroup.Item>
-          <TagGroup.Item id="pool">{t`Swimming pool`}</TagGroup.Item>
-          <TagGroup.Item id="breakfast">{t`Breakfast`}</TagGroup.Item>
+          <TagGroup.Item value="laundry">{t`Laundry`}</TagGroup.Item>
+          <TagGroup.Item value="fitness">{t`Fitness center`}</TagGroup.Item>
+          <TagGroup.Item value="parking">{t`Parking`}</TagGroup.Item>
+          <TagGroup.Item value="pool">{t`Swimming pool`}</TagGroup.Item>
+          <TagGroup.Item value="breakfast">{t`Breakfast`}</TagGroup.Item>
         </TagGroup.List>
         <Description hideOnInvalid>{t`Selected: ${selectedLabel}`}</Description>
         <FieldError>{t`Please select at least one category`}</FieldError>
@@ -334,14 +332,12 @@ const WithRemoveButtonFullContent = () => {
   const themeColorBackground = useThemeColor('background');
   const themeColorAccentForeground = useThemeColor('accent-foreground');
 
-  const onRemoveTags = (keys: Set<string | number>) => {
-    setTags((prev) => prev.filter((tag) => !keys.has(tag.id)));
+  const onRemoveTags = (value: string) => {
+    setTags((prev) => prev.filter((tag) => tag.id !== value));
   };
 
-  const onRemoveFrameworks = (keys: Set<string | number>) => {
-    setFrameworks((prev) =>
-      prev.filter((framework) => !keys.has(framework.id))
-    );
+  const onRemoveFrameworks = (value: string) => {
+    setFrameworks((prev) => prev.filter((framework) => framework.id !== value));
   };
 
   return (
@@ -358,7 +354,7 @@ const WithRemoveButtonFullContent = () => {
           {tags.map((tag) => (
             <AnimatedTagGroupItem
               key={tag.id}
-              id={tag.id}
+              value={tag.id}
               layout={LinearTransition.springify()}
             >
               <TagGroup.ItemLabel>{tag.name}</TagGroup.ItemLabel>
@@ -378,15 +374,15 @@ const WithRemoveButtonFullContent = () => {
             </AppText>
           )}
         >
-          {frameworks.map((fw) => (
+          {frameworks.map((framework) => (
             <AnimatedTagGroupItem
-              key={fw.id}
-              id={fw.id}
+              key={framework.id}
+              value={framework.id}
               layout={LinearTransition.springify()}
             >
               {({ isSelected }) => (
                 <>
-                  <TagGroup.ItemLabel>{fw.name}</TagGroup.ItemLabel>
+                  <TagGroup.ItemLabel>{framework.name}</TagGroup.ItemLabel>
                   <TagGroup.ItemRemoveButton
                     className={cn(
                       'p-0.5 bg-muted',
@@ -459,39 +455,27 @@ const INITIAL_USERS: User[] = [
 const WithAvatarAndRemoveButtonContent = () => {
   const { t } = useLingui();
   const [users, setUsers] = useState<User[]>(INITIAL_USERS);
-  const [selectedKeys, setSelectedKeys] = useState<Set<string | number>>(
-    new Set(['fred', 'michael'])
-  );
+  const [selected, setSelected] = useState<string[]>(['fred', 'michael']);
 
-  const onRemove = (keys: Set<string | number>) => {
-    setUsers((prev) => prev.filter((user) => !keys.has(user.id)));
-    setSelectedKeys((prev) => {
-      const next = new Set(prev);
-      keys.forEach((k) => next.delete(k));
-      return next;
-    });
+  const onRemove = (value: string) => {
+    setUsers((prev) => prev.filter((user) => user.id !== value));
+    setSelected((prev) => prev.filter((id) => id !== value));
   };
 
   return (
     <View className="flex-1 px-5 justify-center gap-8">
       <TagGroup
-        selectedKeys={selectedKeys}
         selectionMode="multiple"
+        value={selected}
+        onValueChange={setSelected}
         onRemove={onRemove}
-        onSelectionChange={setSelectedKeys}
       >
         <Label>{t`Team Members`}</Label>
         <TagGroup.List
-          renderEmptyState={() => (
-            <AppText className="text-sm text-muted p-1">
-              {t`No team members`}
-            </AppText>
-          )}
-        >
-          {users.map((user) => (
+          items={users}
+          renderItem={({ item: user }) => (
             <AnimatedTagGroupItem
-              key={user.id}
-              id={user.id}
+              value={user.id}
               className="ps-1.5 pe-2"
               layout={LinearTransition.springify()}
             >
@@ -504,19 +488,24 @@ const WithAvatarAndRemoveButtonContent = () => {
               <TagGroup.ItemLabel>{user.name}</TagGroup.ItemLabel>
               <TagGroup.ItemRemoveButton />
             </AnimatedTagGroupItem>
-          ))}
-        </TagGroup.List>
+          )}
+          renderEmptyState={() => (
+            <AppText className="text-sm text-muted p-1">
+              {t`No team members`}
+            </AppText>
+          )}
+        />
         <Description>{t`Select team members for your project`}</Description>
       </TagGroup>
 
-      {Array.from(selectedKeys).length > 0 && (
+      {selected.length > 0 && (
         <View className="gap-2">
           <AppText className="text-sm font-medium text-muted">
             {t`Selected:`}
           </AppText>
           <View className="flex-row flex-wrap gap-2">
-            {Array.from(selectedKeys).map((key) => {
-              const user = users.find((u) => u.id === key);
+            {selected.map((id) => {
+              const user = users.find((candidate) => candidate.id === id);
 
               if (!user) return null;
 

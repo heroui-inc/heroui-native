@@ -342,7 +342,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     'TagGroup.Item',
     <TagGroup aria-label="tags">
       <TagGroup.List>
-        <TagGroup.Item id="a" {...part} />
+        <TagGroup.Item value="a" {...part} />
       </TagGroup.List>
     </TagGroup>,
   ],
@@ -350,7 +350,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     'TagGroup.ItemRemoveButton',
     <TagGroup aria-label="tags" onRemove={() => {}}>
       <TagGroup.List>
-        <TagGroup.Item id="a">
+        <TagGroup.Item value="a">
           <TagGroup.ItemRemoveButton {...part} />
         </TagGroup.Item>
       </TagGroup.List>
@@ -659,6 +659,38 @@ beforeEach(() => {
 });
 afterEach(() => {
   warn.mockRestore();
+});
+
+it('shares TagGroup state with rendered items, labels and remove buttons', async () => {
+  const remove = jest.fn();
+  await renderInProvider(
+    <TagGroup selectionMode="multiple" disabledValues={['b']} onRemove={remove}>
+      <TagGroup.List>
+        <TagGroup.Item value="a" render={<Pressable testID="tag" />}>
+          <TagGroup.ItemLabel testID="label">News</TagGroup.ItemLabel>
+          <TagGroup.ItemRemoveButton render={<Pressable testID="remove" />} />
+        </TagGroup.Item>
+        <TagGroup.Item value="b" testID="disabled">
+          Travel
+        </TagGroup.Item>
+      </TagGroup.List>
+    </TagGroup>
+  );
+
+  const tag = screen.getByTestId('tag');
+  expect(tag.props['data-selected']).toBe(false);
+  expect(screen.getByTestId('disabled').props['data-disabled']).toBe(true);
+  await fireEvent.press(tag);
+
+  for (const testID of ['tag', 'label', 'remove']) {
+    const element = screen.getByTestId(testID, { includeHiddenElements: true });
+    expect(element.props['data-selected']).toBe(true);
+    expect(element.props['data-disabled']).toBe(false);
+  }
+
+  await fireEvent.press(screen.getByTestId('remove'));
+  expect(remove).toHaveBeenCalledWith('a');
+  expect(tag.props['data-selected']).toBe(true);
 });
 
 it('keeps the RadioGroup row and its nested Radio in sync on the rendered element', async () => {

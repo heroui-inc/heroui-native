@@ -1,320 +1,167 @@
 import {
-  createContext,
-  forwardRef,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-} from 'react';
-import {
   Pressable,
   Text,
   View,
+  type AccessibilityActionEvent,
   type GestureResponderEvent,
 } from 'react-native';
 import * as Render from '../render';
+import {
+  ItemContext,
+  StoreContext,
+  useItemContext,
+  useItemState,
+  useRoot,
+  useStore,
+} from './tag-group.hooks';
 import type {
+  ItemContextValue,
   ItemLabelProps,
-  ItemLabelRef,
   ItemProps,
-  ItemRef,
   ListProps,
-  ListRef,
   RemoveButtonProps,
-  RemoveButtonRef,
-  RootContextValue,
   RootProps,
-  RootRef,
-  TagKey,
 } from './tag-group.types';
 
-// --------------------------------------------------
-// Root Context
-// --------------------------------------------------
+const Root = (props: RootProps) => {
+  const { store, viewRef, viewProps } = useRoot(props);
+  const Component = viewProps.render ? Render.View : View;
 
-const RootContext = createContext<RootContextValue | null>(null);
-
-/**
- * Hook to access TagGroup root context.
- * Provides selection state, disabled state, and remove handler.
- *
- * @throws Error if used outside a TagGroup Root component
- */
-export function useRootContext() {
-  const context = useContext(RootContext);
-
-  if (!context) {
-    throw new Error(
-      'TagGroup compound components cannot be rendered outside the TagGroup component'
-    );
-  }
-
-  return context;
-}
-
-// --------------------------------------------------
-// Item Context
-// --------------------------------------------------
-
-interface IItemContext {
-  id: TagKey;
-  isSelected: boolean;
-  isDisabled: boolean;
-  allowsRemoving: boolean;
-}
-
-const ItemContext = createContext<IItemContext | null>(null);
-
-/**
- * Hook to access TagGroup Item context.
- * Provides the item's id, selected state, disabled state, and remove capability.
- *
- * @throws Error if used outside a TagGroup Item component
- */
-export function useItemContext() {
-  const context = useContext(ItemContext);
-
-  if (!context) {
-    throw new Error(
-      'TagGroup.Item compound components cannot be rendered outside TagGroup.Item'
-    );
-  }
-
-  return context;
-}
-
-// --------------------------------------------------
-// Root
-// --------------------------------------------------
-
-const Root = forwardRef<RootRef, RootProps>(
-  (
-    {
-      selectionMode = 'none',
-      selectedKeys: selectedKeysProp,
-      defaultSelectedKeys,
-      onSelectionChange: onSelectionChangeProp,
-      disabledKeys: disabledKeysProp,
-      isDisabled = false,
-      isInvalid = false,
-      isRequired = false,
-      onRemove,
-      ...viewProps
-    },
-    ref
-  ) => {
-    const isControlled = selectedKeysProp !== undefined;
-
-    const [internalSelectedKeys, setInternalSelectedKeys] = useState<
-      Set<TagKey>
-    >(() => new Set(defaultSelectedKeys ?? []));
-
-    const selectedKeys = useMemo(
-      () =>
-        isControlled ? new Set(selectedKeysProp ?? []) : internalSelectedKeys,
-      [isControlled, selectedKeysProp, internalSelectedKeys]
-    );
-
-    const disabledKeys = useMemo(
-      () => new Set(disabledKeysProp ?? []),
-      [disabledKeysProp]
-    );
-
-    const onSelectionChange = useCallback(
-      (keys: Set<TagKey>) => {
-        if (!isControlled) {
-          setInternalSelectedKeys(keys);
-        }
-        onSelectionChangeProp?.(keys);
-      },
-      [isControlled, onSelectionChangeProp]
-    );
-
-    const contextValue = useMemo<RootContextValue>(
-      () => ({
-        selectionMode,
-        selectedKeys,
-        onSelectionChange,
-        disabledKeys,
-        isDisabled,
-        isInvalid,
-        isRequired,
-        onRemove,
-      }),
-      [
-        selectionMode,
-        selectedKeys,
-        onSelectionChange,
-        disabledKeys,
-        isDisabled,
-        isInvalid,
-        isRequired,
-        onRemove,
-      ]
-    );
-
-    const Component = viewProps.render ? Render.View : View;
-
-    return (
-      <RootContext.Provider value={contextValue}>
-        <Component ref={ref} {...viewProps} />
-      </RootContext.Provider>
-    );
-  }
-);
+  return (
+    <StoreContext.Provider value={store}>
+      <Component ref={viewRef} {...viewProps} />
+    </StoreContext.Provider>
+  );
+};
 
 Root.displayName = 'HeroUINative.Primitive.TagGroup.Root';
 
-// --------------------------------------------------
-// List
-// --------------------------------------------------
-
-const List = forwardRef<ListRef, ListProps>((props, ref) => {
+const List = (props: ListProps) => {
   const Component = props.render ? Render.View : View;
-
-  return <Component ref={ref} role="list" {...props} />;
-});
+  return <Component role="list" {...props} />;
+};
 
 List.displayName = 'HeroUINative.Primitive.TagGroup.List';
 
-// --------------------------------------------------
-// Item
-// --------------------------------------------------
+const REMOVE_ACTION = { name: 'remove', label: 'Remove' } as const;
 
-const Item = forwardRef<ItemRef, ItemProps>(
-  (
-    {
-      id: itemId,
-      isDisabled: isDisabledProp = false,
-      onPress: onPressProp,
-      ...props
-    },
-    ref
-  ) => {
-    const {
-      selectionMode,
-      selectedKeys,
-      onSelectionChange,
-      disabledKeys,
-      isDisabled: isGroupDisabled,
-      onRemove,
-    } = useRootContext();
+type ItemViewProps = Omit<ItemProps, 'value' | 'isDisabled'> & {
+  /** From `useItemState`, called by the component that renders this view */
+  state: ItemContextValue;
+};
 
-    const effectiveDisabled =
-      isGroupDisabled || isDisabledProp || disabledKeys.has(itemId);
-    const isSelected = selectedKeys.has(itemId);
-    const allowsRemoving = onRemove !== undefined;
+/**
+ * Provider + pressable of a tag whose state was read by the caller. Lets the
+ * styled Item read the state once (it needs `isSelected` for its classes and
+ * render props) and share that one subscription with the parts.
+ */
+const ItemView = ({
+  state,
+  onPress: onPressProp,
+  accessibilityActions: accessibilityActionsProp,
+  onAccessibilityAction: onAccessibilityActionProp,
+  ref,
+  ...props
+}: ItemViewProps) => {
+  const { toggle, remove } = useStore();
+  const { value, nativeID, isSelected, isDisabled, config } = state;
+  const { selectionMode, allowsRemoving } = config;
+  const isSelectable = selectionMode !== 'none';
 
-    const onPress = useCallback(
-      (ev: GestureResponderEvent) => {
-        if (effectiveDisabled) return;
+  // VoiceOver merges a tag's children into one element, so its remove
+  // button cannot be focused on its own: removal is also offered as an
+  // accessibility action on the tag (actions rotor / TalkBack actions).
+  const canRemove = allowsRemoving && !isDisabled;
+  const accessibilityActions = canRemove
+    ? [...(accessibilityActionsProp ?? []), REMOVE_ACTION]
+    : accessibilityActionsProp;
 
-        if (selectionMode === 'single') {
-          const newKeys = isSelected
-            ? new Set<TagKey>()
-            : new Set<TagKey>([itemId]);
-          onSelectionChange(newKeys);
-        } else if (selectionMode === 'multiple') {
-          const newKeys = new Set(selectedKeys);
-          if (isSelected) {
-            newKeys.delete(itemId);
-          } else {
-            newKeys.add(itemId);
-          }
-          onSelectionChange(newKeys);
-        }
-
-        onPressProp?.(ev);
-      },
-      [
-        effectiveDisabled,
-        selectionMode,
-        isSelected,
-        itemId,
-        selectedKeys,
-        onSelectionChange,
-        onPressProp,
-      ]
-    );
-
-    const itemContextValue = useMemo<IItemContext>(
-      () => ({
-        id: itemId,
-        isSelected,
-        isDisabled: effectiveDisabled,
-        allowsRemoving,
-      }),
-      [itemId, isSelected, effectiveDisabled, allowsRemoving]
-    );
-
-    const Component = props.render ? Render.Pressable : Pressable;
-
-    return (
-      <ItemContext.Provider value={itemContextValue}>
-        <Component
-          ref={ref}
-          role="listitem"
-          aria-selected={isSelected}
-          disabled={effectiveDisabled}
-          accessibilityState={{
-            selected: isSelected,
-            disabled: effectiveDisabled,
-          }}
-          onPress={onPress}
-          {...props}
-        />
-      </ItemContext.Provider>
-    );
+  function onAccessibilityAction(event: AccessibilityActionEvent) {
+    if (canRemove && event.nativeEvent.actionName === REMOVE_ACTION.name) {
+      remove(value);
+    }
+    onAccessibilityActionProp?.(event);
   }
-);
+
+  function onPress(event: GestureResponderEvent) {
+    if (isDisabled) return;
+
+    toggle(value);
+    onPressProp?.(event);
+  }
+
+  const Component = props.render ? Render.Pressable : Pressable;
+
+  return (
+    <ItemContext.Provider value={state}>
+      <Component
+        ref={ref}
+        nativeID={nativeID}
+        role="listitem"
+        aria-selected={isSelectable ? isSelected : undefined}
+        aria-disabled={isDisabled}
+        disabled={isDisabled}
+        accessibilityState={{
+          selected: isSelectable ? isSelected : undefined,
+          disabled: isDisabled,
+        }}
+        accessibilityActions={accessibilityActions}
+        onAccessibilityAction={onAccessibilityAction}
+        onPress={onPress}
+        {...props}
+      />
+    </ItemContext.Provider>
+  );
+};
+
+ItemView.displayName = 'HeroUINative.Primitive.TagGroup.ItemView';
+
+const Item = ({ value, isDisabled, ref, ...props }: ItemProps) => {
+  const state = useItemState(value, isDisabled);
+  return <ItemView ref={ref} state={state} {...props} />;
+};
 
 Item.displayName = 'HeroUINative.Primitive.TagGroup.Item';
 
-// --------------------------------------------------
-// ItemLabel
-// --------------------------------------------------
-
-const ItemLabel = forwardRef<ItemLabelRef, ItemLabelProps>((props, ref) => {
+const ItemLabel = (props: ItemLabelProps) => {
   const Component = props.render ? Render.Text : Text;
 
-  return <Component ref={ref} {...props} />;
-});
+  return <Component {...props} />;
+};
 
 ItemLabel.displayName = 'HeroUINative.Primitive.TagGroup.ItemLabel';
 
 // --------------------------------------------------
-// RemoveButton
-// --------------------------------------------------
 
-const RemoveButton = forwardRef<RemoveButtonRef, RemoveButtonProps>(
-  ({ onPress: onPressProp, ...props }, ref) => {
-    const { onRemove } = useRootContext();
-    const { id, isDisabled } = useItemContext();
+const RemoveButton = ({
+  onPress: onPressProp,
+  ...props
+}: RemoveButtonProps) => {
+  const { remove } = useStore();
+  const { value, isDisabled } = useItemContext();
 
-    const onPress = useCallback(
-      (ev: GestureResponderEvent) => {
-        if (isDisabled) return;
-        onRemove?.(new Set([id]));
-        onPressProp?.(ev);
-      },
-      [isDisabled, onRemove, id, onPressProp]
-    );
+  function onPress(event: GestureResponderEvent) {
+    if (isDisabled) return;
 
-    const Component = props.render ? Render.Pressable : Pressable;
-
-    return (
-      <Component
-        ref={ref}
-        role="button"
-        aria-label="Remove"
-        disabled={isDisabled}
-        onPress={onPress}
-        {...props}
-      />
-    );
+    remove(value);
+    onPressProp?.(event);
   }
-);
+
+  const Component = props.render ? Render.Pressable : Pressable;
+
+  return (
+    <Component
+      role="button"
+      aria-label="Remove"
+      aria-disabled={isDisabled}
+      disabled={isDisabled}
+      accessibilityState={{ disabled: isDisabled }}
+      onPress={onPress}
+      {...props}
+    />
+  );
+};
 
 RemoveButton.displayName = 'HeroUINative.Primitive.TagGroup.RemoveButton';
 
-export { Item, ItemLabel, List, RemoveButton, Root };
+export { Item, ItemLabel, ItemView, List, RemoveButton, Root };

@@ -1,9 +1,8 @@
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
-import type { MenuKey } from 'heroui-native';
 import { Avatar, Button, cn, Menu, Separator, SubMenu } from 'heroui-native';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { withUniwind } from 'uniwind';
 import { AppText } from '../../../components/app-text';
 import type { UsageVariant } from '../../../components/component-presentation/types';
@@ -30,6 +29,7 @@ const StyledChevronRightIcon = withUniwind(ChevronRightIcon);
 
 const BasicUsageContent = () => {
   const { t } = useLingui();
+  const { height } = useWindowDimensions();
   const [isBottomSheet, setIsBottomSheet] = useState(false);
 
   return (
@@ -49,6 +49,7 @@ const BasicUsageContent = () => {
               <Menu.Overlay />
               <Menu.Content
                 presentation={isBottomSheet ? 'bottom-sheet' : 'popover'}
+                className={!isBottomSheet && height < 400 ? 'py-1' : undefined}
                 width={isBottomSheet ? undefined : 260}
               >
                 <Menu.Label className="mb-1">{t`Actions`}</Menu.Label>
@@ -87,7 +88,12 @@ const BasicUsageContent = () => {
                     </View>
                   </Menu.Item>
                 </View>
-                <Separator className="mx-2 mt-2 mb-3 opacity-75" />
+                <Separator
+                  className={cn(
+                    'mx-2 opacity-75',
+                    height < 400 ? 'my-1' : 'mt-2 mb-3'
+                  )}
+                />
                 <Menu.Label className="mb-1">{t`Danger zone`}</Menu.Label>
                 <Menu.Item className="items-start" variant="danger">
                   <View className="mt-1">
@@ -113,14 +119,11 @@ const BasicUsageContent = () => {
 
 const SectionsContent = () => {
   const { t } = useLingui();
+  const { height } = useWindowDimensions();
   const [shouldCloseOnSelect, setShouldCloseOnSelect] = useState(false);
 
-  const [textStyles, setTextStyles] = useState<Set<MenuKey>>(
-    () => new Set(['bold', 'italic'])
-  );
-  const [alignment, setAlignment] = useState<Set<MenuKey>>(
-    () => new Set(['left'])
-  );
+  const [textStyles, setTextStyles] = useState<string[]>(['bold', 'italic']);
+  const [alignment, setAlignment] = useState<string | undefined>('left');
 
   return (
     <WithStateToggle
@@ -137,50 +140,59 @@ const SectionsContent = () => {
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Overlay />
-              <Menu.Content presentation="popover" width={250}>
+              <Menu.Content
+                presentation="popover"
+                width={250}
+                className={height < 400 ? 'py-1' : undefined}
+              >
                 <Menu.Label className="mb-1">{t`Text Style`}</Menu.Label>
                 <Menu.Group
                   selectionMode="multiple"
-                  selectedKeys={textStyles}
-                  onSelectionChange={setTextStyles}
+                  value={textStyles}
+                  onValueChange={setTextStyles}
                   shouldCloseOnSelect={shouldCloseOnSelect}
                 >
-                  <Menu.Item id="bold">
+                  <Menu.Item value="bold">
                     <Menu.ItemIndicator />
                     <Menu.ItemTitle>{t`Bold`}</Menu.ItemTitle>
                     <AppText className="text-sm text-muted">⌘ B</AppText>
                   </Menu.Item>
-                  <Menu.Item id="italic">
+                  <Menu.Item value="italic">
                     <Menu.ItemIndicator />
                     <Menu.ItemTitle>{t`Italic`}</Menu.ItemTitle>
                     <AppText className="text-sm text-muted">⌘ I</AppText>
                   </Menu.Item>
-                  <Menu.Item id="underline">
+                  <Menu.Item value="underline">
                     <Menu.ItemIndicator />
                     <Menu.ItemTitle>{t`Underline`}</Menu.ItemTitle>
                     <AppText className="text-sm text-muted">⌘ U</AppText>
                   </Menu.Item>
                 </Menu.Group>
-                <Separator className="mx-2 my-2 opacity-75" />
+                <Separator
+                  className={cn(
+                    'mx-2 opacity-75',
+                    height < 400 ? 'my-1' : 'my-2'
+                  )}
+                />
                 <Menu.Label className="mb-1">{t`Text Alignment`}</Menu.Label>
                 <Menu.Group
                   selectionMode="single"
-                  selectedKeys={alignment}
-                  onSelectionChange={setAlignment}
+                  value={alignment}
+                  onValueChange={setAlignment}
                   shouldCloseOnSelect={shouldCloseOnSelect}
                   disallowEmptySelection
                 >
-                  <Menu.Item id="left">
+                  <Menu.Item value="left">
                     <Menu.ItemIndicator variant="dot" />
                     <Menu.ItemTitle>{t`Left`}</Menu.ItemTitle>
                     <AppText className="text-sm text-muted">⌥ A</AppText>
                   </Menu.Item>
-                  <Menu.Item id="center">
+                  <Menu.Item value="center">
                     <Menu.ItemIndicator variant="dot" />
                     <Menu.ItemTitle>{t`Center`}</Menu.ItemTitle>
                     <AppText className="text-sm text-muted">⌥ H</AppText>
                   </Menu.Item>
-                  <Menu.Item id="right">
+                  <Menu.Item value="right">
                     <Menu.ItemIndicator variant="dot" />
                     <Menu.ItemTitle>{t`Right`}</Menu.ItemTitle>
                     <AppText className="text-sm text-muted">⌥ D</AppText>
@@ -199,10 +211,8 @@ const SectionsContent = () => {
 
 const PlacementsContent = () => {
   const { t } = useLingui();
-  const [channels, setChannels] = useState<Set<MenuKey>>(
-    () => new Set(['email', 'push'])
-  );
-  const [theme, setTheme] = useState<Set<MenuKey>>(() => new Set(['system']));
+  const [channels, setChannels] = useState<string[]>(['email', 'push']);
+  const [theme, setTheme] = useState<string | undefined>('system');
 
   return (
     <View className="flex-1">
@@ -268,23 +278,23 @@ const PlacementsContent = () => {
                 <Menu.Label className="mb-1">{t`Appearance`}</Menu.Label>
                 <Menu.Group
                   selectionMode="single"
-                  selectedKeys={theme}
-                  onSelectionChange={setTheme}
+                  value={theme}
+                  onValueChange={setTheme}
                   disallowEmptySelection
                 >
-                  <Menu.Item id="light">
+                  <Menu.Item value="light">
                     <Menu.ItemIndicator>
                       <StarFillIcon size={14} colorClassName="accent-warning" />
                     </Menu.ItemIndicator>
                     <Menu.ItemTitle>{t`Light`}</Menu.ItemTitle>
                   </Menu.Item>
-                  <Menu.Item id="dark">
+                  <Menu.Item value="dark">
                     <Menu.ItemIndicator>
                       <StarFillIcon size={14} colorClassName="accent-warning" />
                     </Menu.ItemIndicator>
                     <Menu.ItemTitle>{t`Dark`}</Menu.ItemTitle>
                   </Menu.Item>
-                  <Menu.Item id="system">
+                  <Menu.Item value="system">
                     <Menu.ItemIndicator>
                       <StarFillIcon size={14} colorClassName="accent-warning" />
                     </Menu.ItemIndicator>
@@ -393,20 +403,20 @@ const PlacementsContent = () => {
               <Menu.Label className="mb-1">{t`Notify via`}</Menu.Label>
               <Menu.Group
                 selectionMode="multiple"
-                selectedKeys={channels}
-                onSelectionChange={setChannels}
+                value={channels}
+                onValueChange={setChannels}
               >
-                <Menu.Item id="email">
+                <Menu.Item value="email">
                   <Menu.ItemIndicator />
                   <Menu.ItemTitle>{t`Email`}</Menu.ItemTitle>
                 </Menu.Item>
                 <Separator className="-mx-[5px] my-1 opacity-75" />
-                <Menu.Item id="push">
+                <Menu.Item value="push">
                   <Menu.ItemIndicator />
                   <Menu.ItemTitle>{t`Push`}</Menu.ItemTitle>
                 </Menu.Item>
                 <Separator className="-mx-[5px] my-1 opacity-75" />
-                <Menu.Item id="sms">
+                <Menu.Item value="sms">
                   <Menu.ItemIndicator />
                   <Menu.ItemTitle>{t`SMS`}</Menu.ItemTitle>
                 </Menu.Item>
@@ -501,12 +511,16 @@ const SubMenuExampleContent = () => {
 
 const SubMenuGroupsContent = () => {
   const { t } = useLingui();
-  const [notifyChannels, setNotifyChannels] = useState<Set<MenuKey>>(
-    () => new Set(['email', 'push'])
-  );
-  const [privacy, setPrivacy] = useState<Set<MenuKey>>(
-    () => new Set(['friends'])
-  );
+  const { width, height } = useWindowDimensions();
+  // The expanded submenu extends below its trigger. On short screens,
+  // put the groups side by side so the last option stays reachable.
+  const sideBySide = height < 520 && width >= 480;
+
+  const [notifyChannels, setNotifyChannels] = useState<string[]>([
+    'email',
+    'push',
+  ]);
+  const [privacy, setPrivacy] = useState<string | undefined>('friends');
 
   return (
     <View className="flex-1 px-5">
@@ -517,7 +531,11 @@ const SubMenuGroupsContent = () => {
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
-            <Menu.Content presentation="popover" width={260}>
+            <Menu.Content
+              presentation="popover"
+              placement={sideBySide ? 'top' : 'bottom'}
+              width={sideBySide ? 400 : 260}
+            >
               <Menu.Item>
                 <PersonIcon size={16} colorClassName="accent-muted" />
                 <Menu.ItemTitle>{t`Account`}</Menu.ItemTitle>
@@ -538,45 +556,52 @@ const SubMenuGroupsContent = () => {
                   </AppText>
                   <SubMenu.TriggerIndicator />
                 </SubMenu.Trigger>
-                <SubMenu.Content>
-                  <Menu.Label className="mb-1">{t`Channels`}</Menu.Label>
+                <SubMenu.Content
+                  className={sideBySide ? 'flex-row' : undefined}
+                >
                   <Menu.Group
                     selectionMode="multiple"
-                    selectedKeys={notifyChannels}
-                    onSelectionChange={setNotifyChannels}
+                    value={notifyChannels}
+                    onValueChange={setNotifyChannels}
                     shouldCloseOnSelect={false}
+                    className={sideBySide ? 'flex-1' : undefined}
                   >
-                    <Menu.Item id="email">
+                    <Menu.Label className="mb-1">{t`Channels`}</Menu.Label>
+                    <Menu.Item value="email">
                       <Menu.ItemIndicator />
                       <Menu.ItemTitle>{t`Email`}</Menu.ItemTitle>
                     </Menu.Item>
-                    <Menu.Item id="push">
+                    <Menu.Item value="push">
                       <Menu.ItemIndicator />
                       <Menu.ItemTitle>{t`Push`}</Menu.ItemTitle>
                     </Menu.Item>
-                    <Menu.Item id="sms">
+                    <Menu.Item value="sms">
                       <Menu.ItemIndicator />
                       <Menu.ItemTitle>{t`SMS`}</Menu.ItemTitle>
                     </Menu.Item>
                   </Menu.Group>
-                  <Separator className="mx-2 my-2 opacity-75" />
-                  <Menu.Label className="mb-1">{t`Visible to`}</Menu.Label>
+                  <Separator
+                    orientation={sideBySide ? 'vertical' : 'horizontal'}
+                    className="mx-2 my-2 opacity-75"
+                  />
                   <Menu.Group
                     selectionMode="single"
-                    selectedKeys={privacy}
-                    onSelectionChange={setPrivacy}
+                    value={privacy}
+                    onValueChange={setPrivacy}
                     shouldCloseOnSelect={false}
                     disallowEmptySelection
+                    className={sideBySide ? 'flex-1' : undefined}
                   >
-                    <Menu.Item id="everyone">
+                    <Menu.Label className="mb-1">{t`Visible to`}</Menu.Label>
+                    <Menu.Item value="everyone">
                       <Menu.ItemIndicator variant="dot" />
                       <Menu.ItemTitle>{t`Everyone`}</Menu.ItemTitle>
                     </Menu.Item>
-                    <Menu.Item id="friends">
+                    <Menu.Item value="friends">
                       <Menu.ItemIndicator variant="dot" />
                       <Menu.ItemTitle>{t`Friends Only`}</Menu.ItemTitle>
                     </Menu.Item>
-                    <Menu.Item id="nobody">
+                    <Menu.Item value="nobody">
                       <Menu.ItemIndicator variant="dot" />
                       <Menu.ItemTitle>{t`Nobody`}</Menu.ItemTitle>
                     </Menu.Item>
@@ -607,6 +632,7 @@ const SubMenuGroupsContent = () => {
 
 const TwoSubMenusContent = () => {
   const { t } = useLingui();
+  const { height } = useWindowDimensions();
 
   return (
     <View className="flex-1 px-5">
@@ -617,7 +643,11 @@ const TwoSubMenusContent = () => {
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
-            <Menu.Content presentation="popover" width={250}>
+            <Menu.Content
+              presentation="popover"
+              placement={height < 520 ? 'top' : 'bottom'}
+              width={250}
+            >
               <Menu.Item>
                 <SquarePlusIcon size={16} colorClassName="accent-muted" />
                 <Menu.ItemTitle>{t`New Project`}</Menu.ItemTitle>

@@ -3,6 +3,7 @@
  * `render` must receive the part's props. A part that stops passing them
  * (a new wrapper, props consumed on the way) fails here.
  */
+import { countSubscribers } from '@heroui-native/store-core/testing';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import {
   useEffect,
@@ -41,10 +42,12 @@ import {
   Tabs,
   TagGroup,
   Toast,
+  useMenuItem,
   useTagGroupItem,
   useToast,
   type ToastComponentProps,
 } from '../index';
+import { useStore as useMenuGroupStore } from '../primitives/menu/menu.hooks';
 
 /**
  * A stand-in for a native module, good enough to render through: hooks
@@ -700,6 +703,63 @@ it('updates a TagGroup child that reads selection without rerendering static sib
   await fireEvent.press(screen.getByTestId('news'));
   expect(screen.getByText('News')).toBeTruthy();
   expect(renderStatic).not.toHaveBeenCalled();
+});
+
+it('shares effective Menu.Group state with the composed item and all its parts', async () => {
+  let store!: ReturnType<typeof useMenuGroupStore>;
+  let snapshot!: ReturnType<typeof useMenuItem>;
+  function Probe() {
+    store = useMenuGroupStore();
+    snapshot = useMenuItem();
+    return null;
+  }
+
+  await renderInProvider(
+    <Menu>
+      <Menu.Group selectionMode="multiple" disabledValues={['locked']}>
+        <Menu.Item
+          value="news"
+          render={<Pressable testID="item" />}
+          variant="danger"
+          animation={false}
+        >
+          <Probe />
+          <Menu.ItemTitle testID="title">News</Menu.ItemTitle>
+          <Menu.ItemDescription testID="description">
+            Latest
+          </Menu.ItemDescription>
+          <Menu.ItemIndicator testID="indicator">
+            <View />
+          </Menu.ItemIndicator>
+        </Menu.Item>
+        <Menu.Item value="locked" testID="locked">
+          Locked
+        </Menu.Item>
+      </Menu.Group>
+    </Menu>
+  );
+
+  const item = screen.getByTestId('item');
+  expect(countSubscribers(store.selected.at('news'))).toBe(1);
+  expect(item.props['data-selected']).toBe(false);
+  expect(screen.getByTestId('locked').props['data-disabled']).toBe(true);
+  await fireEvent.press(item);
+  expect(snapshot).toEqual({
+    value: 'news',
+    isSelected: true,
+    isDisabled: false,
+    variant: 'danger',
+  });
+
+  for (const testID of ['item', 'title', 'description', 'indicator']) {
+    const element = screen.getByTestId(testID);
+    expect(element.props['data-selected']).toBe(true);
+    expect(element.props['data-disabled']).toBe(false);
+  }
+
+  await fireEvent.press(item);
+  expect(snapshot.isSelected).toBe(false);
+  expect(screen.queryByTestId('indicator')).toBeNull();
 });
 
 it('shares TagGroup state with rendered items, labels and remove buttons', async () => {

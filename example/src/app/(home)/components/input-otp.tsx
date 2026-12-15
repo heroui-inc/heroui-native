@@ -3,7 +3,6 @@ import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 import {
   Button,
-  cn,
   Description,
   FieldError,
   InputOTP,
@@ -126,13 +125,9 @@ const WithPlaceholderOTPContent = () => {
           placeholder="——————"
         >
           <InputOTP.Group>
-            {({ slots }) => (
-              <>
-                {slots.map((slot) => (
-                  <InputOTP.Slot key={slot.index} index={slot.index} />
-                ))}
-              </>
-            )}
+            {[0, 1, 2, 3, 4, 5].map((index) => (
+              <InputOTP.Slot key={index} index={index} />
+            ))}
           </InputOTP.Group>
         </InputOTP>
       </View>
@@ -318,46 +313,24 @@ const CustomStylesOTPContent = () => {
           borderCurve: 'continuous',
         }}
       >
-        <InputOTP.Group className="gap-0">
-          {({ slots }) => (
-            <>
-              {slots.slice(0, 3).map((slot) => (
-                <InputOTP.Slot
-                  key={slot.index}
-                  index={slot.index}
-                  className={cn(
-                    'bg-transparent shadow-none w-8',
-                    slot.isActive && 'border-0'
-                  )}
-                >
-                  <InputOTP.SlotPlaceholder />
-                  <InputOTP.SlotValue className="text-2xl" />
-                  <InputOTP.SlotCaret />
-                </InputOTP.Slot>
-              ))}
-            </>
-          )}
-        </InputOTP.Group>
-        <InputOTP.Group className="gap-0">
-          {({ slots }) => (
-            <>
-              {slots.slice(3, 6).map((slot) => (
-                <InputOTP.Slot
-                  key={slot.index}
-                  index={slot.index}
-                  className={cn(
-                    'bg-transparent shadow-none w-8',
-                    slot.isActive && 'border-0'
-                  )}
-                >
-                  <InputOTP.SlotPlaceholder />
-                  <InputOTP.SlotValue className="text-2xl" />
-                  <InputOTP.SlotCaret />
-                </InputOTP.Slot>
-              ))}
-            </>
-          )}
-        </InputOTP.Group>
+        {[
+          [0, 1, 2],
+          [3, 4, 5],
+        ].map((indices) => (
+          <InputOTP.Group key={indices[0]} className="gap-0">
+            {indices.map((index) => (
+              <InputOTP.Slot
+                key={index}
+                index={index}
+                className="bg-transparent shadow-none w-8 data-[active=true]:border-0"
+              >
+                <InputOTP.SlotPlaceholder />
+                <InputOTP.SlotValue className="text-2xl" />
+                <InputOTP.SlotCaret />
+              </InputOTP.Slot>
+            ))}
+          </InputOTP.Group>
+        ))}
       </InputOTP>
     </View>
   );

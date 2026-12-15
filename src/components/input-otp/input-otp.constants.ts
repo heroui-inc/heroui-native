@@ -5,10 +5,14 @@ import {
   FlipInXDown,
   FlipOutXDown,
   type CSSAnimationKeyframes,
+  type EntryOrExitLayoutType,
 } from 'react-native-reanimated';
 import {
   EASE_IN_OUT_QUAD,
+  withLayoutMotion,
+  type Motion,
   type MotionLoopDefault,
+  type MotionPresenceDefault,
   type MotionPresenceDefaults,
 } from '../../helpers/internal/motion';
 
@@ -26,27 +30,42 @@ export const DISPLAY_NAME = {
   SEPARATOR: 'HeroUINative.InputOTP.Separator',
 };
 
-/**
- * SlotValue: the character flips in and out. v1's curves, kept as
- * `cubicBezier`, so the top-level timing can retime them.
- */
+// Share the finished worklet across digits. Custom timings still get a fresh
+// builder because applying motion mutates the preset.
+function digitFlip(
+  create: () => FlipInXDown | FlipOutXDown,
+  motion: Motion
+): MotionPresenceDefault {
+  let defaultFlip: EntryOrExitLayoutType | undefined;
+
+  return {
+    motion,
+    build(timing) {
+      if (timing !== motion) return withLayoutMotion(create(), timing);
+
+      defaultFlip ??= withLayoutMotion(create(), motion).build();
+      return defaultFlip;
+    },
+  };
+}
+
 export const SLOT_VALUE_PRESENCE: MotionPresenceDefaults = {
-  entering: {
-    create: () => FlipInXDown.createInstance(),
-    motion: { duration: 250, easing: cubicBezier(0, 0.75, 0.5, 0.9) },
-  },
-  exiting: {
-    create: () => FlipOutXDown.createInstance(),
-    motion: { duration: 250, easing: cubicBezier(0.6, 0.1, 0.4, 0.8) },
-  },
+  entering: digitFlip(() => FlipInXDown.createInstance(), {
+    duration: 250,
+    easing: cubicBezier(0, 0.75, 0.5, 0.9),
+  }),
+  exiting: digitFlip(() => FlipOutXDown.createInstance(), {
+    duration: 250,
+    easing: cubicBezier(0.6, 0.1, 0.4, 0.8),
+  }),
 };
 
 /**
  * SlotValue: a short fade around the flip. Not configurable: it follows the
  * flip on and off.
  */
-export const SLOT_VALUE_FADE_IN = FadeIn.duration(250);
-export const SLOT_VALUE_FADE_OUT = FadeOut.duration(100);
+export const SLOT_VALUE_FADE_IN = FadeIn.duration(250).build();
+export const SLOT_VALUE_FADE_OUT = FadeOut.duration(100).build();
 
 /**
  * SlotCaret: fades out and shrinks from 18 to 16 px, then back. `scaleY`

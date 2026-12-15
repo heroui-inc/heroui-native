@@ -6,12 +6,16 @@
 import { countSubscribers } from '@heroui-native/store-core/testing';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import {
+  createRef,
   useEffect,
   useImperativeHandle,
+  type ComponentRef,
   type ReactElement,
   type Ref,
 } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View, type Text } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+import { Committed, createCommitCounter } from 'test-utils';
 import {
   Accordion,
   Alert,
@@ -48,6 +52,7 @@ import {
   useToast,
   type ToastComponentProps,
 } from '../index';
+import { useStore as useInputOTPStore } from '../primitives/input-otp/input-otp.hooks';
 import { useStore as useMenuGroupStore } from '../primitives/menu/menu.hooks';
 import { useStore as useSelectStore } from '../primitives/select/select.hooks';
 
@@ -127,7 +132,26 @@ function mockLooseModule(overrides: Record<string, unknown> = {}) {
 
 jest.mock('react-native-reanimated', () => {
   const RN = require('react-native');
+  // A distinct builder per call makes accidental sharing of custom timings visible.
+  const flip = {
+    createInstance: () => ({
+      durationMs: 0,
+      duration(ms: number) {
+        this.durationMs = ms;
+        return this;
+      },
+      easing() {
+        return this;
+      },
+      build() {
+        return () => this.durationMs;
+      },
+    }),
+  };
+
   return mockLooseModule({
+    FlipInXDown: flip,
+    FlipOutXDown: flip,
     createAnimatedComponent: (Component: unknown) => Component,
     View: RN.View,
     Text: RN.Text,
@@ -138,7 +162,7 @@ jest.mock('react-native-reanimated', () => {
     useAnimatedProps: () => ({}),
     useAnimatedRef: () => ({ current: null }),
     useAnimatedReaction: () => {},
-    useReducedMotion: () => false,
+    useReducedMotion: jest.fn(() => false),
     withTiming: (value: unknown) => value,
     withSpring: (value: unknown) => value,
     withDelay: (_delay: number, value: unknown) => value,
@@ -706,6 +730,233 @@ it('updates a TagGroup child that reads selection without rerendering static sib
   expect(screen.getByText('News')).toBeTruthy();
   expect(renderStatic).not.toHaveBeenCalled();
 });
+
+it('attaches InputOTP part refs to their native targets and composes render refs', async () => {
+  type ViewNode = ComponentRef<typeof View>;
+  type TextNode = ComponentRef<typeof Text>;
+
+  const refs = {
+    group: createRef<ViewNode>(),
+    slot: createRef<ViewNode>(),
+    background: createRef<ViewNode>(),
+    value: createRef<TextNode>(),
+    caret: createRef<ViewNode>(),
+    placeholder: createRef<TextNode>(),
+    separator: createRef<ViewNode>(),
+  };
+  const renderedGroup = createRef<ViewNode>();
+  const renderedSlot = createRef<ViewNode>();
+
+  const { unmount } = await renderInProvider(
+    <InputOTP maxLength={3} defaultValue="1" placeholder="abc">
+      <InputOTP.Group
+        ref={refs.group}
+        render={<View ref={renderedGroup} testID="group" />}
+      >
+        <InputOTP.Slot
+          index={0}
+          ref={refs.slot}
+          render={<View ref={renderedSlot} testID="slot" />}
+          background={
+            <InputOTP.SlotBackground ref={refs.background} testID="background">
+              <View />
+            </InputOTP.SlotBackground>
+          }
+        >
+          <InputOTP.SlotValue ref={refs.value} testID="value" />
+        </InputOTP.Slot>
+        <InputOTP.Slot index={1}>
+          <InputOTP.SlotCaret ref={refs.caret} testID="caret" />
+        </InputOTP.Slot>
+        <InputOTP.Separator ref={refs.separator} testID="separator" />
+        <InputOTP.Slot index={2}>
+          <InputOTP.SlotPlaceholder
+            ref={refs.placeholder}
+            testID="placeholder"
+          />
+        </InputOTP.Slot>
+      </InputOTP.Group>
+    </InputOTP>
+  );
+
+  expect(refs.caret.current).toBeNull();
+  await fireEvent(screen.getByLabelText(/One-time passcode/), 'focus', {
+    nativeEvent: {},
+  });
+
+  for (const [testID, ref] of Object.entries(refs)) {
+    expect(ref.current).toHaveProperty('props.testID', testID);
+  }
+  expect(renderedGroup.current).toBe(refs.group.current);
+  expect(renderedSlot.current).toBe(refs.slot.current);
+
+  await unmount();
+  for (const ref of [...Object.values(refs), renderedGroup, renderedSlot]) {
+    expect(ref.current).toBeNull();
+  }
+});
+
+it('keeps digit and caret updates local to the affected InputOTP slots', async () => {
+  const commits = createCommitCounter();
+  let store!: ReturnType<typeof useInputOTPStore>;
+  function Probe() {
+    store = useInputOTPStore();
+    return null;
+  }
+
+  const { unmount } = await renderInProvider(
+    <InputOTP maxLength={4} placeholder="abcd">
+      <InputOTP.Group>
+        <Probe />
+        {[0, 1, 2, 3].map((index) => (
+          <Committed key={index} id={String(index)} counter={commits}>
+            <InputOTP.Slot index={index} testID={`slot-${index}`}>
+              <InputOTP.SlotPlaceholder />
+              <InputOTP.SlotValue />
+              <InputOTP.SlotCaret testID={`caret-${index}`} />
+            </InputOTP.Slot>
+          </Committed>
+        ))}
+      </InputOTP.Group>
+    </InputOTP>
+  );
+  const input = screen.getByLabelText(/One-time passcode/);
+  expect(countSubscribers(store.slotAt(0))).toBe(1);
+  await fireEvent(input, 'focus', { nativeEvent: {} });
+  expect(screen.getByTestId('caret-0')).toBeOnTheScreen();
+  commits.clear();
+
+  await fireEvent.changeText(input, '1');
+  expect(commits.ids()).toEqual(['0', '1']);
+  expect(screen.getByTestId('slot-0').props['data-filled']).toBe(true);
+  expect(screen.getByTestId('slot-1').props['data-active']).toBe(true);
+  expect(screen.queryByTestId('caret-0')).toBeNull();
+  expect(screen.getByTestId('caret-1')).toBeOnTheScreen();
+  expect(screen.getByText('c')).toBeOnTheScreen();
+  commits.clear();
+
+  await fireEvent.changeText(input, '');
+  expect(commits.ids()).toEqual(['0', '1']);
+  expect(screen.getByTestId('caret-0')).toBeOnTheScreen();
+  expect(screen.queryByText('1')).toBeNull();
+  await unmount();
+  expect(countSubscribers(store.slotAt(0))).toBe(0);
+});
+
+it('keeps default slot motion and placeholders in sync through controlled fill and clear', async () => {
+  const children = [0, 1, 2, 3, 4, 5].map((index) => (
+    <InputOTP.Slot key={index} index={index} testID={`digit-${index}`} />
+  ));
+  const tree = (value: string) => (
+    <HeroUINativeProvider config={CONFIG}>
+      <InputOTP maxLength={6} value={value} placeholder="abcdef">
+        {children}
+      </InputOTP>
+    </HeroUINativeProvider>
+  );
+  const { rerender } = await render(tree(''));
+  const input = screen.getByLabelText(/One-time passcode/);
+  expect(screen.getByText('a')).toBeOnTheScreen();
+
+  await fireEvent(input, 'focus', { nativeEvent: {} });
+  expect(screen.queryByText('a')).toBeNull();
+  expect(screen.getByTestId('digit-0').props['data-active']).toBe(true);
+
+  await fireEvent.changeText(input, '123456');
+  expect(screen.queryByText('6')).toBeNull();
+
+  await rerender(tree('123456'));
+  for (const digit of '123456') {
+    const value = screen.getByText(digit);
+    expect(value.props.entering).toBeDefined();
+    expect(value.props.exiting).toBeDefined();
+    expect(value.parent?.props.entering).toBeDefined();
+    expect(value.parent?.props.exiting).toBeDefined();
+  }
+  expect(screen.queryByText('f')).toBeNull();
+  expect(screen.getByTestId('digit-0').props['data-active']).toBe(false);
+
+  await rerender(tree(''));
+  expect(screen.queryByText('6')).toBeNull();
+  expect(screen.getByText('f')).toBeOnTheScreen();
+  expect(screen.getByTestId('digit-0').props['data-active']).toBe(true);
+});
+
+it('shares default digit flips without leaking custom timing between slots', async () => {
+  await renderInProvider(
+    <InputOTP maxLength={4} defaultValue="1234">
+      <InputOTP.Slot index={0} />
+      <InputOTP.Slot index={1}>
+        <InputOTP.SlotValue animation={{ entering: { duration: 400 } }} />
+      </InputOTP.Slot>
+      <InputOTP.Slot index={2}>
+        <InputOTP.SlotValue animation={{ entering: { duration: 100 } }} />
+      </InputOTP.Slot>
+      <InputOTP.Slot index={3} />
+    </InputOTP>
+  );
+
+  const first = screen.getByText('1').props;
+  const last = screen.getByText('4').props;
+  expect(first.entering).toBe(last.entering);
+  expect(first.exiting).toBe(last.exiting);
+  expect(first.entering()).toBe(250);
+  expect(first.exiting()).toBe(250);
+  expect(screen.getByText('2').props.entering.durationMs).toBe(400);
+  expect(screen.getByText('3').props.entering.durationMs).toBe(100);
+});
+
+it.each(['default', 'part', 'root', 'provider', 'reduced'])(
+  'respects %s motion settings for digit presence, wrapper fade and the caret',
+  async (mode) => {
+    const reducedMotion = jest.mocked(useReducedMotion);
+    reducedMotion.mockReturnValue(mode === 'reduced');
+
+    try {
+      const animation = mode === 'part' ? false : undefined;
+      await render(
+        <HeroUINativeProvider
+          config={{
+            ...CONFIG,
+            animation: mode === 'provider' ? 'disable-all' : undefined,
+          }}
+        >
+          <InputOTP
+            maxLength={2}
+            defaultValue="1"
+            animation={mode === 'root' ? 'disable-all' : undefined}
+          >
+            <InputOTP.Slot index={0}>
+              <InputOTP.SlotValue testID="digit" animation={animation} />
+            </InputOTP.Slot>
+            <InputOTP.Slot index={1}>
+              <InputOTP.SlotCaret testID="caret" animation={animation} />
+            </InputOTP.Slot>
+          </InputOTP>
+        </HeroUINativeProvider>
+      );
+      await fireEvent(screen.getByLabelText(/One-time passcode/), 'focus', {
+        nativeEvent: {},
+      });
+
+      const digit = screen.getByTestId('digit');
+      const caret = screen.getByTestId('caret');
+      const enabled = mode === 'default';
+
+      expect(Boolean(digit.props.entering)).toBe(enabled);
+      expect(Boolean(digit.props.exiting)).toBe(enabled);
+      expect(Boolean(digit.parent?.props.entering)).toBe(enabled);
+      expect(Boolean(digit.parent?.props.exiting)).toBe(enabled);
+      const blink = StyleSheet.flatten(caret.parent?.props.style);
+      expect(blink?.animationDuration).toBe(enabled ? 500 : undefined);
+      expect(blink?.animationIterationCount).toBe(
+        enabled ? 'infinite' : undefined
+      );
+    } finally {
+      reducedMotion.mockReturnValue(false);
+    }
+  }
+);
 
 it('shares one Select subscription across composed items and their parts', async () => {
   let store!: ReturnType<typeof useSelectStore>;

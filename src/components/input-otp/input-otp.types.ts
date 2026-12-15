@@ -1,4 +1,3 @@
-import type { TextProps, ViewProps } from 'react-native';
 import type { ThemeColor } from '../../helpers/external/hooks';
 import type {
   Motion,
@@ -6,26 +5,15 @@ import type {
   MotionLoopAnimation,
   MotionPresence,
 } from '../../helpers/internal/motion';
-import type { TextRef, ViewRef } from '../../helpers/internal/types';
+import type {
+  PlainTextProps,
+  PlainViewProps,
+  TextRef,
+  ViewRef,
+} from '../../helpers/internal/types';
 import type * as InputOTPPrimitivesTypes from '../../primitives/input-otp/input-otp.types';
 
-/**
- * Render function props for InputOTP.Group children
- */
-export interface InputOTPGroupRenderProps {
-  /** Array of slot data for each position */
-  slots: InputOTPPrimitivesTypes.SlotData[];
-  /** Maximum length of the OTP */
-  maxLength: number;
-  /** Current OTP value */
-  value: string;
-  /** Whether the input is currently focused */
-  isFocused: boolean;
-  /** Whether the input is disabled */
-  isDisabled: boolean;
-  /** Whether the input is in an invalid state */
-  isInvalid: boolean;
-}
+export type { InputOTPSubscribeOptions } from '../../primitives/input-otp';
 
 /**
  * Props for the InputOTP.Root component
@@ -57,20 +45,7 @@ export type InputOTPRef = InputOTPPrimitivesTypes.RootRef;
  * Props for the InputOTP.Group component
  * Extends the primitive GroupProps
  */
-export interface InputOTPGroupProps
-  extends Omit<InputOTPPrimitivesTypes.GroupProps, 'children'> {
-  /**
-   * Additional CSS classes
-   */
-  className?: string;
-  /**
-   * Children elements to be rendered inside the group, or a render function
-   * that receives slot data and other context values
-   */
-  children?:
-    | React.ReactNode
-    | ((props: InputOTPGroupRenderProps) => React.ReactNode);
-}
+export type InputOTPGroupProps = InputOTPPrimitivesTypes.GroupProps;
 
 /**
  * Ref type for InputOTP.Group component
@@ -83,7 +58,8 @@ export type InputOTPGroupRef = InputOTPPrimitivesTypes.GroupRef;
  * `children` are given, the active library theme decides the default
  * content (e.g. a frosted-glass blur layer when the theme is `glass`).
  */
-export type InputOTPSlotBackgroundProps = ViewProps & {
+export type InputOTPSlotBackgroundProps = PlainViewProps & {
+  ref?: React.Ref<ViewRef>;
   /**
    * Classes for the background. It carries the slot's `data-active`,
    * `data-filled`, `data-invalid`, `data-disabled`.
@@ -137,7 +113,11 @@ export type InputOTPSlotRef = InputOTPPrimitivesTypes.SlotRef;
 /**
  * Context value for InputOTP.Slot component
  */
-export interface InputOTPSlotContextValue {
+export interface InputOTPSlotContextValue
+  extends Pick<
+    InputOTPPrimitivesTypes.InputOTPContext,
+    'placeholderTextColor' | 'placeholderTextClassName'
+  > {
   /** Slot data for the current slot */
   slot: InputOTPPrimitivesTypes.SlotData | undefined;
   /** Whether this slot is currently active (where cursor is) */
@@ -151,7 +131,8 @@ export interface InputOTPSlotContextValue {
 /**
  * Props for the InputOTP.SlotPlaceholder component
  */
-export interface InputOTPSlotPlaceholderProps extends TextProps {
+export interface InputOTPSlotPlaceholderProps extends PlainTextProps {
+  ref?: React.Ref<InputOTPSlotPlaceholderRef>;
   /**
    * Text content to display (optional, defaults to slot.placeholderChar)
    */
@@ -187,7 +168,8 @@ export type InputOTPSlotValueAnimation =
 /**
  * Props for the InputOTP.SlotValue component
  */
-export interface InputOTPSlotValueProps extends TextProps {
+export interface InputOTPSlotValueProps extends PlainTextProps {
+  ref?: React.Ref<InputOTPSlotValueRef>;
   /**
    * Text content to display (optional, defaults to slot.char)
    */
@@ -226,7 +208,8 @@ export type InputOTPSlotCaretAnimation = MotionLoopAnimation;
 /**
  * Props for the InputOTP.SlotCaret component
  */
-export interface InputOTPSlotCaretProps extends ViewProps {
+export interface InputOTPSlotCaretProps extends PlainViewProps {
+  ref?: React.Ref<InputOTPSlotCaretRef>;
   /**
    * Classes for the caret. The blink runs on a view around it, so
    * `opacity-*` and transform classes work here. It carries the slot's

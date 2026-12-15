@@ -29,3 +29,22 @@ export function defaultPasteTransformer(maxLength: number) {
     return match?.[1] ?? '';
   };
 }
+
+export function getSlotData(
+  index: number,
+  value: string,
+  isFocused: boolean,
+  placeholder?: string
+) {
+  const char = value[index] ?? null;
+  const isActive = isFocused && index === value.length;
+
+  return {
+    index,
+    char,
+    placeholderChar:
+      isActive || char !== null ? null : (placeholder?.[index] ?? null),
+    isActive,
+    isCaretVisible: isActive && char === null,
+  };
+}

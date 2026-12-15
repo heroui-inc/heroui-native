@@ -11,7 +11,7 @@ import { InputOTP } from 'heroui-native';
 ## Anatomy
 
 ```tsx
-<InputOTP>
+<InputOTP maxLength={3}>
   <InputOTP.Group>
     <InputOTP.Slot index={0} />
     <InputOTP.Slot index={1} />
@@ -43,7 +43,7 @@ import { InputOTP } from 'heroui-native';
 Create a 6-digit OTP input with grouped slots and separator.
 
 ```tsx
-<InputOTP maxLength={6} onComplete={(code) => console.log(code)}>
+<InputOTP maxLength={6} onComplete={verifyCode}>
   <InputOTP.Group>
     <InputOTP.Slot index={0} />
     <InputOTP.Slot index={1} />
@@ -63,7 +63,7 @@ Create a 6-digit OTP input with grouped slots and separator.
 Create a simple 4-digit PIN input.
 
 ```tsx
-<InputOTP maxLength={4} onComplete={(code) => console.log(code)}>
+<InputOTP maxLength={4} onComplete={verifyCode}>
   <InputOTP.Slot index={0} />
   <InputOTP.Slot index={1} />
   <InputOTP.Slot index={2} />
@@ -76,19 +76,11 @@ Create a simple 4-digit PIN input.
 Provide custom placeholder characters for each slot position.
 
 ```tsx
-<InputOTP
-  maxLength={6}
-  placeholder="——————"
-  onComplete={(code) => console.log(code)}
->
+<InputOTP maxLength={6} placeholder="——————" onComplete={verifyCode}>
   <InputOTP.Group>
-    {({ slots }) => (
-      <>
-        {slots.map((slot) => (
-          <InputOTP.Slot key={slot.index} index={slot.index} />
-        ))}
-      </>
-    )}
+    {[0, 1, 2, 3, 4, 5].map((index) => (
+      <InputOTP.Slot key={index} index={index} />
+    ))}
   </InputOTP.Group>
 </InputOTP>
 ```
@@ -146,7 +138,7 @@ import { InputOTP, REGEXP_ONLY_CHARS } from 'heroui-native';
   maxLength={6}
   pattern={REGEXP_ONLY_CHARS}
   inputMode="text"
-  onComplete={(code) => console.log(code)}
+  onComplete={verifyCode}
 >
   <InputOTP.Group>
     <InputOTP.Slot index={0} />
@@ -164,26 +156,22 @@ import { InputOTP, REGEXP_ONLY_CHARS } from 'heroui-native';
 
 ### Custom Layout
 
-Use render props in Group to create custom slot layouts.
+Pass JSX to the group. Each slot follows its own character and caret, so the group does not need to rebuild its children on every keystroke.
 
 ```tsx
 <InputOTP maxLength={6}>
   <InputOTP.Group>
-    {({ slots, isFocused, isInvalid }) => (
-      <>
-        {slots.map((slot) => (
-          <InputOTP.Slot
-            key={slot.index}
-            index={slot.index}
-            className={cn('custom-class', slot.isActive && 'active-class')}
-          >
-            <InputOTP.SlotPlaceholder />
-            <InputOTP.SlotValue />
-            <InputOTP.SlotCaret />
-          </InputOTP.Slot>
-        ))}
-      </>
-    )}
+    {[0, 1, 2, 3, 4, 5].map((index) => (
+      <InputOTP.Slot
+        key={index}
+        index={index}
+        className="w-8 data-[active=true]:outline-success"
+      >
+        <InputOTP.SlotPlaceholder />
+        <InputOTP.SlotValue />
+        <InputOTP.SlotCaret />
+      </InputOTP.Slot>
+    ))}
   </InputOTP.Group>
 </InputOTP>
 ```
@@ -202,16 +190,14 @@ import { ZoomIn, ZoomOut } from 'react-native-reanimated';
 
 <InputOTP maxLength={4}>
   <InputOTP.Group>
-    {({ slots }) =>
-      slots.map((slot) => (
-        <InputOTP.Slot key={slot.index} index={slot.index}>
-          <InputOTP.SlotValue
-            animation={{ entering: ZoomIn, exiting: ZoomOut }}
-          />
-          <InputOTP.SlotCaret animation={{ duration: 700 }} />
-        </InputOTP.Slot>
-      ))
-    }
+    {[0, 1, 2, 3].map((index) => (
+      <InputOTP.Slot key={index} index={index}>
+        <InputOTP.SlotValue
+          animation={{ entering: ZoomIn, exiting: ZoomOut }}
+        />
+        <InputOTP.SlotCaret animation={{ duration: 700 }} />
+      </InputOTP.Slot>
+    ))}
   </InputOTP.Group>
 </InputOTP>;
 ```
@@ -251,8 +237,7 @@ import { useRef } from 'react';
 export default function InputOTPExample() {
   const ref = useRef<InputOTPRef>(null);
 
-  const onComplete = (code: string) => {
-    console.log('OTP completed:', code);
+  const onComplete = () => {
     setTimeout(() => {
       ref.current?.clear();
     }, 1000);
@@ -332,24 +317,11 @@ The slot parts are `InputOTP.Slot`, `InputOTP.SlotBackground`, `InputOTP.SlotPla
 | `style`                    | `PressableProps['style']`     | -           | Style to pass to the container Pressable component                                         |
 | `animation`                | `"disable-all" \| undefined`  | `undefined` | Animation configuration. Use `"disable-all"` to disable all animations including children  |
 
+Some Android keyboards use a full-screen editor in landscape. To keep the slots visible, provide keyboard avoidance in the enclosing screen and pass `textInputProps={{ disableFullscreenUI: true }}`.
+
 ### InputOTP.Group
 
-| prop           | type                                                                        | default | description                                                                                                              |
-| -------------- | --------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `children`     | `React.ReactNode \| ((props: InputOTPGroupRenderProps) => React.ReactNode)` | -       | Children elements to be rendered inside the group, or a render function that receives slot data and other context values |
-| `className`    | `string`                                                                    | -       | Additional CSS classes to apply                                                                                          |
-| `...ViewProps` | `ViewProps`                                                                 | -       | All standard React Native View props are supported                                                                       |
-
-#### InputOTPGroupRenderProps
-
-| prop         | type         | description                              |
-| ------------ | ------------ | ---------------------------------------- |
-| `slots`      | `SlotData[]` | Array of slot data for each position     |
-| `maxLength`  | `number`     | Maximum length of the OTP                |
-| `value`      | `string`     | Current OTP value                        |
-| `isFocused`  | `boolean`    | Whether the input is currently focused   |
-| `isDisabled` | `boolean`    | Whether the input is disabled            |
-| `isInvalid`  | `boolean`    | Whether the input is in an invalid state |
+Pass slots as React children. The group accepts `className`, native view props and `render` for composition.
 
 ### InputOTP.Slot
 
@@ -424,6 +396,41 @@ Absolute-fill container rendered behind the slot content. With no children, the 
 | -------------- | ----------- | ------- | -------------------------------------------------- |
 | `className`    | `string`    | -       | Additional CSS classes to apply                    |
 | `...ViewProps` | `ViewProps` | -       | All standard React Native View props are supported |
+
+## Ref and subscriptions
+
+The `InputOTPRef` exposes `focus()`, `blur()`, `clear()` and `setValue(text)`. Read the accepted string with `getValue()`. Use `subscribe({ callback, signal })` for imperative observation. The returned function unsubscribes and can be called more than once.
+
+### useInputOTPSubscription
+
+Listen to accepted edits without rerendering the listener. The callback receives the next and previous strings. It skips the initial value, repeated values and controlled changes the parent rejects. The optional `AbortSignal` stops delivery early. Keep verification codes out of logs and analytics.
+
+```tsx
+import { useRef } from 'react';
+import {
+  InputOTP,
+  useInputOTPSubscription,
+  type InputOTPRef,
+} from 'heroui-native';
+
+function Verification({ onFilled }: { onFilled: () => void }) {
+  const ref = useRef<InputOTPRef>(null);
+
+  useInputOTPSubscription(ref, {
+    callback(next, previous) {
+      if (next.length === 4 && previous.length < 4) onFilled();
+    },
+  });
+
+  return (
+    <InputOTP ref={ref} maxLength={4}>
+      {[0, 1, 2, 3].map((index) => (
+        <InputOTP.Slot key={index} index={index} />
+      ))}
+    </InputOTP>
+  );
+}
+```
 
 ## Hooks
 

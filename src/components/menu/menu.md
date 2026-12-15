@@ -113,7 +113,7 @@ Add secondary description text to menu items alongside titles.
 Use `Menu.Group` with `selectionMode="single"` to allow one selected item at a time.
 
 ```tsx
-const [theme, setTheme] = useState<Set<MenuKey>>(() => new Set(['system']));
+const [theme, setTheme] = useState<string | undefined>('system');
 
 <Menu>
   <Menu.Trigger>...</Menu.Trigger>
@@ -121,20 +121,16 @@ const [theme, setTheme] = useState<Set<MenuKey>>(() => new Set(['system']));
     <Menu.Overlay />
     <Menu.Content presentation="popover" width={180}>
       <Menu.Label>Appearance</Menu.Label>
-      <Menu.Group
-        selectionMode="single"
-        selectedKeys={theme}
-        onSelectionChange={setTheme}
-      >
-        <Menu.Item id="light">
+      <Menu.Group selectionMode="single" value={theme} onValueChange={setTheme}>
+        <Menu.Item value="light">
           <Menu.ItemIndicator />
           <Menu.ItemTitle>Light</Menu.ItemTitle>
         </Menu.Item>
-        <Menu.Item id="dark">
+        <Menu.Item value="dark">
           <Menu.ItemIndicator />
           <Menu.ItemTitle>Dark</Menu.ItemTitle>
         </Menu.Item>
-        <Menu.Item id="system">
+        <Menu.Item value="system">
           <Menu.ItemIndicator />
           <Menu.ItemTitle>System</Menu.ItemTitle>
         </Menu.Item>
@@ -149,9 +145,7 @@ const [theme, setTheme] = useState<Set<MenuKey>>(() => new Set(['system']));
 Use `selectionMode="multiple"` to allow selecting multiple items simultaneously.
 
 ```tsx
-const [textStyles, setTextStyles] = useState<Set<MenuKey>>(
-  () => new Set(['bold', 'italic'])
-);
+const [textStyles, setTextStyles] = useState<string[]>(['bold', 'italic']);
 
 <Menu>
   <Menu.Trigger>...</Menu.Trigger>
@@ -161,18 +155,18 @@ const [textStyles, setTextStyles] = useState<Set<MenuKey>>(
       <Menu.Label>Text Style</Menu.Label>
       <Menu.Group
         selectionMode="multiple"
-        selectedKeys={textStyles}
-        onSelectionChange={setTextStyles}
+        value={textStyles}
+        onValueChange={setTextStyles}
       >
-        <Menu.Item id="bold">
+        <Menu.Item value="bold">
           <Menu.ItemIndicator />
           <Menu.ItemTitle>Bold</Menu.ItemTitle>
         </Menu.Item>
-        <Menu.Item id="italic">
+        <Menu.Item value="italic">
           <Menu.ItemIndicator />
           <Menu.ItemTitle>Italic</Menu.ItemTitle>
         </Menu.Item>
-        <Menu.Item id="underline">
+        <Menu.Item value="underline">
           <Menu.ItemIndicator />
           <Menu.ItemTitle>Underline</Menu.ItemTitle>
         </Menu.Item>
@@ -375,18 +369,18 @@ Use `variant="dot"` on `Menu.ItemIndicator` to show a filled circle instead of a
     <Menu.Content presentation="popover" width={180}>
       <Menu.Group
         selectionMode="single"
-        selectedKeys={alignment}
-        onSelectionChange={setAlignment}
+        value={alignment}
+        onValueChange={setAlignment}
       >
-        <Menu.Item id="left">
+        <Menu.Item value="left">
           <Menu.ItemIndicator variant="dot" />
           <Menu.ItemTitle>Left</Menu.ItemTitle>
         </Menu.Item>
-        <Menu.Item id="center">
+        <Menu.Item value="center">
           <Menu.ItemIndicator variant="dot" />
           <Menu.ItemTitle>Center</Menu.ItemTitle>
         </Menu.Item>
-        <Menu.Item id="right">
+        <Menu.Item value="right">
           <Menu.ItemIndicator variant="dot" />
           <Menu.ItemTitle>Right</Menu.ItemTitle>
         </Menu.Item>
@@ -399,18 +393,13 @@ Use `variant="dot"` on `Menu.ItemIndicator` to show a filled circle instead of a
 ## Example
 
 ```tsx
-import type { MenuKey } from 'heroui-native';
 import { Button, Menu, Separator } from 'heroui-native';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 export default function MenuExample() {
-  const [textStyles, setTextStyles] = useState<Set<MenuKey>>(
-    () => new Set(['bold', 'italic'])
-  );
-  const [alignment, setAlignment] = useState<Set<MenuKey>>(
-    () => new Set(['left'])
-  );
+  const [textStyles, setTextStyles] = useState<string[]>(['bold', 'italic']);
+  const [alignment, setAlignment] = useState<string | undefined>('left');
 
   return (
     <Menu>
@@ -423,20 +412,20 @@ export default function MenuExample() {
           <Menu.Label className="mb-1">Text Style</Menu.Label>
           <Menu.Group
             selectionMode="multiple"
-            selectedKeys={textStyles}
-            onSelectionChange={setTextStyles}
+            value={textStyles}
+            onValueChange={setTextStyles}
           >
-            <Menu.Item id="bold">
+            <Menu.Item value="bold">
               <Menu.ItemIndicator />
               <Menu.ItemTitle>Bold</Menu.ItemTitle>
               <Text className="text-sm text-muted">⌘ B</Text>
             </Menu.Item>
-            <Menu.Item id="italic">
+            <Menu.Item value="italic">
               <Menu.ItemIndicator />
               <Menu.ItemTitle>Italic</Menu.ItemTitle>
               <Text className="text-sm text-muted">⌘ I</Text>
             </Menu.Item>
-            <Menu.Item id="underline">
+            <Menu.Item value="underline">
               <Menu.ItemIndicator />
               <Menu.ItemTitle>Underline</Menu.ItemTitle>
               <Text className="text-sm text-muted">⌘ U</Text>
@@ -446,18 +435,18 @@ export default function MenuExample() {
           <Menu.Label className="mb-1">Text Alignment</Menu.Label>
           <Menu.Group
             selectionMode="single"
-            selectedKeys={alignment}
-            onSelectionChange={setAlignment}
+            value={alignment}
+            onValueChange={setAlignment}
           >
-            <Menu.Item id="left">
+            <Menu.Item value="left">
               <Menu.ItemIndicator variant="dot" />
               <Menu.ItemTitle>Left</Menu.ItemTitle>
             </Menu.Item>
-            <Menu.Item id="center">
+            <Menu.Item value="center">
               <Menu.ItemIndicator variant="dot" />
               <Menu.ItemTitle>Center</Menu.ItemTitle>
             </Menu.Item>
-            <Menu.Item id="right">
+            <Menu.Item value="right">
               <Menu.ItemIndicator variant="dot" />
               <Menu.ItemTitle>Right</Menu.ItemTitle>
             </Menu.Item>
@@ -491,7 +480,7 @@ The item parts are `Menu.Item`, `Menu.ItemTitle`, `Menu.ItemDescription`, `Menu.
 <Menu.Item className="data-[selected=true]:bg-accent-soft">...</Menu.Item>
 ```
 
-`data-disabled` is the effective state: on `Menu.Trigger` the trigger's or the root's `isDisabled`; on `Menu.Item` the item's prop or its group's `isDisabled` and `disabledKeys`; on `SubMenu.Trigger` the trigger's or the sub-menu's `isDisabled`. `data-selected` on an item in a `Menu.Group` follows the group's `selectedKeys`. `Menu.Item` and `SubMenu.Trigger` are animated: a state class you add transitions, timed by their `animation` prop.
+`data-disabled` is the effective state: on `Menu.Trigger` the trigger's or the root's `isDisabled`; on `Menu.Item` the item's prop or its group's `isDisabled` and `disabledValues`; on `SubMenu.Trigger` the trigger's or the sub-menu's `isDisabled`. `data-selected` on an item in a `Menu.Group` follows the group's `value`. `Menu.Item` and `SubMenu.Trigger` are animated: a state class you add transitions, timed by their `animation` prop.
 
 ## API Reference
 
@@ -616,18 +605,26 @@ Extends `CloseButtonProps`. Automatically closes the menu when pressed.
 
 ### Menu.Group
 
-| prop                  | type                               | default  | description                                        |
-| --------------------- | ---------------------------------- | -------- | -------------------------------------------------- |
-| `children`            | `React.ReactNode`                  | -        | The group content (Menu.Item elements)             |
-| `selectionMode`       | `'none' \| 'single' \| 'multiple'` | `'none'` | The type of selection allowed in the group         |
-| `selectedKeys`        | `Iterable<MenuKey>`                | -        | Currently selected keys (controlled)               |
-| `defaultSelectedKeys` | `Iterable<MenuKey>`                | -        | Initially selected keys (uncontrolled)             |
-| `isDisabled`          | `boolean`                          | `false`  | Whether the entire group is disabled               |
-| `disabledKeys`        | `Iterable<MenuKey>`                | -        | Keys of items that should be disabled              |
-| `shouldCloseOnSelect` | `boolean`                          | -        | Whether selecting an item should close the menu    |
-| `className`           | `string`                           | -        | Additional CSS class for the group container       |
-| `onSelectionChange`   | `(keys: Set<MenuKey>) => void`     | -        | Callback fired when the selection changes          |
-| `...ViewProps`        | `ViewProps`                        | -        | All standard React Native View props are supported |
+Single selection uses a string. Tapping the selected item clears it to `undefined` unless `disallowEmptySelection` is set. Multiple selection uses an array of strings and clears to `[]`. An empty string is a valid item value.
+
+Use `defaultValue` to initialize an uncontrolled group once. Passing `value` makes the group controlled. Only changes accepted by the parent reach items and subscribers. Removing `value` clears the selection and returns the group to uncontrolled mode. Keep the value in the parent to preserve it when the menu content unmounts.
+
+The menu stays open by default for multiple selection and closes for single selection or actions. An item's `shouldCloseOnSelect` takes precedence over the group setting.
+
+| prop                     | type                                                                  | default  | description                                        |
+| ------------------------ | --------------------------------------------------------------------- | -------- | -------------------------------------------------- |
+| `children`               | `React.ReactNode`                                                     | -        | The group content (Menu.Item elements)             |
+| `selectionMode`          | `'none' \| 'single' \| 'multiple'`                                    | `'none'` | The type of selection allowed in the group         |
+| `value`                  | `string \| string[]`                                                  | -        | Accepted selection in controlled mode              |
+| `defaultValue`           | `string \| string[]`                                                  | -        | Initial selection in uncontrolled mode             |
+| `isDisabled`             | `boolean`                                                             | `false`  | Whether the entire group is disabled               |
+| `disabledValues`         | `readonly string[]`                                                   | -        | Values of disabled items                           |
+| `shouldCloseOnSelect`    | `boolean`                                                             | -        | Whether selecting an item should close the menu    |
+| `className`              | `string`                                                              | -        | Additional CSS class for the group container       |
+| `onValueChange`          | `(value: string \| undefined) => void` or `(value: string[]) => void` | -        | Requested selection in single or multiple mode     |
+| `disallowEmptySelection` | `boolean`                                                             | `false`  | Ignore repeat taps on a selected single item       |
+| `ref`                    | `Ref<MenuGroupRef>`                                                   | -        | Native view with `getValue()` and `subscribe()`    |
+| `...ViewProps`           | `ViewProps`                                                           | -        | All standard React Native View props are supported |
 
 ### Menu.Label
 
@@ -639,30 +636,19 @@ Extends `CloseButtonProps`. Automatically closes the menu when pressed.
 
 ### Menu.Item
 
-| prop                  | type                                                             | default     | description                                                                          |
-| --------------------- | ---------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------ |
-| `children`            | `React.ReactNode \| ((props: MenuItemRenderProps) => ReactNode)` | -           | Child elements or a render function                                                  |
-| `id`                  | `MenuKey`                                                        | -           | Unique identifier, required when inside a Menu.Group                                 |
-| `variant`             | `'default' \| 'danger'`                                          | `'default'` | Visual variant of the menu item                                                      |
-| `isDisabled`          | `boolean`                                                        | `false`     | Whether the item is disabled                                                         |
-| `isSelected`          | `boolean`                                                        | -           | Controlled selected state for standalone items                                       |
-| `shouldCloseOnSelect` | `boolean`                                                        | `true`      | Whether pressing this item should close the menu                                     |
-| `className`           | `string`                                                         | -           | Classes for the item. It carries `data-pressed`, `data-selected` and `data-disabled` |
-| `style`               | `ViewStyle \| ((state) => ViewStyle)`                            | -           | Raw override: wins over className and the item's own motion                          |
-| `animation`           | `MenuItemAnimation`                                              | -           | How the item moves between states                                                    |
-| `onSelectedChange`    | `(selected: boolean) => void`                                    | -           | Callback when standalone item's selected state changes                               |
-| `...PressableProps`   | `PressableProps`                                                 | -           | All standard React Native Pressable props are supported                              |
-
-#### MenuItemRenderProps
-
-Props passed to the render function when `children` is a function.
-
-| prop         | type                    | description                             |
-| ------------ | ----------------------- | --------------------------------------- |
-| `isSelected` | `boolean`               | Whether this item is currently selected |
-| `isDisabled` | `boolean`               | Whether the item is disabled            |
-| `isPressed`  | `boolean`               | Whether the item is currently pressed   |
-| `variant`    | `'default' \| 'danger'` | Visual variant of the item              |
+| prop                  | type                                  | default     | description                                                                          |
+| --------------------- | ------------------------------------- | ----------- | ------------------------------------------------------------------------------------ |
+| `children`            | `React.ReactNode`                     | -           | Text or element children                                                             |
+| `value`               | `string`                              | -           | Required inside a group. Optional for standalone items.                              |
+| `variant`             | `'default' \| 'danger'`               | `'default'` | Visual variant of the menu item                                                      |
+| `isDisabled`          | `boolean`                             | `false`     | Whether the item is disabled                                                         |
+| `isSelected`          | `boolean`                             | -           | Controlled selected state for standalone items                                       |
+| `shouldCloseOnSelect` | `boolean`                             | -           | Overrides the group setting for this item                                            |
+| `className`           | `string`                              | -           | Classes for the item. It carries `data-pressed`, `data-selected` and `data-disabled` |
+| `style`               | `ViewStyle \| ((state) => ViewStyle)` | -           | Raw override: wins over className and the item's own motion                          |
+| `animation`           | `MenuItemAnimation`                   | -           | How the item moves between states                                                    |
+| `onSelectedChange`    | `(selected: boolean) => void`         | -           | Callback when standalone item's selected state changes                               |
+| `...PressableProps`   | `PressableProps`                      | -           | All standard React Native Pressable props are supported                              |
 
 #### MenuItemAnimation
 
@@ -856,6 +842,42 @@ const { isOpen, onOpenChange, presentation, isDisabled } = useMenu();
 | `isDisabled`   | `boolean \| undefined`        | Whether the menu is disabled            |
 | `nativeID`     | `string`                      | Unique identifier for the menu instance |
 
+### useMenuGroup
+
+Inside a group, `useMenuGroup()` returns the current `value`, `onValueChange`, `selectionMode`, `isDisabled`, `disabledValues`, `shouldCloseOnSelect` and `disallowEmptySelection`. Use `useMenuItem()` inside a row to track just that item.
+
+### useMenuGroupSubscription
+
+Mount the listener alongside the group inside the menu content so they share a lifetime. The listener receives accepted changes without rerendering for selection updates. It skips the initial value and rejected requests.
+
+```tsx
+import {
+  Menu,
+  useMenuGroupSubscription,
+  type MenuGroupRef,
+} from 'heroui-native';
+import { useRef } from 'react';
+
+function Channels() {
+  const ref = useRef<MenuGroupRef>(null);
+
+  useMenuGroupSubscription(ref, {
+    callback(next, previous) {
+      console.log('Channels changed', previous, next);
+    },
+  });
+
+  return (
+    <Menu.Group ref={ref} selectionMode="multiple" defaultValue={['email']}>
+      <Menu.Item value="email">Email</Menu.Item>
+      <Menu.Item value="push">Push</Menu.Item>
+    </Menu.Group>
+  );
+}
+```
+
+Read `ref.current?.getValue()` for a snapshot. For manual cleanup, `ref.current?.subscribe({ callback, signal })` returns an unsubscribe function. Both APIs accept an optional `AbortSignal`.
+
 ### useMenuItem
 
 Hook to access the menu item context. Must be used within a `Menu.Item` component.
@@ -863,14 +885,14 @@ Hook to access the menu item context. Must be used within a `Menu.Item` componen
 ```tsx
 import { useMenuItem } from 'heroui-native';
 
-const { id, isSelected, isDisabled, variant } = useMenuItem();
+const { value, isSelected, isDisabled, variant } = useMenuItem();
 ```
 
 #### Returns
 
 | property     | type                    | description                            |
 | ------------ | ----------------------- | -------------------------------------- |
-| `id`         | `MenuKey \| undefined`  | Item identifier                        |
+| `value`      | `string \| undefined`   | Item value                             |
 | `isSelected` | `boolean`               | Whether the item is currently selected |
 | `isDisabled` | `boolean`               | Whether the item is disabled           |
 | `variant`    | `'default' \| 'danger'` | Visual variant of the item             |

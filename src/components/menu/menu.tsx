@@ -97,7 +97,7 @@ const AnimatedContent = Animated.createAnimatedComponent(
  */
 const MotionContent = createMotionComponent(MenuPrimitives.Content);
 
-const MotionItem = createMotionComponent(MenuPrimitives.Item);
+const MotionItem = createMotionComponent(MenuPrimitives.ItemView);
 
 const useMenu = MenuPrimitives.useRootContext;
 const useMenuItem = MenuPrimitives.useItemContext;
@@ -623,128 +623,102 @@ const MenuLabel = forwardRef<TextRef, MenuLabelProps>(
 
 // --------------------------------------------------
 
-const MenuGroup = forwardRef<MenuPrimitivesTypes.GroupRef, MenuGroupProps>(
-  ({ className, children, ...props }, ref) => {
-    const groupClassName = menuClassNames.group({ className });
+const MenuGroup = ({ className, ...props }: MenuGroupProps) => {
+  const groupClassName = menuClassNames.group({ className });
 
-    return (
-      <MenuPrimitives.Group ref={ref} className={groupClassName} {...props}>
-        {children}
-      </MenuPrimitives.Group>
-    );
-  }
-);
+  return <MenuPrimitives.Group className={groupClassName} {...props} />;
+};
 
 // --------------------------------------------------
 
-const MenuItemComponent = forwardRef<
-  MenuPrimitivesTypes.ItemRef,
-  MenuItemProps
->(
-  (
-    {
-      children,
-      className,
-      style,
-      isDisabled = false,
-      variant = 'default',
-      animation,
-      onPressIn,
-      onPressOut,
-      ...props
-    },
-    ref
-  ) => {
-    const { isSubMenuOpen } = useMenu();
-    const subMenuContext = useSubMenu();
-    const isInsideSubMenu = subMenuContext !== undefined;
+const MenuItemComponent = ({
+  children,
+  className,
+  style,
+  value,
+  isSelected: isSelectedProp,
+  isDisabled,
+  variant = 'default',
+  animation,
+  onPressIn,
+  onPressOut,
+  ...props
+}: MenuItemProps) => {
+  const { isSubMenuOpen } = useMenu();
+  const subMenuContext = useSubMenu();
+  const isInsideSubMenu = subMenuContext !== undefined;
 
-    const isOutsideSubMenuOnOpen = isSubMenuOpen && !isInsideSubMenu;
+  const isOutsideSubMenuOnOpen = isSubMenuOpen && !isInsideSubMenu;
 
-    const isAllAnimationsDisabled =
-      useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
-    const { isPressed, handlePressIn, handlePressOut } = usePressState({
-      onPressIn,
-      onPressOut,
-    });
+  const { isPressed, handlePressIn, handlePressOut } = usePressState({
+    onPressIn,
+    onPressOut,
+  });
 
-    // Items inside a sub-menu don't scale: the sub-menu is already lifted
-    const itemClassName = menuClassNames.item({
-      variant,
-      hasPressScale: !isInsideSubMenu,
-      isOutsideSubMenuOnOpen,
-      className,
-    });
+  // Items inside a sub-menu don't scale: the sub-menu is already lifted
+  const itemClassName = menuClassNames.item({
+    variant,
+    hasPressScale: !isInsideSubMenu,
+    isOutsideSubMenuOnOpen,
+    className,
+  });
 
-    const transition = useMotionTransition({
-      animation,
-      defaults: ITEM_MOTION,
-      isAllAnimationsDisabled,
-    });
+  const transition = useMotionTransition({
+    animation,
+    defaults: ITEM_MOTION,
+    isAllAnimationsDisabled,
+  });
 
-    const motionLayer = useMemo<MotionLayer>(
-      () => ({ base: menuStyleSheet.borderCurve, transition }),
-      [transition]
-    );
+  const motionLayer = useMemo<MotionLayer>(
+    () => ({ base: menuStyleSheet.borderCurve, transition }),
+    [transition]
+  );
 
-    // The group's `isDisabled`, `disabledKeys` and `selectedKeys` count too
-    const { isDisabled: isItemDisabled, isSelected } =
-      MenuPrimitives.useItemState({
-        id: props.id,
-        isDisabled,
-        isSelected: props.isSelected,
-      });
+  const state = MenuPrimitives.useItemState({
+    value,
+    variant,
+    isDisabled,
+    isSelected: isSelectedProp,
+  });
+  const { isDisabled: isItemDisabled, isSelected } = state.item;
 
-    const dataAttributes = useMemo(
-      () =>
-        toDataAttributes({
-          pressed: isPressed,
-          selected: isSelected,
-          disabled: isItemDisabled,
-        }),
-      [isPressed, isSelected, isItemDisabled]
-    );
+  const dataAttributes = useMemo(
+    () =>
+      toDataAttributes({
+        pressed: isPressed,
+        selected: isSelected,
+        disabled: isItemDisabled,
+      }),
+    [isPressed, isSelected, isItemDisabled]
+  );
 
-    const resolvedChildren =
-      typeof children === 'function'
-        ? children({
-            isSelected,
-            isDisabled: isItemDisabled,
-            isPressed,
-            variant,
-          })
-        : children;
+  const stringifiedChildren = childrenToString(children);
+  const content = stringifiedChildren ? (
+    <MenuItemTitle>{stringifiedChildren}</MenuItemTitle>
+  ) : (
+    children
+  );
 
-    const stringifiedChildren =
-      typeof children !== 'function' ? childrenToString(children) : null;
-
-    const content = stringifiedChildren ? (
-      <MenuItemTitle>{stringifiedChildren}</MenuItemTitle>
-    ) : (
-      resolvedChildren
-    );
-
-    return (
-      <ItemDataContext.Provider value={dataAttributes}>
-        <MotionItem
-          ref={ref}
-          className={itemClassName}
-          style={resolvePressableStyle(style, isPressed)}
-          motionLayer={motionLayer}
-          isDisabled={isDisabled}
-          variant={variant}
-          onPressIn={handlePressIn}
-          onPressOut={handlePressOut}
-          {...props}
-          {...dataAttributes}
-        >
-          {content}
-        </MotionItem>
-      </ItemDataContext.Provider>
-    );
-  }
-);
+  return (
+    <ItemDataContext.Provider value={dataAttributes}>
+      <MotionItem
+        state={state}
+        className={itemClassName}
+        style={resolvePressableStyle(style, isPressed)}
+        motionLayer={motionLayer}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        {...props}
+        {...dataAttributes}
+      >
+        {content}
+      </MotionItem>
+    </ItemDataContext.Provider>
+  );
+};
 
 // --------------------------------------------------
 

@@ -1,5 +1,4 @@
 import React, {
-  createContext,
   forwardRef,
   useCallback,
   useContext,
@@ -29,15 +28,19 @@ import {
 import { Portal as PrimitivePortal } from '../portal';
 import { OverlayContextReset } from '../portal/portal';
 import * as Render from '../render';
+import {
+  ItemContext,
+  StoreContext,
+  useItemContext,
+  useItemState,
+  useRoot,
+} from './menu.hooks';
 import type {
   CloseProps,
   CloseRef,
   ContentProps,
   ContentRef,
-  GroupContextValue,
   GroupProps,
-  GroupRef,
-  IItemContext,
   IRootContext,
   ItemDescriptionProps,
   ItemDescriptionRef,
@@ -49,7 +52,6 @@ import type {
   ItemTitleRef,
   LabelProps,
   LabelRef,
-  MenuKey,
   OverlayProps,
   OverlayRef,
   PortalProps,
@@ -106,26 +108,42 @@ const Root = forwardRef<RootRef, RootProps>(
 
     const nativeID = useId();
 
+    const context = useMemo(
+      () => ({
+        isOpen,
+        onOpenChange,
+        isDisabled,
+        contentLayout,
+        nativeID,
+        setContentLayout,
+        setTriggerPosition,
+        triggerPosition,
+        isDefaultOpen,
+        presentation,
+        isSubMenuOpen,
+        openSubMenuId,
+        openSubMenu,
+        closeSubMenu,
+      }),
+      [
+        isOpen,
+        onOpenChange,
+        isDisabled,
+        contentLayout,
+        nativeID,
+        triggerPosition,
+        isDefaultOpen,
+        presentation,
+        isSubMenuOpen,
+        openSubMenuId,
+        openSubMenu,
+        closeSubMenu,
+      ]
+    );
+
     const Component = viewProps.render ? Render.View : View;
     return (
-      <RootContext.Provider
-        value={{
-          isOpen,
-          onOpenChange,
-          isDisabled,
-          contentLayout,
-          nativeID,
-          setContentLayout,
-          setTriggerPosition,
-          triggerPosition,
-          isDefaultOpen,
-          presentation,
-          isSubMenuOpen,
-          openSubMenuId,
-          openSubMenu,
-          closeSubMenu,
-        }}
-      >
+      <RootContext.Provider value={context}>
         <Component ref={ref} {...viewProps} />
       </RootContext.Provider>
     );
@@ -435,309 +453,95 @@ const Close = forwardRef<CloseRef, CloseProps>(
 );
 
 // --------------------------------------------------
-// Group Context
-// --------------------------------------------------
-
-const GroupContext = createContext<GroupContextValue | null>(null);
-
-/**
- * Hook to access Menu Group context.
- * Provides selection state, disabled state, and selection mode.
- *
- * @throws Error if used outside a Menu Group component
- */
-function useGroupContext() {
-  const context = useContext(GroupContext);
-
-  if (!context) {
-    throw new Error(
-      'Menu.Group compound components cannot be rendered outside Menu.Group'
-    );
-  }
-
-  return context;
-}
-
-/**
- * Reads the Group context without throwing if absent.
- * Returns `null` when Item is used outside a Group (standalone mode).
- */
-function useOptionalGroupContext() {
-  return useContext(GroupContext);
-}
-
-// --------------------------------------------------
-// Item Context
-// --------------------------------------------------
-
-const ItemContext = createContext<IItemContext | null>(null);
-
-/**
- * An item's effective state: inside a `Menu.Group`, the group's `isDisabled`,
- * `disabledKeys` and `selectedKeys` decide it; alone, the item's own props.
- * The styled item reads the same state for its data attributes.
- */
-function useItemState({
-  id,
-  isDisabled = false,
-  isSelected,
-}: {
-  id?: MenuKey;
-  isDisabled?: boolean;
-  isSelected?: boolean;
-}) {
-  const groupContext = useOptionalGroupContext();
-
-  if (groupContext === null) {
-    return { isDisabled, isSelected: isSelected ?? false };
-  }
-
-  if (id === undefined) {
-    throw new Error(
-      'Menu.Item requires an `id` prop when used inside Menu.Group'
-    );
-  }
-
-  return {
-    isDisabled:
-      groupContext.isDisabled ||
-      isDisabled ||
-      groupContext.disabledKeys.has(id),
-    isSelected: groupContext.selectedKeys.has(id),
-  };
-}
-
-/**
- * Hook to access Menu Item context.
- * Provides the item's id, selected state, and disabled state.
- *
- * @throws Error if used outside a Menu Item component
- */
-function useItemContext() {
-  const context = useContext(ItemContext);
-
-  if (!context) {
-    throw new Error(
-      'Menu.Item compound components cannot be rendered outside Menu.Item'
-    );
-  }
-
-  return context;
-}
-
-// --------------------------------------------------
 // Group
 // --------------------------------------------------
 
-const Group = forwardRef<GroupRef, GroupProps>(
-  (
-    {
-      selectionMode = 'none',
-      selectedKeys: selectedKeysProp,
-      defaultSelectedKeys,
-      onSelectionChange: onSelectionChangeProp,
-      disabledKeys: disabledKeysProp,
-      isDisabled = false,
-      shouldCloseOnSelect,
-      disallowEmptySelection = false,
-      ...viewProps
-    },
-    ref
-  ) => {
-    const isControlled = selectedKeysProp !== undefined;
+const Group = (props: GroupProps) => {
+  const { store, viewRef, viewProps } = useRoot(props);
+  const Component = viewProps.render ? Render.View : View;
 
-    const [internalSelectedKeys, setInternalSelectedKeys] = useState<
-      Set<MenuKey>
-    >(() => new Set(defaultSelectedKeys ?? []));
-
-    const selectedKeys = useMemo(
-      () =>
-        isControlled ? new Set(selectedKeysProp ?? []) : internalSelectedKeys,
-      [isControlled, selectedKeysProp, internalSelectedKeys]
-    );
-
-    const disabledKeys = useMemo(
-      () => new Set(disabledKeysProp ?? []),
-      [disabledKeysProp]
-    );
-
-    const onSelectionChange = useCallback(
-      (keys: Set<MenuKey>) => {
-        if (!isControlled) {
-          setInternalSelectedKeys(keys);
-        }
-        onSelectionChangeProp?.(keys);
-      },
-      [isControlled, onSelectionChangeProp]
-    );
-
-    const contextValue = useMemo<GroupContextValue>(
-      () => ({
-        selectionMode,
-        selectedKeys,
-        onSelectionChange,
-        disabledKeys,
-        isDisabled,
-        shouldCloseOnSelect,
-        disallowEmptySelection,
-      }),
-      [
-        selectionMode,
-        selectedKeys,
-        onSelectionChange,
-        disabledKeys,
-        isDisabled,
-        shouldCloseOnSelect,
-        disallowEmptySelection,
-      ]
-    );
-
-    const Component = viewProps.render ? Render.View : View;
-
-    return (
-      <GroupContext.Provider value={contextValue}>
-        <Component ref={ref} role="group" {...viewProps} />
-      </GroupContext.Provider>
-    );
-  }
-);
+  return (
+    <StoreContext.Provider value={store}>
+      <Component ref={viewRef} role="group" {...viewProps} />
+    </StoreContext.Provider>
+  );
+};
 
 // --------------------------------------------------
 // Item
 // --------------------------------------------------
 
-const Item = forwardRef<ItemRef, ItemProps>(
-  (
-    {
-      id: itemId,
-      isDisabled: isDisabledProp = false,
-      shouldCloseOnSelect: shouldCloseOnSelectProp,
-      isSelected: isSelectedProp,
-      onSelectedChange,
-      onPress: onPressProp,
-      variant = 'default',
-      ...props
-    },
-    ref
-  ) => {
-    const { onOpenChange, setTriggerPosition, setContentLayout } =
-      useRootContext();
+type ItemViewProps = Omit<
+  ItemProps,
+  'value' | 'isDisabled' | 'isSelected' | 'variant' | 'ref'
+> & {
+  ref?: React.ForwardedRef<ItemRef>;
+  state: ReturnType<typeof useItemState>;
+};
 
-    const groupContext = useOptionalGroupContext();
-    const isInsideGroup = groupContext !== null;
+const ItemView = ({
+  state,
+  onPress: onPressProp,
+  onSelectedChange,
+  shouldCloseOnSelect = state.shouldCloseOnSelect,
+  ...props
+}: ItemViewProps) => {
+  const { onOpenChange, setTriggerPosition, setContentLayout } =
+    useRootContext();
+  const { item, toggle } = state;
+  const { value, isDisabled, isSelected } = item;
+  const isCheckable =
+    state.isCheckable || (!toggle && onSelectedChange !== undefined);
 
-    const { isDisabled: effectiveDisabled, isSelected } = useItemState({
-      id: itemId,
-      isDisabled: isDisabledProp,
-      isSelected: isSelectedProp,
-    });
+  function onPress(event: GestureResponderEvent) {
+    if (isDisabled) return;
 
-    // -- Resolve shouldCloseOnSelect --
-    // Priority: item prop > group prop > selectionMode default
-    const defaultCloseOnSelect = isInsideGroup
-      ? groupContext.selectionMode !== 'multiple'
-      : true;
+    if (toggle && value !== undefined) {
+      if (!toggle(value)) return;
+    } else {
+      onSelectedChange?.(!isSelected);
+    }
 
-    const effectiveCloseOnSelect = isInsideGroup
-      ? (shouldCloseOnSelectProp ??
-        groupContext.shouldCloseOnSelect ??
-        defaultCloseOnSelect)
-      : (shouldCloseOnSelectProp ?? true);
+    onPressProp?.(event);
 
-    // -- Resolve ARIA role --
-    // RN's Role type only supports "menuitem"; selection semantics are
-    // conveyed via aria-checked and accessibilityState.checked instead.
-    const role = 'menuitem' as const;
-
-    const closeMenu = useCallback(() => {
+    if (shouldCloseOnSelect) {
       onOpenChange(false);
       setTriggerPosition(null);
       setContentLayout(null);
-    }, [onOpenChange, setTriggerPosition, setContentLayout]);
-
-    const onPress = useCallback(
-      (ev: GestureResponderEvent) => {
-        if (effectiveDisabled) return;
-
-        if (isInsideGroup && itemId !== undefined) {
-          const { selectionMode, selectedKeys, onSelectionChange } =
-            groupContext;
-
-          if (selectionMode === 'single') {
-            if (isSelected && groupContext.disallowEmptySelection) return;
-
-            const newKeys = isSelected
-              ? new Set<MenuKey>()
-              : new Set<MenuKey>([itemId]);
-            onSelectionChange(newKeys);
-          } else if (selectionMode === 'multiple') {
-            const newKeys = new Set(selectedKeys);
-            if (isSelected) {
-              newKeys.delete(itemId);
-            } else {
-              newKeys.add(itemId);
-            }
-            onSelectionChange(newKeys);
-          }
-        } else {
-          // Standalone: toggle via callback if provided
-          onSelectedChange?.(!isSelected);
-        }
-
-        onPressProp?.(ev);
-
-        if (effectiveCloseOnSelect) {
-          closeMenu();
-        }
-      },
-      [
-        effectiveDisabled,
-        isInsideGroup,
-        itemId,
-        groupContext,
-        isSelected,
-        onSelectedChange,
-        onPressProp,
-        effectiveCloseOnSelect,
-        closeMenu,
-      ]
-    );
-
-    const itemContextValue = useMemo<IItemContext>(
-      () => ({
-        id: itemId,
-        isSelected,
-        isDisabled: effectiveDisabled,
-        variant,
-      }),
-      [itemId, isSelected, effectiveDisabled, variant]
-    );
-
-    const isCheckable = isInsideGroup
-      ? groupContext.selectionMode !== 'none'
-      : isSelectedProp !== undefined || onSelectedChange !== undefined;
-
-    const Component = props.render ? Render.Pressable : Pressable;
-
-    return (
-      <ItemContext.Provider value={itemContextValue}>
-        <Component
-          ref={ref}
-          role={role}
-          aria-checked={isCheckable ? isSelected : undefined}
-          aria-disabled={effectiveDisabled}
-          disabled={effectiveDisabled}
-          accessibilityState={{
-            disabled: effectiveDisabled,
-            ...(isCheckable ? { checked: isSelected } : {}),
-          }}
-          onPress={onPress}
-          {...props}
-        />
-      </ItemContext.Provider>
-    );
+    }
   }
-);
+
+  const Component = props.render ? Render.Pressable : Pressable;
+
+  return (
+    <ItemContext.Provider value={item}>
+      <Component
+        role="menuitem"
+        aria-checked={isCheckable ? isSelected : undefined}
+        aria-disabled={isDisabled}
+        disabled={isDisabled}
+        accessibilityState={{
+          disabled: isDisabled,
+          ...(isCheckable ? { checked: isSelected } : {}),
+        }}
+        onPress={onPress}
+        {...props}
+      />
+    </ItemContext.Provider>
+  );
+};
+
+const Item = ({
+  value,
+  isDisabled,
+  isSelected,
+  variant,
+  ...props
+}: ItemProps) => {
+  const state = useItemState({ value, isDisabled, isSelected, variant });
+
+  return <ItemView state={state} {...props} />;
+};
 
 // --------------------------------------------------
 // ItemTitle
@@ -789,7 +593,7 @@ const ItemIndicator = forwardRef<ItemIndicatorRef, ItemIndicatorProps>(
 // --------------------------------------------------
 
 const Label = forwardRef<LabelRef, LabelProps>((props, ref) => {
-  return <View ref={ref} accessibilityRole="header" {...props} />;
+  return <Text ref={ref} accessibilityRole="header" {...props} />;
 });
 
 // --------------------------------------------------
@@ -814,13 +618,11 @@ export {
   ItemDescription,
   ItemIndicator,
   ItemTitle,
+  ItemView,
   Label,
   Overlay,
   Portal,
   Root,
   Trigger,
-  useGroupContext,
-  useItemContext,
-  useItemState,
   useRootContext,
 };

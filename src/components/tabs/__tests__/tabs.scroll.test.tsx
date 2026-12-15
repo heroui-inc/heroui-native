@@ -166,7 +166,7 @@ describe('controlled tab scrolling', () => {
 
     await unmount();
     expect(fake.listening()).toBe(0);
-    expect(layout.isScrollView.get()).toBe(false);
+    expect(layout.strip.get().isScrollView).toBe(false);
   });
 });
 
@@ -308,6 +308,34 @@ describe('connectLegendListGeometry', () => {
     );
     return { fake, layout, value, connection };
   }
+
+  it('refreshes the other swipe destinations when the viewport changes in RTL', () => {
+    const { fake, layout, connection } = setup({
+      offsetX: 1,
+      gap: 4,
+      isRTL: true,
+    });
+    fake.emit('totalSize', 208);
+    fake.emit('otherAxisSize', 36);
+    expect(layout.measurements.get('b')).toBeUndefined();
+
+    layout.strip.set({
+      isScrollView: true,
+      pager: {
+        keys: ['a', 'b'],
+        mirror: false,
+        progress: {
+          get: () => 0,
+        } as import('react-native-reanimated').SharedValue<number>,
+      },
+    });
+    layout.refreshPages?.();
+    expect(layout.measurements.get('b')?.x).toBe(5);
+    connection.resize(410);
+    expect(layout.measurements.get('b')?.x).toBe(205);
+    connection.disconnect();
+    expect(layout.refreshPages).toBeUndefined();
+  });
 
   it('writes the selected tab once its height is known', () => {
     const { fake, layout } = setup();

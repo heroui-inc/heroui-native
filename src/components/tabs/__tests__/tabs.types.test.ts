@@ -53,6 +53,20 @@ function typeOnly(Tabs: TabsComponent) {
   // @ts-expect-error `forceMount` was removed: panels are kept by `<Activity>`
   Tabs.Content({ value: 'general', forceMount: true });
 
+  Tabs.Pager({
+    children: null,
+    preloadDistance: 1,
+    isLazy: true,
+    isSwipeEnabled: false,
+    renderPlaceholder: (value) => {
+      expectTypeOf(value).toEqualTypeOf<string>();
+      return value;
+    },
+  });
+
+  // @ts-expect-error The selected value belongs to the Tabs root.
+  Tabs.Pager({ children: null, initialPage: 1 });
+
   // Opting out of `<Activity>` per panel.
   Tabs.Content({ value: 'general', disableActivity: true });
 

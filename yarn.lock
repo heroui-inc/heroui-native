@@ -10497,6 +10497,7 @@ __metadata:
     react-native-gesture-handler: ~3.3.0
     react-native-keyboard-controller: 1.22.7
     react-native-monorepo-config: ^0.4.0
+    react-native-pager-view: 9.0.7
     react-native-reanimated: 4.8.1
     react-native-safe-area-context: ~5.10.1
     react-native-screens: ~4.30.0
@@ -10551,6 +10552,7 @@ __metadata:
     react-native: 0.88.0
     react-native-builder-bob: ^0.43.2
     react-native-gesture-handler: ~3.3.0
+    react-native-pager-view: 9.0.7
     react-native-reanimated: 4.8.1
     react-native-safe-area-context: ~5.10.1
     react-native-screens: ~4.30.0
@@ -10570,6 +10572,7 @@ __metadata:
     react: ">=19.0.0"
     react-native: ">=0.82.0"
     react-native-gesture-handler: ^2.28.0 || ^3.0.0
+    react-native-pager-view: ^9.0.7
     react-native-reanimated: ^4.1.1
     react-native-safe-area-context: ^5.6.0
     react-native-screens: ">=4"
@@ -10584,6 +10587,8 @@ __metadata:
     "@lodev09/react-native-true-sheet":
       optional: true
     expo-blur:
+      optional: true
+    react-native-pager-view:
       optional: true
     react-native-screens:
       optional: true
@@ -14505,6 +14510,16 @@ __metadata:
     escape-string-regexp: ^5.0.0
     fast-glob: ^3.3.3
   checksum: 671e6eb4cf9640c8963b78ec21e978ccd551eac260cd2197ad539e0f4226644cdaa4ad23b8de29212a2f75701ceac2931dd1ec192df427993a4ba7acbe0f2045
+  languageName: node
+  linkType: hard
+
+"react-native-pager-view@npm:9.0.7":
+  version: 9.0.7
+  resolution: "react-native-pager-view@npm:9.0.7"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  checksum: 87632d03a0a3f12233153b92f2289aaf29c403f55f54284b23012f062fbe62a225af4155958d997b3e6621e221cce5e77a8df58273c4a440a7fbf2618e6e3cb8
   languageName: node
   linkType: hard
 

@@ -124,6 +124,38 @@ Label.displayName = 'HeroUINative.Primitive.Tabs.Label';
 
 // --------------------------------------------------
 
+function renderPanel(
+  labelledBy: string,
+  selected: boolean,
+  props: Omit<ContentProps, 'value' | 'disableActivity'>
+) {
+  const Component = props.render ? Render.View : View;
+  return (
+    <Component
+      aria-labelledby={labelledBy}
+      role="tabpanel"
+      {...props}
+      data-selected={selected}
+    />
+  );
+}
+
+const PageContent = ({
+  value,
+  isSelected,
+  disableActivity: _disableActivity,
+  ...props
+}: ContentProps & { isSelected: boolean }) => {
+  const store = useStore();
+  return renderPanel(getTabNativeID(store.nativeID, value), isSelected, {
+    ...props,
+    // Keep Fabric from reparenting every child when accessibility changes.
+    'collapsable': false,
+    'aria-hidden': !isSelected,
+    'importantForAccessibility': isSelected ? 'auto' : 'no-hide-descendants',
+  });
+};
+
 const Content = ({
   value: tabValue,
   disableActivity = false,
@@ -135,14 +167,10 @@ const Content = ({
 
   if (!mode) return null;
 
-  const Component = props.render ? Render.View : View;
-  const panel = (
-    <Component
-      aria-labelledby={getTabNativeID(store.nativeID, tabValue)}
-      role="tabpanel"
-      {...props}
-      data-selected={mode === 'visible'}
-    />
+  const panel = renderPanel(
+    getTabNativeID(store.nativeID, tabValue),
+    mode === 'visible',
+    props
   );
 
   if (disableActivity) {
@@ -154,4 +182,13 @@ const Content = ({
 
 Content.displayName = 'HeroUINative.Primitive.Tabs.Content';
 
-export { Content, Indicator, Label, List, Root, Trigger, TriggerView };
+export {
+  Content,
+  Indicator,
+  Label,
+  List,
+  PageContent,
+  Root,
+  Trigger,
+  TriggerView,
+};

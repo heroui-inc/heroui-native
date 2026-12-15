@@ -14,7 +14,10 @@ import {
   useImperativeHandle,
   useRef,
 } from 'react';
-import type { ViewRef } from '../../helpers/internal/types';
+import type {
+  RenderableViewProps,
+  ViewRef,
+} from '../../helpers/internal/types';
 import type {
   AccordionConfig,
   AccordionValue,
@@ -51,7 +54,11 @@ function useRoot({
   extra,
   ref,
   ...viewProps
-}: RootProps) {
+}: RootProps): {
+  store: AccordionStore;
+  viewRef: React.RefObject<ViewRef | null>;
+  viewProps: RenderableViewProps;
+} {
   const store = usePropStore(
     {
       value: valueProp,

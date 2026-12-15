@@ -3,6 +3,7 @@ export {
   Indicator,
   Label,
   List,
+  PageContent,
   Root,
   Trigger,
   TriggerView,
@@ -14,6 +15,7 @@ export {
   useTriggerState,
 } from './tabs.hooks';
 export type { TabsStore } from './tabs.hooks';
+export { usePager } from './tabs.pager.hooks';
 export type {
   ContentProps,
   IndicatorProps,

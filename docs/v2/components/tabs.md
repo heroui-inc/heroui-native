@@ -94,6 +94,23 @@ These stay the same:
 | `useTabsMeasurements`       | Deprecated. It re-renders on every measurement. It will be removed in the next major version.                                                                                                         |
 | `useTabs().value`           | Typed `string \| undefined`: uncontrolled Tabs without `defaultValue` select nothing.                                                                                                                 |
 
+### Optional native pager
+
+For horizontal gestures on Android and iOS, wrap the panels in a bounded
+`Tabs.Pager` and install `react-native-pager-view`. The trigger strip can
+still use Legend List. Unlike standalone Activity panels, visited pages
+keep running effects while offscreen. See the [pager example](../../../src/components/tabs/tabs.md#swipeable-pages-android-and-ios).
+
+Keep `value`, `defaultValue`, `onValueChange` and the ref on `Tabs` when
+adding a pager. The pager follows the root's accepted selection. Subscribe
+once at the root to observe both presses and swipes. A controlled parent
+can reject a request without publishing it to subscribers.
+
+In both modes, put a vertical `ScrollView`, `FlatList` or `LegendList`
+directly inside each `Tabs.Content`. Give the panel a bounded height.
+`Tabs.ScrollView` scrolls the horizontal trigger strip. See the
+[vertical list example](../../../src/components/tabs/tabs.md#vertical-lists-inside-panels).
+
 ## Migration
 
 1. If you use `Tabs.ScrollView`, install Legend List and move spacing to `gap`:

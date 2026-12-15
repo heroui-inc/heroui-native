@@ -14,7 +14,7 @@ import {
   TextField,
 } from 'heroui-native';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -44,6 +44,20 @@ const AnimatedContentContainer = ({
   </StyleAnimatedView>
 );
 
+const ScrollableContentContainer = ({
+  children,
+}: {
+  children: React.ReactNode;
+}) => (
+  <ScrollView
+    nestedScrollEnabled
+    keyboardShouldPersistTaps="handled"
+    contentContainerClassName="gap-6 py-1"
+  >
+    {children}
+  </ScrollView>
+);
+
 interface FormErrors {
   name?: string;
   username?: string;
@@ -51,6 +65,7 @@ interface FormErrors {
 
 interface TabsContentProps {
   variant: 'primary' | 'secondary';
+  swipeable?: boolean;
 }
 
 interface TabTriggerProps {
@@ -66,8 +81,12 @@ const TabTrigger = ({ value, label }: TabTriggerProps) => {
   );
 };
 
-const TabsContent = ({ variant }: TabsContentProps) => {
+const TabsContent = ({ variant, swipeable }: TabsContentProps) => {
   const { t } = useLingui();
+  const PanelBody = swipeable
+    ? ScrollableContentContainer
+    : AnimatedContentContainer;
+  const Panels = swipeable ? Tabs.Pager : StyleAnimatedView;
 
   const [homepage] = useState('heroui.com');
   const [showSidebar, setShowSidebar] = useState(true);
@@ -112,7 +131,11 @@ const TabsContent = ({ variant }: TabsContentProps) => {
     <Tabs
       variant={variant}
       defaultValue={DEFAULT_TAB}
-      className={cn('gap-1.5', variant === 'secondary' && 'gap-0')}
+      className={cn(
+        'gap-1.5',
+        variant === 'secondary' && 'gap-0',
+        swipeable && 'flex-1'
+      )}
     >
       <Tabs.List
         className={cn('border-b-0', variant === 'secondary' && 'mx-4')}
@@ -125,8 +148,8 @@ const TabsContent = ({ variant }: TabsContentProps) => {
           <TabTrigger value="profile" label={t`Profile`} />
         </Tabs.ScrollView>
       </Tabs.List>
-      <StyleAnimatedView
-        layout={LinearTransition.duration(DURATION)}
+      <Panels
+        {...(!swipeable && { layout: LinearTransition.duration(DURATION) })}
         className={cn(
           'px-2 py-6',
           variant === 'secondary' &&
@@ -134,8 +157,11 @@ const TabsContent = ({ variant }: TabsContentProps) => {
         )}
         style={styles.borderCurve}
       >
-        <Tabs.Content value={DEFAULT_TAB}>
-          <AnimatedContentContainer>
+        <Tabs.Content
+          className={swipeable ? 'flex-1' : undefined}
+          value={DEFAULT_TAB}
+        >
+          <PanelBody>
             <TextField>
               <Label>
                 <Label.Text maxFontSizeMultiplier={1.4}>
@@ -179,11 +205,14 @@ const TabsContent = ({ variant }: TabsContentProps) => {
                 </Description>
               </View>
             </ControlField>
-          </AnimatedContentContainer>
+          </PanelBody>
         </Tabs.Content>
 
-        <Tabs.Content value="appearance">
-          <AnimatedContentContainer>
+        <Tabs.Content
+          className={swipeable ? 'flex-1' : undefined}
+          value="appearance"
+        >
+          <PanelBody>
             <RadioGroup value={theme} onValueChange={setTheme} className="mb-6">
               <View className="mb-2">
                 <Label>
@@ -261,11 +290,14 @@ const TabsContent = ({ variant }: TabsContentProps) => {
                 </RadioGroup.Item>
               </View>
             </RadioGroup>
-          </AnimatedContentContainer>
+          </PanelBody>
         </Tabs.Content>
 
-        <Tabs.Content value="notifications">
-          <AnimatedContentContainer>
+        <Tabs.Content
+          className={swipeable ? 'flex-1' : undefined}
+          value="notifications"
+        >
+          <PanelBody>
             <ControlField
               isSelected={accountActivity}
               onSelectedChange={setAccountActivity}
@@ -330,11 +362,14 @@ const TabsContent = ({ variant }: TabsContentProps) => {
                 </Description>
               </View>
             </ControlField>
-          </AnimatedContentContainer>
+          </PanelBody>
         </Tabs.Content>
 
-        <Tabs.Content value="profile">
-          <AnimatedContentContainer>
+        <Tabs.Content
+          className={swipeable ? 'flex-1' : undefined}
+          value="profile"
+        >
+          <PanelBody>
             <TextField isRequired isInvalid={!!errors.name}>
               <Label>
                 <Label.Text maxFontSizeMultiplier={1.4}>{t`Name`}</Label.Text>
@@ -385,9 +420,9 @@ const TabsContent = ({ variant }: TabsContentProps) => {
                 {t`Update profile`}
               </Button.Label>
             </Button>
-          </AnimatedContentContainer>
+          </PanelBody>
         </Tabs.Content>
-      </StyleAnimatedView>
+      </Panels>
     </Tabs>
   );
 };
@@ -416,6 +451,19 @@ const LineVariantContent = () => {
 
 // ------------------------------------------------------------------------------
 
+const SwipeableVariantContent = () => {
+  const headerHeight = useHeaderHeight();
+
+  return (
+    <View
+      className="flex-1 px-5 pb-24"
+      style={{ paddingTop: headerHeight + 20 }}
+    >
+      <TabsContent variant="primary" swipeable />
+    </View>
+  );
+};
+
 const TABS_VARIANTS: UsageVariant[] = [
   {
     value: 'primary-variant',
@@ -427,6 +475,15 @@ const TABS_VARIANTS: UsageVariant[] = [
     label: msg`Secondary variant`,
     content: <LineVariantContent />,
   },
+  ...(Platform.OS === 'web'
+    ? []
+    : [
+        {
+          value: 'swipeable',
+          label: msg`Swipeable tabs`,
+          content: <SwipeableVariantContent />,
+        },
+      ]),
 ];
 
 export default function TabsScreen() {

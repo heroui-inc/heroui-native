@@ -12,7 +12,7 @@ import { RadioGroup } from 'heroui-native';
 
 ```tsx
 <RadioGroup>
-  <RadioGroup.Item>
+  <RadioGroup.Item value="standard">
     <Label>...</Label>
     <Description>...</Description>
     <Radio>
@@ -38,7 +38,21 @@ import { RadioGroup } from 'heroui-native';
 
 ### Basic Usage
 
-RadioGroup with simple string children automatically renders title and indicator.
+Pass `defaultValue` to set the initial selection. The group manages later changes.
+String children automatically render a label and an indicator.
+
+```tsx
+<RadioGroup defaultValue="standard">
+  <RadioGroup.Item value="standard">Standard shipping</RadioGroup.Item>
+  <RadioGroup.Item value="express">Express shipping</RadioGroup.Item>
+</RadioGroup>
+```
+
+### Controlled selection
+
+Pass `value` when the parent owns the selection. The check moves when the parent
+accepts the request by updating `value`. Pressing the selected option leaves it
+checked. Use the item's `onPress` to handle repeat taps.
 
 ```tsx
 <RadioGroup value={value} onValueChange={setValue}>
@@ -227,17 +241,19 @@ On `RadioGroup.Item`:
 
 ### RadioGroup
 
-| prop            | type                         | default     | description                                                                               |
-| --------------- | ---------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
-| `children`      | `React.ReactNode`            | `undefined` | Radio group content                                                                       |
-| `value`         | `string \| undefined`        | `undefined` | The currently selected value of the radio group                                           |
-| `onValueChange` | `(val: string) => void`      | `undefined` | Callback fired when the selected value changes                                            |
-| `isDisabled`    | `boolean`                    | `false`     | Whether the entire radio group is disabled                                                |
-| `isInvalid`     | `boolean`                    | `false`     | Whether the radio group is invalid                                                        |
-| `variant`       | `'primary' \| 'secondary'`   | `undefined` | Variant style for the radio group (inherited by items if not set on item)                 |
-| `animation`     | `"disable-all" \| undefined` | `undefined` | Animation configuration. Use `"disable-all"` to disable all animations including children |
-| `className`     | `string`                     | `undefined` | Custom class name                                                                         |
-| `...ViewProps`  | `ViewProps`                  | -           | All standard React Native View props are supported                                        |
+| prop            | type                           | default     | description                                                                               |
+| --------------- | ------------------------------ | ----------- | ----------------------------------------------------------------------------------------- |
+| `children`      | `React.ReactNode`              | `undefined` | Radio group content                                                                       |
+| `value`         | `string \| undefined`          | `undefined` | Controlled selection. Removing it clears the selection and returns control to the group   |
+| `defaultValue`  | `string`                       | `undefined` | Initial uncontrolled selection, read once                                                 |
+| `ref`           | `React.Ref<RadioGroupRootRef>` | `undefined` | Native view with `getValue()` and `subscribe()`                                           |
+| `onValueChange` | `(val: string) => void`        | `undefined` | Called when the user requests a different selection                                       |
+| `isDisabled`    | `boolean`                      | `false`     | Whether the entire radio group is disabled                                                |
+| `isInvalid`     | `boolean`                      | `false`     | Whether the radio group is invalid                                                        |
+| `variant`       | `'primary' \| 'secondary'`     | `undefined` | Variant style for the radio group (inherited by items if not set on item)                 |
+| `animation`     | `"disable-all" \| undefined`   | `undefined` | Animation configuration. Use `"disable-all"` to disable all animations including children |
+| `className`     | `string`                       | `undefined` | Custom class name                                                                         |
+| `...ViewProps`  | `ViewProps`                    | -           | All standard React Native View props are supported                                        |
 
 ### RadioGroup.Item
 
@@ -353,7 +369,46 @@ Tuned timings:
 
 ## Hooks
 
+### useRadioGroupSubscription
+
+Listen to accepted selection changes without rerendering the listener.
+The callback skips the initial value and rejected requests. Either value
+can be `undefined` when the group has no selection.
+
+```tsx
+import { useRef } from 'react';
+import {
+  RadioGroup,
+  useRadioGroupSubscription,
+  type RadioGroupRootRef,
+} from 'heroui-native';
+
+function ShippingOptions() {
+  const ref = useRef<RadioGroupRootRef>(null);
+
+  useRadioGroupSubscription(ref, {
+    callback: (next, previous) => {
+      console.log('Shipping changed', { next, previous });
+    },
+  });
+
+  return (
+    <RadioGroup ref={ref} defaultValue="standard">
+      <RadioGroup.Item value="standard">Standard shipping</RadioGroup.Item>
+      <RadioGroup.Item value="express">Express shipping</RadioGroup.Item>
+    </RadioGroup>
+  );
+}
+```
+
+The hook unsubscribes on unmount. Pass an optional `signal` to stop earlier.
+For an imperative read, call `ref.current?.getValue()`. The ref also exposes
+`subscribe({ callback, signal })`, which returns an unsubscribe function.
+
 ### useRadioGroup
+
+Use this hook inside the group to follow the entire selection and group settings.
+Use `useRadioGroupItem()` inside a row for just that option.
 
 **Returns:**
 

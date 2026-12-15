@@ -3,14 +3,14 @@
  * `render` must receive the part's props. A part that stops passing them
  * (a new wrapper, props consumed on the way) fails here.
  */
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import {
   useEffect,
   useImperativeHandle,
   type ReactElement,
   type Ref,
 } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import {
   Accordion,
   Alert,
@@ -659,6 +659,39 @@ beforeEach(() => {
 });
 afterEach(() => {
   warn.mockRestore();
+});
+
+it('keeps the RadioGroup row and its nested Radio in sync on the rendered element', async () => {
+  const request = jest.fn();
+
+  await renderInProvider(
+    <RadioGroup defaultValue="a" isInvalid onValueChange={request}>
+      <RadioGroup.Item testID="first" value="a">
+        First
+      </RadioGroup.Item>
+      <RadioGroup.Item
+        value="b"
+        isInvalid={false}
+        render={<Pressable testID="target" />}
+      >
+        <Radio testID="inner" />
+      </RadioGroup.Item>
+    </RadioGroup>
+  );
+
+  const row = screen.getByTestId('target');
+  const inner = screen.getByTestId('inner', { includeHiddenElements: true });
+  expect(screen.getAllByRole('radio')).toHaveLength(2);
+  expect(row.props['data-selected']).toBe(false);
+  expect(row.props['data-invalid']).toBe(false);
+  expect(screen.getByTestId('first').props['data-invalid']).toBe(true);
+
+  await fireEvent.press(inner);
+
+  expect(request.mock.calls).toEqual([['b']]);
+  expect(row.props['data-selected']).toBe(true);
+  expect(inner.props['data-selected']).toBe(true);
+  expect(screen.getByTestId('first').props['data-selected']).toBe(false);
 });
 
 describe.each(PARTS)('%s', (_name, ui) => {

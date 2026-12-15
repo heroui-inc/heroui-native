@@ -303,7 +303,7 @@ type ItemLabelProps = Omit<PlainTextProps, 'children'>;
 /**
  * Props for the Select Item Indicator component
  */
-type ItemIndicatorProps = PlainViewProps & ForceMountable;
+type ItemIndicatorProps = PlainViewProps;
 
 /**
  * Props for the Select Group component

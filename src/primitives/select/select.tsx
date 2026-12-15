@@ -522,19 +522,12 @@ const ItemLabel = React.forwardRef<ItemLabelRef, ItemLabelProps>(
 // --------------------------------------------------
 
 const ItemIndicator = React.forwardRef<ItemIndicatorRef, ItemIndicatorProps>(
-  ({ forceMount, ...props }, ref) => {
+  (props, ref) => {
     const { isSelected } = useItemContext();
 
-    if (!forceMount && !isSelected) return null;
+    if (!isSelected) return null;
 
-    return (
-      <View
-        ref={ref}
-        role="presentation"
-        aria-hidden={!isSelected}
-        {...props}
-      />
-    );
+    return <View ref={ref} role="presentation" {...props} />;
   }
 );
 

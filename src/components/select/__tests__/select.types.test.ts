@@ -1,6 +1,7 @@
 import { expectTypeOf } from 'expect-type';
 import type { ReactNode, Ref, RefObject } from 'react';
 import type {
+  SelectItemIndicatorProps,
   SelectItemProps,
   SelectOption,
   SelectRef,
@@ -28,6 +29,7 @@ it('preserves option objects and narrows callbacks by selection mode', () => {
     .toEqualTypeOf<SelectOption>();
   expectTypeOf<SelectItemProps['children']>().toEqualTypeOf<ReactNode>();
   expectTypeOf<SelectItemProps['value']>().toEqualTypeOf<string>();
+  expectTypeOf<SelectItemIndicatorProps>().not.toHaveProperty('forceMount');
 });
 
 it('exposes a native ref and typed accepted values', () => {

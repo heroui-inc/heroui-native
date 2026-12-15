@@ -86,25 +86,26 @@ it('announces disabled items and prevents updates when disabled at either level'
   expect(change).not.toHaveBeenCalled();
 });
 
-it('announces only accepted controlled values and hides forced indicators', async () => {
+it('mounts indicators only for accepted controlled selections', async () => {
   const tree = (value: (typeof first)[]) => (
     <Root selectionMode="multiple" value={value}>
       {options}
-      <Item label="Extra" value="x">
-        <ItemIndicator testID="forced" forceMount />
-      </Item>
     </Root>
   );
   const { rerender } = await render(tree([first]));
+
   await fireEvent.press(row('Berry'));
   expect(row('Berry').props.accessibilityState.checked).toBe(false);
+  expect(screen.queryByTestId('b', { includeHiddenElements: true })).toBeNull();
+
   await rerender(tree([first, second]));
   expect(row('Apple').props.accessibilityState.checked).toBe(true);
   expect(row('Berry').props.accessibilityState.checked).toBe(true);
-  expect(screen.queryByTestId('forced')).toBeNull();
-  expect(
-    screen.getByTestId('forced', { includeHiddenElements: true })
-  ).toBeTruthy();
+  expect(screen.getByTestId('b')).toBeOnTheScreen();
+
+  await rerender(tree([first]));
+  expect(screen.queryByTestId('b', { includeHiddenElements: true })).toBeNull();
+  expect(screen.getByTestId('a')).toBeOnTheScreen();
 });
 
 it('respects closeOnPress overrides and a parent rejecting the close request', async () => {

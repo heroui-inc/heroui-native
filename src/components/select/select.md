@@ -726,6 +726,8 @@ Select.Close extends [CloseButton](../close-button/close-button.md) and automati
 
 ### Select.ItemIndicator
 
+The indicator mounts only while its item is selected. For an always-mounted custom indicator, render a child of `Select.Item` that reads `isSelected` from `useSelectItem()`.
+
 | prop           | type                           | default | description                                                                                               |
 | -------------- | ------------------------------ | ------- | --------------------------------------------------------------------------------------------------------- |
 | `children`     | `ReactNode`                    | -       | Custom indicator content. Defaults to check icon                                                          |

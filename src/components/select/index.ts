@@ -1,9 +1,15 @@
+export type {
+  SelectOption,
+  RootRef as SelectRef,
+  SelectSubscribeOptions,
+  SelectValue,
+} from '../../primitives/select/select.types';
+export { default as Select, useSelectAnimation } from './select';
 export {
-  default as Select,
   useSelect,
-  useSelectAnimation,
   useSelectItem,
-} from './select';
+  useSelectSubscription,
+} from './select.hooks';
 export { selectClassNames } from './select.styles';
 export type {
   SelectAlign,
@@ -16,7 +22,6 @@ export type {
   SelectItemIndicatorProps,
   SelectItemLabelProps,
   SelectItemProps,
-  SelectItemRenderProps,
   SelectListLabelProps,
   SelectOverlayProps,
   SelectPlacement,

@@ -1,4 +1,4 @@
-import type { SelectOption } from './select.types';
+import type { SelectionMode, SelectOption, SelectValue } from './select.types';
 
 /**
  * Formats an array of labels into a human-readable string with "and" before the last item.
@@ -17,19 +17,58 @@ function formatSelectedLabels(labels: string[]): string | undefined {
   return `${allButLast} and ${last}`;
 }
 
-/**
- * Checks whether a specific item value exists in the current selection.
- * Works for both single and multiple selection modes.
- */
-function isItemSelected(
-  value: SelectOption | SelectOption[],
-  itemValue: string
-): boolean {
-  if (Array.isArray(value)) {
-    return value.some((v) => v?.value === itemValue);
-  }
+function normalizeValue(value: SelectValue, mode: SelectionMode): SelectValue {
+  if (mode === 'single') return Array.isArray(value) ? value[0] : value;
 
-  return value?.value === itemValue;
+  return Array.isArray(value) ? value : value === undefined ? [] : [value];
 }
 
-export { formatSelectedLabels, isItemSelected };
+function getKeys(value: SelectValue) {
+  if (!Array.isArray(value)) return value?.value;
+
+  return value.flatMap((option) =>
+    option === undefined ? [] : [option.value]
+  );
+}
+
+function sameOption(previous: SelectOption, next: SelectOption) {
+  return (
+    previous === next ||
+    (previous?.value === next?.value && previous?.label === next?.label)
+  );
+}
+
+function isSameValue(previous: SelectValue, next: SelectValue): boolean {
+  if (previous === next) return true;
+
+  if (Array.isArray(previous)) {
+    return (
+      Array.isArray(next) &&
+      previous.length === next.length &&
+      previous.every((option, index) => sameOption(option, next[index]))
+    );
+  }
+
+  return !Array.isArray(next) && sameOption(previous, next);
+}
+
+function getNextValue(
+  current: SelectValue,
+  option: NonNullable<SelectOption>,
+  mode: SelectionMode
+): SelectValue {
+  if (mode === 'single') return option;
+
+  const options = Array.isArray(current) ? current : [];
+  return options.some((entry) => entry?.value === option.value)
+    ? options.filter((entry) => entry?.value !== option.value)
+    : [...options, option];
+}
+
+export {
+  formatSelectedLabels,
+  getKeys,
+  getNextValue,
+  isSameValue,
+  normalizeValue,
+};

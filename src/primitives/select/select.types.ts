@@ -141,7 +141,11 @@ interface IRootContext {
  * <Root selectionMode="multiple" value={options} onValueChange={setOptions} />
  * ```
  */
-type RootProps<M extends SelectionMode = 'single'> = RenderableViewProps & {
+type RootProps<M extends SelectionMode = 'single'> = Omit<
+  RenderableViewProps,
+  'ref'
+> & {
+  ref?: React.Ref<RootRef>;
   /**
    * Whether single or multiple selection is enabled.
    * @default 'single'
@@ -329,7 +333,26 @@ type OverlayRef = PressableRef;
 /**
  * Ref type for the Select Root component
  */
-type RootRef = ViewRef;
+type RootRef = ViewRef & SelectMethods;
+
+type SelectSubscribeOptions = {
+  /** Receives accepted values only, with no initial notification. */
+  callback: (next: SelectValue, previous: SelectValue) => void;
+  signal?: AbortSignal;
+};
+
+type SelectMethods = {
+  getValue: () => SelectValue;
+  subscribe: (options: SelectSubscribeOptions) => () => void;
+};
+
+type ItemState = {
+  itemValue: string;
+  label: string;
+  isSelected: boolean;
+  isDisabled: boolean;
+  isPressed: boolean;
+};
 
 /**
  * Ref type for the Select Trigger component
@@ -397,6 +420,7 @@ export type {
   ItemLabelRef,
   ItemProps,
   ItemRef,
+  ItemState,
   OverlayProps,
   OverlayRef,
   PopoverContentProps,
@@ -404,8 +428,10 @@ export type {
   RootProps,
   RootRef,
   SelectionMode,
+  SelectMethods,
   SelectOption,
   SelectState,
+  SelectSubscribeOptions,
   SelectValue,
   SelectValueType,
   TriggerIndicatorProps,

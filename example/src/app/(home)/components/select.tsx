@@ -12,6 +12,7 @@ import React, { useRef, useState } from 'react';
 import {
   Platform,
   ScrollView as RNScrollView,
+  useWindowDimensions,
   View,
   type ScrollViewInstance,
 } from 'react-native';
@@ -98,6 +99,7 @@ const BasicUsageMultipleSelectContent = () => {
 
 const PresentationContent = () => {
   const { t } = useLingui();
+  const { height } = useWindowDimensions();
   const [popoverValue, setPopoverValue] = useState<CountryOption | undefined>();
   const [isBottomSheetOpen, setIsBottomSheetOpen] = useState(false);
   const bottomSheetScrollRef = useRef<ScrollViewInstance>(null);
@@ -221,7 +223,7 @@ const PresentationContent = () => {
             <Select.Overlay />
             <Select.Content
               presentation="bottom-sheet"
-              detents={[0.35, 0.5]}
+              detents={height < 520 ? [0.75, 0.9] : [0.35, 0.5]}
               scrollableRef={bottomSheetScrollRef}
               contentContainerClassName="h-full px-0 pb-0"
             >

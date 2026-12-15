@@ -95,7 +95,12 @@ const PlacementContent = () => {
   const { value } = useSelect();
 
   const valueIndex = useMemo(
-    () => US_STATES.findIndex((item) => item.value === (value?.value ?? 'CA')),
+    () => {
+      const selected = Array.isArray(value) ? value[0] : value;
+      return US_STATES.findIndex(
+        (item) => item.value === (selected?.value ?? 'CA')
+      );
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );

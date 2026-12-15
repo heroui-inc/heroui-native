@@ -1,6 +1,6 @@
 import {
   createContext as createReactContext,
-  forwardRef,
+  memo,
   useContext,
   useMemo,
 } from 'react';
@@ -16,8 +16,7 @@ import {
   useMotionPresence,
   useMotionRootDisabled,
 } from '../../helpers/internal/motion';
-import type { ViewRef } from '../../helpers/internal/types';
-import { createContext, toDataAttributes } from '../../helpers/internal/utils';
+import { toDataAttributes } from '../../helpers/internal/utils';
 import * as InputOTPPrimitives from '../../primitives/input-otp';
 import {
   CARET_KEYFRAMES,
@@ -27,33 +26,21 @@ import {
   SLOT_VALUE_FADE_OUT,
   SLOT_VALUE_PRESENCE,
 } from './input-otp.constants';
+import { InputOTPSlotProvider, useInputOTPSlot } from './input-otp.hooks';
 import { inputOTPClassNames, inputOTPStyleSheet } from './input-otp.styles';
 import type {
   InputOTPGroupProps,
-  InputOTPGroupRef,
-  InputOTPGroupRenderProps,
-  InputOTPRef,
   InputOTPRootProps,
   InputOTPSeparatorProps,
-  InputOTPSeparatorRef,
   InputOTPSlotBackgroundProps,
   InputOTPSlotCaretProps,
-  InputOTPSlotCaretRef,
   InputOTPSlotContextValue,
   InputOTPSlotPlaceholderProps,
-  InputOTPSlotPlaceholderRef,
   InputOTPSlotProps,
-  InputOTPSlotRef,
   InputOTPSlotValueProps,
-  InputOTPSlotValueRef,
 } from './input-otp.types';
 
 const AnimatedText = Animated.createAnimatedComponent(HeroText);
-
-const [InputOTPSlotProvider, useInputOTPSlot] =
-  createContext<InputOTPSlotContextValue>({
-    name: 'InputOTPSlotContext',
-  });
 
 /**
  * The slot's state as data attributes, shared with its background,
@@ -68,8 +55,6 @@ const InputOTPSlotDataContext = createReactContext(
   })
 );
 
-const useInputOTP = InputOTPPrimitives.useInputOTPContext;
-
 const REGEXP_ONLY_CHARS = InputOTPPrimitives.REGEXP_ONLY_CHARS;
 const REGEXP_ONLY_DIGITS = InputOTPPrimitives.REGEXP_ONLY_DIGITS;
 const REGEXP_ONLY_DIGITS_AND_CHARS =
@@ -77,67 +62,37 @@ const REGEXP_ONLY_DIGITS_AND_CHARS =
 
 // --------------------------------------------------
 
-const InputOTPRoot = forwardRef<InputOTPRef, InputOTPRootProps>(
-  (props, ref) => {
-    const { className, animation, ...restProps } = props;
+function InputOTPRoot(props: InputOTPRootProps) {
+  const { className, animation, ...restProps } = props;
 
-    const rootClassName = inputOTPClassNames.root({ className });
+  const rootClassName = inputOTPClassNames.root({ className });
 
-    const isAllAnimationsDisabled = useMotionRootDisabled(animation);
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
-    const animationSettingsContextValue = useMemo(
-      () => ({
-        isAllAnimationsDisabled,
-      }),
-      [isAllAnimationsDisabled]
-    );
+  const animationSettingsContextValue = useMemo(
+    () => ({
+      isAllAnimationsDisabled,
+    }),
+    [isAllAnimationsDisabled]
+  );
 
-    return (
-      <AnimationSettingsProvider value={animationSettingsContextValue}>
-        <InputOTPPrimitives.Root
-          ref={ref}
-          className={rootClassName}
-          {...restProps}
-        />
-      </AnimationSettingsProvider>
-    );
-  }
-);
+  return (
+    <AnimationSettingsProvider value={animationSettingsContextValue}>
+      <InputOTPPrimitives.Root className={rootClassName} {...restProps} />
+    </AnimationSettingsProvider>
+  );
+}
 
 // --------------------------------------------------
 
-const InputOTPGroup = forwardRef<InputOTPGroupRef, InputOTPGroupProps>(
-  (props, ref) => {
-    const { className, children, ...restProps } = props;
-
-    const { slots, maxLength, value, isFocused, isDisabled, isInvalid } =
-      useInputOTP();
-
-    const groupClassName = inputOTPClassNames.group({ className });
-
-    const renderProps: InputOTPGroupRenderProps = {
-      slots,
-      maxLength,
-      value,
-      isFocused,
-      isDisabled,
-      isInvalid,
-    };
-
-    const content =
-      typeof children === 'function' ? children(renderProps) : children;
-
-    return (
-      <InputOTPPrimitives.Group
-        ref={ref}
-        className={groupClassName}
-        {...restProps}
-      >
-        {content}
-      </InputOTPPrimitives.Group>
-    );
-  }
-);
+function InputOTPGroup({ className, ...props }: InputOTPGroupProps) {
+  return (
+    <InputOTPPrimitives.Group
+      className={inputOTPClassNames.group({ className })}
+      {...props}
+    />
+  );
+}
 
 // --------------------------------------------------
 
@@ -148,121 +103,129 @@ const InputOTPGroup = forwardRef<InputOTPGroupRef, InputOTPGroupProps>(
  * nothing. Pass `children` to host arbitrary content (gradients, images)
  * with the container's positioning and clipping applied.
  */
-const InputOTPSlotBackground = forwardRef<ViewRef, InputOTPSlotBackgroundProps>(
-  ({ className, fallbackColor = 'field', ...props }, ref) => {
-    const dataAttributes = useContext(InputOTPSlotDataContext);
-    const slotBackgroundClassName = inputOTPClassNames.slotBackground({
-      className,
-    });
+function InputOTPSlotBackground({
+  className,
+  fallbackColor = 'field',
+  ...props
+}: InputOTPSlotBackgroundProps) {
+  const dataAttributes = useContext(InputOTPSlotDataContext);
+  const slotBackgroundClassName = inputOTPClassNames.slotBackground({
+    className,
+  });
 
-    return (
-      <ThemeBackground
-        ref={ref}
-        className={slotBackgroundClassName}
-        fallbackColor={fallbackColor}
-        {...props}
-        {...dataAttributes}
-      />
-    );
-  }
-);
+  return (
+    <ThemeBackground
+      className={slotBackgroundClassName}
+      fallbackColor={fallbackColor}
+      {...props}
+      {...dataAttributes}
+    />
+  );
+}
 
 // --------------------------------------------------
 
-const InputOTPSlot = forwardRef<InputOTPSlotRef, InputOTPSlotProps>(
-  (props, ref) => {
-    const {
-      className,
-      style,
-      index,
-      variant,
-      background,
-      children,
-      ...restProps
-    } = props;
+const InputOTPSlot = memo(function InputOTPSlot(props: InputOTPSlotProps) {
+  const {
+    className,
+    style,
+    index,
+    variant,
+    background,
+    children,
+    ...restProps
+  } = props;
 
-    const {
-      slots,
-      isDisabled,
-      isInvalid,
-      variant: groupVariant,
-    } = useInputOTP();
+  const { slot, settings, maxLength } = InputOTPPrimitives.useSlotState(index);
+  const {
+    isDisabled,
+    isInvalid,
+    variant: groupVariant,
+    placeholderTextColor,
+    placeholderTextClassName,
+  } = settings;
+  const { isActive, isCaretVisible } = slot;
+  const isFilled = slot.char !== null;
 
-    const slot = slots[index];
-    const isActive = slot?.isActive ?? false;
-    const isCaretVisible = slot?.isCaretVisible ?? false;
-    const isFilled = slot?.char != null;
+  const finalVariant = variant ?? groupVariant ?? 'primary';
 
-    const finalVariant = variant ?? groupVariant ?? 'primary';
+  const slotClassName = inputOTPClassNames.slot({
+    variant: finalVariant,
+    className,
+  });
 
-    const slotClassName = inputOTPClassNames.slot({
-      variant: finalVariant,
-      className,
-    });
-
-    const dataAttributes = useMemo(
-      () =>
-        toDataAttributes({
-          active: isActive,
-          filled: isFilled,
-          invalid: isInvalid,
-          disabled: isDisabled,
-        }),
-      [isActive, isFilled, isInvalid, isDisabled]
-    );
-
-    const slotContextValue = useMemo<InputOTPSlotContextValue>(
-      () => ({
-        slot,
-        isActive,
-        isCaretVisible,
-        variant: finalVariant,
+  const dataAttributes = useMemo(
+    () =>
+      toDataAttributes({
+        active: isActive,
+        filled: isFilled,
+        invalid: isInvalid,
+        disabled: isDisabled,
       }),
-      [slot, isActive, isCaretVisible, finalVariant]
+    [isActive, isFilled, isInvalid, isDisabled]
+  );
+
+  const slotContextValue = useMemo<InputOTPSlotContextValue>(
+    () => ({
+      slot,
+      isActive,
+      isCaretVisible,
+      variant: finalVariant,
+      placeholderTextColor,
+      placeholderTextClassName,
+    }),
+    [
+      slot,
+      isActive,
+      isCaretVisible,
+      finalVariant,
+      placeholderTextColor,
+      placeholderTextClassName,
+    ]
+  );
+
+  /**
+   * Background layer rendered behind the slot content. `undefined` falls
+   * back to the theme-aware default — the fallback color follows the
+   * variant (primary → field token, secondary → default token); `null`
+   * removes it.
+   */
+  const backgroundElement =
+    background === undefined ? (
+      <InputOTPSlotBackground
+        fallbackColor={finalVariant === 'secondary' ? 'default' : 'field'}
+      />
+    ) : (
+      background
     );
 
-    /**
-     * Background layer rendered behind the slot content. `undefined` falls
-     * back to the theme-aware default — the fallback color follows the
-     * variant (primary → field token, secondary → default token); `null`
-     * removes it.
-     */
-    const backgroundElement =
-      background === undefined ? (
-        <InputOTPSlotBackground
-          fallbackColor={finalVariant === 'secondary' ? 'default' : 'field'}
-        />
-      ) : (
-        background
-      );
-
-    return (
-      <InputOTPSlotProvider value={slotContextValue}>
-        <InputOTPSlotDataContext.Provider value={dataAttributes}>
-          <InputOTPPrimitives.Slot
-            ref={ref}
-            index={index}
-            className={slotClassName}
-            style={[inputOTPStyleSheet.slotRoot, style]}
-            {...restProps}
-            {...dataAttributes}
-          >
-            {backgroundElement}
-            {children !== undefined ? (
-              children
-            ) : (
-              <>
-                <InputOTPSlotPlaceholder />
-                <InputOTPSlotValue />
-                <InputOTPSlotCaret />
-              </>
-            )}
-          </InputOTPPrimitives.Slot>
-        </InputOTPSlotDataContext.Provider>
-      </InputOTPSlotProvider>
-    );
-  }
-);
+  return (
+    <InputOTPSlotProvider value={slotContextValue}>
+      <InputOTPSlotDataContext.Provider value={dataAttributes}>
+        <InputOTPPrimitives.SlotView
+          index={index}
+          char={slot.char}
+          maxLength={maxLength}
+          className={slotClassName}
+          style={[inputOTPStyleSheet.slotRoot, style]}
+          {...restProps}
+          {...dataAttributes}
+        >
+          {backgroundElement}
+          {children !== undefined ? (
+            children
+          ) : (
+            <>
+              {slot.placeholderChar && <InputOTPSlotPlaceholder />}
+              {isFilled && <InputOTPSlotValue />}
+              {isCaretVisible && <InputOTPSlotCaret />}
+            </>
+          )}
+        </InputOTPPrimitives.SlotView>
+      </InputOTPSlotDataContext.Provider>
+    </InputOTPSlotProvider>
+  );
+});
 
 // --------------------------------------------------
 
@@ -270,15 +233,12 @@ const InputOTPSlot = forwardRef<InputOTPSlotRef, InputOTPSlotProps>(
  * Component that displays the placeholder character for an InputOTP slot
  * Used when the slot is empty and should show a placeholder
  */
-const InputOTPSlotPlaceholder = forwardRef<
-  InputOTPSlotPlaceholderRef,
-  InputOTPSlotPlaceholderProps
->((props, ref) => {
+function InputOTPSlotPlaceholder(props: InputOTPSlotPlaceholderProps) {
   const { className, style, children, ...restProps } = props;
 
-  const { slot, isActive } = useInputOTPSlot();
+  const { slot, isActive, placeholderTextColor, placeholderTextClassName } =
+    useInputOTPSlot();
   const dataAttributes = useContext(InputOTPSlotDataContext);
-  const { placeholderTextColor, placeholderTextClassName } = useInputOTP();
 
   const displayChar = children ?? slot?.placeholderChar ?? '';
 
@@ -300,7 +260,6 @@ const InputOTPSlotPlaceholder = forwardRef<
 
   return (
     <HeroText
-      ref={ref}
       className={slotPlaceholderClassName}
       style={[slotPlaceholderTextStyle, style]}
       {...restProps}
@@ -309,7 +268,7 @@ const InputOTPSlotPlaceholder = forwardRef<
       {displayChar}
     </HeroText>
   );
-});
+}
 
 // --------------------------------------------------
 
@@ -317,10 +276,7 @@ const InputOTPSlotPlaceholder = forwardRef<
  * Component that displays the actual character value for an InputOTP slot
  * Used when the slot has a value and should display it with animations
  */
-const InputOTPSlotValue = forwardRef<
-  InputOTPSlotValueRef,
-  InputOTPSlotValueProps
->((props, ref) => {
+function InputOTPSlotValue(props: InputOTPSlotValueProps) {
   const { className, children, animation, ...restProps } = props;
 
   const { slot } = useInputOTPSlot();
@@ -354,7 +310,6 @@ const InputOTPSlotValue = forwardRef<
       exiting={isFadeOff ? undefined : SLOT_VALUE_FADE_OUT}
     >
       <AnimatedText
-        ref={ref}
         entering={entering}
         exiting={exiting}
         className={slotValueClassName}
@@ -366,14 +321,11 @@ const InputOTPSlotValue = forwardRef<
       </AnimatedText>
     </Animated.View>
   );
-});
+}
 
 // --------------------------------------------------
 
-const InputOTPSlotCaret = forwardRef<
-  InputOTPSlotCaretRef,
-  InputOTPSlotCaretProps
->((props, ref) => {
+function InputOTPSlotCaret(props: InputOTPSlotCaretProps) {
   const {
     className,
     animation,
@@ -409,7 +361,6 @@ const InputOTPSlotCaret = forwardRef<
       style={[inputOTPStyleSheet.caretTrack, blinkStyle]}
     >
       <View
-        ref={ref}
         className={slotCaretClassName}
         style={style}
         pointerEvents={pointerEvents}
@@ -418,26 +369,22 @@ const InputOTPSlotCaret = forwardRef<
       />
     </Animated.View>
   );
-});
+}
 
 // --------------------------------------------------
 
-const InputOTPSeparator = forwardRef<
-  InputOTPSeparatorRef,
-  InputOTPSeparatorProps
->((props, ref) => {
+function InputOTPSeparator(props: InputOTPSeparatorProps) {
   const { className, ...restProps } = props;
 
   const separatorClassName = inputOTPClassNames.separator({ className });
 
   return (
     <InputOTPPrimitives.Separator
-      ref={ref}
       className={separatorClassName}
       {...restProps}
     />
   );
-});
+}
 
 // --------------------------------------------------
 
@@ -488,9 +435,8 @@ InputOTPSeparator.displayName = DISPLAY_NAME.SEPARATOR;
  * @component InputOTP.Separator - Visual separator between groups of slots.
  * Use this to visually separate different groups of OTP digits.
  *
- * Props flow from InputOTP to sub-components via context (value, isDisabled,
- * isInvalid, slots). The component handles focus management, text input,
- * and validation automatically.
+ * Each slot follows its own character and caret. The root manages focus,
+ * text input and validation.
  *
  * @see Full documentation: https://heroui.com/docs/native/components/input-otp
  */
@@ -512,10 +458,4 @@ const InputOTP = Object.assign(InputOTPRoot, {
 });
 
 export default InputOTP;
-export {
-  REGEXP_ONLY_CHARS,
-  REGEXP_ONLY_DIGITS,
-  REGEXP_ONLY_DIGITS_AND_CHARS,
-  useInputOTP,
-  useInputOTPSlot,
-};
+export { REGEXP_ONLY_CHARS, REGEXP_ONLY_DIGITS, REGEXP_ONLY_DIGITS_AND_CHARS };

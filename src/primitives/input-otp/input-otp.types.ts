@@ -73,6 +73,7 @@ export type InputOTPContext = {
  * Props for the InputOTP root component
  */
 export type RootProps = {
+  ref?: React.Ref<RootRef>;
   /** Children elements */
   children?: React.ReactNode;
   /** Maximum length of the OTP (required) */
@@ -133,6 +134,8 @@ export type RootProps = {
  * Provides imperative methods to control the input
  */
 export type RootRef = {
+  getValue: () => string;
+  subscribe: (options: InputOTPSubscribeOptions) => () => void;
   /** Set the OTP value programmatically */
   setValue: (value: string) => void;
   /** Focus the input */
@@ -146,7 +149,9 @@ export type RootRef = {
 /**
  * Props for the InputOTP.Group component
  */
-export type GroupProps = RenderableViewProps;
+export type GroupProps = RenderableViewProps & {
+  ref?: React.Ref<GroupRef>;
+};
 
 /** Ref type for InputOTP.Group */
 export type GroupRef = ViewRef;
@@ -155,6 +160,7 @@ export type GroupRef = ViewRef;
  * Props for the InputOTP.Slot component
  */
 export type SlotProps = RenderableViewProps & {
+  ref?: React.Ref<SlotRef>;
   /** Zero-based index of the slot (required) */
   index: number;
   /** Additional CSS classes for the slot */
@@ -167,7 +173,15 @@ export type SlotRef = ViewRef;
 /**
  * Props for the InputOTP.Separator component
  */
-export type SeparatorProps = PlainViewProps;
+export type SeparatorProps = PlainViewProps & {
+  ref?: React.Ref<SeparatorRef>;
+};
 
 /** Ref type for InputOTP.Separator */
 export type SeparatorRef = ViewRef;
+
+export type InputOTPSubscribeOptions = {
+  /** Receives accepted changes only, without an initial notification. */
+  callback: (next: string, previous: string) => void;
+  signal?: AbortSignal;
+};

@@ -88,18 +88,10 @@ function InputRoot(props: InputPropsWithNativeRef) {
     onBlur,
     ...restProps
   } = props;
-  const formField = useFormField();
   const hasDefaultThemeBackground = useHasDefaultThemeBackground();
 
-  const isInvalid =
-    localIsInvalid !== undefined
-      ? localIsInvalid
-      : (formField?.isInvalid ?? false);
-
-  const isDisabled =
-    localIsDisabled !== undefined
-      ? localIsDisabled
-      : (formField?.isDisabled ?? false);
+  const isInvalid = useFormField('isInvalid', localIsInvalid);
+  const isDisabled = useFormField('isDisabled', localIsDisabled);
 
   const finalVariant = variant ?? 'primary';
 

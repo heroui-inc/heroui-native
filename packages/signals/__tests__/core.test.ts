@@ -337,3 +337,21 @@ it('matches plain evaluation through seeded reorders, batch pulls and remounts',
   handle?.dispose();
   expect(observed).toEqual(reference);
 });
+
+it('distinguishes detached snapshots separated by a full revision block', () => {
+  const source = signal(0);
+  const child = computed(() => source.get() + 1);
+  const parent = computed(() => child.get() * 2);
+  const block = 2 ** 18;
+  expect(parent.get()).toBe(2);
+  for (let i = 1; i <= block; i++) source.set(i);
+  expect(parent.get()).toBe((block + 1) * 2);
+  const changed = jest.fn();
+  const sub = parent.subscribe(changed);
+  batch(() => {
+    for (let i = 1; i <= block; i++) source.set(block + i);
+  });
+  source.set(0);
+  expect(changed.mock.calls).toEqual([[(block * 2 + 1) * 2], [2]]);
+  sub.dispose();
+});

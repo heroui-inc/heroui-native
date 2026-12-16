@@ -34,6 +34,7 @@ type InlineDelivery = (this: void, value: unknown, slot: number) => void;
 
 interface Node {
   value: unknown;
+  peek(): unknown;
   // Only an indexed owner can use the inline (delivery, slot) pair.
   subs: Link | InlineDelivery | null;
   subsTail: Link | number | null;
@@ -46,7 +47,8 @@ interface Derived extends Node {
   select: Selector<unknown>;
   equal: Equal<unknown>;
   published: unknown;
-  checked: number;
+  checkedLow: number;
+  checkedBase: number;
   running: boolean;
   deps: Edge | null;
   cursor: Edge | null;
@@ -87,6 +89,23 @@ const is = Object.is;
 const INLINE = 8;
 let active: Derived | Draft | null = null;
 let revision = 0;
+
+// Above 2^18, compact Hermes can box consecutive revision numbers stored
+// in object properties. Keep the low bits small and the base aligned.
+// Compare the full stamp so even long-detached computations stay correct.
+// eslint-disable-next-line no-bitwise -- mask for the low revision bits
+const REVISION_MASK = (1 << 18) - 1;
+function stamp(node: Derived, version: number) {
+  // eslint-disable-next-line no-bitwise -- extract only the low bits, preserving the high part by subtraction
+  const low = version & REVISION_MASK;
+  node.checkedLow = low;
+  node.checkedBase = version - low;
+}
+
+function checkedAt(node: Derived) {
+  return node.checkedBase + node.checkedLow;
+}
+
 let failedAt = -1;
 let depth = 0;
 let flushing = false;
@@ -278,7 +297,7 @@ function flush(first: Node | null) {
           const derived = node as Derived;
           node = null;
           try {
-            if (direct === revision && derived.checked === revision - 1) {
+            if (direct === revision && checkedAt(derived) === revision - 1) {
               evaluate(derived);
             } else validate(derived);
           } catch (cause) {
@@ -293,7 +312,8 @@ function flush(first: Node | null) {
       }
       // Reentrant writes start a new round. Every listener in this round
       // receives the same value, even if a previous listener already wrote.
-      const published = node.value;
+      // Keyed rows track a revision but deliver the actual record.
+      const published = node.derived ? node.value : node.peek();
       if (typeof node.subs === 'function') {
         const deliver = node.subs;
         const slot = node.subsTail as number;
@@ -362,9 +382,46 @@ function set(this: Node, next: unknown) {
   else flush(this);
 }
 
-const methods = { get, peek, set, subscribe };
+// Construction only. Neither the setter nor notification delivery dispatches plugins.
+interface Extensible {
+  use<Args extends unknown[], Added extends object>(
+    extension: (self: this, ...args: Args) => Added,
+    ...args: Args
+  ): Added extends ReadonlySignal<unknown> ? Added : this & Added;
+}
 
-export function signal<T>(value: T): Cell<T> {
+export interface ReadonlySignal<T> extends Source<T>, Extensible {}
+export interface Signal<T> extends Cell<T>, ReadonlySignal<T> {}
+
+function use(
+  this: object,
+  extension: (self: object, ...args: unknown[]) => object,
+  ...args: unknown[]
+) {
+  const result = extension(this, ...args);
+  // A projection owns its own publication timing and replaces the chain target.
+  if (isSignal(result)) return result;
+  const keys = Object.keys(result);
+  for (const key of keys) {
+    if (key in this) throw new Error('Signal extension cannot replace ' + key);
+  }
+  for (const key of keys) {
+    (this as Record<string, unknown>)[key] = (
+      result as Record<string, unknown>
+    )[key];
+  }
+  return this;
+}
+
+export function isSignal(value: unknown): value is ReadonlySignal<unknown> {
+  if (typeof value !== 'object' || value === null) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === methods || proto === derivedMethods;
+}
+
+const methods = { get, peek, set, subscribe, use };
+
+export function signal<T>(value: T): Signal<T> {
   const cell = {
     __proto__: methods,
     value,
@@ -372,7 +429,7 @@ export function signal<T>(value: T): Cell<T> {
     subsTail: null,
     nextQueued: null,
   };
-  return cell as typeof cell & Cell<T>;
+  return cell as typeof cell & Signal<T>;
 }
 
 // The stable path advances a cursor, with no array, hashing or search.
@@ -487,12 +544,13 @@ function evaluate(node: Derived) {
     const select = node.select;
     const next = select();
     const equal = node.equal;
-    if (equal === is || node.checked < 0 || !equal(node.value, next)) {
+    if (equal === is || node.checkedLow < 0 || !equal(node.value, next)) {
       node.value = next;
     }
-    node.checked = start;
+    stamp(node, start);
   } catch (error) {
-    node.checked = -1;
+    node.checkedLow = -1;
+    node.checkedBase = 0;
     // A failed upstream computation may not have notified a live parent.
     failedAt = revision;
     throw error;
@@ -530,24 +588,25 @@ function inputsChanged(reads: unknown[]) {
 }
 
 function validate(node: Derived) {
-  if (node.checked === revision) return;
-  if (node.checked < 0) return evaluate(node);
+  if (checkedAt(node) === revision) return;
+  if (node.checkedLow < 0) return evaluate(node);
   for (let edge = node.deps; edge; edge = edge.nextDep) {
     const dep = edge.dep;
     if (dep.derived) validate(dep as Derived);
     if (!is(dep.value, edge.input)) return evaluate(node);
   }
   if (node.extra && inputsChanged(node.extra)) return evaluate(node);
-  node.checked = revision;
+  stamp(node, revision);
 }
 
 function snapshot(this: Derived) {
   if (this.running) throw new Error('Signal dependency cycle');
   // An observed graph is kept current by its own edges. Unrelated writes
   // cannot invalidate it. Pull only while detached, unsettled or recovering.
+  const checked = checkedAt(this);
   if (
-    this.checked !== revision &&
-    (!this.subs || depth || flushing || this.checked <= failedAt)
+    checked !== revision &&
+    (!this.subs || depth || flushing || checked <= failedAt)
   ) {
     validate(this);
   }
@@ -566,6 +625,7 @@ function peekDerived(this: Derived) {
 }
 
 const derivedMethods = {
+  use,
   get: snapshot,
   peek: peekDerived,
   subscribe,
@@ -575,7 +635,7 @@ const derivedMethods = {
 export function computed<T>(
   select: Selector<T>,
   equal: Equal<T> = is
-): Source<T> {
+): ReadonlySignal<T> {
   const node = {
     __proto__: derivedMethods,
     value: undefined,
@@ -585,7 +645,8 @@ export function computed<T>(
     select,
     equal,
     published: undefined,
-    checked: -1,
+    checkedLow: -1,
+    checkedBase: 0,
     running: false,
     deps: null,
     cursor: null,
@@ -597,14 +658,14 @@ export function computed<T>(
     pass: 0,
     indexing: false,
   };
-  return node as typeof node & Source<T>;
+  return node as typeof node & ReadonlySignal<T>;
 }
 
 /** One live computed per observer. Each speculative selector gets its own
  * snapshot, but only a committed selector can replace the live edges. */
 export function createTracker<T>(select: Selector<T>, equal: Equal<T> = is) {
   const source = computed(select, equal);
-  const node = source as Source<T> & Derived & { value: T };
+  const node = source as ReadonlySignal<T> & Derived & { value: T };
   const live = { get: () => source.get(), commit: () => {} };
   let spare: Draft | undefined;
 
@@ -626,7 +687,7 @@ export function createTracker<T>(select: Selector<T>, equal: Equal<T> = is) {
         checked = revision;
         return value;
       }
-      const ready = checked >= 0 || node.checked >= 0;
+      const ready = checked >= 0 || node.checkedLow >= 0;
       const previous = checked < 0 ? node.value : value;
       const start = revision;
       const outer = active;
@@ -662,7 +723,7 @@ export function createTracker<T>(select: Selector<T>, equal: Equal<T> = is) {
       if (node.cursor || node.extra) finishReads(node);
       reads.length = 0;
       spare = draft;
-      node.checked = checked;
+      stamp(node, checked);
       node.published = node.value = value;
     }
     return { get: getSnapshot, commit };
@@ -756,5 +817,88 @@ export function createRenderTracker() {
       return version;
     }
     return { value, subscribe: binding.subscribe, getSnapshot };
+  };
+}
+
+// A detached row reads from storage, so stale handles never pin a removed
+// payload or a slot. Only live nodes are owned by the index. Two independently
+// prepared readers can connect to the same key before either sees the other.
+class KeyNode<K, T> implements Node {
+  private listeners: Node['subs'] = null;
+  subsTail: Node['subsTail'] = null;
+  nextQueued: Node | null = null;
+  prev: KeyNode<K, T> | undefined;
+  next: KeyNode<K, T> | undefined;
+  constructor(
+    readonly key: K,
+    private read: (key: K) => T,
+    private live: Map<K, KeyNode<K, T>>,
+    private input: (key: K, tracking?: boolean) => unknown,
+    private write?: (key: K, value: T) => boolean
+  ) {}
+  get value() {
+    return this.input(this.key);
+  }
+  get subs() {
+    return this.listeners;
+  }
+  set subs(value: Node['subs']) {
+    if (value && !this.listeners) {
+      this.next = this.live.get(this.key);
+      if (this.next) this.next.prev = this;
+      this.live.set(this.key, this);
+    } else if (!value && this.listeners) {
+      if (this.prev) this.prev.next = this.next;
+      else if (this.next) this.live.set(this.key, this.next);
+      else this.live.delete(this.key);
+      if (this.next) this.next.prev = this.prev;
+      this.next = this.prev = undefined;
+    }
+    this.listeners = value;
+  }
+  get() {
+    const value = this.peek();
+    if (active)
+      collect(
+        active,
+        this,
+        this.input === this.read ? value : this.input(this.key, true)
+      );
+    return value;
+  }
+  peek() {
+    return this.read(this.key);
+  }
+  set(value: T) {
+    if (!this.write) throw Error('Read-only collection source');
+    return this.write(this.key, value);
+  }
+  subscribe = subscribe;
+}
+
+// Internal adapter for keyed storage. Publish inside a batch so every live
+// handle is queued before any listener can remove or replace a row.
+export function keyedSources<K, T>(
+  read: (key: K) => T,
+  input: (key: K, tracking?: boolean) => unknown = read,
+  write?: (key: K, value: T) => boolean
+) {
+  const live = new Map<K, KeyNode<K, T>>();
+  function at(key: K): Source<T> {
+    return (live.get(key) ??
+      new KeyNode(key, read, live, input, write)) as unknown as Source<T>;
+  }
+  return {
+    at,
+    has(key: K) {
+      return live.has(key);
+    },
+    get(key: K) {
+      return active ? at(key).get() : read(key);
+    },
+    publish(key: K) {
+      revision++;
+      for (let node = live.get(key); node; node = node.next) enqueue(node);
+    },
   };
 }

@@ -1,9 +1,17 @@
 export {
+  collection,
+  type Collection,
+  type CollectionField,
+} from './collection';
+export {
   batch,
   computed,
+  isSignal,
   signal,
   untracked,
   type Cell,
+  type ReadonlySignal,
+  type Signal,
   type Source,
   type Subscription,
 } from './core';

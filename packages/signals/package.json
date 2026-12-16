@@ -8,7 +8,9 @@
   },
   "jest": {
     "rootDir": "../..",
-    "roots": ["<rootDir>/packages/signals"],
+    "roots": [
+      "<rootDir>/packages/signals"
+    ],
     "testEnvironment": "node"
   },
   "main": "./src/index.ts",

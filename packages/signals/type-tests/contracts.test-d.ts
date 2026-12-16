@@ -4,8 +4,8 @@ import {
   createScope,
   signal,
   subscriptionGroup,
-  type Cell,
-  type Source,
+  type ReadonlySignal,
+  type Signal,
   type Subscription,
 } from '@heroui-native/signals';
 import { expectTypeOf } from 'expect-type';
@@ -21,14 +21,14 @@ format.set(null);
 // @ts-expect-error A formatter is not a formatter updater.
 format.set((input: number) => input.toFixed());
 const flag = signal(false);
-expectTypeOf(flag).toEqualTypeOf<Cell<boolean>>();
+expectTypeOf(flag).toEqualTypeOf<Signal<boolean>>();
 flag.set((previous) => !previous);
 // @ts-expect-error Invalid updater return type.
 flag.set(() => 1);
 const status = computed(() =>
   flag.get() ? ('on' as const) : ('off' as const)
 );
-expectTypeOf(status).toEqualTypeOf<Source<'on' | 'off'>>();
+expectTypeOf(status).toEqualTypeOf<ReadonlySignal<'on' | 'off'>>();
 const count = signal(1);
 const sub = count.subscribe(
   (value, context) => {

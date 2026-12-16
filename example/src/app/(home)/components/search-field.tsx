@@ -40,12 +40,11 @@ const KeyboardAvoidingContainer = ({
 
 const BasicSearchFieldContent = () => {
   const { t } = useLingui();
-  const [searchValue, setSearchValue] = useState('');
 
   return (
     <View className="flex-1 justify-center px-5">
       <KeyboardAvoidingContainer>
-        <SearchField value={searchValue} onChange={setSearchValue}>
+        <SearchField>
           <SearchField.Group>
             <SearchField.SearchIcon />
             <SearchField.Input placeholder={t`Search...`} />
@@ -114,7 +113,7 @@ const WithValidationContent = () => {
       label={t`Simulate Error`}
       description={t`Toggle validation error state`}
     >
-      <View className="flex-1 pt-[55%]">
+      <View className="grow justify-center pb-6">
         <KeyboardAvoidingContainer>
           <SearchField
             value={searchValue}
@@ -176,13 +175,18 @@ const CustomSearchIconContent = () => {
 
 const DisabledContent = () => {
   const { t } = useLingui();
+  const { width, height } = useWindowDimensions();
   const [activeValue, setActiveValue] = useState('');
 
   return (
     <View className="flex-1 justify-center px-5">
       <KeyboardAvoidingContainer>
-        <View className="gap-8">
-          <SearchField value={activeValue} onChange={setActiveValue}>
+        <View className={width > height ? 'flex-row gap-5' : 'gap-8'}>
+          <SearchField
+            className={width > height ? 'flex-1' : undefined}
+            value={activeValue}
+            onChange={setActiveValue}
+          >
             <Label>{t`Active search`}</Label>
             <SearchField.Group>
               <SearchField.SearchIcon />
@@ -192,7 +196,11 @@ const DisabledContent = () => {
             <Description>{t`Type to search`}</Description>
           </SearchField>
 
-          <SearchField value={t`Previous query`} isDisabled>
+          <SearchField
+            className={width > height ? 'flex-1' : undefined}
+            value={t`Previous query`}
+            isDisabled
+          >
             <Label>{t`Disabled search`}</Label>
             <SearchField.Group>
               <SearchField.SearchIcon />

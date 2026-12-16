@@ -20,9 +20,9 @@ import { SearchField } from 'heroui-native';
 </SearchField>
 ```
 
-- **SearchField**: Root container that accepts `value` and `onChange`, providing them to children via context. Also provides form field state (isDisabled, isInvalid, isRequired) and animation settings.
+- **SearchField**: Root container for controlled or uncontrolled search text. Also provides form field state (isDisabled, isInvalid, isRequired) and animation settings.
 - **SearchField.Group**: Flex-row container that positions the search icon, input, and clear button horizontally.
-- **SearchField.SearchIcon**: Magnifying glass icon positioned absolutely on the left side of the input. Supports custom children to replace the default icon. Optional — omitting it drops the Input's leading icon space.
+- **SearchField.SearchIcon**: Magnifying glass icon positioned absolutely on the leading edge of the input. Supports custom children to replace the default icon. Optional — omitting it drops the Input's leading icon space.
 - **SearchField.Input**: Wraps the Input component with search-specific defaults. Reads `value` and `onChangeText` from the SearchField context automatically. Reserves leading space only when `SearchField.SearchIcon` is composed, and trailing space only when `SearchField.ClearButton` is composed.
 - **SearchField.ClearButton**: Small icon-only button to clear the search input. Automatically hidden when value is empty. Calls `onChange("")` from context on press. Optional — omitting it drops the Input's trailing clear-button space. While composed but hidden (empty value), trailing padding stays so the text does not jump.
 
@@ -30,7 +30,21 @@ import { SearchField } from 'heroui-native';
 
 ### Basic Usage
 
-The SearchField component uses compound parts to create a search input. Pass `value` and `onChange` to the root; the Input and ClearButton consume them via context.
+For an uncontrolled search, omit `value`. Use `defaultValue` to set the initial query. The clear button works even without an `onChange` handler.
+
+```tsx
+<SearchField defaultValue="Coffee">
+  <SearchField.Group>
+    <SearchField.SearchIcon />
+    <SearchField.Input />
+    <SearchField.ClearButton />
+  </SearchField.Group>
+</SearchField>
+```
+
+### Controlled search
+
+Pass `value` and `onChange` when a parent owns the query. The clear button requests an empty string. The field keeps its current query until the parent accepts the change.
 
 ```tsx
 <SearchField value={searchValue} onChange={setSearchValue}>
@@ -183,8 +197,10 @@ Each part carries its state as `data-*` attributes, always `"true"` or `"false"`
 | prop           | type                        | default | description                                              |
 | -------------- | --------------------------- | ------- | -------------------------------------------------------- |
 | `children`     | `React.ReactNode`           | -       | Children elements to be rendered inside the search field |
+| `ref`          | `Ref<SearchFieldRef>`       | -       | Native view with `getValue()` and `subscribe()`          |
+| `defaultValue` | `string`                    | `''`    | Initial uncontrolled query, read once                    |
 | `value`        | `string`                    | -       | Controlled search text value                             |
-| `onChange`     | `(value: string) => void`   | -       | Callback fired when the search text changes              |
+| `onChange`     | `(value: string) => void`   | -       | Requested text from typing or pressing Clear             |
 | `isDisabled`   | `boolean`                   | `false` | Whether the search field is disabled                     |
 | `isInvalid`    | `boolean`                   | `false` | Whether the search field is in an invalid state          |
 | `isRequired`   | `boolean`                   | `false` | Whether the search field is required                     |
@@ -229,7 +245,7 @@ Extends [Input](../input/input.md) props with search-specific defaults (`placeho
 
 ### SearchField.ClearButton
 
-Automatically hidden when the controlled `value` is an empty string. Calls `onChange("")` from context on press. Additional `onPress` handlers passed via props are called after clearing.
+The button hides when the accepted text is empty. Pressing it clears an uncontrolled input and calls `onChange('')` if provided. In controlled mode it requests the same change. The optional `onPress` handler runs after that request. Disabling the field or button prevents both actions.
 
 | prop             | type                              | default | description                                      |
 | ---------------- | --------------------------------- | ------- | ------------------------------------------------ |
@@ -247,7 +263,58 @@ Automatically hidden when the controlled `value` is an empty string. Calls `onCh
 | `colorClassName` | `string` | `'accent-muted'` | Icon color as an `accent-*` class; carries the button's states (`data-[pressed=true]:accent-foreground`) |
 | `className`      | `string` | -                | Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it; `size` wins                            |
 
+## Reading the query
+
+The root ref keeps the native view methods. Call `ref.current?.getValue()` for the current accepted string. A ref on `SearchField.Input` keeps the native text input methods, including `focus()`, `blur()` and `clear()`.
+
+```tsx
+const stop = ref.current?.subscribe({
+  callback(next, previous) {
+    recordLengthChange(next.length, previous.length);
+  },
+  signal: controller.signal,
+});
+
+stop?.();
+```
+
+Subscriptions skip the initial value, unchanged strings and rejected requests. Call the returned function or abort the optional signal to stop listening. Removing a controlled `value` resets the query to an empty string and enables uncontrolled editing. A legacy `defaultValue` on `SearchField.Input` still works when the root supplies neither `value` nor `defaultValue`.
+
 ## Hooks
+
+### useSearchFieldSubscription
+
+Observe accepted changes without rerendering the listener. The hook uses the latest callback and cleans up when the listener unmounts.
+
+```tsx
+import { useRef } from 'react';
+import {
+  SearchField,
+  type SearchFieldRef,
+  useSearchFieldSubscription,
+} from 'heroui-native';
+
+function ProductSearch({
+  onLengthChange,
+}: {
+  onLengthChange: (length: number) => void;
+}) {
+  const ref = useRef<SearchFieldRef>(null);
+
+  useSearchFieldSubscription(ref, {
+    callback: (next) => onLengthChange(next.length),
+  });
+
+  return (
+    <SearchField ref={ref}>
+      <SearchField.Group>
+        <SearchField.Input />
+        <SearchField.ClearButton />
+      </SearchField.Group>
+    </SearchField>
+  );
+}
+```
 
 ### useSearchField
 
@@ -263,8 +330,8 @@ const { value, onChange, isDisabled, isInvalid, isRequired } = useSearchField();
 
 | property     | type                                     | description                                     |
 | ------------ | ---------------------------------------- | ----------------------------------------------- |
-| `value`      | `string \| undefined`                    | Current controlled search text value            |
-| `onChange`   | `((value: string) => void) \| undefined` | Callback to update the search text              |
+| `value`      | `string \| undefined`                    | Accepted query in either mode                   |
+| `onChange`   | `((value: string) => void) \| undefined` | The caller’s optional change handler            |
 | `isDisabled` | `boolean`                                | Whether the search field is disabled            |
 | `isInvalid`  | `boolean`                                | Whether the search field is in an invalid state |
 | `isRequired` | `boolean`                                | Whether the search field is required            |

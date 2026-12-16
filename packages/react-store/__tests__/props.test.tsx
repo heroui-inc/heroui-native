@@ -1,5 +1,5 @@
-import { batch, signal } from '@heroui-native/store-core';
-import { countSubscribers } from '@heroui-native/store-core/testing';
+import { batch, signal } from '@heroui-native/signals';
+import { countSubscribers } from '@heroui-native/signals/testing';
 import { act, render } from '@testing-library/react-native';
 import { useSyncExternalStore } from 'react';
 import { Text } from 'react-native';

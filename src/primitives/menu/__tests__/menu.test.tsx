@@ -2,7 +2,7 @@ jest.mock('../../../helpers/internal/hooks', () =>
   jest.requireActual('../../../helpers/internal/hooks/use-controllable-state')
 );
 
-import { countSubscribers } from '@heroui-native/store-core/testing';
+import { countSubscribers } from '@heroui-native/signals/testing';
 import { act, render, screen } from '@testing-library/react-native';
 import { createRef, memo, useState } from 'react';
 import {

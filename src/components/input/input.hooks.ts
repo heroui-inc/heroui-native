@@ -1,5 +1,5 @@
-import { batch, signal } from '@heroui-native/store-core';
-import { usePropStore } from '@heroui-native/store-react';
+import { usePropStore } from '@heroui-native/react-store';
+import { batch, signal } from '@heroui-native/signals';
 import {
   useCallback,
   useEffect,

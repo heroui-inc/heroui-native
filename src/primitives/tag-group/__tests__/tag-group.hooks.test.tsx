@@ -1,4 +1,4 @@
-import { countSubscribers } from '@heroui-native/store-core/testing';
+import { countSubscribers } from '@heroui-native/signals/testing';
 import { act, render, screen } from '@testing-library/react-native';
 import { Fragment, memo, StrictMode } from 'react';
 import { Text } from 'react-native';

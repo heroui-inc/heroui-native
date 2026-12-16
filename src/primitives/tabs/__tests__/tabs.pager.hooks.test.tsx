@@ -1,4 +1,4 @@
-import { countSubscribers } from '@heroui-native/store-core/testing';
+import { countSubscribers } from '@heroui-native/signals/testing';
 import { act, renderHook } from '@testing-library/react-native';
 import { createRef, useImperativeHandle, useState } from 'react';
 import { renderModes } from 'test-utils';

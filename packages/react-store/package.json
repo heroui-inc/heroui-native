@@ -1,5 +1,5 @@
 {
-  "name": "@heroui-native/store-react",
+  "name": "@heroui-native/react-store",
   "version": "0.0.0",
   "private": true,
   "scripts": {
@@ -8,7 +8,7 @@
   },
   "jest": {
     "rootDir": "../..",
-    "roots": ["<rootDir>/packages/store-react"],
+    "roots": ["<rootDir>/packages/react-store"],
     "preset": "@react-native/jest-preset"
   },
   "main": "./src/index.ts",
@@ -17,7 +17,7 @@
     ".": "./src/index.ts"
   },
   "peerDependencies": {
-    "@heroui-native/store-core": "0.0.0",
+    "@heroui-native/signals": "0.0.0",
     "react": ">=19.0.0"
   }
 }

@@ -1,8 +1,8 @@
-# `@heroui-native/store-core`
+# `@heroui-native/signals`
 
 A synchronous signal graph for JavaScript. It has no React or React Native
 dependency. Use it directly for state and subscriptions, or connect it to
-components with [store-react](../store-react/README.md).
+components with [react-store](../react-store/README.md).
 
 ## What makes a read reactive?
 
@@ -11,7 +11,7 @@ whose dependencies are the sources it reads while its selector runs. You
 don't declare a dependency array.
 
 ```ts
-import { batch, computed, signal } from '@heroui-native/store-core';
+import { batch, computed, signal } from '@heroui-native/signals';
 
 const useSale = signal(false);
 const regular = signal(20);
@@ -101,7 +101,7 @@ to store a function itself, wrap it in an updater: `callback.set(() => next)`.
 | `createIndexedScope(sources, fn)` | A stable array where the position is the callback ID  | All registered positions       |
 
 ```ts
-import { createScope, signal } from '@heroui-native/store-core';
+import { createScope, signal } from '@heroui-native/signals';
 
 const online = signal(false);
 const unread = signal(0);
@@ -151,7 +151,7 @@ For a list of selected IDs, subscribe to membership rather than making
 every row scan the selection:
 
 ```ts
-import { keyedMembership } from '@heroui-native/store-core';
+import { keyedMembership } from '@heroui-native/signals';
 
 const selected = keyedMembership<readonly string[]>(['a']);
 const row = selected.members.at('b').subscribe((active) => console.log(active));
@@ -166,8 +166,8 @@ the membership store. Scope that store accordingly if keys are unbounded.
 
 ## Development
 
-Run `npm run test:store-core` from the repository root. The Node tests
+Run `npm run test:signals` from the repository root. The Node tests
 cover graph updates, ownership, promotion, cancellation and disposal.
-`@heroui-native/store-core/testing` exposes `countSubscribers` for inspecting
+`@heroui-native/signals/testing` exposes `countSubscribers` for inspecting
 attached links, not callback counts or retained heap. The `/tracking`
 entry point is for renderer adapters. See [local setup](../README.md).

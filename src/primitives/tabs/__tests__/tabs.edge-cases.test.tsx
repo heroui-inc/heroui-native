@@ -2,7 +2,7 @@
  * Edge cases of the Tabs primitive: props that change at runtime, unusual
  * values, dynamic tabs and re-entrant subscribers.
  */
-import { countSubscribers } from '@heroui-native/store-core/testing';
+import { countSubscribers } from '@heroui-native/signals/testing';
 import { act, render, screen } from '@testing-library/react-native';
 import { createRef, useState } from 'react';
 import { Text } from 'react-native';

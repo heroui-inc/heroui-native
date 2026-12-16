@@ -1,6 +1,6 @@
-# `@heroui-native/store-react`
+# `@heroui-native/react-store`
 
-React bindings for [store-core](../store-core/README.md). The core decides
+React bindings for [signals](../signals/README.md). The core decides
 which values changed. React decides which components render and commit.
 The adapter connects the two through `useSyncExternalStore`.
 
@@ -23,8 +23,8 @@ share the computed. The adapter binds the core methods and turns the
 disposable subscription into the cleanup function React expects.
 
 ```tsx
-import { computed, signal } from '@heroui-native/store-core';
-import { externalStore } from '@heroui-native/store-react';
+import { computed, signal } from '@heroui-native/signals';
+import { externalStore } from '@heroui-native/react-store';
 import { useSyncExternalStore } from 'react';
 import { Text } from 'react-native';
 
@@ -48,8 +48,8 @@ store once per owner, for example with a lazy `useState` initializer.
 ## 2. Track a selector
 
 ```tsx
-import { keyedMembership } from '@heroui-native/store-core';
-import { useTracked } from '@heroui-native/store-react';
+import { keyedMembership } from '@heroui-native/signals';
+import { useTracked } from '@heroui-native/react-store';
 import { Text } from 'react-native';
 
 const selection = keyedMembership<readonly string[]>([]);
@@ -75,8 +75,8 @@ accounts for every observable field.
 ## 3. Track the render itself
 
 ```tsx
-import { signal } from '@heroui-native/store-core';
-import { observer } from '@heroui-native/store-react';
+import { signal } from '@heroui-native/signals';
+import { observer } from '@heroui-native/react-store';
 import { Text } from 'react-native';
 
 const online = signal(false);
@@ -129,7 +129,7 @@ skip Fabric, or synchronize values with a Reanimated worklet runtime.
 | Unmount | Remove the subscription to the computed.                                                | Dispose the binding's source subscriptions.                                                               |
 
 A discarded render must not replace the mounted component's subscriptions.
-Both approaches use the core's [tracking primitives](../store-core/src/tracking.ts)
+Both approaches use the core's [tracking primitives](../signals/src/tracking.ts)
 to separate speculative reads from live links. React can recheck a snapshot
 if a write lands between render and subscription.
 
@@ -140,8 +140,8 @@ signal subscriptions. Pass the stable store through context rather than
 recreating a context value on every prop change.
 
 ```tsx
-import { batch, computed, signal } from '@heroui-native/store-core';
-import { usePropStore } from '@heroui-native/store-react';
+import { batch, computed, signal } from '@heroui-native/signals';
+import { usePropStore } from '@heroui-native/react-store';
 
 type Inputs = { disabled: boolean; saving: boolean };
 
@@ -173,8 +173,8 @@ Use the React props directly if the current render needs the new inputs.
 ## Own imperative subscriptions
 
 ```tsx
-import { signal } from '@heroui-native/store-core';
-import { useScopeEffect } from '@heroui-native/store-react';
+import { signal } from '@heroui-native/signals';
+import { useScopeEffect } from '@heroui-native/react-store';
 import { useCallback } from 'react';
 
 const progress = signal(0);
@@ -196,10 +196,10 @@ on unmount or when `setup` changes identity. Keep setup synchronous and
 stable. Only subscriptions added through `listen` belong to the scope;
 there is no ambient ownership. Cleanup revokes callbacks immediately and
 may unlink large graphs over multiple turns. Navigation blur alone is not
-an unmount. See [ownership and cleanup](../store-core/README.md#choose-a-subscription-by-lifetime).
+an unmount. See [ownership and cleanup](../signals/README.md#choose-a-subscription-by-lifetime).
 
 ## Development
 
-Run `npm run test:store-react` from the repository root. Tests cover
+Run `npm run test:react-store` from the repository root. Tests cover
 conditional subscriptions, interrupted snapshots, props, Strict Mode and
 cleanup. See [local setup](../README.md) for package linking and typechecks.

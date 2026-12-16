@@ -1,6 +1,6 @@
 jest.mock('../../../helpers/internal/hooks', () => ({}));
 
-import { countSubscribers } from '@heroui-native/store-core/testing';
+import { countSubscribers } from '@heroui-native/signals/testing';
 import { act, render, screen } from '@testing-library/react-native';
 import { Fragment, StrictMode, createRef, memo } from 'react';
 import { Committed, createCommitCounter, pressByTestId } from 'test-utils';

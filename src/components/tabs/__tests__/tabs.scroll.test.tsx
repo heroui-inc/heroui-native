@@ -4,7 +4,7 @@
  * `Tabs.ScrollView` turns children into list items and reads geometry
  * from LegendList. Native views and LegendList's state are small fakes.
  */
-import { signal } from '@heroui-native/store-core';
+import { signal } from '@heroui-native/signals';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import {
   createRef,

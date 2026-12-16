@@ -1,4 +1,4 @@
-import { useScopeEffect, useTracked } from '@heroui-native/store-react';
+import { useScopeEffect, useTracked } from '@heroui-native/react-store';
 import {
   createContext,
   useCallback,

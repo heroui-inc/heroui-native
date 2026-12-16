@@ -1,4 +1,4 @@
-import { createScope, type Scope } from '@heroui-native/store-core';
+import { createScope, type Scope } from '@heroui-native/signals';
 import { useEffect } from 'react';
 /** Use a stable setup callback to keep subscriptions across renders. */
 export function useScopeEffect(setup: Parameters<Scope['run']>[0]) {

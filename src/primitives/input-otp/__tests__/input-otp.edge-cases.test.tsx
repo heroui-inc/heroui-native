@@ -2,7 +2,7 @@ jest.mock('../../../helpers/internal/components', () => ({
   HeroTextInput: require('react-native').TextInput,
 }));
 
-import { countSubscribers } from '@heroui-native/store-core/testing';
+import { countSubscribers } from '@heroui-native/signals/testing';
 import { act, render, screen } from '@testing-library/react-native';
 import { createRef } from 'react';
 import { Root, Slot } from '../input-otp';

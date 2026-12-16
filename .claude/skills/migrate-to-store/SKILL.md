@@ -1,24 +1,24 @@
 ---
 name: migrate-to-store
-description: Migrate HeroUI Native components to @heroui-native/store-core and @heroui-native/store-react. Use for store refactors, controlled/uncontrolled selection, per-item render isolation, or public ref subscriptions like Tabs and Accordion.
+description: Migrate HeroUI Native components to @heroui-native/signals and @heroui-native/react-store. Use for store refactors, controlled/uncontrolled selection, per-item render isolation, or public ref subscriptions like Tabs and Accordion.
 ---
 
 # Migrate a component to the package store
 
 ## Source of truth
 
-Read [store-core](../../../packages/store-core/README.md) and
-[store-react](../../../packages/store-react/README.md) first. Use the public
+Read [signals](../../../packages/signals/README.md) and
+[react-store](../../../packages/react-store/README.md) first. Use the public
 package names in source, never relative paths into `packages` or the legacy
 `src/helpers/internal/store`. Keep the implementations in `packages/`.
 Do not move, copy or fork the engines into `src`, or add them to public
 HeroUI exports. Install from the repository root with Yarn.
 
-- `@heroui-native/store-core`: `signal`, `computed`, `batch`, `keyedMembership`,
+- `@heroui-native/signals`: `signal`, `computed`, `batch`, `keyedMembership`,
   scopes, subscription groups, `Source<T>`, `Cell<T>`, `Subscription`.
-- `@heroui-native/store-react`: `useTracked`, `usePropStore`, `useScopeEffect`,
+- `@heroui-native/react-store`: `useTracked`, `usePropStore`, `useScopeEffect`,
   `externalStore`, `observer`.
-- `@heroui-native/store-core/testing`: `countSubscribers` in tests only.
+- `@heroui-native/signals/testing`: `countSubscribers` in tests only.
 
 Reference implementations:
 
@@ -148,8 +148,8 @@ suites and report any gaps that need rendering or device checks.
 
 Run targeted tests first, then `yarn test --runInBand --roots src packages`,
 `yarn typecheck`, `yarn typecheck:stores`, `yarn lint` and `yarn prepare`.
-If changing package code, also run `yarn test:store-core` and
-`yarn test:store-react`. Verify the built library resolves the store without
+If changing package code, also run `yarn test:signals` and
+`yarn test:react-store`. Verify the built library resolves the store without
 requiring consumers to install private Yarn portals.
 
 Update component docs, migration notes and examples.

@@ -54,7 +54,7 @@ v2: store.value 'a' → 'c' → only the flags of 'a' and 'c' change
 - **The selected tab can be read and watched without re-rendering**, through `ref.current.getValue()`, `ref.current.subscribe()` or `useTabsSubscription`.
 - **The Tabs can be uncontrolled**, so switching tabs does not re-render the screen.
 
-These measurements predate the migration to `store-core` and `store-react`. They compare v1 with the original v2 signal implementation on a low-end Android phone (Redmi 25128RN17Y, Unisoc UMS9230E, Android 16) and the iOS simulator (iPhone 18 Pro). Release builds, 60 tabs in a `Tabs.ScrollView`, median of 12 tab switches, press → commit.
+These measurements predate the migration to `signals` and `react-store`. They compare v1 with the original v2 signal implementation on a low-end Android phone (Redmi 25128RN17Y, Unisoc UMS9230E, Android 16) and the iOS simulator (iPhone 18 Pro). Release builds, 60 tabs in a `Tabs.ScrollView`, median of 12 tab switches, press → commit.
 
 | Tab switch                    | React Compiler | Android v1              | Android v2              | iOS sim v1 | iOS sim v2 |
 | ----------------------------- | -------------- | ----------------------- | ----------------------- | ---------- | ---------- |

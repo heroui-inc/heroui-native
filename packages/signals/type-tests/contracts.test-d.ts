@@ -7,7 +7,7 @@ import {
   type Cell,
   type Source,
   type Subscription,
-} from '@heroui-native/store-core';
+} from '@heroui-native/signals';
 import { expectTypeOf } from 'expect-type';
 
 const callback = signal<() => string>(() => 'initial');

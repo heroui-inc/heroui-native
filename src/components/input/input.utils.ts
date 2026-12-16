@@ -1,4 +1,4 @@
-import type { Source } from '@heroui-native/store-core';
+import type { Source } from '@heroui-native/signals';
 import type { InputSubscribeOptions } from './input.types';
 
 export function createInputMethods(accepted: Source<string>) {

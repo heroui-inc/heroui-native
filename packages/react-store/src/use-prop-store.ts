@@ -1,4 +1,4 @@
-import type { EqualityFn } from '@heroui-native/store-core';
+import type { EqualityFn } from '@heroui-native/signals';
 import { useLayoutEffect, useRef } from 'react';
 
 export type PropEquality<P> = { [K in keyof P]?: EqualityFn<P[K]> };

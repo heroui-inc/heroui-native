@@ -1,5 +1,5 @@
-import type { EqualityFn, Source } from '@heroui-native/store-core';
-import { createTracker } from '@heroui-native/store-core/tracking';
+import type { EqualityFn, Source } from '@heroui-native/signals';
+import { createTracker } from '@heroui-native/signals/tracking';
 import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 
 export interface ExternalStore<T> {

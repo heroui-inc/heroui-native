@@ -3,7 +3,7 @@
  * hidden (state kept, effects cleaned up), mount lazily on first selection,
  * and `disableActivity` falls back to unmounting.
  */
-import { countSubscribers } from '@heroui-native/store-core/testing';
+import { countSubscribers } from '@heroui-native/signals/testing';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useEffect, useState } from 'react';
 import { Text } from 'react-native';

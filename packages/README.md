@@ -6,16 +6,16 @@ or dependencies of published HeroUI components. Install from the repository
 root with Yarn, not from either package. The React adapter uses the host's
 React and core instances as peers so all consumers share one tracking graph.
 
-- [Store core](./store-core/README.md) — how reads build the dependency
+- [Signals](./signals/README.md) — how reads build the dependency
   graph, when updates propagate, and how to choose between independent
   subscriptions, groups and scopes. No React dependency.
-- [React integration](./store-react/README.md) — when to use `externalStore`,
+- [React store](./react-store/README.md) — when to use `externalStore`,
   `useTracked` or `observer`, how render and commit differ, and how to
   synchronize props and clean up listeners.
 
 ```tsx
-import { signal } from '@heroui-native/store-core';
-import { useTracked } from '@heroui-native/store-react';
+import { signal } from '@heroui-native/signals';
+import { useTracked } from '@heroui-native/react-store';
 import { Text } from 'react-native';
 
 const count = signal(0);
@@ -29,8 +29,8 @@ function Counter() {
 Run from the root with installed dependencies:
 
 ```sh
-npm run test:store-core
-npm run test:store-react
+npm run test:signals
+npm run test:react-store
 npm run typecheck:stores
 ```
 

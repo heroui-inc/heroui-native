@@ -3,7 +3,7 @@
  * `render` must receive the part's props. A part that stops passing them
  * (a new wrapper, props consumed on the way) fails here.
  */
-import { countSubscribers } from '@heroui-native/store-core/testing';
+import { countSubscribers } from '@heroui-native/signals/testing';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import {
   createRef,

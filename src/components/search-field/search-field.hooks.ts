@@ -1,9 +1,9 @@
-import { batch, computed, signal } from '@heroui-native/store-core';
 import {
   externalStore,
   usePropStore,
   useTracked,
-} from '@heroui-native/store-react';
+} from '@heroui-native/react-store';
+import { batch, computed, signal } from '@heroui-native/signals';
 import {
   createContext as createReactContext,
   useCallback,

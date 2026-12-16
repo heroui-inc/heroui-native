@@ -1,5 +1,5 @@
 {
-  "name": "@heroui-native/store-core",
+  "name": "@heroui-native/signals",
   "version": "0.0.0",
   "private": true,
   "scripts": {
@@ -8,7 +8,7 @@
   },
   "jest": {
     "rootDir": "../..",
-    "roots": ["<rootDir>/packages/store-core"],
+    "roots": ["<rootDir>/packages/signals"],
     "testEnvironment": "node"
   },
   "main": "./src/index.ts",

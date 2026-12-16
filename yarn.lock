@@ -3624,18 +3624,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@heroui-native/store-core@portal:./packages/store-core::locator=heroui-native%40workspace%3A.":
+"@heroui-native/react-store@portal:./packages/react-store::locator=heroui-native%40workspace%3A.":
   version: 0.0.0-use.local
-  resolution: "@heroui-native/store-core@portal:./packages/store-core::locator=heroui-native%40workspace%3A."
+  resolution: "@heroui-native/react-store@portal:./packages/react-store::locator=heroui-native%40workspace%3A."
+  peerDependencies:
+    "@heroui-native/signals": 0.0.0
+    react: ">=19.0.0"
   languageName: node
   linkType: soft
 
-"@heroui-native/store-react@portal:./packages/store-react::locator=heroui-native%40workspace%3A.":
+"@heroui-native/signals@portal:./packages/signals::locator=heroui-native%40workspace%3A.":
   version: 0.0.0-use.local
-  resolution: "@heroui-native/store-react@portal:./packages/store-react::locator=heroui-native%40workspace%3A."
-  peerDependencies:
-    "@heroui-native/store-core": 0.0.0
-    react: ">=19.0.0"
+  resolution: "@heroui-native/signals@portal:./packages/signals::locator=heroui-native%40workspace%3A."
   languageName: node
   linkType: soft
 
@@ -10521,8 +10521,8 @@ __metadata:
     "@eslint/eslintrc": ^3.3.0
     "@eslint/js": ^9.22.0
     "@evilmartians/lefthook": ^1.5.0
-    "@heroui-native/store-core": "portal:./packages/store-core"
-    "@heroui-native/store-react": "portal:./packages/store-react"
+    "@heroui-native/react-store": "portal:./packages/react-store"
+    "@heroui-native/signals": "portal:./packages/signals"
     "@legendapp/list": ^3.7.0
     "@lodev09/react-native-true-sheet": ^4.1.0
     "@react-native-community/cli": latest

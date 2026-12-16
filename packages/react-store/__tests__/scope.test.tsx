@@ -1,5 +1,5 @@
-import { computed, signal } from '@heroui-native/store-core';
-import { countSubscribers } from '@heroui-native/store-core/testing';
+import { computed, signal } from '@heroui-native/signals';
+import { countSubscribers } from '@heroui-native/signals/testing';
 import { render } from '@testing-library/react-native';
 import { StrictMode } from 'react';
 import { useScopeEffect } from '../src';

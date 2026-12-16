@@ -7,7 +7,7 @@ import {
   untracked,
   type Cell,
   type Source,
-} from '@heroui-native/store-core';
+} from '@heroui-native/signals';
 import { expectTypeOf } from 'expect-type';
 
 type Row = { id: number; label: string };

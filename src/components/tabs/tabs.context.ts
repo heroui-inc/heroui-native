@@ -4,7 +4,7 @@ import {
   signal,
   type Cell,
   type Source,
-} from '@heroui-native/store-core';
+} from '@heroui-native/signals';
 import type { SharedValue } from 'react-native-reanimated';
 import type { ViewRef } from '../../helpers/internal/types';
 import type { LegendListRefLike } from '../../optional/legend-list';

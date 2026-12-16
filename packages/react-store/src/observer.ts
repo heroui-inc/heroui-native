@@ -1,4 +1,4 @@
-import { createRenderTracker } from '@heroui-native/store-core/tracking';
+import { createRenderTracker } from '@heroui-native/signals/tracking';
 import { memo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 
 /**

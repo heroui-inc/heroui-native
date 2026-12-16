@@ -1,4 +1,4 @@
-import { countSubscribers } from '@heroui-native/store-core/testing';
+import { countSubscribers } from '@heroui-native/signals/testing';
 import { act, renderHook } from '@testing-library/react-native';
 import { Root, useStore } from '../../../primitives/tabs';
 import { usePageState } from '../tabs.pager.hooks';

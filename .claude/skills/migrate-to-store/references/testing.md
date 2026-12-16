@@ -4,7 +4,7 @@ Templates: `src/primitives/accordion/__tests__/accordion.test.tsx`
 and `accordion.edge-cases.test.tsx`. Helpers come from `test-utils`
 (repo root): `renderStrict`, `renderModes`, `pressByTestId`,
 `createRenderCounter`, `createCommitCounter`, `Committed`.
-Import `countSubscribers` from `@heroui-native/store-core/testing` and
+Import `countSubscribers` from `@heroui-native/signals/testing` and
 check `store.selected.at(key)` or `store.expanded.at(key)`.
 Tests live in `__tests__/` next to the code (excluded
 from the build).

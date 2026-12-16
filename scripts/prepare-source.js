@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'lib/src');
-const stores = ['store-core', 'store-react'];
+const stores = ['signals', 'react-store'];
 const entries = new Map();
 for (const name of stores) {
   const pkg = require(`../packages/${name}/package.json`);
@@ -24,7 +24,7 @@ function stage(source, dest) {
     }
     if (
       path.join(source, entry.name) ===
-      path.join(root, 'packages/store-core/src/testing.ts')
+      path.join(root, 'packages/signals/src/testing.ts')
     ) {
       continue;
     }
@@ -35,7 +35,7 @@ function stage(source, dest) {
     } else if (/\.[jt]sx?$/.test(entry.name)) {
       const text = fs.readFileSync(from, 'utf8');
       const resolved = text.replace(
-        /(['"])(@heroui-native\/store-(?:core|react)(?:\/[\w-]+)?)\1/g,
+        /(['"])(@heroui-native\/(?:signals|react-store)(?:\/[\w-]+)?)\1/g,
         (_, quote, specifier) => {
           const target = entries.get(specifier);
           if (!target) {

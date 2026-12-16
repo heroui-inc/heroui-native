@@ -1,5 +1,5 @@
-import { batch, computed, signal } from '@heroui-native/store-core';
-import { countSubscribers } from '@heroui-native/store-core/testing';
+import { batch, computed, signal } from '@heroui-native/signals';
+import { countSubscribers } from '@heroui-native/signals/testing';
 import { act, render, screen } from '@testing-library/react-native';
 import React, { StrictMode, useLayoutEffect, useState } from 'react';
 import { Text } from 'react-native';

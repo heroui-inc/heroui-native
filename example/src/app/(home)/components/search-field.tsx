@@ -1,12 +1,6 @@
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
-import {
-  ControlField,
-  Description,
-  FieldError,
-  Label,
-  SearchField,
-} from 'heroui-native';
+import { Description, FieldError, Label, SearchField } from 'heroui-native';
 import { useState } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
@@ -16,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { UsageVariant } from '../../../components/component-presentation/types';
 import { UsageVariantFlatList } from '../../../components/component-presentation/usage-variant-flatlist';
+import { WithStateToggle } from '../../../components/with-state-toggle';
 
 const KeyboardAvoidingContainer = ({
   children,
@@ -112,36 +107,36 @@ const WithValidationContent = () => {
   const [searchValue, setSearchValue] = useState('');
 
   return (
-    <View className="flex-1 justify-center gap-5 px-5">
-      <KeyboardAvoidingContainer>
-        <SearchField
-          value={searchValue}
-          onChange={setSearchValue}
-          isRequired
-          isInvalid={isInvalid}
-        >
-          <Label>{t`Search users`}</Label>
-          <SearchField.Group>
-            <SearchField.SearchIcon />
-            <SearchField.Input placeholder={t`Search...`} />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-          <Description hideOnInvalid>
-            {t`Enter at least 3 characters to search`}
-          </Description>
-          <FieldError>
-            {t`No results found. Please try a different search term.`}
-          </FieldError>
-        </SearchField>
-      </KeyboardAvoidingContainer>
-      <ControlField isSelected={isInvalid} onSelectedChange={setIsInvalid}>
-        <View className="flex-1">
-          <Label>{t`Simulate Error`}</Label>
-          <Description>{t`Toggle validation error state`}</Description>
-        </View>
-        <ControlField.Indicator />
-      </ControlField>
-    </View>
+    <WithStateToggle
+      isSelected={isInvalid}
+      onSelectedChange={setIsInvalid}
+      label={t`Simulate Error`}
+      description={t`Toggle validation error state`}
+    >
+      <View className="grow justify-center pb-6">
+        <KeyboardAvoidingContainer>
+          <SearchField
+            value={searchValue}
+            onChange={setSearchValue}
+            isRequired
+            isInvalid={isInvalid}
+          >
+            <Label>{t`Search users`}</Label>
+            <SearchField.Group>
+              <SearchField.SearchIcon />
+              <SearchField.Input placeholder={t`Search...`} />
+              <SearchField.ClearButton />
+            </SearchField.Group>
+            <Description hideOnInvalid>
+              {t`Enter at least 3 characters to search`}
+            </Description>
+            <FieldError>
+              {t`No results found. Please try a different search term.`}
+            </FieldError>
+          </SearchField>
+        </KeyboardAvoidingContainer>
+      </View>
+    </WithStateToggle>
   );
 };
 

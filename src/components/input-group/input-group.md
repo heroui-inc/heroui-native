@@ -18,10 +18,12 @@ import { InputGroup } from 'heroui-native';
 </InputGroup>
 ```
 
-- **InputGroup**: Layout container that wraps Prefix, Input, and Suffix. Provides animation settings and a measurement context so Prefix/Suffix widths are automatically applied as padding on the Input.
-- **InputGroup.Prefix**: Absolutely positioned View anchored to the left side of the Input. Its measured width is applied as `paddingLeft` on InputGroup.Input automatically.
-- **InputGroup.Suffix**: Absolutely positioned View anchored to the right side of the Input. Its measured width is applied as `paddingRight` on InputGroup.Input automatically.
-- **InputGroup.Input**: Pass-through to the Input component. Accepts all Input props directly. Automatically receives paddingLeft/paddingRight from measured Prefix/Suffix.
+- **InputGroup** wraps the parts in a native View and shares disabled state and animation settings.
+- **InputGroup.Prefix** sits at the leading edge. Its width sets `paddingStart` on the input.
+- **InputGroup.Suffix** sits at the trailing edge. Its width sets `paddingEnd` on the input.
+- **InputGroup.Input** accepts all [Input](../input/input.md) props, including the text value and ref.
+
+The spacing follows the layout direction. Removing a decorator releases its space. Explicit `paddingStart` or `paddingEnd` in the input's `style` takes precedence over the measured width.
 
 ## Usage
 
@@ -36,6 +38,37 @@ The InputGroup component uses compound parts to attach prefix and suffix content
   <InputGroup.Suffix>...</InputGroup.Suffix>
 </InputGroup>
 ```
+
+### Observe text changes
+
+Pass an `InputRef` to `InputGroup.Input` to read the current text with `getValue()` or call native methods such as `focus()`. The root ref points to the container View.
+
+```tsx
+import { InputGroup, useInputSubscription, type InputRef } from 'heroui-native';
+import { useRef } from 'react';
+
+function Username({
+  onLengthChange,
+}: {
+  onLengthChange: (length: number) => void;
+}) {
+  const ref = useRef<InputRef>(null);
+
+  useInputSubscription(ref, {
+    callback: (next) => onLengthChange(next.length),
+  });
+
+  return (
+    <InputGroup>
+      <InputGroup.Input ref={ref} defaultValue="" placeholder="Username" />
+    </InputGroup>
+  );
+}
+```
+
+Use `defaultValue` for uncontrolled editing. With `value` and `onChangeText`, subscribers only receive text the parent accepts. The hook calls `callback(next, previous)` without rerendering the listener. It skips initial and unchanged values.
+
+For an imperative subscription, call `ref.current?.subscribe({ callback, signal })`. Call the returned function or abort the optional signal to stop listening.
 
 ### With Prefix Only
 

@@ -7,6 +7,7 @@ import {
   Label,
   TextField,
 } from 'heroui-native';
+import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, {
@@ -54,6 +55,7 @@ const BasicInputContent = () => {
 
 const InputWithLabelAndDescriptionContent = () => {
   const { t } = useLingui();
+  const [email, setEmail] = useState('');
 
   return (
     <View className="flex-1 justify-center px-5">
@@ -61,6 +63,8 @@ const InputWithLabelAndDescriptionContent = () => {
         <TextField>
           <Label>{t`Email`}</Label>
           <Input
+            value={email}
+            onChangeText={setEmail}
             placeholder={t`Enter your email`}
             keyboardType="email-address"
             autoCapitalize="none"
@@ -76,18 +80,20 @@ const InputWithLabelAndDescriptionContent = () => {
 
 const InputVariantsContent = () => {
   const { t } = useLingui();
+  const { width, height } = useWindowDimensions();
+  const wide = width > height;
 
   return (
     <View className="flex-1 justify-center px-5 gap-8">
       <KeyboardAvoidingContainer>
-        <View className="gap-8">
-          <TextField>
+        <View className={wide ? 'flex-row gap-4' : 'gap-8'}>
+          <TextField className={wide ? 'flex-1' : undefined}>
             <Label>{t`Primary Variant`}</Label>
             <Input placeholder={t`Primary style input`} variant="primary" />
             <Description>{t`Default variant with primary styling`}</Description>
           </TextField>
 
-          <TextField>
+          <TextField className={wide ? 'flex-1' : undefined}>
             <Label>{t`Secondary Variant`}</Label>
             <Input placeholder={t`Secondary style input`} variant="secondary" />
             <Description>{t`Secondary variant for surfaces`}</Description>
@@ -100,12 +106,14 @@ const InputVariantsContent = () => {
 
 const InputStatesContent = () => {
   const { t } = useLingui();
+  const { width, height } = useWindowDimensions();
+  const wide = width > height;
 
   return (
     <View className="flex-1 justify-center px-5 gap-8">
       <KeyboardAvoidingContainer>
-        <View className="gap-8">
-          <TextField>
+        <View className={wide ? 'flex-row gap-4' : 'gap-8'}>
+          <TextField className={wide ? 'flex-1' : undefined}>
             <Label>
               <Label.Text maxFontSizeMultiplier={1.4}>
                 {t`Default State`}
@@ -120,7 +128,7 @@ const InputStatesContent = () => {
             </Description>
           </TextField>
 
-          <TextField isDisabled>
+          <TextField className={wide ? 'flex-1' : undefined} isDisabled>
             <Label>
               <Label.Text maxFontSizeMultiplier={1.4}>
                 {t`Disabled State`}
@@ -132,7 +140,7 @@ const InputStatesContent = () => {
             </Description>
           </TextField>
 
-          <TextField isInvalid>
+          <TextField className={wide ? 'flex-1' : undefined} isInvalid>
             <Label>
               <Label.Text maxFontSizeMultiplier={1.4}>
                 {t`Invalid State`}

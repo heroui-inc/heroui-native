@@ -1,7 +1,11 @@
-import type { ReactNode } from 'react';
-import type { TextInputProps, ViewProps } from 'react-native';
+import type { ReactNode, Ref, RefObject } from 'react';
+import type { TextInputProps } from 'react-native';
 import type { ThemeColor } from '../../helpers/external/hooks';
-import type { TextInputRef } from '../../helpers/internal/types';
+import type {
+  PlainViewProps,
+  TextInputRef,
+  ViewRef,
+} from '../../helpers/internal/types';
 
 /**
  * Props for the Input.Background sub-component.
@@ -9,7 +13,8 @@ import type { TextInputRef } from '../../helpers/internal/types';
  * are given, the active library theme decides the default content (e.g. a
  * frosted-glass blur layer when the theme is `glass`).
  */
-export type InputBackgroundProps = ViewProps & {
+export type InputBackgroundProps = PlainViewProps & {
+  ref?: Ref<ViewRef>;
   /**
    * Classes for the background. Inside an Input it carries the input's
    * state: `data-focused`, `data-invalid`, `data-disabled`,
@@ -27,7 +32,8 @@ export type InputBackgroundProps = ViewProps & {
 /**
  * Props for the Input component
  */
-export interface InputProps extends TextInputProps {
+export interface InputProps extends Omit<TextInputProps, 'ref'> {
+  ref?: Ref<InputRef>;
   /**
    * Whether the input is in an invalid state (overrides context)
    * @default undefined
@@ -87,10 +93,26 @@ export interface InputProps extends TextInputProps {
   placeholderColorClassName?: string;
 }
 
+// Existing native ref objects can receive the same augmented instance.
+export type InputPropsWithNativeRef = Omit<InputProps, 'ref'> & {
+  ref?: Ref<InputRef> | RefObject<TextInputRef | null>;
+};
+
 /**
  * Reference type for the Input component.
  * Resolves to the native text input instance (`TextInputInstance` under
  * React Native's Strict TypeScript API), so refs can call `.focus()`,
  * `.blur()`, `.clear()`, and other instance methods.
  */
-export type InputRef = TextInputRef;
+export type InputRef = TextInputRef & {
+  /** The last accepted text, including uncontrolled edits. */
+  getValue: () => string;
+  /** Listen for accepted changes. Returns an unsubscribe function. */
+  subscribe: (options: InputSubscribeOptions) => () => void;
+};
+
+export type InputSubscribeOptions = {
+  /** Called only when the accepted text changes, without an initial call. */
+  callback: (next: string, previous: string) => void;
+  signal?: AbortSignal;
+};

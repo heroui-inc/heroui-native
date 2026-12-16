@@ -20,6 +20,39 @@ import { Input } from 'heroui-native';
 <Input placeholder="Enter your email" />;
 ```
 
+### Reading and observing text
+
+Use `defaultValue` for an initial value and let the native field handle typing. For a controlled input, pass `value` and update it from `onChangeText`. An empty string is controlled. Removing `value` clears the field. Changing `defaultValue` after mount does not reset an edit.
+
+```tsx
+import { Input, useInputSubscription, type InputRef } from 'heroui-native';
+import { useRef } from 'react';
+
+function EmailField({ onStarted }: { onStarted: () => void }) {
+  const ref = useRef<InputRef>(null);
+
+  useInputSubscription(ref, {
+    callback(next, previous) {
+      if (next.length > 0 && previous.length === 0) onStarted();
+    },
+  });
+
+  return (
+    <Input
+      ref={ref}
+      defaultValue=""
+      placeholder="Email"
+      keyboardType="email-address"
+      onSubmitEditing={() => ref.current?.blur()}
+    />
+  );
+}
+```
+
+The listener receives the next and previous accepted strings without an initial call. The hook keeps the latest callback and unsubscribes on unmount. Listening alone does not rerender the caller. For analytics, record the event and keep the field contents private.
+
+With a controlled input, `onChangeText` receives the proposed edit. The listener only sees the string the parent commits, including any transformations. Native `onChange` events are forwarded unchanged.
+
 ### Within TextField
 
 Input works seamlessly with TextField for complete form structure.
@@ -214,6 +247,14 @@ The focus and invalid ring is an outline on iOS and a border on Android, so a ri
 | ...TextInputProps         | `TextInputProps`           | -                                                   | All standard React Native TextInput props are supported                                                                                                                                                                                                                           |
 
 > **Note**: When used within a TextField component, Input automatically consumes form state (isDisabled, isInvalid) from TextField via the form-item-state context.
+
+### InputRef
+
+The ref points to the native text input and retains its methods, including `focus()`, `blur()`, `clear()` and `isFocused()`. Use `InputRef` to access the additional methods.
+
+- `getValue()` returns the accepted text without rendering.
+- `subscribe({ callback, signal })` has the same change semantics as `useInputSubscription`. Call the returned function to unsubscribe or abort the optional signal.
+- Calling `clear()` on an uncontrolled field updates subscribers. For controlled fields, set `value` to `''` to clear the accepted value.
 
 ### Input.Background
 

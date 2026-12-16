@@ -99,8 +99,6 @@ function useRoot({
       if (!node) return;
       nativeRef.current = node;
 
-      // React Native reinstalls clear() when its event count changes. Wrap
-      // the current command on attachment, keeping its receiver and identity.
       const nativeClear = node.clear;
       function clear() {
         nativeClear.call(node);

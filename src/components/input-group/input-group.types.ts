@@ -1,11 +1,13 @@
+import type { Ref } from 'react';
 import type { ViewProps } from 'react-native';
 import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
+import type { ViewRef } from '../../helpers/internal/types';
 import type { InputProps } from '../input';
 
 /**
- * Context value provided by InputGroup root to child components.
+ * Public layout type retained for existing consumers.
  * Carries measured Prefix/Suffix widths so InputGroup.Input can
- * automatically apply matching paddingLeft / paddingRight.
+ * automatically apply matching paddingStart / paddingEnd.
  */
 export interface InputGroupContextType {
   /** Whether the entire input group is disabled */
@@ -24,7 +26,9 @@ export interface InputGroupContextType {
  * Props for the InputGroup root component.
  * Acts as a layout container for Prefix, Input, and Suffix.
  */
-export interface InputGroupProps extends ViewProps {
+export interface InputGroupProps extends Omit<ViewProps, 'ref'> {
+  ref?: Ref<ViewRef>;
+
   /**
    * Children elements to be rendered inside the input group
    */
@@ -55,7 +59,9 @@ export interface InputGroupProps extends ViewProps {
 /**
  * Shared props for InputGroup.Prefix and InputGroup.Suffix.
  */
-interface InputGroupDecoratorBaseProps extends ViewProps {
+interface InputGroupDecoratorBaseProps extends Omit<ViewProps, 'ref'> {
+  ref?: Ref<ViewRef>;
+
   /**
    * Content to render inside the decorator
    */
@@ -85,13 +91,13 @@ interface InputGroupDecoratorBaseProps extends ViewProps {
 
 /**
  * Props for the InputGroup.Prefix component.
- * Absolutely positioned on the left side of the Input.
+ * Absolutely positioned on the leading side of the Input.
  */
 export interface InputGroupPrefixProps extends InputGroupDecoratorBaseProps {}
 
 /**
  * Props for the InputGroup.Suffix component.
- * Absolutely positioned on the right side of the Input.
+ * Absolutely positioned on the trailing side of the Input.
  */
 export interface InputGroupSuffixProps extends InputGroupDecoratorBaseProps {}
 

@@ -1,104 +1,69 @@
-import { forwardRef, useCallback, useMemo, useState } from 'react';
-import { type LayoutChangeEvent, View } from 'react-native';
-import {
-  AnimationSettingsProvider,
-  useFormField,
-} from '../../helpers/internal/contexts';
+import { memo, useMemo, type ReactElement } from 'react';
+import { View } from 'react-native';
+import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import { useMotionRootDisabled } from '../../helpers/internal/motion';
-import type { TextInputComponent, ViewRef } from '../../helpers/internal/types';
-import { createContext, toDataAttributes } from '../../helpers/internal/utils';
+import { toDataAttributes } from '../../helpers/internal/utils';
 import { Input } from '../input';
+import type { InputPropsWithNativeRef } from '../input/input.types';
 import { DISPLAY_NAME } from './input-group.constants';
+import {
+  StoreProvider,
+  useDecorator,
+  useInput,
+  useRoot,
+} from './input-group.hooks';
 import { inputGroupClassNames } from './input-group.styles';
 import type {
-  InputGroupContextType,
   InputGroupInputProps,
   InputGroupPrefixProps,
   InputGroupProps,
   InputGroupSuffixProps,
 } from './input-group.types';
 
-const [InputGroupProvider, useInputGroup] =
-  createContext<InputGroupContextType>({
-    name: 'InputGroupContext',
-    strict: false,
-  });
-
-// --------------------------------------------------
-
-const InputGroupRoot = forwardRef<ViewRef, InputGroupProps>((props, ref) => {
-  const {
-    children,
-    animation,
-    isDisabled: localIsDisabled,
-    ...restProps
-  } = props;
-
-  const formField = useFormField();
-  const isDisabled = localIsDisabled ?? formField?.isDisabled ?? false;
-
-  const [prefixWidth, setPrefixWidth] = useState(0);
-  const [suffixWidth, setSuffixWidth] = useState(0);
-
+function InputGroupRoot({
+  ref,
+  children,
+  animation,
+  isDisabled,
+  ...restProps
+}: InputGroupProps) {
+  const store = useRoot(isDisabled);
   const isAllAnimationsDisabled = useMotionRootDisabled(animation);
-
-  const animationSettingsContextValue = useMemo(
+  const animationSettings = useMemo(
     () => ({ isAllAnimationsDisabled }),
     [isAllAnimationsDisabled]
   );
 
-  const inputGroupContextValue = useMemo<InputGroupContextType>(
-    () => ({
-      isDisabled,
-      prefixWidth,
-      suffixWidth,
-      setPrefixWidth,
-      setSuffixWidth,
-    }),
-    [isDisabled, prefixWidth, suffixWidth]
-  );
-
   return (
-    <InputGroupProvider value={inputGroupContextValue}>
-      <AnimationSettingsProvider value={animationSettingsContextValue}>
+    <StoreProvider value={store}>
+      <AnimationSettingsProvider value={animationSettings}>
         <View ref={ref} {...restProps}>
           {children}
         </View>
       </AnimationSettingsProvider>
-    </InputGroupProvider>
+    </StoreProvider>
   );
-});
+}
 
-// --------------------------------------------------
+type DecoratorProps = {
+  prefix: InputGroupPrefixProps;
+  suffix: InputGroupSuffixProps;
+};
 
-const InputGroupPrefix = forwardRef<ViewRef, InputGroupPrefixProps>(
-  (props, ref) => {
-    const {
-      children,
-      className,
-      isDecorative = false,
-      onLayout: onLayoutProp,
-      ...restProps
-    } = props;
-
-    const context = useInputGroup();
-    const formField = useFormField();
-    const isDisabled = context?.isDisabled ?? formField?.isDisabled ?? false;
-
-    const onLayout = useCallback(
-      (event: LayoutChangeEvent) => {
-        context?.setPrefixWidth(event.nativeEvent.layout.width);
-        onLayoutProp?.(event);
-      },
-      [context, onLayoutProp]
-    );
-
-    const prefixClassName = inputGroupClassNames.prefix({ className });
+function createDecorator<Side extends keyof DecoratorProps>(side: Side) {
+  return memo(function InputGroupDecorator({
+    ref,
+    className,
+    isDecorative = false,
+    onLayout: onLayoutProp,
+    ...restProps
+  }: DecoratorProps[Side]) {
+    const { isDisabled, onLayout } = useDecorator(side, onLayoutProp);
 
     return (
       <View
         ref={ref}
-        className={prefixClassName}
+        className={inputGroupClassNames[side]({ className })}
         onLayout={onLayout}
         pointerEvents={isDecorative || isDisabled ? 'none' : undefined}
         accessibilityElementsHidden={isDecorative || undefined}
@@ -107,99 +72,31 @@ const InputGroupPrefix = forwardRef<ViewRef, InputGroupPrefixProps>(
         }
         {...restProps}
         {...toDataAttributes({ disabled: isDisabled })}
-      >
-        {children}
-      </View>
-    );
-  }
-);
-
-// --------------------------------------------------
-
-const InputGroupSuffix = forwardRef<ViewRef, InputGroupSuffixProps>(
-  (props, ref) => {
-    const {
-      children,
-      className,
-      isDecorative = false,
-      onLayout: onLayoutProp,
-      ...restProps
-    } = props;
-
-    const context = useInputGroup();
-    const formField = useFormField();
-    const isDisabled = context?.isDisabled ?? formField?.isDisabled ?? false;
-
-    const suffixClassName = inputGroupClassNames.suffix({ className });
-
-    const onLayout = useCallback(
-      (event: LayoutChangeEvent) => {
-        context?.setSuffixWidth(event.nativeEvent.layout.width);
-        onLayoutProp?.(event);
-      },
-      [context, onLayoutProp]
-    );
-
-    return (
-      <View
-        ref={ref}
-        className={suffixClassName}
-        onLayout={onLayout}
-        pointerEvents={isDecorative || isDisabled ? 'none' : undefined}
-        accessibilityElementsHidden={isDecorative || undefined}
-        importantForAccessibility={
-          isDecorative ? 'no-hide-descendants' : undefined
-        }
-        {...restProps}
-        {...toDataAttributes({ disabled: isDisabled })}
-      >
-        {children}
-      </View>
-    );
-  }
-);
-
-// --------------------------------------------------
-
-const InputGroupInput: TextInputComponent<InputGroupInputProps> = forwardRef(
-  (props, ref) => {
-    const { style, isDisabled: localIsDisabled, ...restProps } = props;
-
-    const context = useInputGroup();
-    const isDisabled = localIsDisabled ?? context?.isDisabled ?? undefined;
-
-    const autoPaddingStyle = useMemo(() => {
-      // Use logical padding (start/end) so the measured Prefix width always
-      // pads the leading edge and the Suffix width the trailing edge, keeping
-      // the input content clear of the affixes in both LTR and RTL layouts.
-      const paddingStart =
-        context?.prefixWidth && context.prefixWidth > 0
-          ? context.prefixWidth
-          : undefined;
-      const paddingEnd =
-        context?.suffixWidth && context.suffixWidth > 0
-          ? context.suffixWidth
-          : undefined;
-
-      if (paddingStart === undefined && paddingEnd === undefined) {
-        return undefined;
-      }
-
-      return { paddingStart, paddingEnd };
-    }, [context?.prefixWidth, context?.suffixWidth]);
-
-    return (
-      <Input
-        ref={ref}
-        style={[autoPaddingStyle, style]}
-        isDisabled={isDisabled}
-        {...restProps}
       />
     );
-  }
-);
+  });
+}
 
-// --------------------------------------------------
+const InputGroupPrefix = createDecorator('prefix');
+const InputGroupSuffix = createDecorator('suffix');
+
+function InputGroupInput(props: InputPropsWithNativeRef): ReactElement;
+function InputGroupInput(props: InputGroupInputProps): ReactElement;
+function InputGroupInput({
+  style,
+  isDisabled: localIsDisabled,
+  ...restProps
+}: InputPropsWithNativeRef) {
+  const { isDisabled, padding } = useInput(localIsDisabled);
+  const inputStyle = useMemo(() => {
+    if (!padding) return style;
+    return style ? [padding, style] : padding;
+  }, [padding, style]);
+
+  return <Input style={inputStyle} isDisabled={isDisabled} {...restProps} />;
+}
+
+const MemoizedInput = memo(InputGroupInput) as typeof InputGroupInput;
 
 InputGroupRoot.displayName = DISPLAY_NAME.INPUT_GROUP;
 InputGroupPrefix.displayName = DISPLAY_NAME.INPUT_GROUP_PREFIX;
@@ -236,7 +133,7 @@ const CompoundInputGroup = Object.assign(InputGroupRoot, {
   /** Absolutely positioned View for trailing suffix content */
   Suffix: InputGroupSuffix,
   /** Pass-through to Input — accepts all Input props directly */
-  Input: InputGroupInput,
+  Input: MemoizedInput,
 });
 
 export default CompoundInputGroup;

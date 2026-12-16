@@ -118,7 +118,6 @@ const BasicInputGroupContent = () => {
 
 const WithPrefixOnlyContent = () => {
   const { t } = useLingui();
-  const [value, setValue] = useState('');
 
   return (
     <View className="flex-1 justify-center px-5">
@@ -129,8 +128,6 @@ const WithPrefixOnlyContent = () => {
               <PersonIcon size={16} colorClassName="accent-field-placeholder" />
             </InputGroup.Prefix>
             <InputGroup.Input
-              value={value}
-              onChangeText={setValue}
               placeholder={t`Username`}
               autoCapitalize="none"
               autoCorrect={false}
@@ -210,7 +207,7 @@ const WithSelectPrefixContent = () => {
                 value={dialCode}
                 onValueChange={(value) => {
                   const found = DIAL_CODES.find(
-                    (d) => d.value === value?.value
+                    (option) => option.value === value?.value
                   );
                   if (found) setDialCode(found);
                 }}

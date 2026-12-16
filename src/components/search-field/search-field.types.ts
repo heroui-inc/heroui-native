@@ -1,15 +1,20 @@
+import type { Ref, RefObject } from 'react';
 import type { ViewProps } from 'react-native';
 import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
+import type { TextInputRef, ViewRef } from '../../helpers/internal/types';
 import type { ButtonRootProps } from '../button/button.types';
-import type { InputProps } from '../input/input.types';
+import type {
+  InputProps,
+  InputRef,
+  InputSubscribeOptions,
+} from '../input/input.types';
 
 /**
  * Context value provided by SearchField root to child components.
- * Carries the controlled value, onChange callback, and form-field
- * state so that Input and ClearButton can consume them.
+ * Includes the accepted query, change callback and validation state.
  */
 export interface SearchFieldContextType {
-  /** Current search text (undefined when uncontrolled) */
+  /** Current accepted search text */
   value: string | undefined;
   /** Callback invoked when the search text changes */
   onChange: ((value: string) => void) | undefined;
@@ -22,25 +27,14 @@ export interface SearchFieldContextType {
 }
 
 /**
- * Internal layout context that tracks which optional SearchField slots
- * are composed. Input reads these flags to reserve leading/trailing
- * space only when the matching part is present.
- */
-export interface SearchFieldSlotsContextType {
-  /** Whether `SearchField.SearchIcon` is currently composed */
-  hasSearchIcon: boolean;
-  /** Whether `SearchField.ClearButton` is currently composed */
-  hasClearButton: boolean;
-  /** Called by SearchIcon on mount/unmount */
-  setHasSearchIcon: (isPresent: boolean) => void;
-  /** Called by ClearButton on mount/unmount */
-  setHasClearButton: (isPresent: boolean) => void;
-}
-
-/**
  * Props for the SearchField root component
  */
-export interface SearchFieldProps extends ViewProps {
+export interface SearchFieldProps extends Omit<ViewProps, 'ref'> {
+  ref?: Ref<SearchFieldRef>;
+
+  /** Initial uncontrolled query, read once on mount. */
+  defaultValue?: string;
+
   /**
    * Children elements to be rendered inside the search field
    */
@@ -96,6 +90,7 @@ export interface SearchFieldProps extends ViewProps {
  * Props for the SearchField.Group component
  */
 export interface SearchFieldGroupProps extends ViewProps {
+  ref?: Ref<ViewRef>;
   /**
    * Children elements to be rendered inside the group
    */
@@ -141,6 +136,7 @@ export interface SearchFieldSearchIconIconProps {
  * Props for the SearchField.SearchIcon component
  */
 export interface SearchFieldSearchIconProps extends ViewProps {
+  ref?: Ref<ViewRef>;
   /**
    * Custom content to replace the default search icon
    */
@@ -162,7 +158,7 @@ export interface SearchFieldSearchIconProps extends ViewProps {
  * Props for the SearchField.Input component.
  * Extends InputProps with search-specific defaults (placeholder, a11y role).
  * Omits `value` and `onChangeText` because they are provided by SearchField
- * root through SearchFieldValueContext.
+ * root through the field store.
  */
 export interface SearchFieldInputProps
   extends Omit<InputProps, 'value' | 'onChangeText'> {}
@@ -201,8 +197,24 @@ export interface SearchFieldClearButtonIconProps {
  * Props for the SearchField.ClearButton component
  */
 export type SearchFieldClearButtonProps = ButtonRootProps & {
+  ref?: Ref<ViewRef>;
   /**
    * Props for customizing the clear button icon
    */
   iconProps?: SearchFieldClearButtonIconProps;
+};
+
+export type SearchFieldSubscribeOptions = InputSubscribeOptions;
+
+export type SearchFieldRef = ViewRef & Pick<InputRef, 'getValue' | 'subscribe'>;
+
+export type SearchFieldPropsWithNativeRef = Omit<SearchFieldProps, 'ref'> & {
+  ref?: Ref<SearchFieldRef> | RefObject<ViewRef | null>;
+};
+
+export type SearchFieldInputPropsWithNativeRef = Omit<
+  SearchFieldInputProps,
+  'ref'
+> & {
+  ref?: Ref<InputRef> | RefObject<TextInputRef | null>;
 };

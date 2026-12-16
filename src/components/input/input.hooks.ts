@@ -15,6 +15,7 @@ import type {
   InputRef,
   InputSubscribeOptions,
 } from './input.types';
+import { createInputMethods } from './input.utils';
 
 function useRoot({
   ref,
@@ -65,26 +66,7 @@ function useRoot({
         },
       };
 
-      const methods = {
-        getValue: () => accepted.peek(),
-        subscribe({ callback, signal: abortSignal }: InputSubscribeOptions) {
-          if (abortSignal?.aborted) return () => {};
-
-          let previous = accepted.peek();
-          const subscription = accepted.subscribe((next) => {
-            const before = previous;
-            previous = next;
-            callback(next, before);
-          });
-
-          const stop = () => {
-            abortSignal?.removeEventListener('abort', stop);
-            subscription.dispose();
-          };
-          abortSignal?.addEventListener('abort', stop);
-          return stop;
-        },
-      };
+      const methods = createInputMethods(accepted);
 
       return {
         props,
@@ -130,8 +112,8 @@ function useRoot({
 }
 
 /** Observe accepted changes without subscribing the caller to renders. */
-function useInputSubscription(
-  ref: RefObject<InputRef | null>,
+function useTextSubscription(
+  ref: RefObject<Pick<InputRef, 'subscribe'> | null>,
   { callback, signal: abortSignal }: InputSubscribeOptions
 ): void {
   const latest = useRef(callback);
@@ -150,4 +132,11 @@ function useInputSubscription(
   );
 }
 
-export { useInputSubscription, useRoot };
+function useInputSubscription(
+  ref: RefObject<InputRef | null>,
+  options: InputSubscribeOptions
+): void {
+  useTextSubscription(ref, options);
+}
+
+export { useInputSubscription, useRoot, useTextSubscription };

@@ -1,5 +1,9 @@
 // Component exports
-export { default as SearchField, useSearchField } from './search-field';
+export { default as SearchField } from './search-field';
+export {
+  useSearchField,
+  useSearchFieldSubscription,
+} from './search-field.hooks';
 
 // ClassNames export for external reuse
 export { searchFieldClassNames } from './search-field.styles';
@@ -12,6 +16,8 @@ export type {
   SearchFieldGroupProps,
   SearchFieldInputProps,
   SearchFieldProps,
+  SearchFieldRef,
   SearchFieldSearchIconIconProps,
   SearchFieldSearchIconProps,
+  SearchFieldSubscribeOptions,
 } from './search-field.types';

@@ -5,14 +5,15 @@ import {
   keyedMembership,
   signal,
   untracked,
-  type Cell,
+  type ReadonlySignal,
+  type Signal,
   type Source,
 } from '@heroui-native/signals';
 import { expectTypeOf } from 'expect-type';
 
 type Row = { id: number; label: string };
 const rows = signal([{ id: 1, label: 'first' }]);
-expectTypeOf(rows).toEqualTypeOf<Cell<Row[]>>();
+expectTypeOf(rows).toEqualTypeOf<Signal<Row[]>>();
 expectTypeOf(rows.get()[0]).toEqualTypeOf<Row | undefined>();
 rows.set((previous) => {
   expectTypeOf(previous).toEqualTypeOf<Row[]>();
@@ -32,7 +33,7 @@ empty.set([1]);
 const ids = signal<number[]>([]);
 ids.set((prev) => [...prev, 1]);
 expectTypeOf(computed(() => ids.get().map(String))).toEqualTypeOf<
-  Source<string[]>
+  ReadonlySignal<string[]>
 >();
 const nested = signal<readonly (readonly number[])[]>([]);
 expectTypeOf(nested.get()[0]).toEqualTypeOf<readonly number[] | undefined>();
@@ -58,7 +59,7 @@ optional.subscribe((value) => {
   value?.pop();
 });
 const result = computed(() => optional.get()?.map((row) => row.id) ?? []);
-expectTypeOf(result).toEqualTypeOf<Source<number[]>>();
+expectTypeOf(result).toEqualTypeOf<ReadonlySignal<number[]>>();
 // @ts-expect-error Computed results are not writable cells.
 result.set([]);
 

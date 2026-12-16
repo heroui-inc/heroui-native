@@ -8,7 +8,7 @@ The adapter connects the two through `useSyncExternalStore`.
 
 | Approach                     | Best fit                                                       | What triggers a store-driven update                                   |
 | ---------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `externalStore(source)`      | A stable cell or shared computed                               | The source publishes a different snapshot                             |
+| `externalStore(source)`      | A stable signal or shared computed                             | The source publishes a different snapshot                             |
 | `useTracked(select, equal?)` | A selection that depends on props, branches or several signals | The selected result changes                                           |
 | `observer(Component)`        | A component that reads signals directly throughout its render  | A tracked input changes, even if the resulting JSX would be identical |
 | `useScopeEffect(setup)`      | Logging, synchronization or other imperative work              | Listeners run without requesting a React render themselves            |
@@ -42,8 +42,8 @@ function Badge() {
 Changing `unread` from 100 to 101 leaves the snapshot at `'99+'`. The
 computed filters that update before it reaches `Badge`. Creating the adapter
 inside every render would give React a new `subscribe` function each time.
-Use module scope only for intentionally shared state; otherwise create the
-store once per owner, for example with a lazy `useState` initializer.
+Use module scope for intentionally shared state. For local state, create the
+store once per owner with a lazy `useState` initializer.
 
 ## 2. Track a selector
 
@@ -60,17 +60,14 @@ function Row({ id }: { id: string }) {
 }
 ```
 
-The row reads one membership cell. If a recycled row changes from `id="a"`
+The row reads one membership signal. If a recycled row changes from `id="a"`
 to `id="b"`, its subscription must move even if both IDs are unselected.
 `useTracked` commits the new reads independently of whether the result
 compares equal.
 
-Each `useTracked` call uses one React external-store hook and one live
-computed. An inline selector can capture current props without `useCallback`.
-A changed selector identity still requires a draft snapshot. Prefer a
-primitive result when possible. Returning a fresh object can cause updates
-under the default `Object.is` comparison; pass a comparator only if it
-accounts for every observable field.
+A selector can capture props. By default, `useTracked` compares results
+with `Object.is`. Pass a custom equality function if your selector returns
+a new object that can represent the same value.
 
 ## 3. Track the render itself
 
@@ -97,47 +94,11 @@ inside a skipped `useMemo` callback won't be recorded on that render.
 Reads in event handlers, effects and separately rendered children are not
 dependencies of the parent render. Use `peek()` for intentional snapshots.
 
-### How narrow is the update?
-
-A plain `<Text>{name.get()}</Text>` does **not** subscribe by itself.
-Inside an observer, the subscription belongs to the component, not to the
-JSX expression. If an expensive sibling must stay out of that update,
-put the subscription in a leaf:
-
-```tsx
-function Profile() {
-  return (
-    <>
-      <Status />
-      <SlowComponent />
-    </>
-  );
-}
-```
-
-A signal update observed only by `Status` doesn't ask `Profile` to render.
-This uses ordinary React reconciliation. It doesn't patch native views,
-skip Fabric, or synchronize values with a Reanimated worklet runtime.
-
-## How tracking survives interrupted renders
-
-| Phase   | `useTracked`                                                                            | `observer`                                                                                                |
-| ------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Render  | Prepare a selector snapshot and record its inputs.                                      | Run the component and record its synchronous reads.                                                       |
-| Commit  | Recheck the snapshot and reconcile the live computed's dependencies in a layout effect. | React subscribes to the committed binding. The binding can be reused when the read sequence is unchanged. |
-| Write   | Compare the selected value before notifying React.                                      | Invalidate the render snapshot. The component body never runs inside graph delivery or `getSnapshot`.     |
-| Unmount | Remove the subscription to the computed.                                                | Dispose the binding's source subscriptions.                                                               |
-
-A discarded render must not replace the mounted component's subscriptions.
-Both approaches use the core's [tracking primitives](../signals/src/tracking.ts)
-to separate speculative reads from live links. React can recheck a snapshot
-if a write lands between render and subscription.
-
 ## Bridge React props into a stable store
 
 Use `usePropStore` when React owns the inputs but descendants need narrow
-signal subscriptions. Pass the stable store through context rather than
-recreating a context value on every prop change.
+signal subscriptions. Pass the stable store through context
+so descendants can read the properties they need.
 
 ```tsx
 import { batch, computed, signal } from '@heroui-native/signals';
@@ -193,13 +154,5 @@ function useProgressLog(jobId: string) {
 
 `useScopeEffect` creates a scope in a passive effect. React disposes it
 on unmount or when `setup` changes identity. Keep setup synchronous and
-stable. Only subscriptions added through `listen` belong to the scope;
-there is no ambient ownership. Cleanup revokes callbacks immediately and
-may unlink large graphs over multiple turns. Navigation blur alone is not
-an unmount. See [ownership and cleanup](../signals/README.md#choose-a-subscription-by-lifetime).
-
-## Development
-
-Run `npm run test:react-store` from the repository root. Tests cover
-conditional subscriptions, interrupted snapshots, props, Strict Mode and
-cleanup. See [local setup](../README.md) for package linking and typechecks.
+stable. Only subscriptions added through `listen` belong to the scope.
+A screen that loses focus can remain mounted. See [ownership and cleanup](../signals/README.md#choose-a-subscription-by-lifetime).

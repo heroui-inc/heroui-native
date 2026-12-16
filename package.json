@@ -36,9 +36,13 @@
   "scripts": {
     "example": "yarn workspace heroui-native-example",
     "test": "jest",
+    "format:packages": "prettier --write packages",
+    "format:packages:check": "prettier --check packages",
+    "test:store": "jest --runInBand --config packages/store/package.json",
+    "test:forms": "jest --runInBand --config packages/forms/package.json",
     "test:signals": "jest --runInBand --config packages/signals/package.json",
     "test:react-store": "jest --runInBand --config packages/react-store/package.json",
-    "typecheck:stores": "tsc -p packages/signals && tsc -p packages/react-store",
+    "typecheck:stores": "tsc -p packages/signals && tsc -p packages/react-store && tsc -p packages/store && tsc -p packages/forms",
     "typecheck": "bash ./scripts/typecheck.sh",
     "lint": "eslint \"src/**/*.{ts,tsx}\" \"example/src/**/*.{ts,tsx}\" \"test-utils/**/*.{ts,tsx}\"",
     "clean": "del-cli lib",
@@ -75,8 +79,10 @@
     "@eslint/eslintrc": "^3.3.0",
     "@eslint/js": "^9.22.0",
     "@evilmartians/lefthook": "^1.5.0",
+    "@heroui-native/forms": "portal:./packages/forms",
     "@heroui-native/react-store": "portal:./packages/react-store",
     "@heroui-native/signals": "portal:./packages/signals",
+    "@heroui-native/store": "portal:./packages/store",
     "@legendapp/list": "^3.7.0",
     "@lodev09/react-native-true-sheet": "^4.1.0",
     "@react-native-community/cli": "latest",
@@ -118,7 +124,9 @@
     "tailwindcss": "^4.3.2",
     "test-renderer": "1.3.1",
     "typescript": "^5.8.3",
-    "uniwind": "1.13.0"
+    "uniwind": "1.13.0",
+    "valibot": "1.6.0",
+    "zod": "4.6.7"
   },
   "peerDependencies": {
     "@legendapp/list": ">=3.7.0",

@@ -8,7 +8,9 @@
   },
   "jest": {
     "rootDir": "../..",
-    "roots": ["<rootDir>/packages/react-store"],
+    "roots": [
+      "<rootDir>/packages/react-store"
+    ],
     "preset": "@react-native/jest-preset"
   },
   "main": "./src/index.ts",

@@ -1,4 +1,10 @@
-import { createForm, field, minLength } from '@heroui-native/forms';
+import {
+  createForm,
+  field,
+  minLength,
+  required,
+  email as validateEmail,
+} from '@heroui-native/forms';
 import { signal } from '@heroui-native/signals';
 import { countSubscribers } from '@heroui-native/signals/testing';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -25,6 +31,49 @@ jest.mock('react-native-reanimated', () => ({
 }));
 
 const input = () => screen.getByTestId('input');
+
+it('uses the required rule for the label and the bound validation message', async () => {
+  const profile = createForm({
+    email: '',
+    username: '',
+    password: '',
+    company: '',
+  }).validate({
+    email: [required(), validateEmail()],
+    username: [required(), minLength(3)],
+    password: [required(), minLength(8)],
+    company: required('Enter your company'),
+  });
+
+  await render(
+    <TextField bind={profile.company} testID="root">
+      <Label>Company</Label>
+      <Input testID="input" />
+      <FieldError />
+    </TextField>
+  );
+
+  expect(screen.getByText('Company *')).toBeTruthy();
+  expect(screen.getByTestId('root').props['data-required']).toBe(true);
+  expect(screen.queryByText('Enter your company')).toBeNull();
+
+  await fireEvent(input(), 'blur', {});
+  expect(screen.getByText('Enter your company')).toBeTruthy();
+
+  await fireEvent.changeText(input(), 'Acme');
+  expect(profile.company.get()).toBe('Acme');
+  expect(screen.queryByText('Enter your company')).toBeNull();
+
+  await act(() => profile.reset());
+  expect(screen.getByText('Company *')).toBeTruthy();
+  expect(screen.queryByText('Enter your company')).toBeNull();
+
+  await act(() => {
+    profile.validate({ company: undefined });
+  });
+  expect(screen.getByText('Company')).toBeTruthy();
+  expect(screen.getByTestId('root').props['data-required']).toBe(false);
+});
 
 it('isolates value, required, message and read-only updates in a compound field', async () => {
   const count = createCommitCounter();

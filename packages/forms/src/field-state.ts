@@ -32,9 +32,25 @@ function lazy(
 }
 
 const flag = () => signal(false);
+const optionalFlag = lazy('required', flag);
+const requiredFlag = lazy('required', () => signal(true));
+
+// Keep an unread flag lazy and preserve the signal once consumers hold it.
+export function setRequired(field: FieldState, next: boolean) {
+  if (Object.getOwnPropertyDescriptor(field, 'required')?.get) {
+    Object.defineProperty(
+      field,
+      'required',
+      next ? requiredFlag : optionalFlag
+    );
+  } else {
+    field.required.set(next);
+  }
+}
+
 const flags = {
   disabled: lazy('disabled', flag),
-  required: lazy('required', flag),
+  required: optionalFlag,
   readOnly: lazy('readOnly', flag),
   focused: lazy('focused', flag),
   validating: lazy('validating', flag),

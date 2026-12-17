@@ -12,12 +12,14 @@ import type { StandardSchemaV1 } from '@standard-schema/spec';
 import { checkSnapshot, type AsyncRules } from './async-validation';
 import {
   fieldDescriptors,
+  setRequired,
   setValidating,
   type FieldState,
 } from './field-state';
 import {
   checkSchema,
   compileRule,
+  isRequiredRule,
   isSchema,
   parse,
   type Check,
@@ -30,6 +32,7 @@ export type { AsyncRules } from './async-validation';
 export {
   email,
   minLength,
+  required,
   validateOn,
   type Issue,
   type Rules,
@@ -84,7 +87,9 @@ export function withField<T, S extends Signal<T> = Signal<T>>(
   validate: Validator<T>,
   mode: ReadonlySignal<ValidationMode>
 ): S & Field<T> {
-  return extendField<T, S>(self, validate, mode, standalone);
+  const item = extendField<T, S>(self, validate, mode, standalone);
+  if (isRequiredRule(validate)) setRequired(item, true);
+  return item;
 }
 
 function extendField<T, S extends Signal<T>>(
@@ -242,7 +247,8 @@ export function createForm<S extends Record<string, unknown>>(
   }
 
   function attach<K extends keyof S>(key: K) {
-    const config = signal(configuration(initialRules, key));
+    const initial = configuration(initialRules, key);
+    const config = signal(initial);
     configured[key] = config;
     extendField<S[K], Signal<S[K]>>(
       values[key],
@@ -253,6 +259,7 @@ export function createForm<S extends Record<string, unknown>>(
       mode,
       descriptors
     );
+    if (isRequiredRule(initial.check)) setRequired(fields[key], true);
   }
   for (let i = 0; i < keys.length; i++) attach(keys[i]!);
 
@@ -449,7 +456,13 @@ export function createForm<S extends Record<string, unknown>>(
       for (let i = 0; i < names.length; i++) {
         const key = names[i]!;
         if (!(key in configured)) throw new Error('Unknown form field ' + key);
-        configured[key]!.set(configuration(next, key));
+        const config = configured[key];
+        const rules = configuration(next, key);
+        const required = isRequiredRule(rules.check);
+        if (required !== isRequiredRule(config.peek().check)) {
+          setRequired(fields[key], required);
+        }
+        config.set(rules);
       }
     });
     return form;

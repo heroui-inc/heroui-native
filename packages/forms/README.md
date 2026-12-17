@@ -50,10 +50,41 @@ Fields also accept synchronous schemas. Use `.use(schema, objectSchema)` with
 the exported `schema` extension to validate the full form and receive parsed
 values on submit. Read `profile.issues.get()` for the object schema’s issues.
 
+## Required text fields
+
+Use `required()` to reject empty or missing text and set the field's
+`required` flag. A bound label can show the required indicator before
+validation runs. Place `required()` first to show its message for empty text
+before checking the format or length.
+
+```ts
+import { createForm, email, minLength, required } from '@heroui-native/forms';
+
+const profile = createForm({
+  email: '',
+  username: '',
+  password: '',
+  company: '',
+}).validate({
+  email: [required(), email()],
+  username: [required(), minLength(3)],
+  password: [required(), minLength(8)],
+  company: required('Enter your company'),
+});
+
+profile.company.required.get(); // true
+profile.company.blur();
+profile.company.error.get(); // 'Enter your company'
+```
+
+The rule rejects `''`, `null` and `undefined`. It does not trim whitespace.
+Adding or removing the rule updates the flag. Other validators, such as
+`email()`, can reject empty text without setting the required indicator.
+
 ## Field and form state
 
 `required`, `disabled` and `readOnly` are writable presentation flags. They
-survive a reset. Use a rule to enforce a required value. All fields remain
+survive a reset. Setting a flag manually does not change validation. All fields remain
 part of validation and submission, including disabled fields.
 
 ```ts

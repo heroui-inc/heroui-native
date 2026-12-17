@@ -47,6 +47,31 @@ function schemaCheck<T>(spec: StandardSchemaV1<T, unknown>): Validator<T> {
   return (value) => checkSchema(spec, value);
 }
 
+const requiredMarker = Symbol('required');
+
+function markRequired<T extends object>(check: T) {
+  return Object.assign(check, { [requiredMarker]: true });
+}
+
+export function isRequiredRule(check: object | undefined) {
+  return check !== undefined && requiredMarker in check;
+}
+
+type TextValue = string | null | undefined;
+
+function requiredText(message: string) {
+  return markRequired((value: TextValue) =>
+    value == null || value === '' ? message : undefined
+  );
+}
+
+const defaultRequired = requiredText('This field is required');
+
+/** Reject missing or empty text and mark the field as required for bindings. */
+export function required(message?: string): Validator<TextValue> {
+  return message === undefined ? defaultRequired : requiredText(message);
+}
+
 function combine<T, S>(checks: readonly Check<T, S>[]): Check<T, S> {
   return (value, fields) => {
     for (let i = 0; i < checks.length; i++) {
@@ -61,7 +86,11 @@ function combine<T, S>(checks: readonly Check<T, S>[]): Check<T, S> {
 export function compileRule<T, S>(
   rule: Rule<T, S> | readonly Rule<T, S>[]
 ): Check<T, S> {
-  if (isList(rule)) return combine(rule.map(compileRule<T, S>));
+  if (isList(rule)) {
+    const checks = rule.map(compileRule<T, S>);
+    const check = combine(checks);
+    return checks.some(isRequiredRule) ? markRequired(check) : check;
+  }
   return isSchema(rule) ? schemaCheck(rule) : rule;
 }
 

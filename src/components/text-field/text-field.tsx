@@ -25,18 +25,28 @@ const [TextFieldProvider, useTextField] = createContext<TextFieldContextValue>({
 
 type FieldFlags = Pick<InputBinding, 'disabled' | 'invalid' | 'required'>;
 
-function readFlags(flags: FieldFlags, previous?: TextFieldContextValue) {
-  const isDisabled = flags.disabled?.peek() ?? false;
-  const isInvalid = flags.invalid?.peek() ?? false;
-  const isRequired = flags.required?.peek() ?? false;
-  if (
-    previous &&
-    previous.isDisabled === isDisabled &&
-    previous.isInvalid === isInvalid &&
-    previous.isRequired === isRequired
-  )
-    return previous;
-  return { isDisabled, isInvalid, isRequired };
+// Only eight combinations exist, shared across fields and renders.
+const fieldStates: TextFieldContextValue[] = [];
+
+function fieldState(
+  isDisabled: boolean,
+  isInvalid: boolean,
+  isRequired: boolean
+) {
+  const key = (isDisabled ? 1 : 0) + (isInvalid ? 2 : 0) + (isRequired ? 4 : 0);
+  return (fieldStates[key] ??= Object.freeze({
+    isDisabled,
+    isInvalid,
+    isRequired,
+  }));
+}
+
+function readFlags(flags: FieldFlags) {
+  return fieldState(
+    flags.disabled?.peek() ?? false,
+    flags.invalid?.peek() ?? false,
+    flags.required?.peek() ?? false
+  );
 }
 
 const TextFieldRoot = forwardRef<ViewRef, TextFieldRootProps>((props, ref) => {
@@ -74,10 +84,7 @@ const TextFieldRoot = forwardRef<ViewRef, TextFieldRootProps>((props, ref) => {
 
   const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
-  const contextValue = useMemo(
-    () => ({ isDisabled, isInvalid, isRequired }),
-    [isDisabled, isInvalid, isRequired]
-  );
+  const contextValue = fieldState(isDisabled, isInvalid, isRequired);
 
   const formFieldContextValue = useMemo(
     () => ({ isDisabled, isInvalid, isRequired, hasFieldPadding: false }),

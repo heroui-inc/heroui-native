@@ -104,10 +104,7 @@ function InputRoot(props: InputPropsWithNativeRef) {
     ...restProps
   } = props;
   const parent = useFieldBinding();
-  const inputs = useMemo(
-    () => (!localBind && parent ? { ...props, bind: parent } : props),
-    [props, localBind, parent]
-  );
+  const bind = localBind ?? parent;
   const inheritedInvalid = useFormField('isInvalid', localIsInvalid);
   const inheritedDisabled = useFormField('isDisabled', localIsDisabled);
   const hasDefaultThemeBackground = useHasDefaultThemeBackground();
@@ -125,7 +122,7 @@ function InputRoot(props: InputPropsWithNativeRef) {
     disabled,
     boundReadOnly,
   } = useRoot(
-    inputs,
+    props,
     localIsInvalid === undefined && !inheritedInvalid
       ? direct?.invalid
       : undefined,
@@ -133,8 +130,9 @@ function InputRoot(props: InputPropsWithNativeRef) {
       ? direct?.disabled
       : undefined,
     props.editable === undefined && readOnly === undefined
-      ? inputs.bind?.readOnly
-      : undefined
+      ? bind?.readOnly
+      : undefined,
+    bind
   );
   const isInvalid = inheritedInvalid || invalid;
   const isDisabled = inheritedDisabled || disabled;

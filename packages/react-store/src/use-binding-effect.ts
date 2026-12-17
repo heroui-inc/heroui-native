@@ -90,13 +90,19 @@ export function useBindingEffect<
 >(
   target: Target<T> & {
     publish(next: T): void;
-    commit(props: Props, secondary: Secondary, view: View): void;
+    commit(
+      props: Props,
+      secondary: Secondary,
+      view: View,
+      snapshot?: View
+    ): void;
   },
   props: Props,
   secondary: Secondary,
-  view: View
+  view: View,
+  snapshot?: View
 ) {
-  useObservation(target, props, secondary, view);
+  useObservation(target, props, secondary, view, snapshot);
 }
 
 // With a primary value, its presence owns the lifetime of all secondary
@@ -109,17 +115,23 @@ function useObservation<
 >(
   target:
     | (Target<T> & {
-        commit(props: Props, secondary: Secondary, view: View): void;
+        commit(
+          props: Props,
+          secondary: Secondary,
+          view: View,
+          snapshot?: View
+        ): void;
       })
     | undefined,
   props: Props,
   secondary: Secondary,
-  view: View
+  view: View,
+  snapshot?: View
 ) {
-  const source = props?.bind;
-  const dependencies = props && !source ? undefined : secondary;
   const active = useRef<ReturnType<typeof observe<T>> | undefined>(undefined);
   useLayoutEffect(() => {
+    const source = props?.bind;
+    const dependencies = props && !source ? undefined : secondary;
     let binding = active.current;
     if (
       binding &&
@@ -136,7 +148,7 @@ function useObservation<
     }
     try {
       binding?.resume();
-      target.commit(props, secondary, view);
+      target.commit(props, secondary, view, snapshot);
     } catch (error) {
       binding?.dispose();
       throw error;
@@ -152,14 +164,15 @@ type Select<S, View> = (sources: S, previous: View | undefined) => View;
 function createSnapshot<S extends Dependencies, View extends object>(
   sources: S,
   select: Select<S, View>,
-  setSnapshot: (view: View) => void
+  setSnapshot: (view: View | undefined) => void
 ) {
   let current: View | undefined;
+  let stale: View | undefined;
   function sync() {
     const next = select(sources, current);
     if (current === next) return false;
     current = next;
-    setSnapshot(next);
+    setSnapshot(stale === next ? undefined : next);
     return true;
   }
 
@@ -168,8 +181,12 @@ function createSnapshot<S extends Dependencies, View extends object>(
     commit(
       _props: undefined,
       _sources: S | undefined,
-      rendered: View | undefined
+      rendered: View | undefined,
+      snapshot: View | undefined
     ) {
+      // Switching sources can render a new value while React retains the
+      // previous source's snapshot. Invalidate it if that value recurs.
+      stale = snapshot === rendered ? undefined : snapshot;
       current = rendered;
       sync();
     },
@@ -188,6 +205,6 @@ export function useBindingSnapshot<S extends Dependencies, View extends object>(
     [sources, select]
   );
   const view = sources && select(sources, snapshot);
-  useObservation(target, undefined, sources, view);
+  useObservation(target, undefined, sources, view, snapshot);
   return view;
 }

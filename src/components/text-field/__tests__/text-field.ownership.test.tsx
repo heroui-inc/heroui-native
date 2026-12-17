@@ -223,3 +223,77 @@ describe.each(renderModes)('TextField ownership (%s)', (_mode, renderIn) => {
     expect(countSubscribers(item.invalid)).toBe(0);
   });
 });
+
+it('publishes a previously seen flag combination after a binding switch', async () => {
+  const first = field('first');
+  const second = field('second');
+  const tree = (bind: InputBinding) => (
+    <TextField testID="root" bind={bind}>
+      <Input testID="input" />
+    </TextField>
+  );
+  const { rerender } = await render(tree(first));
+  await act(() => first.disabled.set(true));
+  expect(input().props.editable).toBe(false);
+  await rerender(tree(second));
+  expect(input().props.editable).toBe(true);
+  await act(() => second.disabled.set(true));
+  expect(input().props.editable).toBe(false);
+});
+
+it('keeps focused text current when the new field returns to an earlier value before commit', async () => {
+  const first = field('first', minLength(2), 'change');
+  const second = field('second', minLength(2), 'change');
+  const ref = createRef<InputRef>();
+  const tree = (bind: InputBinding) => (
+    <TextField testID="root" bind={bind}>
+      <Input ref={ref} testID="input" />
+    </TextField>
+  );
+  const { rerender } = await render(tree(first));
+  const node = ref.current;
+  await fireEvent(input(), 'focus', {});
+  await fireEvent.changeText(input(), 'x');
+  expect(root().props['data-invalid']).toBe(true);
+  await rerender(tree(second));
+  expect(input().props.value).toBe('second');
+  expect(root().props['data-invalid']).toBe(false);
+  await act(() => {
+    second.change('intermediate');
+    second.change('x');
+  });
+  expect(input().props.value).toBe('x');
+  expect(root().props['data-invalid']).toBe(true);
+  expect(ref.current).toBe(node);
+  expect(input().props['data-focused']).toBe(true);
+  await act(() => {
+    second.change('valid');
+    second.change('y');
+  });
+  expect(input().props.value).toBe('y');
+  expect(input().props['data-invalid']).toBe(true);
+  await fireEvent(input(), 'blur', {});
+  expect(second.focused.peek()).toBe(false);
+  expect(input().props.value).toBe('y');
+});
+
+it('commits changed text when validation reverts before React renders', async () => {
+  const check = signal(true);
+  const item = field(
+    'valid',
+    (value) => (check.get() && value.length < 2 ? 'Too short' : undefined),
+    'change'
+  );
+  await render(
+    <TextField testID="root" bind={item}>
+      <Input testID="input" />
+    </TextField>
+  );
+  await act(() => {
+    item.change('x');
+    expect(item.invalid.peek()).toBe(true);
+    check.set(false);
+  });
+  expect(root().props['data-invalid']).toBe(false);
+  expect(input().props.value).toBe('x');
+});

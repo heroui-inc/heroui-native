@@ -1,0 +1,182 @@
+import { createForm, field, minLength } from '@heroui-native/forms';
+import { signal } from '@heroui-native/signals';
+import { countSubscribers } from '@heroui-native/signals/testing';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { createRef, StrictMode } from 'react';
+import { Committed, createCommitCounter } from 'test-utils';
+import { Description } from '../../description';
+import { FieldError } from '../../field-error';
+import { Input, type InputBinding, type InputRef } from '../../input';
+import { Label } from '../../label';
+import { TextField } from '../index';
+
+jest.mock('../../../helpers/internal/motion', () => ({
+  useMotionRootDisabled: () => false,
+  useMotionPresence: () => ({}),
+}));
+jest.mock('../../../helpers/internal/components', () => ({
+  HeroText: require('react-native').Text,
+  HeroTextInput: require('react-native').TextInput,
+  useHasDefaultThemeBackground: () => false,
+}));
+jest.mock('react-native-reanimated', () => ({
+  View: require('react-native').View,
+  createAnimatedComponent: (component: unknown) => component,
+}));
+
+const input = () => screen.getByTestId('input');
+
+it('isolates value, required, message and read-only updates in a compound field', async () => {
+  const count = createCommitCounter();
+  const form = createForm({ name: '', issue: 'Too short' }).validate({
+    name: (name, fields) => (name.length < 2 ? fields.issue.get() : undefined),
+  });
+  const { name } = form;
+  const { unmount } = await render(
+    <StrictMode>
+      <TextField bind={name} testID="root">
+        <Committed counter={count} id="label">
+          <Label>Name</Label>
+        </Committed>
+        <Committed counter={count} id="input">
+          <Input testID="input" />
+        </Committed>
+        <Committed counter={count} id="hint">
+          <Description hideOnInvalid>Hint</Description>
+        </Committed>
+        <Committed counter={count} id="error">
+          <FieldError />
+        </Committed>
+      </TextField>
+    </StrictMode>
+  );
+  const root = () => screen.getByTestId('root').props;
+  expect(root().bind).toBeUndefined();
+  expect(input().props.bind).toBeUndefined();
+  expect(countSubscribers(name.invalid)).toBe(1);
+  count.clear();
+  await act(() => name.required.set(true));
+  expect(root()['data-required']).toBe(true);
+  expect(screen.getByText('Name *')).toBeTruthy();
+  expect(count.ids()).toEqual(['label']);
+  count.clear();
+  await fireEvent.changeText(input(), 'x');
+  expect(name.get()).toBe('x');
+  expect(count.ids()).toEqual(['input']);
+  await fireEvent(input(), 'focus', {});
+  expect(name.focused.get()).toBe(true);
+  await fireEvent(input(), 'blur', {});
+  expect(name.focused.get()).toBe(false);
+  expect(name.touched.get()).toBe(true);
+  expect(root()['data-invalid']).toBe(true);
+  expect(input().props['data-invalid']).toBe(true);
+  expect(screen.getByText('Too short')).toBeTruthy();
+  expect(screen.queryByText('Hint')).toBeNull();
+  count.clear();
+  await act(() => form.issue.set('Try again'));
+  expect(screen.getByText('Try again')).toBeTruthy();
+  expect(count.ids()).toEqual(['error']);
+  count.clear();
+  await act(() => name.readOnly.set(true));
+  expect(input().props.editable).toBe(false);
+  expect(input().props['data-readonly']).toBe(true);
+  expect(count.ids()).toEqual(['input']);
+  await act(() => name.disabled.set(true));
+  expect(root()['data-disabled']).toBe(true);
+  expect(input().props['data-disabled']).toBe(true);
+  expect(input().props['data-readonly']).toBe(false);
+  await act(() => form.reset());
+  expect(root()['data-invalid']).toBe(false);
+  expect(screen.getByText('Hint')).toBeTruthy();
+  expect(input().props.value).toBe('');
+  await unmount();
+  for (const source of [
+    name,
+    name.invalid,
+    name.error,
+    name.disabled,
+    name.readOnly,
+    name.required,
+  ]) {
+    expect(countSubscribers(source)).toBe(0);
+  }
+});
+
+it('switches a focused input from React to bound fields and back without remounting', async () => {
+  const first = field('first');
+  const second = field('second');
+  const ref = createRef<InputRef>();
+  const tree = (bind?: InputBinding) => (
+    <TextField bind={bind}>
+      <Input ref={ref} testID="input" value={bind ? undefined : 'React'} />
+    </TextField>
+  );
+  const { rerender, unmount } = await render(tree());
+  const node = ref.current;
+  await fireEvent(input(), 'focus', {});
+  await rerender(tree(first));
+  expect(first.focused.get()).toBe(true);
+  expect(input().props.value).toBe('first');
+  await rerender(tree(second));
+  expect(first.focused.get()).toBe(false);
+  expect(first.touched.get()).toBe(false);
+  expect(countSubscribers(first)).toBe(0);
+  expect(countSubscribers(first.invalid)).toBe(0);
+  expect(second.focused.get()).toBe(true);
+  expect(ref.current).toBe(node);
+  await fireEvent.changeText(input(), 'edited');
+  expect(second.get()).toBe('edited');
+  await rerender(tree());
+  expect(second.focused.get()).toBe(false);
+  expect(ref.current).toBe(node);
+  expect(input().props.value).toBe('React');
+  await rerender(tree(first));
+  await unmount();
+  expect(first.focused.get()).toBe(false);
+});
+
+it('honors explicit overrides, custom errors and nested provider boundaries', async () => {
+  const item = field('', minLength(2));
+  item.blur();
+  item.disabled.set(true);
+  item.required.set(true);
+  item.readOnly.set(true);
+  await render(
+    <TextField bind={item} isRequired={false} isDisabled={false}>
+      <Label>Name</Label>
+      <Input isInvalid={false} readOnly={false} testID="input" />
+      <FieldError>Custom</FieldError>
+      <TextField>
+        <Input testID="nested" defaultValue="native" />
+      </TextField>
+    </TextField>
+  );
+  expect(screen.getByText('Name')).toBeTruthy();
+  expect(screen.getByText('Custom')).toBeTruthy();
+  expect(input().props.editable).toBe(true);
+  expect(input().props['data-invalid']).toBe(false);
+  expect(countSubscribers(item.required)).toBe(0);
+  expect(countSubscribers(item.disabled)).toBe(0);
+  expect(countSubscribers(item.readOnly)).toBe(0);
+  expect(screen.getByTestId('nested').props.defaultValue).toBe('native');
+});
+
+it('supports direct Input metadata and rejects competing ownership inside a bound root', async () => {
+  const item = field('standalone');
+  const { unmount } = await render(<Input testID="input" bind={item} />);
+  await act(() => item.disabled.set(true));
+  expect(input().props['data-disabled']).toBe(true);
+  await act(() => {
+    item.disabled.set(false);
+    item.readOnly.set(true);
+  });
+  expect(input().props['data-readonly']).toBe(true);
+  await unmount();
+  await expect(
+    render(
+      <TextField bind={signal('bound')}>
+        <Input value="other" />
+      </TextField>
+    )
+  ).rejects.toThrow('cannot combine bind');
+});

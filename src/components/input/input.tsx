@@ -5,15 +5,14 @@ import {
   useMemo,
   type ReactElement,
 } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { cn } from '../../helpers/external/utils/cn';
 import {
   HeroTextInput,
   ThemeBackground,
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
-import { useFormField } from '../../helpers/internal/contexts';
-import { toDataAttributes } from '../../helpers/internal/utils';
+import { useFieldBinding, useFormField } from '../../helpers/internal/contexts';
 import { DISPLAY_NAME } from './input.constants';
 import { useRoot } from './input.hooks';
 import { inputClassNames, inputStyleSheet } from './input.styles';
@@ -23,17 +22,35 @@ import type {
   InputPropsWithNativeRef,
 } from './input.types';
 
-/**
- * The input's state as data attributes, shared with `Input.Background` so
- * a custom background can style on the same state
- */
+// Four flags give at most 16 stable context values shared by all inputs.
+const attributesByState: {
+  'data-focused': boolean;
+  'data-invalid': boolean;
+  'data-disabled': boolean;
+  'data-readonly': boolean;
+}[] = [];
+
+function inputAttributes(
+  focused: boolean,
+  invalid: boolean,
+  disabled: boolean,
+  readOnly: boolean
+) {
+  const key =
+    (focused ? 1 : 0) +
+    (invalid ? 2 : 0) +
+    (disabled ? 4 : 0) +
+    (readOnly ? 8 : 0);
+  return (attributesByState[key] ??= {
+    'data-focused': focused,
+    'data-invalid': invalid,
+    'data-disabled': disabled,
+    'data-readonly': readOnly,
+  });
+}
+
 const InputDataContext = createContext(
-  toDataAttributes({
-    focused: false,
-    invalid: false,
-    disabled: false,
-    readonly: false,
-  })
+  inputAttributes(false, false, false, false)
 );
 
 // --------------------------------------------------
@@ -65,6 +82,9 @@ function InputBackground({
 
 // --------------------------------------------------
 
+const defaultPlaceholderColor = inputClassNames.placeholderTextColor();
+const defaultSelectionColor = inputClassNames.inputSelectionColor();
+
 // Keep ComponentRef<typeof Input> precise while accepting older native refs.
 function InputRoot(props: InputPropsWithNativeRef): ReactElement;
 function InputRoot(props: InputProps): ReactElement;
@@ -79,43 +99,54 @@ function InputRoot(props: InputPropsWithNativeRef) {
     style,
     selectionColorClassName: selectionColorClassNameProp,
     placeholderColorClassName: placeholderColorClassNameProp,
-    editable,
-    ref,
-    value,
-    defaultValue,
-    onChangeText,
-    onFocus,
-    onBlur,
+    bind: localBind,
+    readOnly,
     ...restProps
   } = props;
+  const parent = useFieldBinding();
+  const inputs = useMemo(
+    () => (!localBind && parent ? { ...props, bind: parent } : props),
+    [props, localBind, parent]
+  );
+  const inheritedInvalid = useFormField('isInvalid', localIsInvalid);
+  const inheritedDisabled = useFormField('isDisabled', localIsDisabled);
   const hasDefaultThemeBackground = useHasDefaultThemeBackground();
-
-  const isInvalid = useFormField('isInvalid', localIsInvalid);
-  const isDisabled = useFormField('isDisabled', localIsDisabled);
-
   const finalVariant = variant ?? 'primary';
 
-  const { isFocused, handlers, inputRef, initialValue } = useRoot({
-    ref,
-    value,
-    defaultValue,
-    onChangeText,
-    onFocus,
-    onBlur,
-  });
+  // TextField already owns the subscriptions for inherited flags.
+  const direct = localBind !== parent ? localBind : undefined;
+  const {
+    isFocused,
+    handlers,
+    inputRef,
+    initialValue,
+    text,
+    invalid,
+    disabled,
+    boundReadOnly,
+  } = useRoot(
+    inputs,
+    localIsInvalid === undefined && !inheritedInvalid
+      ? direct?.invalid
+      : undefined,
+    localIsDisabled === undefined && !inheritedDisabled
+      ? direct?.disabled
+      : undefined,
+    props.editable === undefined && readOnly === undefined
+      ? inputs.bind?.readOnly
+      : undefined
+  );
+  const isInvalid = inheritedInvalid || invalid;
+  const isDisabled = inheritedDisabled || disabled;
+  const isReadOnly =
+    !isDisabled &&
+    (readOnly === true || props.editable === false || boundReadOnly);
 
-  /** Not editable while enabled: the app passed `editable={false}` */
-  const isReadOnly = !isDisabled && editable === false;
-
-  const dataAttributes = useMemo(
-    () =>
-      toDataAttributes({
-        focused: isFocused,
-        invalid: isInvalid,
-        disabled: isDisabled,
-        readonly: isReadOnly,
-      }),
-    [isFocused, isInvalid, isDisabled, isReadOnly]
+  const dataAttributes = inputAttributes(
+    isFocused,
+    isInvalid,
+    isDisabled,
+    isReadOnly
   );
 
   /**
@@ -137,43 +168,60 @@ function InputRoot(props: InputPropsWithNativeRef) {
 
   const hasBackgroundLayer = backgroundElement != null;
 
-  const containerClassName = inputClassNames.container({
-    className: containerClassNameProp,
-  });
-
-  const inputClassName = inputClassNames.input({
-    variant: finalVariant,
-    /**
-     * Without a background layer the text input is the root element, so
-     * container-level classes have to land on it — otherwise layout classes
-     * (e.g. SearchField's `flex-1`) would be dropped on themes that render
-     * no background.
-     */
-    className: hasBackgroundLayer
-      ? className
-      : cn(containerClassName, className),
-  });
-
-  const placeholderColorClassName = inputClassNames.placeholderTextColor({
-    className: placeholderColorClassNameProp,
-  });
-
-  const selectionColorClassName = inputClassNames.inputSelectionColor({
-    className: selectionColorClassNameProp,
-  });
+  const {
+    containerClassName: wrapperClassName,
+    inputClassName,
+    placeholderColorClassName,
+    selectionColorClassName,
+  } = useMemo(() => {
+    const containerClassName = containerClassNameProp
+      ? inputClassNames.container({ className: containerClassNameProp })
+      : '';
+    // With no background wrapper, layout classes belong to the native input.
+    const inputClasses =
+      !hasBackgroundLayer && containerClassName
+        ? cn(containerClassName, className)
+        : className;
+    return {
+      containerClassName,
+      inputClassName: inputClassNames.input({
+        variant: finalVariant,
+        className: inputClasses,
+      }),
+      placeholderColorClassName: placeholderColorClassNameProp
+        ? inputClassNames.placeholderTextColor({
+            className: placeholderColorClassNameProp,
+          })
+        : defaultPlaceholderColor,
+      selectionColorClassName: selectionColorClassNameProp
+        ? inputClassNames.inputSelectionColor({
+            className: selectionColorClassNameProp,
+          })
+        : defaultSelectionColor,
+    };
+  }, [
+    className,
+    containerClassNameProp,
+    finalVariant,
+    hasBackgroundLayer,
+    placeholderColorClassNameProp,
+    selectionColorClassNameProp,
+  ]);
 
   const textInput = (
     <HeroTextInput
+      {...restProps}
       ref={inputRef}
-      value={value}
+      value={text}
       defaultValue={initialValue}
       className={inputClassName}
-      style={[inputStyleSheet.borderCurve, style]}
+      style={StyleSheet.compose(inputStyleSheet.borderCurve, style)}
       placeholderTextColorClassName={placeholderColorClassName}
       selectionColorClassName={selectionColorClassName}
-      editable={editable ?? !isDisabled}
-      {...handlers}
-      {...restProps}
+      editable={!isDisabled && !isReadOnly}
+      onChangeText={handlers.onChangeText}
+      onFocus={handlers.onFocus}
+      onBlur={handlers.onBlur}
       {...dataAttributes}
     />
   );
@@ -188,7 +236,7 @@ function InputRoot(props: InputPropsWithNativeRef) {
 
   return (
     <InputDataContext.Provider value={dataAttributes}>
-      <View className={containerClassName} {...dataAttributes}>
+      <View className={wrapperClassName} {...dataAttributes}>
         {backgroundElement}
         {textInput}
       </View>

@@ -1,7 +1,10 @@
-import type { Source } from '@heroui-native/signals';
+import type { Subscription } from '@heroui-native/signals';
 import type { InputSubscribeOptions } from './input.types';
 
-export function createInputMethods(accepted: Source<string>) {
+export function createInputMethods(accepted: {
+  peek(): string;
+  subscribe(listener: (value: string) => void): Subscription;
+}) {
   return {
     getValue: () => accepted.peek(),
     subscribe({ callback, signal: abortSignal }: InputSubscribeOptions) {

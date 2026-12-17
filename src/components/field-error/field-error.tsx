@@ -1,8 +1,10 @@
+import { useBindingValue } from '@heroui-native/react-store';
 import { forwardRef, memo, useMemo } from 'react';
 import Animated from 'react-native-reanimated';
 import { HeroText } from '../../helpers/internal/components';
 import {
   AnimationSettingsProvider,
+  useFieldBinding,
   useFormField,
 } from '../../helpers/internal/contexts';
 import {
@@ -16,6 +18,11 @@ import { fieldErrorClassNames } from './field-error.styles';
 import type { FieldErrorRootProps } from './field-error.types';
 
 // --------------------------------------------------
+
+function BoundMessage() {
+  const field = useFieldBinding();
+  return useBindingValue(field?.error);
+}
 
 const FieldErrorRoot = forwardRef<ViewRef, FieldErrorRootProps>(
   (props, ref) => {
@@ -61,7 +68,8 @@ const FieldErrorRoot = forwardRef<ViewRef, FieldErrorRootProps>(
 
     if (!isInvalid) return null;
 
-    const stringifiedChildren = childrenToString(children);
+    const stringifiedChildren =
+      children === undefined ? <BoundMessage /> : childrenToString(children);
     const renderedChildren = stringifiedChildren ? (
       <HeroText
         {...textProps}

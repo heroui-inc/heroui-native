@@ -1,3 +1,4 @@
+import { useBindingValue } from '@heroui-native/react-store';
 import { forwardRef, useMemo } from 'react';
 import { View } from 'react-native';
 import {
@@ -25,12 +26,26 @@ const TextFieldRoot = forwardRef<ViewRef, TextFieldRootProps>((props, ref) => {
   const {
     children,
     className,
-    isDisabled = false,
-    isInvalid = false,
-    isRequired = false,
+    bind,
+    isDisabled: disabled,
+    isInvalid: invalid,
+    isRequired: required,
     animation,
     ...restProps
   } = props;
+
+  const boundDisabled = useBindingValue(
+    disabled === undefined ? bind?.disabled : undefined
+  );
+  const boundInvalid = useBindingValue(
+    invalid === undefined ? bind?.invalid : undefined
+  );
+  const boundRequired = useBindingValue(
+    required === undefined ? bind?.required : undefined
+  );
+  const isDisabled = disabled ?? boundDisabled ?? false;
+  const isRequired = required ?? boundRequired ?? false;
+  const isInvalid = invalid ?? boundInvalid ?? false;
 
   const rootClassName = textFieldClassNames.root({ className });
 
@@ -55,7 +70,7 @@ const TextFieldRoot = forwardRef<ViewRef, TextFieldRootProps>((props, ref) => {
 
   return (
     <AnimationSettingsProvider value={animationSettingsContextValue}>
-      <FormFieldProvider value={formFieldContextValue}>
+      <FormFieldProvider bind={bind} value={formFieldContextValue}>
         <TextFieldProvider value={contextValue}>
           <View
             ref={ref}

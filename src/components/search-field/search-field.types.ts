@@ -161,7 +161,7 @@ export interface SearchFieldSearchIconProps extends ViewProps {
  * root through the field store.
  */
 export interface SearchFieldInputProps
-  extends Omit<InputProps, 'value' | 'onChangeText'> {}
+  extends Omit<InputProps, 'value' | 'onChangeText' | 'bind'> {}
 
 /**
  * Props for customizing the clear button icon

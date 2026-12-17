@@ -3,6 +3,7 @@ export { useInputSubscription } from './input.hooks';
 export { inputClassNames } from './input.styles';
 export type {
   InputBackgroundProps,
+  InputBinding,
   InputProps,
   InputRef,
   InputSubscribeOptions,

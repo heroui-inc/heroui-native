@@ -32,7 +32,7 @@ export type InputBackgroundProps = PlainViewProps & {
 /**
  * Props for the Input component
  */
-export interface InputProps extends Omit<TextInputProps, 'ref'> {
+interface BaseInputProps extends Omit<TextInputProps, 'ref'> {
   ref?: Ref<InputRef>;
   /**
    * Whether the input is in an invalid state (overrides context)
@@ -93,10 +93,40 @@ export interface InputProps extends Omit<TextInputProps, 'ref'> {
   placeholderColorClassName?: string;
 }
 
+interface InputSource<T> {
+  peek(): T;
+  subscribe(listener: (value: T) => void): { dispose(): void };
+}
+
+/** A writable text source. Form fields may also handle edits, blur and validation. */
+export interface InputBinding extends InputSource<string> {
+  set(value: string): void;
+  change?(value: string): void;
+  blur?(): void;
+  readonly invalid?: InputSource<boolean>;
+  readonly disabled?: InputSource<boolean>;
+  readonly required?: InputSource<boolean>;
+  readonly readOnly?: InputSource<boolean>;
+  readonly focused?: { set(value: boolean): void };
+  readonly error?: InputSource<string | undefined>;
+}
+
+type InputOwnership =
+  | { bind?: never }
+  | {
+      /** Read and edit this source directly. Do not combine with value or defaultValue. */
+      bind: InputBinding;
+      value?: never;
+      defaultValue?: never;
+    };
+
+export type InputProps = BaseInputProps & InputOwnership;
+
 // Existing native ref objects can receive the same augmented instance.
-export type InputPropsWithNativeRef = Omit<InputProps, 'ref'> & {
-  ref?: Ref<InputRef> | RefObject<TextInputRef | null>;
-};
+export type InputPropsWithNativeRef = Omit<BaseInputProps, 'ref'> &
+  InputOwnership & {
+    ref?: Ref<InputRef> | RefObject<TextInputRef | null>;
+  };
 
 /**
  * Reference type for the Input component.

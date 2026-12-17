@@ -10,6 +10,14 @@ import { Input } from 'heroui-native';
 
 ## Usage
 
+### Bind text
+
+Pass a writable string source with `<Input bind={name} />` or inherit one
+from `<TextField bind={name}>`. A form field also supplies validation,
+disabled and read-only state. Local props override the corresponding flags.
+Omit `value` and `defaultValue` for a bound input. Native event callbacks,
+refs and subscriptions work in either mode.
+
 ### Basic Usage
 
 Input can be used standalone or within a TextField component.
@@ -238,6 +246,7 @@ The focus and invalid ring is an outline on iOS and a border on Android, so a ri
 
 | prop                      | type                       | default                                             | description                                                                                                                                                                                                                                                                       |
 | ------------------------- | -------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| bind                      | `InputBinding`             | `undefined`                                         | Writable text source. Omit value and defaultValue when bound. |
 | isInvalid                 | `boolean`                  | `undefined`                                         | Whether the input is in an invalid state (overrides context)                                                                                                                                                                                                                      |
 | variant                   | `'primary' \| 'secondary'` | `'primary'`                                         | Variant style for the input                                                                                                                                                                                                                                                       |
 | className                 | `string`                   | -                                                   | Custom class name for the input                                                                                                                                                                                                                                                   |

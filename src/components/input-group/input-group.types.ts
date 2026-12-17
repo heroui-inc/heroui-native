@@ -105,4 +105,4 @@ export interface InputGroupSuffixProps extends InputGroupDecoratorBaseProps {}
  * Props for the InputGroup.Input component.
  * Passes all props directly through to the underlying Input component.
  */
-export interface InputGroupInputProps extends InputProps {}
+export type InputGroupInputProps = InputProps;

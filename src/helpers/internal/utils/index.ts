@@ -1,3 +1,4 @@
+export * from './assert-binding-props';
 export * from './children-to-string';
 export * from './combine-styles';
 export * from './create-context';

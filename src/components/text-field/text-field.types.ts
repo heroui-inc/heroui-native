@@ -1,10 +1,13 @@
 import type { ViewProps } from 'react-native';
 import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
+import type { InputBinding } from '../input/input.types';
 
 /**
  * Props for the TextField component
  */
 export interface TextFieldRootProps extends ViewProps {
+  /** Share one writable text source with the Input and field feedback. */
+  bind?: InputBinding;
   /**
    * Children elements to be rendered inside the root container
    */

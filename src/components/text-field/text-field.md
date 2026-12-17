@@ -39,6 +39,38 @@ TextField provides a complete form input structure with label and description.
 </TextField>
 ```
 
+### Bind a field
+
+Pass a writable string signal or form field to the root. The nested Input reads
+the current value and forwards edits and focus changes. A FieldError with no
+children displays the field's message. Provide children for a custom message.
+
+```tsx
+import { createForm, email } from '@heroui-native/forms';
+import { Description, FieldError, Input, Label, TextField } from 'heroui-native';
+import { useState } from 'react';
+
+function EmailField() {
+  const [profile] = useState(() =>
+    createForm({ email: '' }).validate({ email: email() })
+  );
+
+  return (
+    <TextField bind={profile.email} isRequired>
+      <Label>Email</Label>
+      <Input keyboardType="email-address" autoCapitalize="none" />
+      <Description hideOnInvalid>Use your work address</Description>
+      <FieldError />
+    </TextField>
+  );
+}
+```
+
+Explicit field flags override the corresponding bound flags. An Input can also
+bind directly with `<Input bind={profile.email} />`. A bound input owns its
+text, so omit `value` and `defaultValue`. Event callbacks still run. Without a
+binding, use controlled or uncontrolled React props as usual.
+
 ### With Required Field
 
 Mark fields as required to show an asterisk in the label.
@@ -236,6 +268,7 @@ The parts inside carry their own: [Label](../label/label.md#data-attributes), [I
 
 | prop         | type                         | default     | description                                                                               |
 | ------------ | ---------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
+| bind         | `InputBinding`               | `undefined` | Optional writable string source shared with the input and feedback                        |
 | children     | `React.ReactNode`            | -           | Content to render inside the text field                                                   |
 | isDisabled   | `boolean`                    | `false`     | Whether the entire text field is disabled                                                 |
 | isInvalid    | `boolean`                    | `false`     | Whether the text field is in an invalid state                                             |

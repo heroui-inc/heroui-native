@@ -1,4 +1,11 @@
 import { createContext, use, type ReactNode } from 'react';
+import type { InputBinding } from '../../../components/input/input.types';
+
+const BindingContext = createContext<InputBinding | undefined>(undefined);
+
+export function useFieldBinding() {
+  return use(BindingContext);
+}
 
 export interface FormFieldContextValue {
   isRequired: boolean;
@@ -21,21 +28,25 @@ const contexts = {
 
 export function FormFieldProvider({
   value,
+  bind,
   children,
 }: {
   value: FormFieldContextValue;
+  bind?: InputBinding;
   children: ReactNode;
 }) {
   return (
-    <RequiredContext value={value.isRequired}>
-      <DisabledContext value={value.isDisabled}>
-        <InvalidContext value={value.isInvalid}>
-          <FieldPaddingContext value={value.hasFieldPadding}>
-            {children}
-          </FieldPaddingContext>
-        </InvalidContext>
-      </DisabledContext>
-    </RequiredContext>
+    <BindingContext value={bind}>
+      <RequiredContext value={value.isRequired}>
+        <DisabledContext value={value.isDisabled}>
+          <InvalidContext value={value.isInvalid}>
+            <FieldPaddingContext value={value.hasFieldPadding}>
+              {children}
+            </FieldPaddingContext>
+          </InvalidContext>
+        </DisabledContext>
+      </RequiredContext>
+    </BindingContext>
   );
 }
 

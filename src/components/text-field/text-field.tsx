@@ -1,4 +1,4 @@
-import { useBindingValue } from '@heroui-native/react-store';
+import { useBindingSnapshot } from '@heroui-native/react-store';
 import { forwardRef, useMemo } from 'react';
 import { View } from 'react-native';
 import {
@@ -8,6 +8,7 @@ import {
 import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
 import { createContext, toDataAttributes } from '../../helpers/internal/utils';
+import type { InputBinding } from '../input/input.types';
 import { DISPLAY_NAME } from './text-field.constants';
 import { textFieldClassNames } from './text-field.styles';
 import type {
@@ -22,6 +23,22 @@ const [TextFieldProvider, useTextField] = createContext<TextFieldContextValue>({
 
 // --------------------------------------------------
 
+type FieldFlags = Pick<InputBinding, 'disabled' | 'invalid' | 'required'>;
+
+function readFlags(flags: FieldFlags, previous?: TextFieldContextValue) {
+  const isDisabled = flags.disabled?.peek() ?? false;
+  const isInvalid = flags.invalid?.peek() ?? false;
+  const isRequired = flags.required?.peek() ?? false;
+  if (
+    previous &&
+    previous.isDisabled === isDisabled &&
+    previous.isInvalid === isInvalid &&
+    previous.isRequired === isRequired
+  )
+    return previous;
+  return { isDisabled, isInvalid, isRequired };
+}
+
 const TextFieldRoot = forwardRef<ViewRef, TextFieldRootProps>((props, ref) => {
   const {
     children,
@@ -34,18 +51,24 @@ const TextFieldRoot = forwardRef<ViewRef, TextFieldRootProps>((props, ref) => {
     ...restProps
   } = props;
 
-  const boundDisabled = useBindingValue(
-    disabled === undefined ? bind?.disabled : undefined
+  const boundDisabled = disabled === undefined ? bind?.disabled : undefined;
+  const boundInvalid = invalid === undefined ? bind?.invalid : undefined;
+  const boundRequired = required === undefined ? bind?.required : undefined;
+  const flags = useMemo(
+    () =>
+      boundDisabled || boundInvalid || boundRequired
+        ? {
+            disabled: boundDisabled,
+            invalid: boundInvalid,
+            required: boundRequired,
+          }
+        : undefined,
+    [boundDisabled, boundInvalid, boundRequired]
   );
-  const boundInvalid = useBindingValue(
-    invalid === undefined ? bind?.invalid : undefined
-  );
-  const boundRequired = useBindingValue(
-    required === undefined ? bind?.required : undefined
-  );
-  const isDisabled = disabled ?? boundDisabled ?? false;
-  const isRequired = required ?? boundRequired ?? false;
-  const isInvalid = invalid ?? boundInvalid ?? false;
+  const state = useBindingSnapshot(flags, readFlags);
+  const isDisabled = disabled ?? state?.isDisabled ?? false;
+  const isRequired = required ?? state?.isRequired ?? false;
+  const isInvalid = invalid ?? state?.isInvalid ?? false;
 
   const rootClassName = textFieldClassNames.root({ className });
 

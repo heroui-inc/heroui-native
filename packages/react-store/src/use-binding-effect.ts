@@ -1,6 +1,6 @@
 import type { ReadonlySignal, Subscription } from '@heroui-native/signals';
 import { hasSubscribers } from '@heroui-native/signals/tracking';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 type Source<T> = {
   subscribe(listener: (value: T) => void): Subscription;
@@ -15,11 +15,11 @@ type Target<T> = {
   sync(): boolean;
   /** Optional stream for listeners that need every accepted value. */
   readonly events?: ReadonlySignal<T> | undefined;
-  publish(next: T): void;
+  publish?(next: T): void;
 };
 
 function observe<T>(
-  source: Source<T>,
+  source: Source<T> | undefined,
   secondary: Dependencies | undefined,
   target: Target<T>
 ) {
@@ -46,7 +46,7 @@ function observe<T>(
 
   function publish(next: T) {
     sync();
-    target.publish(next);
+    target.publish?.(next);
   }
 
   function dispose() {
@@ -57,7 +57,7 @@ function observe<T>(
 
   function resume() {
     hidden = pending = false;
-    if (!value) value = source.subscribe(publish);
+    if (source && !value) value = source.subscribe(publish);
     if (!secondary || others) return;
     others = [];
     for (const key in secondary) {
@@ -89,27 +89,50 @@ export function useBindingEffect<
   View,
 >(
   target: Target<T> & {
+    publish(next: T): void;
     commit(props: Props, secondary: Secondary, view: View): void;
   },
   props: Props,
   secondary: Secondary,
   view: View
 ) {
-  const source = props.bind;
+  useObservation(target, props, secondary, view);
+}
+
+// With a primary value, its presence owns the lifetime of all secondary
+// sources. A snapshot has no value props and watches just its dependencies.
+function useObservation<
+  T,
+  Props extends { bind?: Source<T> } | undefined,
+  Secondary extends Dependencies | undefined,
+  View,
+>(
+  target:
+    | (Target<T> & {
+        commit(props: Props, secondary: Secondary, view: View): void;
+      })
+    | undefined,
+  props: Props,
+  secondary: Secondary,
+  view: View
+) {
+  const source = props?.bind;
+  const dependencies = props && !source ? undefined : secondary;
   const active = useRef<ReturnType<typeof observe<T>> | undefined>(undefined);
   useLayoutEffect(() => {
     let binding = active.current;
     if (
       binding &&
       (binding.source !== source ||
-        binding.secondary !== secondary ||
+        binding.secondary !== dependencies ||
         binding.target !== target)
     ) {
       binding.dispose();
       active.current = binding = undefined;
     }
-    if (source && !binding) {
-      active.current = binding = observe(source, secondary, target);
+    if (!target) return;
+    if ((source || dependencies) && !binding) {
+      active.current = binding = observe(source, dependencies, target);
     }
     try {
       binding?.resume();
@@ -122,4 +145,49 @@ export function useBindingEffect<
   });
   // Suspense runs layout cleanup on hide. Passive cleanup owns unmount.
   useEffect(() => () => active.current?.dispose(), []);
+}
+
+type Select<S, View> = (sources: S, previous: View | undefined) => View;
+
+function createSnapshot<S extends Dependencies, View extends object>(
+  sources: S,
+  select: Select<S, View>,
+  setSnapshot: (view: View) => void
+) {
+  let current: View | undefined;
+  function sync() {
+    const next = select(sources, current);
+    if (current === next) return false;
+    current = next;
+    setSnapshot(next);
+    return true;
+  }
+
+  return {
+    sync,
+    commit(
+      _props: undefined,
+      _sources: S | undefined,
+      rendered: View | undefined
+    ) {
+      current = rendered;
+      sync();
+    },
+  };
+}
+
+/** Observe optional dependencies together. Return the previous snapshot
+ * from select when its values are unchanged. */
+export function useBindingSnapshot<S extends Dependencies, View extends object>(
+  sources: S | undefined,
+  select: Select<S, View>
+) {
+  const [snapshot, setSnapshot] = useState<View>();
+  const target = useMemo(
+    () => sources && createSnapshot(sources, select, setSnapshot),
+    [sources, select]
+  );
+  const view = sources && select(sources, snapshot);
+  useObservation(target, undefined, sources, view);
+  return view;
 }

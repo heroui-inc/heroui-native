@@ -1,13 +1,13 @@
-import { forwardRef, useMemo } from 'react';
+import { forwardRef } from 'react';
 import { View } from 'react-native';
 import {
   AnimationSettingsProvider,
   FormFieldProvider,
+  useFieldState,
 } from '../../helpers/internal/contexts';
 import { useMotionRootDisabled } from '../../helpers/internal/motion';
 import type { ViewRef } from '../../helpers/internal/types';
 import { createContext, toDataAttributes } from '../../helpers/internal/utils';
-import { useTextFieldState } from './text-field.binding';
 import { DISPLAY_NAME } from './text-field.constants';
 import { textFieldClassNames } from './text-field.styles';
 import type {
@@ -34,22 +34,20 @@ const TextFieldRoot = forwardRef<ViewRef, TextFieldRootProps>((props, ref) => {
     ...restProps
   } = props;
 
-  const contextValue = useTextFieldState(bind, disabled, invalid, required);
+  const contextValue = useFieldState(
+    disabled ?? bind?.disabled,
+    invalid ?? bind?.invalid,
+    required ?? bind?.required
+  );
+
   const { isDisabled, isInvalid, isRequired } = contextValue;
 
   const rootClassName = textFieldClassNames.root({ className });
 
   const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
-  const animationSettingsContextValue = useMemo(
-    () => ({
-      isAllAnimationsDisabled,
-    }),
-    [isAllAnimationsDisabled]
-  );
-
   return (
-    <AnimationSettingsProvider value={animationSettingsContextValue}>
+    <AnimationSettingsProvider value={{ isAllAnimationsDisabled }}>
       <FormFieldProvider bind={bind} value={contextValue}>
         <TextFieldProvider value={contextValue}>
           <View

@@ -2,6 +2,10 @@
 
 [TextField API and examples](../../../src/components/text-field/text-field.md)
 
+## Binding a compound field
+
+[Bind the field once on `TextField`](../../../src/components/text-field/text-field.md#bind-a-field) to share it with `Input`, `Label` and `FieldError`. Keep editing and focus callbacks on `Input`. A direct `Input` binding only changes that input. Sibling components still follow `TextField`.
+
 ## Shared field state
 
 Existing JSX, refs and the public `useTextField()` hook continue to work. The nearest field provider supplies the defaults. Setting a flag on a child, including `false`, overrides that default until the prop is removed.

@@ -59,3 +59,39 @@ it('releases the primary subscription if the second subscription fails', async (
   await expect(render(<Field />)).rejects.toThrow('broken subscription');
   expect(countSubscribers(source)).toBe(0);
 });
+
+it('tracks an inherited source separately from stable component props', async () => {
+  const a = signal('a');
+  const b = signal('b');
+  const props: { bind?: typeof a } = {};
+  const target = {
+    sync: () => false,
+    publish: jest.fn(),
+    commit: jest.fn(),
+  };
+
+  function Input({ source }: { source?: typeof a }) {
+    useBindingEffect(target, props, undefined, undefined, undefined, source);
+    return null;
+  }
+
+  const { rerender } = await render(<Input source={a} />);
+  expect(countSubscribers(a)).toBe(1);
+  await rerender(<Input source={b} />);
+  expect(countSubscribers(a)).toBe(0);
+  expect(countSubscribers(b)).toBe(1);
+  expect(target.commit).toHaveBeenLastCalledWith(
+    props,
+    undefined,
+    undefined,
+    undefined,
+    b
+  );
+  a.set('detached');
+  b.set('bound');
+  expect(target.publish.mock.calls).toEqual([['bound']]);
+
+  await rerender(<Input />);
+  expect(countSubscribers(b)).toBe(0);
+  expect(props).toEqual({});
+});

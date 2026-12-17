@@ -65,13 +65,6 @@ const Label = forwardRef<PressableRef, LabelProps>((props, ref) => {
 
   const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
-  const animationSettingsContextValue = useMemo(
-    () => ({
-      isAllAnimationsDisabled,
-    }),
-    [isAllAnimationsDisabled]
-  );
-
   const contextValue = useMemo(
     () => ({
       isDisabled,
@@ -98,7 +91,7 @@ const Label = forwardRef<PressableRef, LabelProps>((props, ref) => {
   });
 
   return (
-    <AnimationSettingsProvider value={animationSettingsContextValue}>
+    <AnimationSettingsProvider value={{ isAllAnimationsDisabled }}>
       <LabelProvider value={contextValue}>
         <LabelDataContext.Provider value={dataAttributes}>
           <LabelPrimitives.Root

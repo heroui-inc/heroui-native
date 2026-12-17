@@ -12,11 +12,44 @@ import { Input } from 'heroui-native';
 
 ### Bind text
 
-Pass a writable string source with `<Input bind={name} />` or inherit one
-from `<TextField bind={name}>`. A form field also supplies validation,
-disabled and read-only state. Local props override the corresponding flags.
-Omit `value` and `defaultValue` for a bound input. Native event callbacks,
-refs and subscriptions work in either mode.
+For a standalone input, pass a writable string signal or form field directly.
+
+```tsx
+import { signal } from '@heroui-native/signals';
+import { Input } from 'heroui-native';
+
+const username = signal('');
+
+<Input bind={username} placeholder="Username" />;
+```
+
+For a label, description or error that follows the same field, [bind the
+parent TextField](../text-field/text-field.md#bind-a-field) and omit `bind`
+on `Input`.
+
+| Text source | How to use it |
+| --- | --- |
+| Controlled | Pass `value` and update it in `onChangeText`. |
+| Uncontrolled | Pass `defaultValue` for the initial text or omit it to start empty. |
+| Bound | Set the initial text on the signal or form field. A direct or inherited binding cannot be combined with `value` or `defaultValue`. |
+
+#### Local overrides
+
+A direct `bind` takes precedence over the nearest `TextField` binding for
+text, focus and blur. It leaves the parent and siblings unchanged. Remove
+the local binding to resume editing the parent field.
+
+For `isDisabled` and `isInvalid`, an explicit prop on `Input` wins, including
+`false`. Otherwise, a `true` flag from the parent still applies. If the
+input binds a different field, that field can also disable the input or
+mark it invalid.
+
+#### Event callbacks
+
+Pass `onChangeText`, `onFocus` and `onBlur` to `Input` in all three modes.
+For a bound input, edits, focus and blur update the field before your
+callback runs. For example, `onBlur` can read the updated touched state. Programmatic
+writes and form resets do not trigger `onChangeText`.
 
 ### Basic Usage
 
@@ -246,7 +279,8 @@ The focus and invalid ring is an outline on iOS and a border on Android, so a ri
 
 | prop                      | type                       | default                                             | description                                                                                                                                                                                                                                                                       |
 | ------------------------- | -------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| bind                      | `InputBinding`             | `undefined`                                         | Writable text source. Omit value and defaultValue when bound. |
+| bind                      | `InputBinding`             | `undefined`                                         | Overrides the inherited binding for this input only. Omit `value` and `defaultValue` when bound. |
+| isDisabled                | `boolean`                  | `undefined`                                         | Overrides the disabled state for this input only. |
 | isInvalid                 | `boolean`                  | `undefined`                                         | Whether the input is in an invalid state (overrides context)                                                                                                                                                                                                                      |
 | variant                   | `'primary' \| 'secondary'` | `'primary'`                                         | Variant style for the input                                                                                                                                                                                                                                                       |
 | className                 | `string`                   | -                                                   | Custom class name for the input                                                                                                                                                                                                                                                   |
@@ -255,7 +289,7 @@ The focus and invalid ring is an outline on iOS and a border on Android, so a ri
 | background                | `React.ReactNode`          | -                                                   | Background layer behind the text input. `undefined` renders the theme-aware default when the active theme registers default background content (fallback color follows the variant: primary → field token, secondary → default token); custom node replaces it; `null` removes it |
 | ...TextInputProps         | `TextInputProps`           | -                                                   | All standard React Native TextInput props are supported                                                                                                                                                                                                                           |
 
-> **Note**: When used within a TextField component, Input automatically consumes form state (isDisabled, isInvalid) from TextField via the form-item-state context.
+> See [local overrides](#local-overrides) for how input props interact with shared field state.
 
 ### InputRef
 

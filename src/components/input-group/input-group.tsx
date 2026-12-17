@@ -29,14 +29,10 @@ function InputGroupRoot({
 }: InputGroupProps) {
   const store = useRoot(isDisabled);
   const isAllAnimationsDisabled = useMotionRootDisabled(animation);
-  const animationSettings = useMemo(
-    () => ({ isAllAnimationsDisabled }),
-    [isAllAnimationsDisabled]
-  );
 
   return (
     <StoreProvider value={store}>
-      <AnimationSettingsProvider value={animationSettings}>
+      <AnimationSettingsProvider value={{ isAllAnimationsDisabled }}>
         <View ref={ref} {...restProps}>
           {children}
         </View>

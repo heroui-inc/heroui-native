@@ -114,7 +114,11 @@ export interface InputBinding extends InputSource<string> {
 type InputOwnership =
   | { bind?: never }
   | {
-      /** Read and edit this source directly. Do not combine with value or defaultValue. */
+      /**
+       * Edit this source instead of the inherited TextField binding.
+       * Siblings keep the parent binding. Omit value and defaultValue
+       * for both direct and inherited bindings.
+       */
       bind: InputBinding;
       value?: never;
       defaultValue?: never;

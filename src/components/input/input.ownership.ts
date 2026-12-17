@@ -21,13 +21,15 @@ export type Inputs = Pick<
 export function createInputState(
   initial: Inputs,
   setView: (next: InputView) => void,
-  setFocused: (focused: boolean) => void
+  setFocused: (focused: boolean) => void,
+  initialBinding = initial.bind
 ) {
   const nativeRef: RefObject<TextInputRef | null> = { current: null };
   let events: Signal<string> | undefined;
   let props = initial;
-  let owner = initial.bind
-    ? new BoundInput(initial.bind, setView)
+  let binding = initialBinding;
+  let owner = binding
+    ? new BoundInput(binding, setView)
     : new ReactInput(initial.value, initial.defaultValue);
 
   function publish(next: string) {
@@ -58,17 +60,19 @@ export function createInputState(
       next: Inputs,
       flags: Flags,
       rendered: InputView,
-      snapshot: InputView
+      snapshot: InputView,
+      nextBinding = next.bind
     ) {
-      if (!next.bind && next === props) return;
+      if (!binding && !nextBinding && next === props) return;
 
       props = next;
+      binding = nextBinding;
 
-      if (next.bind) {
+      if (binding) {
         if (!(owner instanceof BoundInput)) {
-          owner = new BoundInput(next.bind, setView);
+          owner = new BoundInput(binding, setView);
         }
-        owner.commit(next.bind, flags, rendered, snapshot);
+        owner.commit(binding, flags, rendered, snapshot);
       } else if (owner instanceof ReactInput) {
         if (owner.commit(next.value)) nativeRef.current?.clear();
       } else {
@@ -84,14 +88,14 @@ export function createInputState(
         props.onChangeText?.(next);
       },
       onFocus(event: FocusEvent) {
-        props.bind?.focused?.set(true);
+        binding?.focused?.set(true);
         setFocused(true);
         props.onFocus?.(event);
       },
       onBlur(event: BlurEvent) {
-        props.bind?.focused?.set(false);
+        binding?.focused?.set(false);
         setFocused(false);
-        props.bind?.blur?.();
+        binding?.blur?.();
         props.onBlur?.(event);
       },
     },

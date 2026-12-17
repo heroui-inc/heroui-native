@@ -1,5 +1,8 @@
-import { render, screen } from '@testing-library/react-native';
+import { signal } from '@heroui-native/signals';
+import { countSubscribers } from '@heroui-native/signals/testing';
+import { act, render, screen } from '@testing-library/react-native';
 import { Fragment, StrictMode, useLayoutEffect } from 'react';
+import { Text } from 'react-native';
 import { Committed, createCommitCounter } from 'test-utils';
 import { InputGroup } from '../../../../../test-utils/input-group';
 import {
@@ -7,6 +10,7 @@ import {
   useFormField,
   type FormFieldContextValue,
 } from '../form-field-context';
+import { useFieldState } from '../use-field-state';
 
 const defaults = {
   isRequired: false,
@@ -212,4 +216,48 @@ it('commits the current flags when an inline child receives new props', async ()
     ['changed', true, true, true],
     ['reset', false, false, false],
   ]);
+});
+
+it('switches individual flag sources without binding the field value', async () => {
+  const padding = signal(false);
+  const invalid = signal(false);
+  const commits = createCommitCounter();
+  function Reader({ flag }: { flag: Flag }) {
+    const value = useFormField(flag);
+    return <Text testID={flag}>{String(value)}</Text>;
+  }
+  const children = (
+    <>
+      <Committed id="padding" counter={commits}>
+        <Reader flag="hasFieldPadding" />
+      </Committed>
+      <Committed id="invalid" counter={commits}>
+        <Reader flag="isInvalid" />
+      </Committed>
+    </>
+  );
+
+  function Flags({ override }: { override?: boolean }) {
+    const state = useFieldState(false, override ?? invalid, false, padding);
+    return <FormFieldProvider value={state}>{children}</FormFieldProvider>;
+  }
+
+  const { rerender, unmount } = await render(<Flags />);
+  expect(countSubscribers(invalid)).toBe(1);
+  commits.clear();
+  await act(() => padding.set(true));
+  expect(screen.getByTestId('hasFieldPadding').props.children).toBe('true');
+  expect(commits.ids()).toEqual(['padding']);
+
+  await rerender(<Flags override={false} />);
+  expect(countSubscribers(invalid)).toBe(0);
+  commits.clear();
+  await act(() => invalid.set(true));
+  expect(commits.ids()).toEqual([]);
+  await rerender(<Flags />);
+  expect(commits.ids()).toEqual(['invalid']);
+  expect(screen.getByTestId('isInvalid').props.children).toBe('true');
+  await unmount();
+  expect(countSubscribers(invalid)).toBe(0);
+  expect(countSubscribers(padding)).toBe(0);
 });

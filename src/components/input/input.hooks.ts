@@ -16,13 +16,6 @@ import { createInputState, type Inputs } from './input.ownership';
 import type { InputRef, InputSubscribeOptions } from './input.types';
 import { createInputMethods } from './input.utils';
 
-function resolveInputs(props: Inputs, bind: Inputs['bind']): Inputs {
-  if (!bind || props.bind) return props;
-
-  const { ref, value, defaultValue, onChangeText, onFocus, onBlur } = props;
-  return { bind, ref, value, defaultValue, onChangeText, onFocus, onBlur };
-}
-
 function useRoot(
   props: Inputs & { editable?: boolean },
   localBind = props.bind,
@@ -35,8 +28,7 @@ function useRoot(
   const inheritedInvalid = useFormField('isInvalid', localInvalid);
   const inheritedDisabled = useFormField('isDisabled', localDisabled);
 
-  const inputs = resolveInputs(props, bind);
-  assertBindingProps('Input', inputs);
+  assertBindingProps('Input', props, bind);
 
   const { ref } = props;
 
@@ -45,7 +37,7 @@ function useRoot(
 
   const state = useRef<ReturnType<typeof createInputState> | null>(null);
   if (!state.current) {
-    state.current = createInputState(inputs, setView, setFocused);
+    state.current = createInputState(props, setView, setFocused, bind);
   }
 
   const store = state.current;
@@ -75,7 +67,7 @@ function useRoot(
 
   const view = bind ? readView(bind, flags, snapshot) : undefined;
 
-  useBindingEffect(store, inputs, flags, view, snapshot);
+  useBindingEffect(store, props, flags, view, snapshot, bind);
 
   const focusedBinding = isFocused ? bind : undefined;
 
@@ -104,7 +96,7 @@ function useRoot(
 
   return {
     isFocused,
-    text: typeof view === 'string' ? view : (view?.text ?? inputs.value),
+    text: typeof view === 'string' ? view : (view?.text ?? props.value),
     isInvalid,
     isDisabled,
     isReadOnly,

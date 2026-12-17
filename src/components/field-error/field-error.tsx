@@ -1,5 +1,5 @@
 import { useBindingValue } from '@heroui-native/react-store';
-import { forwardRef, memo, useMemo } from 'react';
+import { forwardRef, memo } from 'react';
 import Animated from 'react-native-reanimated';
 import { HeroText } from '../../helpers/internal/components';
 import {
@@ -61,11 +61,6 @@ const FieldErrorRoot = forwardRef<ViewRef, FieldErrorRootProps>(
       isAllAnimationsDisabled,
     });
 
-    const animationSettingsContextValue = useMemo(
-      () => ({ isAllAnimationsDisabled }),
-      [isAllAnimationsDisabled]
-    );
-
     if (!isInvalid) return null;
 
     const stringifiedChildren =
@@ -83,7 +78,7 @@ const FieldErrorRoot = forwardRef<ViewRef, FieldErrorRootProps>(
     );
 
     return (
-      <AnimationSettingsProvider value={animationSettingsContextValue}>
+      <AnimationSettingsProvider value={{ isAllAnimationsDisabled }}>
         <Animated.View
           ref={ref}
           entering={entering}

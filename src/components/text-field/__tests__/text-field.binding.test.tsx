@@ -296,3 +296,108 @@ it('supports direct Input metadata and rejects competing ownership inside a boun
     )
   ).rejects.toThrow('cannot combine bind');
 });
+
+it('runs custom input callbacks after the field update and never echoes external writes', async () => {
+  const email = field('Ada', minLength(2, 'Too short'), 'blur');
+  const onFocus = jest.fn(() => email.focused.peek());
+  const onChangeText = jest.fn(() => email.peek());
+  const onBlur = jest.fn(() => [
+    email.focused.peek(),
+    email.touched.peek(),
+    email.error.peek(),
+  ]);
+  await render(
+    <TextField bind={email}>
+      <Input testID="input" {...{ onFocus, onChangeText, onBlur }} />
+      <FieldError />
+    </TextField>
+  );
+
+  const event = { nativeEvent: { target: 1 } };
+  await fireEvent(input(), 'focus', event);
+  expect(onFocus.mock.calls).toEqual([[event]]);
+  expect(onFocus).toHaveReturnedWith(true);
+
+  await fireEvent.changeText(input(), 'A');
+  expect(onChangeText.mock.calls).toEqual([['A']]);
+  expect(onChangeText).toHaveReturnedWith('A');
+
+  await fireEvent(input(), 'blur', event);
+  expect(onBlur.mock.calls).toEqual([[event]]);
+  expect(onBlur).toHaveReturnedWith([false, true, 'Too short']);
+  expect(screen.getByText('Too short')).toBeTruthy();
+
+  await act(() => email.set('Ada'));
+  await act(() => email.reset());
+  expect(onChangeText).toHaveBeenCalledTimes(1);
+});
+
+it('isolates focus styling across controlled, uncontrolled and bound modes', async () => {
+  const item = field('bound');
+  const commits = createCommitCounter();
+  const children = (
+    <>
+      <Committed counter={commits} id="label">
+        <Label>Name</Label>
+      </Committed>
+      <Committed counter={commits} id="hint">
+        <Description>Hint</Description>
+      </Committed>
+      <Committed counter={commits} id="error">
+        <FieldError />
+      </Committed>
+    </>
+  );
+  const tree = (bind?: InputBinding, value?: string) => (
+    <TextField bind={bind}>
+      {children}
+      <Committed counter={commits} id="input">
+        <Input testID="input" value={value} />
+      </Committed>
+    </TextField>
+  );
+
+  const { rerender } = await render(tree());
+  for (const next of [
+    tree(),
+    tree(undefined, 'controlled'),
+    tree(item),
+    tree(),
+  ]) {
+    await rerender(next);
+    for (const event of ['focus', 'blur'] as const) {
+      commits.clear();
+      await fireEvent(input(), event, {});
+      expect(input().props['data-focused']).toBe(event === 'focus');
+      expect(commits.ids()).toEqual(['input']);
+    }
+  }
+});
+
+it('restores the inherited owner after removing a local binding', async () => {
+  const parent = field('parent');
+  const local = field('local');
+  const ref = createRef<InputRef>();
+  const tree = (override: boolean) => (
+    <TextField bind={parent}>
+      <Input ref={ref} testID="input" {...(override ? { bind: local } : {})} />
+    </TextField>
+  );
+  const { rerender } = await render(tree(true));
+  const node = ref.current;
+  await fireEvent(input(), 'focus', {});
+  await fireEvent.changeText(input(), 'local edit');
+  expect(local.peek()).toBe('local edit');
+  expect(parent.peek()).toBe('parent');
+
+  await rerender(tree(false));
+  expect(ref.current).toBe(node);
+  expect(input().props.value).toBe('parent');
+  expect(local.focused.peek()).toBe(false);
+  expect(local.touched.peek()).toBe(false);
+  expect(parent.focused.peek()).toBe(true);
+  expect(countSubscribers(local)).toBe(0);
+  await fireEvent.changeText(input(), 'parent edit');
+  expect(parent.peek()).toBe('parent edit');
+  expect(local.peek()).toBe('local edit');
+});

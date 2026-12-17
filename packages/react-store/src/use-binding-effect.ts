@@ -80,6 +80,7 @@ function observe<T>(
 
 /**
  * Keep a store attached to the committed binding through a Suspense hide.
+ * Pass an inherited binding separately to preserve the original props.
  * The store checks the rendered view against the sources during commit.
  */
 export function useBindingEffect<
@@ -94,22 +95,25 @@ export function useBindingEffect<
       props: Props,
       secondary: Secondary,
       view: View,
-      snapshot?: View
+      snapshot?: View,
+      source?: Props['bind']
     ): void;
   },
   props: Props,
   secondary: Secondary,
   view: View,
-  snapshot?: View
+  snapshot?: View,
+  source: Props['bind'] = props.bind
 ) {
-  useObservation(target, props, secondary, view, snapshot);
+  useObservation(target, props, secondary, view, snapshot, source);
 }
 
 // With a primary value, its presence owns the lifetime of all secondary
 // sources. A snapshot has no value props and watches just its dependencies.
 function useObservation<
   T,
-  Props extends { bind?: Source<T> } | undefined,
+  Props,
+  Binding extends Source<T> | undefined,
   Secondary extends Dependencies | undefined,
   View,
 >(
@@ -119,19 +123,20 @@ function useObservation<
           props: Props,
           secondary: Secondary,
           view: View,
-          snapshot?: View
+          snapshot?: View,
+          source?: Binding
         ): void;
       })
     | undefined,
   props: Props,
   secondary: Secondary,
   view: View,
-  snapshot?: View
+  snapshot: View | undefined,
+  source: Binding
 ) {
   const active = useRef<ReturnType<typeof observe<T>> | undefined>(undefined);
 
   useLayoutEffect(() => {
-    const source = props?.bind;
     let binding = active.current;
 
     if (!target || (props && !source)) {
@@ -157,7 +162,7 @@ function useObservation<
 
     try {
       binding.resume();
-      target.commit(props, secondary, view, snapshot);
+      target.commit(props, secondary, view, snapshot, source);
     } catch (error) {
       binding.dispose();
       throw error;
@@ -216,6 +221,6 @@ export function useBindingSnapshot<S extends Dependencies, View extends object>(
     [sources, select]
   );
   const view = sources && select(sources, snapshot);
-  useObservation(target, undefined, sources, view, snapshot);
+  useObservation(target, undefined, sources, view, snapshot, undefined);
   return view;
 }

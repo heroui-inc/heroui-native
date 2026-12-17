@@ -1,6 +1,6 @@
 # TextField
 
-A text input component with label, description, and error handling for collecting user input.
+`TextField` groups a label, an editable `Input`, a description and an error message. It shares field state with its children. The nested `Input` handles text editing and focus.
 
 ## Import
 
@@ -41,39 +41,101 @@ TextField provides a complete form input structure with label and description.
 
 ### Bind a field
 
-Pass a writable string signal or form field to `TextField`. The nested `Input`
-reads the value and forwards edits and focus changes. By default, the form
-shows validation errors on blur. Use `<FieldError />` for the field's message
-or pass children for a custom message.
+For a compound field, **put `bind` on `TextField` once**. The nested `Input`
+edits the field, the `Label` reads its required state, and `FieldError` displays
+its validation message. Put `onChangeText`, `onFocus` and `onBlur` on `Input`.
 
 ```tsx
-import { createForm, email, type Field } from '@heroui-native/forms';
-import { Description, FieldError, Input, Label, TextField } from 'heroui-native';
+import { email, required } from '@heroui-native/forms';
+import { useForm } from '@heroui-native/forms/react';
+import { FieldError, Input, Label, TextField } from 'heroui-native';
 
-const profile = createForm({ email: '' }).validate({ email: email() });
+export function EmailField() {
+  const profile = useForm(
+    { email: '' },
+    { email: [required(), email()] }
+  );
 
-function EmailField({ field }: { field: Field<string> }) {
   return (
-    <TextField bind={field} isRequired>
+    <TextField bind={profile.email}>
       <Label>Email</Label>
       <Input keyboardType="email-address" autoCapitalize="none" />
-      <Description hideOnInvalid>Use your work address</Description>
       <FieldError />
     </TextField>
   );
 }
-
-<EmailField field={profile.email} />;
 ```
 
-The module-level `profile` is shared across mounts. For independent forms,
-pass each form's own email field to `EmailField`. Keep the form instance stable
-across renders.
+Each mounted `EmailField` gets its own form. Parent renders preserve edits.
+For several fields in one form, call `useForm` once in the parent and bind
+each `TextField` to its own field. Pass a factory to `useForm(createProfile)`
+when the form needs chained extensions.
 
-Explicit field flags override the corresponding bound flags. An Input can also
-bind directly with `<Input bind={profile.email} />`. A bound input owns its
-text, so omit `value` and `defaultValue`. Event callbacks still run. Without a
-binding, use controlled or uncontrolled React props as usual.
+Give `FieldError` children to replace the field's message. A plain writable
+string signal supplies text only, so provide your own `isInvalid` and error
+message when using one.
+
+### Share a form across components
+
+Use `createForm` outside React when multiple components should edit the same
+form instance. In this example all mounted company inputs share one value.
+
+```tsx
+import { createForm, email, minLength, required } from '@heroui-native/forms';
+import { FieldError, Input, Label, TextField } from 'heroui-native';
+
+const profile = createForm({
+  email: '',
+  username: '',
+  password: '',
+  company: '',
+}).validate({
+  email: [required(), email()],
+  username: [required(), minLength(3)],
+  password: [required(), minLength(8)],
+  company: required('Enter your company'),
+});
+
+export function CompanyField() {
+  return (
+    <TextField bind={profile.company}>
+      <Label>Company</Label>
+      <Input />
+      <FieldError />
+    </TextField>
+  );
+}
+```
+
+`required()` marks the label with an asterisk immediately. Leaving Company
+empty and moving focus away shows “Enter your company”. Entering a value
+clears the message. You can omit `isRequired` because the rule supplies it.
+
+### Shared state and local overrides
+
+Use `isDisabled`, `isRequired` and `isInvalid` on `TextField` to coordinate
+the parts even without a binding. `isRequired` only controls the indicator.
+Use the `required()` rule for both validation and the indicator.
+
+Each explicit prop, including `false`, overrides the corresponding bound flag.
+Omit the prop or pass `undefined` to follow the field again. These props do
+not write to the form.
+
+A direct `Input` binding affects only that input. For example, with two fields
+in the same form, the following input edits `username` while the label and
+error still follow `email`.
+
+```tsx
+<TextField bind={form.email}>
+  <Label>Email</Label>
+  <Input bind={form.username} />
+  <FieldError />
+</TextField>
+```
+
+Remove `bind` from `Input` to edit `email` again. Use a separate `TextField`
+for each value that needs its own label and error. See
+[Input binding rules](../input/input.md#bind-text) for flag precedence and callbacks.
 
 ### With Required Field
 
@@ -272,11 +334,11 @@ The parts inside carry their own: [Label](../label/label.md#data-attributes), [I
 
 | prop         | type                         | default     | description                                                                               |
 | ------------ | ---------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
-| bind         | `InputBinding`               | `undefined` | Optional writable string source shared with the input and feedback                        |
+| bind         | `InputBinding`               | `undefined` | Shares a writable string signal or form field with descendants                           |
 | children     | `React.ReactNode`            | -           | Content to render inside the text field                                                   |
-| isDisabled   | `boolean`                    | `false`     | Whether the entire text field is disabled                                                 |
-| isInvalid    | `boolean`                    | `false`     | Whether the text field is in an invalid state                                             |
-| isRequired   | `boolean`                    | `false`     | Whether the text field is required (shows asterisk)                                       |
+| isDisabled   | `boolean`                    | `undefined` | Overrides the bound disabled state for the field and its parts                           |
+| isInvalid    | `boolean`                    | `undefined` | Overrides the bound invalid state and controls error visibility                          |
+| isRequired   | `boolean`                    | `undefined` | Overrides the bound required state and controls the label asterisk                       |
 | className    | `string`                     | -           | Custom class name for the root element                                                    |
 | animation    | `"disable-all" \| undefined` | `undefined` | Animation configuration. Use `"disable-all"` to disable all animations including children |
 | ...ViewProps | `ViewProps`                  | -           | All standard React Native View props are supported                                        |
@@ -288,7 +350,7 @@ The parts inside carry their own: [Label](../label/label.md#data-attributes), [I
 > - [Description documentation](../description/description.md)
 > - [FieldError documentation](../field-error/field-error.md)
 >
-> These components automatically consume form state from TextField via the form-item-state context.
+> These components inherit the nearest `TextField` defaults unless they supply their own props.
 
 ## Hooks
 

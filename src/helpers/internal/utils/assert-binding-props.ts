@@ -6,9 +6,10 @@ type BindingProps = {
 
 export function assertBindingProps(
   component: string,
-  { bind, value, defaultValue }: BindingProps
+  { bind, value, defaultValue }: BindingProps,
+  binding = bind
 ): void {
-  if (bind && (value !== undefined || defaultValue !== undefined)) {
+  if (binding && (value !== undefined || defaultValue !== undefined)) {
     throw new Error(
       `${component} cannot combine bind with value or defaultValue`
     );

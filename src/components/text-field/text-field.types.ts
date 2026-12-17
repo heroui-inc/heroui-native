@@ -6,25 +6,29 @@ import type { InputBinding } from '../input/input.types';
  * Props for the TextField component
  */
 export interface TextFieldRootProps extends ViewProps {
-  /** Share one writable text source with the Input and field feedback. */
+  /**
+   * Share a writable string signal or form field with the compound parts.
+   * Put editing and focus callbacks on Input. A local Input binding affects
+   * only that input. FieldError continues to read this field's message.
+   */
   bind?: InputBinding;
   /**
    * Children elements to be rendered inside the root container
    */
   children?: React.ReactNode;
   /**
-   * Whether the entire text field is disabled
-   * @default false
+   * Overrides the shared disabled flag. Defaults to the bound field's
+   * disabled state or false when absent.
    */
   isDisabled?: boolean;
   /**
-   * Whether the text field is in an invalid state
-   * @default false
+   * Overrides the shared invalid flag. Defaults to the bound field's
+   * invalid state or false when absent.
    */
   isInvalid?: boolean;
   /**
-   * Whether the text field is required (shows asterisk in label)
-   * @default false
+   * Overrides the shared required flag. Defaults to the bound field's
+   * required state or false when absent.
    */
   isRequired?: boolean;
   /**
@@ -53,8 +57,8 @@ export interface TextFieldContextValue {
    */
   isDisabled: boolean;
   /**
-   * Whether the text field is in an invalid state
-   * @default false
+   * Overrides the shared invalid flag. Defaults to the bound field's
+   * invalid state or false when absent.
    */
   isInvalid: boolean;
   /**

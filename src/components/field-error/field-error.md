@@ -26,6 +26,13 @@ The FieldError component displays error messages when validation fails.
 <FieldError isInvalid={true}>This field is required</FieldError>
 ```
 
+### Bound message
+
+Inside a [bound TextField](../text-field/text-field.md#bind-a-field), use
+`<FieldError />` to display the field's message when invalid. Supply children
+to show a custom message. A binding on a sibling `Input` does not change
+which field supplies the message.
+
 ### Controlled Visibility
 
 Control when the error appears using the `isInvalid` prop. When used inside a form field component (like TextField), FieldError automatically consumes the form-item-state context.

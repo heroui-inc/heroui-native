@@ -5,6 +5,7 @@ import {
   required,
   email as validateEmail,
 } from '@heroui-native/forms';
+import { useForm } from '@heroui-native/forms/react';
 import { signal } from '@heroui-native/signals';
 import { countSubscribers } from '@heroui-native/signals/testing';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
@@ -31,6 +32,72 @@ jest.mock('react-native-reanimated', () => ({
 }));
 
 const input = () => screen.getByTestId('input');
+
+it('keeps direct useForm defaults and validation local to each mounted field', async () => {
+  const renders = jest.fn();
+  function Company({ id, initial }: { id: string; initial: string }) {
+    renders(id);
+    const profile = useForm(
+      { company: initial },
+      { company: required('Enter a company for ' + id) },
+      { validateOn: 'change' }
+    );
+
+    return (
+      <TextField bind={profile.company}>
+        <Label>Company</Label>
+        <Input testID={id} />
+        <FieldError />
+      </TextField>
+    );
+  }
+
+  const tree = (initial: string) => (
+    <>
+      <Company id="first" initial={initial} />
+      <Company id="second" initial={initial} />
+    </>
+  );
+
+  const { rerender } = await render(tree('Acme'));
+  const first = () => screen.getByTestId('first');
+  const second = () => screen.getByTestId('second');
+  renders.mockClear();
+
+  await fireEvent.changeText(first(), '');
+  expect(screen.getByText('Enter a company for first')).toBeTruthy();
+  expect(second().props.value).toBe('Acme');
+  expect(renders).not.toHaveBeenCalled();
+
+  await rerender(tree('New default'));
+  expect(first().props.value).toBe('');
+  expect(second().props.value).toBe('Acme');
+  expect(screen.getByText('Enter a company for first')).toBeTruthy();
+  await fireEvent.changeText(first(), 'Updated');
+  expect(screen.queryByText('Enter a company for first')).toBeNull();
+});
+
+it('keeps the factory result and its extensions across renders', async () => {
+  const createProfile = jest.fn(() =>
+    createForm({ name: 'Ada' })
+      .validate({ name: required() })
+      .methods(({ name }) => ({ clearName: () => name.set('') }))
+  );
+  function Profile() {
+    const profile = useForm(createProfile);
+    return (
+      <Input testID="input" bind={profile.name} onBlur={profile.clearName} />
+    );
+  }
+
+  const { rerender } = await render(<Profile />);
+  await fireEvent.changeText(input(), 'Grace');
+  await rerender(<Profile />);
+  expect(createProfile).toHaveBeenCalledTimes(1);
+  expect(input().props.value).toBe('Grace');
+  await fireEvent(input(), 'blur', {});
+  expect(input().props.value).toBe('');
+});
 
 it('uses the required rule for the label and the bound validation message', async () => {
   const profile = createForm({

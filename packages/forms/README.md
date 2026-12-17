@@ -23,6 +23,49 @@ profile.confirm.blur();
 profile.submit((values) => console.log(values));
 ```
 
+## Create a form in React
+
+Import `useForm` from `@heroui-native/forms/react` for a separate form per
+mounted component. Pass initial values, optional rules and an optional
+validation mode directly.
+
+```tsx
+import { email, required } from '@heroui-native/forms';
+import { useForm } from '@heroui-native/forms/react';
+
+export function useProfile() {
+  return useForm(
+    { email: '' },
+    { email: [required(), email()] },
+    { validateOn: 'blur' }
+  );
+}
+```
+
+`useForm({ email: '' })` also works without rules. The hook keeps the same
+form across renders. It reads the arguments on initialization, so a parent
+render does not reset edits or replace rules. To change rules later, call
+`form.validate(rules)` from an event handler.
+
+For reusable setup or chained extensions, pass a factory directly.
+
+```tsx
+import { createForm, required } from '@heroui-native/forms';
+import { useForm } from '@heroui-native/forms/react';
+
+const createProfile = () =>
+  createForm({ name: '' })
+    .validate({ name: required() })
+    .methods(({ name }) => ({ clearName: () => name.set('') }));
+
+export function useProfileWithActions() {
+  return useForm(createProfile);
+}
+```
+
+Keep factories pure. React Strict Mode can call an initializer twice in
+development. The main `@heroui-native/forms` entry point works without React.
+
 ## Bind a field
 
 Read `field.get()` for the input value. Pass edits to `field.change` and focus

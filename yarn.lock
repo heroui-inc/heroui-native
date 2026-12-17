@@ -3632,6 +3632,10 @@ __metadata:
   peerDependencies:
     "@heroui-native/signals": 0.0.0
     "@heroui-native/store": 0.0.0
+    react: ">=19.0.0"
+  peerDependenciesMeta:
+    react:
+      optional: true
   languageName: node
   linkType: soft
 

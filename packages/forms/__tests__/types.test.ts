@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { createForm, schema, validateOn } from '../src';
+import { createForm, email, required, schema, validateOn } from '../src';
+import { useForm } from '../src/react';
+
 it('preserves parsed submit types after adding computed properties', () => {
   const form = createForm({ age: '42', name: '42' })
     .validate({
@@ -49,4 +51,45 @@ export function checkTypes() {
     // @ts-expect-error schema strips name
     data.name.toUpperCase();
   });
+}
+
+export function useProfile() {
+  const profile = useForm(
+    { email: '', confirm: '', age: 0 },
+    {
+      email: [required(), email()],
+      confirm: (value, fields) =>
+        value === fields.email.get() ? undefined : 'Mismatch',
+      age: (value) => (value < 18 ? 'Too young' : undefined),
+    },
+    { validateOn: 'submit' }
+  );
+  profile.age.set(3);
+  // @ts-expect-error age stays numeric
+  profile.age.set('3');
+  // @ts-expect-error unknown field
+  useForm({ email: '' }, { other: required() });
+  // @ts-expect-error validator expects text
+  useForm({ age: 0 }, { age: email() });
+  // @ts-expect-error invalid validation mode
+  useForm({ email: '' }, undefined, { validateOn: 'edit' });
+  // @ts-expect-error only form factories are accepted
+  useForm(() => ({ foo: '' }));
+  return profile;
+}
+
+const makeProfile = () =>
+  createForm({ age: '' })
+    .use(schema, z.object({ age: z.string().transform(Number) }))
+    .methods(({ age }) => ({ clearAge: () => age.set('') }));
+
+export function useExtendedForm() {
+  const form = useForm(makeProfile);
+  form.clearAge();
+  form.submit(({ age }) => {
+    age.toFixed();
+    // @ts-expect-error parsed age is a number
+    age.toUpperCase();
+  });
+  return form;
 }

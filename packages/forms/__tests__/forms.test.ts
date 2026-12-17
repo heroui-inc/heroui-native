@@ -11,6 +11,7 @@ it('tracks only the cross-field reads of a live validator', () => {
       },
     }
   );
+  form.confirm.blur();
   const changes = jest.fn();
   const sub = form.confirm.error.subscribe(changes);
   form.name.set('Ada');
@@ -52,7 +53,7 @@ it.each(['change', 'blur', 'submit'] as const)(
     );
     const form = createForm({ name: '' }, { name: rule }, { validateOn: mode });
     const changed = jest.fn();
-    const sub = form.name.visibleError.subscribe(changed);
+    const sub = form.name.error.subscribe(changed);
     expect(rule).not.toHaveBeenCalled();
     form.name.change('a');
     expect(rule).toHaveBeenCalledTimes(mode === 'change' ? 1 : 0);
@@ -60,16 +61,16 @@ it.each(['change', 'blur', 'submit'] as const)(
     expect(rule).toHaveBeenCalledTimes(mode === 'submit' ? 0 : 1);
     expect(form.validate()).toBe(false);
     expect(form.submitCount.get()).toBe(0);
-    expect(form.name.visibleError.get()).toBe('Too short');
+    expect(form.name.error.get()).toBe('Too short');
     form.name.change('Ada');
-    expect(form.name.visibleError.get()).toBeUndefined();
+    expect(form.name.error.get()).toBeUndefined();
     expect(form.submit(jest.fn())).toBe(true);
     expect(form.submitCount.get()).toBe(1);
     form.name.change('');
     expect(form.name.dirty.get()).toBe(false);
-    expect(form.name.visibleError.get()).toBe('Too short');
+    expect(form.name.error.get()).toBe('Too short');
     form.reset();
-    expect(form.name.visibleError.get()).toBeUndefined();
+    expect(form.name.error.get()).toBeUndefined();
     expect(form.submitCount.get()).toBe(0);
     expect(changed.mock.calls).toEqual([
       ['Too short'],
@@ -86,17 +87,17 @@ it('keeps form values when changing validation mode and releases hidden dependen
     value === 'correct' ? undefined : 'Mismatch'
   );
   const form = createForm({ text: '' }, { text: validate });
-  const sub = form.text.visibleError.subscribe(() => {});
+  const sub = form.text.error.subscribe(() => {});
   form.text.change('test');
   expect(form.submit(jest.fn())).toBe(false);
   form.setValidationMode('submit');
-  expect(form.text.visibleError.get()).toBeUndefined();
+  expect(form.text.error.get()).toBeUndefined();
   expect(form.text.get()).toBe('test');
   validate.mockClear();
   form.text.change('next');
   expect(validate).not.toHaveBeenCalled();
   form.setValidationMode('change');
-  expect(form.text.visibleError.get()).toBe('Mismatch');
+  expect(form.text.error.get()).toBe('Mismatch');
   sub.dispose();
 });
 
@@ -110,9 +111,10 @@ it('exposes typed standalone fields with stable handlers', () => {
   change('test');
   expect(item.dirty.get()).toBe(true);
   change('');
-  expect(item.visibleError.get()).toBe('Required');
+  expect(item.error.get()).toBe('Required');
   reset();
-  expect(item.visibleError.get()).toBeUndefined();
+  expect(item.error.get()).toBeUndefined();
+  expect(item.validate()).toBe(false);
   expect(item.error.get()).toBe('Required');
 });
 
@@ -124,7 +126,7 @@ it('batches each first edit after reset and handles updater functions once', () 
   );
   const update = jest.fn(() => '');
   const errors = jest.fn();
-  const sub = item.visibleError.subscribe(errors);
+  const sub = item.error.subscribe(errors);
   const change = item.change;
   change(update);
   change('ok');

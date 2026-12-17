@@ -25,8 +25,8 @@ it('configures in place, merges rules and keeps field identity and store members
   expect(form.name).toBe(originalName);
   expect(form.validate()).toBe(false);
   expect(form.submitCount.get()).toBe(0);
-  expect(form.name.visibleError.get()).toBe('Enter at least 2 characters');
-  expect(form.email.visibleError.get()).toBe('Enter a valid email address');
+  expect(form.name.error.get()).toBe('Enter at least 2 characters');
+  expect(form.email.error.get()).toBe('Enter a valid email address');
   form.rename(' Ada ');
   form.email.change('ada@example.org');
   expect(form.label.get()).toBe('Ada');
@@ -45,7 +45,7 @@ it('reconfigures a cached field without executing an unrelated validator', () =>
     other: check,
   });
   const changed = jest.fn();
-  const sub = form.name.visibleError.subscribe(changed);
+  const sub = form.name.error.subscribe(changed);
   form.validate();
   check.mockClear();
   form.validate({ name: z.string().min(2, 'Short') });
@@ -70,24 +70,20 @@ it.each(['change', 'blur', 'submit'] as const)(
         ],
       })
       .use(validateOn, mode);
-    expect(form.name.visibleError.get()).toBeUndefined();
+    expect(form.name.error.get()).toBeUndefined();
     form.name.change('x');
-    expect(form.name.visibleError.get()).toBe(
-      mode === 'change' ? 'Short' : undefined
-    );
+    expect(form.name.error.get()).toBe(mode === 'change' ? 'Short' : undefined);
     form.name.blur();
-    expect(form.name.visibleError.get()).toBe(
-      mode === 'submit' ? undefined : 'Short'
-    );
+    expect(form.name.error.get()).toBe(mode === 'submit' ? undefined : 'Short');
     expect(form.submit(jest.fn())).toBe(false);
     form.name.change('xy');
-    expect(form.name.visibleError.get()).toBe('Start with A');
+    expect(form.name.error.get()).toBe('Start with A');
     expect(last).not.toHaveBeenCalled();
     form.name.change('Ada');
-    expect(form.name.visibleError.get()).toBeUndefined();
+    expect(form.name.error.get()).toBeUndefined();
     expect(last).toHaveBeenCalledTimes(1);
     form.reset();
-    expect(form.name.visibleError.get()).toBeUndefined();
+    expect(form.name.error.get()).toBeUndefined();
     expect(form.submitCount.get()).toBe(0);
   }
 );
@@ -102,15 +98,15 @@ it('mixes Valibot and linked rules without running a schema for a sibling write'
     })
     .use(validateOn, 'change');
   form.email.change('bad');
-  expect(form.email.visibleError.get()).toBe('Invalid');
+  expect(form.email.error.get()).toBe('Invalid');
   form.confirm.change('bad');
-  expect(form.confirm.visibleError.get()).toBeUndefined();
+  expect(form.confirm.error.get()).toBeUndefined();
   form.other.change('test');
-  expect(form.email.visibleError.get()).toBe('Invalid');
+  expect(form.email.error.get()).toBe('Invalid');
   expect(calls).toHaveBeenCalledTimes(1);
   form.email.change('ada@example.org');
-  expect(form.confirm.visibleError.get()).toBe('Mismatch');
-  expect(form.email.visibleError.get()).toBeUndefined();
+  expect(form.confirm.error.get()).toBe('Mismatch');
+  expect(form.email.error.get()).toBeUndefined();
 });
 
 it('accepts schemas on standalone fields without rewriting their editable value', () => {
@@ -120,7 +116,7 @@ it('accepts schemas on standalone fields without rewriting their editable value'
     'change'
   );
   amount.change('a');
-  expect(amount.visibleError.get()).toBe('Digits');
+  expect(amount.error.get()).toBe('Digits');
   amount.change('04');
   expect(amount.validate()).toBe(true);
   expect(amount.get()).toBe('04');
@@ -143,14 +139,14 @@ it('runs an object schema only on explicit checks and passes parsed output on su
   expect(checks).not.toHaveBeenCalled();
   form.name.change(' Ada ');
   form.age.change('wrong');
-  expect(form.age.visibleError.get()).toBeUndefined();
+  expect(form.age.error.get()).toBeUndefined();
   expect(checks).not.toHaveBeenCalled();
   expect(form.validate()).toBe(false);
-  expect(form.age.visibleError.get()).toBe('Digits');
+  expect(form.age.error.get()).toBe('Digits');
   expect(form.issues.get()[0]?.path).toEqual(['age']);
   expect(save).not.toHaveBeenCalled();
   form.age.change('42');
-  expect(form.age.visibleError.get()).toBeUndefined();
+  expect(form.age.error.get()).toBeUndefined();
   expect(form.issues.get()).toHaveLength(0);
   expect(form.submit(save)).toBe(true);
   expect(save.mock.calls).toEqual([[{ name: 'Ada', age: 42 }]]);
@@ -177,18 +173,18 @@ it('reports root and structured paths, keeps the first message and releases fail
   const form = createForm({ name: '', other: '' })
     .validate({ other: unrelated })
     .use(schema, spec);
-  const sub = form.name.visibleError.subscribe(() => {});
+  const sub = form.name.error.subscribe(() => {});
   const before = countSubscribers(form.name);
   const save = jest.fn();
   expect(form.submit(save)).toBe(false);
   expect(save).not.toHaveBeenCalled();
   expect(form.issues.get()).toEqual(issues);
-  expect(form.name.visibleError.get()).toBe('First');
+  expect(form.name.error.get()).toBe('First');
   expect(form.validate()).toBe(false);
   expect(countSubscribers(form.other)).toBe(1);
   unrelated.mockClear();
   form.name.change('Ada');
-  expect(form.name.visibleError.get()).toBeUndefined();
+  expect(form.name.error.get()).toBeUndefined();
   expect(form.other.error.get()).toBeUndefined();
   expect(unrelated).not.toHaveBeenCalled();
   expect(countSubscribers(form.other)).toBe(0);
@@ -243,14 +239,14 @@ it('keeps issues from the latest validation inside a batch', () => {
     form.name.change('x');
     expect(form.validate()).toBe(false);
   });
-  expect(form.name.visibleError.get()).toBe('Short');
+  expect(form.name.error.get()).toBe('Short');
   batch(() => {
     form.name.change('y');
     expect(form.validate()).toBe(false);
   });
-  expect(form.name.visibleError.get()).toBe('Short');
+  expect(form.name.error.get()).toBe('Short');
   form.name.change('Ada');
-  expect(form.name.visibleError.get()).toBeUndefined();
+  expect(form.name.error.get()).toBeUndefined();
 });
 
 it('changes feedback mode in place without replacing the typed value', () => {
@@ -258,22 +254,25 @@ it('changes feedback mode in place without replacing the typed value', () => {
     .validate({ name: minLength(2, 'Short') })
     .use(validateOn, 'change');
   form.name.change('x');
-  expect(form.name.visibleError.get()).toBe('Short');
+  expect(form.name.error.get()).toBe('Short');
   expect(form.use(validateOn, 'blur')).toBe(form);
-  expect(form.name.visibleError.get()).toBeUndefined();
+  expect(form.name.error.get()).toBeUndefined();
   form.name.blur();
-  expect(form.name.visibleError.get()).toBe('Short');
+  expect(form.name.error.get()).toBe('Short');
   form.use(validateOn, 'submit');
-  expect(form.name.visibleError.get()).toBeUndefined();
+  expect(form.name.error.get()).toBeUndefined();
   expect(form.name.get()).toBe('x');
   expect(form.validate()).toBe(false);
-  expect(form.name.visibleError.get()).toBe('Short');
+  expect(form.name.error.get()).toBe('Short');
 });
 
 it('isolates late rules and schema issues across initially unconfigured fields and forms', () => {
   const first = createForm({ name: '', other: '' });
   const second = createForm({ name: '' });
   const changes = jest.fn();
+  first.name.blur();
+  first.other.blur();
+  second.name.blur();
   const link = first.name.error.subscribe(changes);
   expect(first.name.error.get()).toBeUndefined();
   first.validate({ name: minLength(2, 'Short') });
@@ -298,6 +297,8 @@ it('applies only own rules from a sparse patch', () => {
   const patch = Object.create({ other: minLength(1), unknown: minLength(1) });
   patch.name = minLength(2, 'Short');
   form.validate(patch);
+  form.name.blur();
+  form.other.blur();
   expect(form.name.error.get()).toBe('Short');
   expect(form.other.error.get()).toBeUndefined();
   const own = Object.create(null);
@@ -317,6 +318,8 @@ it('reuses a callback across forms without capturing the wrong fields', () => {
   const second = createForm({ name: 'B', confirm: 'A' }).validate({
     confirm: matches,
   });
+  first.confirm.blur();
+  second.confirm.blur();
   expect(first.confirm.error.get()).toBeUndefined();
   expect(second.confirm.error.get()).toBe('Mismatch');
   second.name.change('A');

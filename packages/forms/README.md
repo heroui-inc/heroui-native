@@ -26,7 +26,10 @@ profile.submit((values) => console.log(values));
 ## Bind a field
 
 Read `field.get()` for the input value. Pass edits to `field.change` and focus
-loss to `field.blur`. Read `field.visibleError.get()` for the message to show.
+loss to `field.blur`. Read `field.error.get()` for the message to show and
+`field.invalid.get()` for the corresponding boolean. Before feedback appears,
+these return `undefined` and `false`, even if validation would fail.
+Call `field.validate()` to check the value and reveal any error.
 The default is to show feedback on blur. Choose `'change'` or `'submit'` to
 change when feedback first appears.
 
@@ -46,3 +49,52 @@ error. Calling `.validate(rules)` updates only the rules you supply.
 Fields also accept synchronous schemas. Use `.use(schema, objectSchema)` with
 the exported `schema` extension to validate the full form and receive parsed
 values on submit. Read `profile.issues.get()` for the object schema’s issues.
+
+## Field and form state
+
+`required`, `disabled` and `readOnly` are writable presentation flags. They
+survive a reset. Use a rule to enforce a required value. All fields remain
+part of validation and submission, including disabled fields.
+
+```ts
+profile.email.required.set(true);
+profile.email.readOnly.set(false);
+profile.confirm.disabled.set(true);
+```
+
+Bindings update `focused` on focus and blur. Validation marks fields touched
+without moving focus. Reset restores initial values and clears feedback
+without moving focus or changing field configuration.
+
+`valid` is the inverse of `invalid`. Both reflect the current feedback mode.
+`isDirty` tracks whether any field differs from its initial value. `isValid`
+tracks visible field errors, object issues and in-progress asynchronous
+validation. A pristine form can report `true` before its first validation.
+Use `validate()` or `validateAsync()` for a definitive check.
+
+## Asynchronous validation
+
+Use `validateAsync(rules)` for an explicit check or `submitAsync(save, rules)`
+to check and save the same snapshot. Both run configured synchronous rules
+first. The optional async rules receive the field value and the full snapshot.
+They apply only to that call. Both methods also await an object schema
+configured with `.use(schema, spec)`.
+
+```ts
+const checks = {
+  email: async (value: string) =>
+    (await emailAvailable(value)) ? undefined : 'Address already in use',
+};
+
+await profile.validateAsync(checks);
+await profile.submitAsync(saveProfile, checks);
+```
+
+`validating` tracks the fields being checked. An object schema checks the
+whole form. `isSubmitting` tracks a submission, and `pending` covers field
+validation or form submission. Edits, resets and newer checks invalidate
+older validation results. The underlying request may still finish.
+
+A validation failure returns `false`. A thrown error or rejected promise
+propagates to the caller. `submit` also accepts an async save callback after
+synchronous validation. Await it to observe completion or handle a failure.

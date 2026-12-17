@@ -413,10 +413,17 @@ function use(
   return this;
 }
 
+/** Check a local signal without creating another graph link. */
+export function hasSubscribers(source: ReadonlySignal<unknown>): boolean {
+  return (source as unknown as Node).subs != null;
+}
+
 export function isSignal(value: unknown): value is ReadonlySignal<unknown> {
   if (typeof value !== 'object' || value === null) return false;
   const proto = Object.getPrototypeOf(value);
-  return proto === methods || proto === derivedMethods;
+  return (
+    proto === methods || proto === derivedMethods || proto === comparisonMethods
+  );
 }
 
 const methods = { get, peek, set, subscribe, use };
@@ -631,6 +638,69 @@ const derivedMethods = {
   subscribe,
   derived: true,
 };
+
+interface Comparison extends Derived, Edge {
+  dep: Node & ReadonlySignal<unknown>;
+  expected: unknown;
+}
+
+// evaluate() makes the selector's owner active before calling it. Sharing
+// the selector avoids capturing the source and baseline for each comparison.
+function compareValue() {
+  const node = active as Comparison;
+  return !is(node.dep.get(), node.expected);
+}
+
+const comparisonMethods = {
+  ...derivedMethods,
+  select: compareValue,
+  equal: is,
+  fn: null,
+  nextDep: null,
+  extra: null,
+  tail: null,
+  marks: null,
+  used: 0,
+  pass: 0,
+  indexing: false,
+};
+
+function compareSource<T>(source: Source<T>, expected: T) {
+  return computed(() => !is(source.get(), expected));
+}
+
+// A comparison always reads a single signal, so it can serve as its own
+// dependency link. Only attach the link while the result has subscribers.
+/** @internal */
+export function differsFrom<T>(
+  source: Source<T>,
+  expected: T
+): ReadonlySignal<boolean> {
+  if (!isSignal(source)) return compareSource(source, expected);
+  const node = {
+    __proto__: comparisonMethods,
+    dep: source,
+    expected,
+    value: undefined,
+    subs: null,
+    subsTail: null,
+    nextQueued: null,
+    checkedLow: -1,
+    checkedBase: 0,
+    published: undefined,
+    running: false,
+    cursor: null,
+    changed: false,
+    deps: null,
+    sub: null,
+    prevSub: null,
+    nextSub: null,
+    input: undefined,
+  } as unknown as Comparison;
+  node.deps = node;
+  node.sub = node;
+  return node as unknown as ReadonlySignal<boolean>;
+}
 
 export function computed<T>(
   select: Selector<T>,

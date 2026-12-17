@@ -20,6 +20,11 @@ it('preserves parsed submit types after adding computed properties', () => {
 
 export function checkTypes() {
   const base = createForm({ age: '', name: '' });
+  const invalid: boolean = base.name.invalid.get();
+  // @ts-expect-error Validation state is read-only.
+  base.name.invalid.set(invalid);
+  // @ts-expect-error The message is available through error.
+  base.name.visibleError;
   // @ts-expect-error wrong field value
   base.validate({ age: z.number() });
   // @ts-expect-error unknown field

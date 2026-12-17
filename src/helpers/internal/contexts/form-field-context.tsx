@@ -11,7 +11,7 @@ export interface FormFieldContextValue {
   isRequired: boolean;
   isDisabled: boolean;
   isInvalid: boolean;
-  hasFieldPadding: boolean;
+  hasFieldPadding?: boolean;
 }
 
 const RequiredContext = createContext(false);
@@ -40,7 +40,7 @@ export function FormFieldProvider({
       <RequiredContext value={value.isRequired}>
         <DisabledContext value={value.isDisabled}>
           <InvalidContext value={value.isInvalid}>
-            <FieldPaddingContext value={value.hasFieldPadding}>
+            <FieldPaddingContext value={value.hasFieldPadding ?? false}>
               {children}
             </FieldPaddingContext>
           </InvalidContext>

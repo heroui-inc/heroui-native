@@ -12,7 +12,6 @@ import {
   ThemeBackground,
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
-import { useFieldBinding, useFormField } from '../../helpers/internal/contexts';
 import { DISPLAY_NAME } from './input.constants';
 import { useRoot } from './input.hooks';
 import { inputClassNames, inputStyleSheet } from './input.styles';
@@ -90,8 +89,8 @@ function InputRoot(props: InputPropsWithNativeRef): ReactElement;
 function InputRoot(props: InputProps): ReactElement;
 function InputRoot(props: InputPropsWithNativeRef) {
   const {
-    isInvalid: localIsInvalid,
-    isDisabled: localIsDisabled,
+    isInvalid: localInvalid,
+    isDisabled: localDisabled,
     variant,
     className,
     containerClassName: containerClassNameProp,
@@ -99,46 +98,24 @@ function InputRoot(props: InputPropsWithNativeRef) {
     style,
     selectionColorClassName: selectionColorClassNameProp,
     placeholderColorClassName: placeholderColorClassNameProp,
-    bind: localBind,
+    bind,
     readOnly,
     ...restProps
   } = props;
-  const parent = useFieldBinding();
-  const bind = localBind ?? parent;
-  const inheritedInvalid = useFormField('isInvalid', localIsInvalid);
-  const inheritedDisabled = useFormField('isDisabled', localIsDisabled);
-  const hasDefaultThemeBackground = useHasDefaultThemeBackground();
-  const finalVariant = variant ?? 'primary';
 
-  // TextField already owns the subscriptions for inherited flags.
-  const direct = localBind !== parent ? localBind : undefined;
   const {
     isFocused,
+    isInvalid,
+    isDisabled,
+    isReadOnly,
     handlers,
     inputRef,
     initialValue,
     text,
-    invalid,
-    disabled,
-    boundReadOnly,
-  } = useRoot(
-    props,
-    localIsInvalid === undefined && !inheritedInvalid
-      ? direct?.invalid
-      : undefined,
-    localIsDisabled === undefined && !inheritedDisabled
-      ? direct?.disabled
-      : undefined,
-    props.editable === undefined && readOnly === undefined
-      ? bind?.readOnly
-      : undefined,
-    bind
-  );
-  const isInvalid = inheritedInvalid || invalid;
-  const isDisabled = inheritedDisabled || disabled;
-  const isReadOnly =
-    !isDisabled &&
-    (readOnly === true || props.editable === false || boundReadOnly);
+  } = useRoot(props, bind, localInvalid, localDisabled, readOnly);
+
+  const hasDefaultThemeBackground = useHasDefaultThemeBackground();
+  const finalVariant = variant ?? 'primary';
 
   const dataAttributes = inputAttributes(
     isFocused,

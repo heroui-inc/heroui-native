@@ -303,7 +303,7 @@ const SearchFieldClearButton = memo(function SearchFieldClearButton(
 
   useSlot('hasClearButton');
   const { visible, clear } = useClearButton();
-  const disabled = useFormField()?.isDisabled;
+  const disabled = useFormField('isDisabled');
 
   if (!visible) {
     return null;

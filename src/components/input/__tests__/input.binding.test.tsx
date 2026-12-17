@@ -260,6 +260,39 @@ it('keeps the focused native input when a plain React input binds and releases a
   expect(original?.getValue()).toBe('');
 });
 
+it('keeps plain callbacks current after releasing a focused binding', async () => {
+  const item = field('bound');
+  const ref = createRef<InputRef>();
+  const previous = jest.fn();
+  const current = jest.fn();
+  const { rerender } = await render(
+    <Input ref={ref} testID="text" bind={item} onChangeText={previous} />
+  );
+
+  await fireEvent(input(), 'focus', {});
+  expect(item.focused.peek()).toBe(true);
+
+  await rerender(
+    <Input ref={ref} testID="text" value="plain" onChangeText={previous} />
+  );
+  expect(item.focused.peek()).toBe(false);
+  const writeFocus = jest.spyOn(item.focused, 'set');
+
+  await rerender(
+    <Input ref={ref} testID="text" value="latest" onChangeText={current} />
+  );
+  await fireEvent(input(), 'blur', {});
+  await fireEvent(input(), 'focus', {});
+  await fireEvent.changeText(input(), 'edit');
+
+  expect(current).toHaveBeenCalledWith('edit');
+  expect(previous).not.toHaveBeenCalled();
+  expect(ref.current?.getValue()).toBe('latest');
+  expect(item.peek()).toBe('bound');
+  expect(writeFocus).not.toHaveBeenCalled();
+  expect(countSubscribers(item)).toBe(0);
+});
+
 it('catches a field update from the native ref before layout subscriptions attach', async () => {
   const source = field('same', minLength(2), 'change');
   const attach = (node: InputRef | null) => {

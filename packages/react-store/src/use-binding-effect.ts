@@ -129,32 +129,43 @@ function useObservation<
   snapshot?: View
 ) {
   const active = useRef<ReturnType<typeof observe<T>> | undefined>(undefined);
+
   useLayoutEffect(() => {
     const source = props?.bind;
-    const dependencies = props && !source ? undefined : secondary;
     let binding = active.current;
+
+    if (!target || (props && !source)) {
+      if (binding) {
+        binding.dispose();
+        active.current = undefined;
+      }
+
+      // Plain inputs still need their latest committed value and callbacks.
+      target?.commit(props, secondary, view, snapshot);
+      return;
+    }
+
     if (
-      binding &&
-      (binding.source !== source ||
-        binding.secondary !== dependencies ||
-        binding.target !== target)
+      !binding ||
+      binding.source !== source ||
+      binding.secondary !== secondary ||
+      binding.target !== target
     ) {
-      binding.dispose();
-      active.current = binding = undefined;
+      binding?.dispose();
+      active.current = binding = observe(source, secondary, target);
     }
-    if (!target) return;
-    if ((source || dependencies) && !binding) {
-      active.current = binding = observe(source, dependencies, target);
-    }
+
     try {
-      binding?.resume();
+      binding.resume();
       target.commit(props, secondary, view, snapshot);
     } catch (error) {
-      binding?.dispose();
+      binding.dispose();
       throw error;
     }
-    return binding?.pause;
+
+    return binding.pause;
   });
+
   // Suspense runs layout cleanup on hide. Passive cleanup owns unmount.
   useEffect(() => () => active.current?.dispose(), []);
 }

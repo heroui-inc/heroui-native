@@ -46,9 +46,12 @@ type InputView =
       boundReadOnly: boolean;
     };
 
-function readView(props: Inputs, flags: Flags, previous: InputView): InputView {
-  if (!props.bind) return undefined;
-  const text = props.bind.peek();
+function readView(
+  bind: InputBinding,
+  flags: Flags,
+  previous: InputView
+): InputView {
+  const text = bind.peek();
   const invalid = flags?.invalid?.peek() ?? false;
   const disabled = flags?.disabled?.peek() ?? false;
   const boundReadOnly = flags?.readOnly?.peek() ?? false;
@@ -80,7 +83,9 @@ function createInputState(
   let stale: InputView;
 
   function update() {
-    const next = readView(props, flags, view);
+    if (!props.bind) return false;
+
+    const next = readView(props.bind, flags, view);
     if (next === view) return false;
     view = next;
     // The previous binding may have dispatched this same text.
@@ -120,15 +125,19 @@ function createInputState(
       rendered: InputView,
       snapshot: InputView
     ) {
+      if (!next.bind && next === props) return;
+
       const released =
         (props.bind !== undefined || props.value !== undefined) &&
         next.bind === undefined &&
         next.value === undefined;
+
       props = next;
       flags = nextFlags;
       stale = snapshot === rendered ? undefined : snapshot;
       view = rendered;
       if (next.bind) update();
+
       if (next.value !== undefined) text = next.value;
       if (released) {
         text = '';
@@ -175,15 +184,21 @@ function useRoot(
       onBlur,
     };
   }
+
   assertBindingProps('Input', inputs);
+
   const { ref, bind } = inputs;
+
   const [isFocused, setFocused] = useState(false);
   const [snapshot, setView] = useState<InputView>();
+
   const state = useRef<ReturnType<typeof createInputState> | null>(null);
   if (!state.current) {
     state.current = createInputState(inputs, setView, setFocused);
   }
+
   const store = state.current;
+
   const flags = useMemo(
     () =>
       invalid || disabled || readOnly
@@ -191,14 +206,21 @@ function useRoot(
         : undefined,
     [invalid, disabled, readOnly]
   );
-  const view = readView(inputs, flags, snapshot);
+
+  const view = bind ? readView(bind, flags, snapshot) : undefined;
+
   useBindingEffect(store, inputs, flags, view, snapshot);
+
+  const focusedBinding = isFocused ? bind : undefined;
+
   useLayoutEffect(() => {
-    if (!bind || !isFocused) return;
-    const focus = bind.focused;
-    focus?.set(true);
-    return () => focus?.set(false);
-  }, [bind, isFocused]);
+    const focus = focusedBinding?.focused;
+    if (!focus) return;
+
+    focus.set(true);
+
+    return () => focus.set(false);
+  }, [focusedBinding]);
 
   const attach = useCallback(
     (node: TextInputRef | null) => {

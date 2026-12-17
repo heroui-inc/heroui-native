@@ -41,22 +41,20 @@ TextField provides a complete form input structure with label and description.
 
 ### Bind a field
 
-Pass a writable string signal or form field to the root. The nested Input reads
-the current value and forwards edits and focus changes. A FieldError with no
-children displays the field's message. Provide children for a custom message.
+Pass a writable string signal or form field to `TextField`. The nested `Input`
+reads the value and forwards edits and focus changes. By default, the form
+shows validation errors on blur. Use `<FieldError />` for the field's message
+or pass children for a custom message.
 
 ```tsx
-import { createForm, email } from '@heroui-native/forms';
+import { createForm, email, type Field } from '@heroui-native/forms';
 import { Description, FieldError, Input, Label, TextField } from 'heroui-native';
-import { useState } from 'react';
 
-function EmailField() {
-  const [profile] = useState(() =>
-    createForm({ email: '' }).validate({ email: email() })
-  );
+const profile = createForm({ email: '' }).validate({ email: email() });
 
+function EmailField({ field }: { field: Field<string> }) {
   return (
-    <TextField bind={profile.email} isRequired>
+    <TextField bind={field} isRequired>
       <Label>Email</Label>
       <Input keyboardType="email-address" autoCapitalize="none" />
       <Description hideOnInvalid>Use your work address</Description>
@@ -64,7 +62,13 @@ function EmailField() {
     </TextField>
   );
 }
+
+<EmailField field={profile.email} />;
 ```
+
+The module-level `profile` is shared across mounts. For independent forms,
+pass each form's own email field to `EmailField`. Keep the form instance stable
+across renders.
 
 Explicit field flags override the corresponding bound flags. An Input can also
 bind directly with `<Input bind={profile.email} />`. A bound input owns its

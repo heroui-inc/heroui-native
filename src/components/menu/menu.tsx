@@ -3,7 +3,7 @@ import type { GestureResponderEvent } from 'react-native';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { useTextComponent, useThemeColor } from '../../helpers/external/hooks';
 import { cn } from '../../helpers/external/utils';
 import {
   CheckIcon,
@@ -537,10 +537,16 @@ const MenuClose = forwardRef<PressableRef, MenuCloseProps>((props, ref) => {
 
 const MenuLabel = forwardRef<TextRef, MenuLabelProps>(
   ({ className, children, ...props }, ref) => {
+    const { textProps } = useTextComponent();
     const labelClassName = menuClassNames.label({ className });
 
     return (
-      <MenuPrimitives.Label ref={ref} className={labelClassName} {...props}>
+      <MenuPrimitives.Label
+        ref={ref}
+        className={labelClassName}
+        {...textProps}
+        {...props}
+      >
         {children}
       </MenuPrimitives.Label>
     );

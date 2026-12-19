@@ -15,6 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { useTextComponent } from '../../helpers/external/hooks';
 import {
   ThemeBackground,
   useHasDefaultThemeBackground,
@@ -348,11 +349,17 @@ const TabsLabel = forwardRef<TabsPrimitivesTypes.LabelRef, TabsLabelProps>(
   (props, ref) => {
     const { children, className, ...restProps } = props;
     const { isSelected } = useTabsTrigger();
+    const { textProps } = useTextComponent();
 
     const labelClassName = tabsClassNames.label({ isSelected, className });
 
     return (
-      <TabsPrimitives.Label ref={ref} className={labelClassName} {...restProps}>
+      <TabsPrimitives.Label
+        ref={ref}
+        className={labelClassName}
+        {...textProps}
+        {...restProps}
+      >
         {children}
       </TabsPrimitives.Label>
     );

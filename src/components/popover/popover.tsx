@@ -431,17 +431,18 @@ const PopoverContent = forwardRef<
   PopoverPrimitivesTypes.ContentRef | BottomSheetRef,
   PopoverContentProps
 >((props, ref) => {
+  const presentation = props.presentation ?? 'popover';
   const { presentation: contextPresentation } = usePopover();
 
   if (__DEV__) {
-    if (props.presentation !== contextPresentation) {
+    if (presentation !== contextPresentation) {
       throw new Error(
-        `Popover.Content presentation prop ("${props.presentation}") does not match Popover.Root presentation prop ("${contextPresentation}"). They must be the same.`
+        `Popover.Content presentation prop ("${presentation}") does not match Popover.Root presentation prop ("${contextPresentation}"). They must be the same.`
       );
     }
   }
 
-  if (props.presentation === 'bottom-sheet') {
+  if (presentation === 'bottom-sheet') {
     return (
       <PopoverContentBottomSheet
         ref={ref as React.Ref<BottomSheetRef>}

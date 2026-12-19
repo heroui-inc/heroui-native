@@ -306,10 +306,10 @@ const AvatarFallback = forwardRef<AvatarFallbackRef, AvatarFallbackProps>(
         {children ? (
           stringifiedChildren ? (
             <HeroText
-              className={fallbackTextClassName}
-              style={styles?.text}
               maxFontSizeMultiplier={1.4}
               {...textProps}
+              className={fallbackTextClassName}
+              style={[styles?.text, textProps?.style]}
             >
               {stringifiedChildren}
             </HeroText>

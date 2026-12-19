@@ -327,7 +327,11 @@ const Content = forwardRef<ContentRef, ContentProps>(
       triggerPosition,
     } = useRootContext();
 
+    // Only while open: force-mounted content stays mounted when closed and
+    // must not swallow the hardware back press.
     useEffect(() => {
+      if (!isOpen) return;
+
       const backHandler = BackHandler.addEventListener(
         'hardwareBackPress',
         () => {
@@ -339,11 +343,15 @@ const Content = forwardRef<ContentRef, ContentProps>(
       );
 
       return () => {
-        setContentLayout(null);
         backHandler.remove();
       };
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [isOpen, onOpenChange, setTriggerPosition, setContentLayout]);
+
+    useEffect(() => {
+      return () => {
+        setContentLayout(null);
+      };
+    }, [setContentLayout]);
 
     const positionStyle = useRelativePosition({
       align,

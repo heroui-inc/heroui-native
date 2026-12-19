@@ -397,7 +397,11 @@ const PopoverContent = forwardRef<ContentRef, PopoverContentProps>(
       triggerPosition,
     } = useRootContext();
 
+    // Only while open: force-mounted content stays mounted when closed and
+    // must not swallow the hardware back press.
     useEffect(() => {
+      if (!isOpen) return;
+
       const backHandler = BackHandler.addEventListener(
         'hardwareBackPress',
         () => {
@@ -409,11 +413,15 @@ const PopoverContent = forwardRef<ContentRef, PopoverContentProps>(
       );
 
       return () => {
-        setContentLayout(null);
         backHandler.remove();
       };
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [isOpen, onOpenChange, setTriggerPosition, setContentLayout]);
+
+    useEffect(() => {
+      return () => {
+        setContentLayout(null);
+      };
+    }, [setContentLayout]);
 
     const positionStyle = useRelativePosition({
       align,
@@ -480,7 +488,11 @@ const DialogContent = forwardRef<ContentRef, DialogContentProps>(
   ({ asChild, forceMount, ...props }, ref) => {
     const { isOpen, nativeID, onOpenChange } = useRootContext();
 
+    // Only while open: force-mounted content stays mounted when closed and
+    // must not swallow the hardware back press.
     useEffect(() => {
+      if (!isOpen) return;
+
       const backHandler = BackHandler.addEventListener(
         'hardwareBackPress',
         () => {
@@ -492,8 +504,7 @@ const DialogContent = forwardRef<ContentRef, DialogContentProps>(
       return () => {
         backHandler.remove();
       };
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [isOpen, onOpenChange]);
 
     if (!forceMount) {
       if (!isOpen) {

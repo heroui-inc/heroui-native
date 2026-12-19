@@ -238,7 +238,7 @@ export function usePressableFeedbackHighlightAnimation(options: {
   });
 
   // Background color
-  const defaultColor = theme === 'dark' ? '#d4d4d8' : '#3f3f46';
+  const defaultColor = theme.endsWith('dark') ? '#d4d4d8' : '#3f3f46';
 
   const backgroundColor = getAnimationValueProperty({
     animationValue: animationConfig?.backgroundColor,
@@ -441,7 +441,7 @@ export function usePressableFeedbackRippleAnimation(options: {
   }, [getAdjustedDuration, layer0Progress, layer1Progress]);
 
   // Background color
-  const defaultColor = theme === 'dark' ? '#d4d4d8' : '#3f3f46';
+  const defaultColor = theme.endsWith('dark') ? '#d4d4d8' : '#3f3f46';
 
   const backgroundColor = getAnimationValueProperty({
     animationValue: animationConfig?.backgroundColor,

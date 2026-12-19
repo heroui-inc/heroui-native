@@ -122,7 +122,9 @@ const SurfaceRoot = forwardRef<ViewRef, SurfaceRootProps>(
             style={[surfaceStyleSheet.root, style]}
             {...props}
           >
-            {backgroundElement == null ? (
+            {/* Same structure with and without a background, so that adding or
+                removing it does not remount the children */}
+            {asChild ? (
               children
             ) : (
               <>

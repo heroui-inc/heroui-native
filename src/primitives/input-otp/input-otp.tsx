@@ -123,6 +123,14 @@ const Root = forwardRef<RootRef, RootProps>(
       return typeof pattern === 'string' ? new RegExp(pattern) : pattern;
     }, [pattern]);
 
+    // Whether the text can be the value as it is. Longer text is not a code,
+    // and cutting it would complete the input with a wrong one
+    const isValidValue = useCallback(
+      (text: string) =>
+        text.length <= maxLength && (!regexp || regexp.test(text)),
+      [maxLength, regexp]
+    );
+
     // Get paste transformer function
     const pasteTransformFn = useMemo(() => {
       if (pasteTransformer) return pasteTransformer;
@@ -130,8 +138,8 @@ const Root = forwardRef<RootRef, RootProps>(
       const extractDigits = defaultPasteTransformer(maxLength);
       // The default only finds digits, so keep other text that fits the pattern
       return (text: string) =>
-        extractDigits(text) || (regexp?.test(text) ? text : '');
-    }, [pasteTransformer, maxLength, regexp]);
+        extractDigits(text) || (regexp && isValidValue(text) ? text : '');
+    }, [pasteTransformer, maxLength, regexp, isValidValue]);
 
     const transformPaste = useCallback(
       (text: string) => {
@@ -214,14 +222,24 @@ const Root = forwardRef<RootRef, RootProps>(
         setValue: (newValue: string) => {
           const text = transformPaste(newValue);
           // The default transformer returns an empty string for anything but a
-          // full code, which must not clear a value set on purpose
-          applyText(text || pasteTransformer ? text : newValue);
+          // full code, which must not clear a partial value set on purpose
+          const shouldKeepValue =
+            !text && !pasteTransformer && isValidValue(newValue);
+          applyText(shouldKeepValue ? newValue : text);
         },
         focus,
         blur,
         clear,
       }),
-      [focus, blur, clear, applyText, transformPaste, pasteTransformer]
+      [
+        focus,
+        blur,
+        clear,
+        applyText,
+        transformPaste,
+        pasteTransformer,
+        isValidValue,
+      ]
     );
 
     // --------------------------------------------------

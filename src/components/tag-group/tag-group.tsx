@@ -127,7 +127,8 @@ const TagGroupList = forwardRef<ViewRef, TagGroupListProps>((props, ref) => {
     className,
   });
 
-  const hasChildren = Children.count(children) > 0;
+  // `toArray` skips `false`, `null` and `undefined`, unlike `Children.count`
+  const hasChildren = Children.toArray(children).length > 0;
 
   return (
     <TagGroupPrimitives.List

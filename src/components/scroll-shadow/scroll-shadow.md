@@ -116,7 +116,10 @@ export default function ScrollShadowExample() {
           data={horizontalData}
           horizontal
           renderItem={({ item }) => (
-            <Surface variant="2" className="w-32 h-24 justify-center px-4">
+            <Surface
+              variant="secondary"
+              className="w-32 h-24 justify-center px-4"
+            >
               <Text>{item.title}</Text>
             </Surface>
           )}

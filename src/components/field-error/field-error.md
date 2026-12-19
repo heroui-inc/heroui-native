@@ -43,7 +43,7 @@ const [isInvalid, setIsInvalid] = useState(false);
 FieldError automatically consumes form state from TextField via the form-item-state context.
 
 ```tsx
-import { FieldError, Label, TextField } from 'heroui-native';
+import { FieldError, Input, Label, TextField } from 'heroui-native';
 
 <TextField isRequired isInvalid={true}>
   <Label>Email</Label>
@@ -128,7 +128,13 @@ Pass additional props to the Text component when children is a string.
 ## Example
 
 ```tsx
-import { Description, FieldError, Label, TextField } from 'heroui-native';
+import {
+  Description,
+  FieldError,
+  Input,
+  Label,
+  TextField,
+} from 'heroui-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 

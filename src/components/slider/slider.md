@@ -109,7 +109,7 @@ Pass an array as the value and use a render function on `Slider.Track` to create
 Use `value` and `onChange` for controlled mode. The `onChangeEnd` callback fires when a drag or tap interaction completes.
 
 ```tsx
-const [volume, setVolume] = useState(50);
+const [volume, setVolume] = useState<SliderValue>(50);
 
 <Slider value={volume} onChange={setVolume} onChangeEnd={(v) => save(v)}>
   <Slider.Output />
@@ -158,11 +158,12 @@ Disable the entire slider to prevent interaction.
 
 ```tsx
 import { Label, Slider } from 'heroui-native';
+import type { SliderValue } from 'heroui-native';
 import { useState } from 'react';
 import { View, Text } from 'react-native';
 
 export default function SliderExample() {
-  const [price, setPrice] = useState<number[]>([200, 800]);
+  const [price, setPrice] = useState<SliderValue>([200, 800]);
 
   return (
     <View className="px-8 gap-8">

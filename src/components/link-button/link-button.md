@@ -91,7 +91,7 @@ Place link buttons inline alongside regular text for terms, policies, or context
 ```tsx
 import { Button, Checkbox, ControlField, LinkButton } from 'heroui-native';
 import React from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 
 export default function LinkButtonExample() {
   const [isAgreed, setIsAgreed] = React.useState(false);

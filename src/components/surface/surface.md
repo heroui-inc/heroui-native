@@ -95,26 +95,26 @@ export default function SurfaceExample() {
   return (
     <View className="gap-4">
       <Surface variant="default" className="gap-2">
-        <AppText className="text-foreground">Surface Content</AppText>
-        <AppText className="text-muted">
+        <Text className="text-foreground">Surface Content</Text>
+        <Text className="text-muted">
           This is a default surface variant. It uses bg-surface styling.
-        </AppText>
+        </Text>
       </Surface>
 
       <Surface variant="secondary" className="gap-2">
-        <AppText className="text-foreground">Surface Content</AppText>
-        <AppText className="text-muted">
+        <Text className="text-foreground">Surface Content</Text>
+        <Text className="text-muted">
           This is a secondary surface variant. It uses bg-surface-secondary
           styling.
-        </AppText>
+        </Text>
       </Surface>
 
       <Surface variant="tertiary" className="gap-2">
-        <AppText className="text-foreground">Surface Content</AppText>
-        <AppText className="text-muted">
+        <Text className="text-foreground">Surface Content</Text>
+        <Text className="text-muted">
           This is a tertiary surface variant. It uses bg-surface-tertiary
           styling.
-        </AppText>
+        </Text>
       </Surface>
     </View>
   );

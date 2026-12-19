@@ -42,7 +42,7 @@ import { Button } from 'heroui-native';
 Use a render function to access component state and customize content dynamically:
 
 ```tsx
-import { RadioGroup, Label, cn } from 'heroui-native';
+import { RadioGroup, Radio, Label, cn } from 'heroui-native';
 
 <RadioGroup value={value} onValueChange={setValue}>
   <RadioGroup.Item value="option1">
@@ -306,6 +306,7 @@ Retrieves theme color values from CSS variables. Supports both single color and 
 
 ```tsx
 import { useThemeColor } from 'heroui-native';
+import { Text, View } from 'react-native';
 
 function MyComponent() {
   const accentColor = useThemeColor('accent');
@@ -323,6 +324,7 @@ function MyComponent() {
 
 ```tsx
 import { useThemeColor } from 'heroui-native';
+import { Text, View } from 'react-native';
 
 function MyComponent() {
   const [accentColor, backgroundColor, dangerColor] = useThemeColor([

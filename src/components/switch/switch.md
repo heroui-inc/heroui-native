@@ -119,7 +119,7 @@ Disable animations entirely or only for specific components.
 </Switch>;
 
 {
-  /* Disable only root animations, thumb can still animate */
+  /* Disable only the thumb animations, the root can still animate */
 }
 <Switch>
   <Switch.Thumb animation={false} />
@@ -293,7 +293,8 @@ A hook that provides access to the Switch context. This is useful when building 
 **Example:**
 
 ```tsx
-import { useSwitch } from 'heroui-native';
+import { Switch, useSwitch } from 'heroui-native';
+import { Text, View } from 'react-native';
 
 function CustomSwitchContent() {
   const { isSelected, isDisabled } = useSwitch();
@@ -333,6 +334,7 @@ The Switch component integrates seamlessly with ControlField for press state sha
 
 ```tsx
 import { Description, ControlField, Label } from 'heroui-native';
+import { View } from 'react-native';
 
 <ControlField isSelected={isSelected} onSelectedChange={setIsSelected}>
   <View className="flex-1">

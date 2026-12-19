@@ -80,6 +80,7 @@ Replace the default indicator thumb with custom content using `Radio` sub-compon
 
 ```tsx
 import { RadioGroup, Radio, Label } from 'heroui-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 <RadioGroup value={value} onValueChange={setValue}>
   <RadioGroup.Item value="custom">
@@ -128,6 +129,7 @@ Display validation errors below the radio group.
 
 ```tsx
 import { RadioGroup, FieldError } from 'heroui-native';
+import React from 'react';
 
 function RadioGroupWithError() {
   const [value, setValue] = React.useState<string | undefined>(undefined);

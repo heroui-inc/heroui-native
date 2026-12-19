@@ -266,7 +266,7 @@ const SubMenuTrigger = forwardRef<
 
     const triggerClassName = subMenuClassNames.trigger({
       className,
-      isDisabled,
+      isDisabled: isDisabled || subMenuContext.isDisabled,
       isOtherSubMenuOpen,
     });
 

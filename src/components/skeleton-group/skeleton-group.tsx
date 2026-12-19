@@ -40,7 +40,7 @@ const SkeletonGroupRoot: React.FC<PropsWithChildren<SkeletonGroupRootProps>> = (
     [restProps]
   );
 
-  if (isSkeletonOnly && !restProps.isLoading) {
+  if (isSkeletonOnly && restProps.isLoading === false) {
     return null;
   }
 

@@ -415,7 +415,7 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 Animation configuration for menu root component. Can be:
 
 - `"disable-all"`: Disable all animations including children
-- `true` or `undefined`: Use default animations
+- `undefined`: Use default animations
 
 ### Menu.Trigger
 
@@ -831,5 +831,3 @@ const insets = useSafeAreaInsets();
   ...
 </Menu.Content>;
 ```
-
-See `example/src/app/(home)/components/menu-in-modal-screen.tsx` for a complete example.

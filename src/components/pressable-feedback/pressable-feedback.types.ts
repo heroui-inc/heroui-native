@@ -114,7 +114,7 @@ export type PressableFeedbackRippleAnimation = Animation<{
      * This value controls how fast the ripple progresses across the container.
      * Lower values mean faster ripple expansion, higher values mean slower expansion.
      *
-     * @default 750
+     * @default 1000
      *
      * Note: The actual duration is automatically adjusted based on the container's diagonal size
      * using a durationCoefficient. This ensures the ripple feels consistent across different
@@ -135,7 +135,7 @@ export type PressableFeedbackRippleAnimation = Animation<{
      * This sets a lower bound for the calculated duration after applying the duration coefficient.
      * Useful for preventing the ripple animation from being too fast on small containers.
      *
-     * @default undefined (no minimum)
+     * @default 750
      */
     minBaseDuration?: number;
     /**
@@ -158,10 +158,8 @@ export type PressableFeedbackRippleAnimation = Animation<{
      */
     value?: [number, number, number];
     /**
-     * Animation timing configuration
-     * Note: Timing configs are applied to interpolated values. It's not recommended
-     * to keep duration higher than 80ms as the ripple effect will be weak.
-     * @default { duration: 30 }
+     * @deprecated Has no effect. Use `progress.baseDuration` to change the speed
+     * of the ripple.
      */
     timingConfig?: WithTimingConfig;
   }>;
@@ -175,10 +173,8 @@ export type PressableFeedbackRippleAnimation = Animation<{
      */
     value?: [number, number, number];
     /**
-     * Animation timing configuration
-     * Note: Timing configs are applied to interpolated values. It's not recommended
-     * to keep duration higher than 80ms as the ripple effect will be weak.
-     * @default { duration: 30 }
+     * @deprecated Has no effect. Use `progress.baseDuration` to change the speed
+     * of the ripple.
      */
     timingConfig?: WithTimingConfig;
   }>;

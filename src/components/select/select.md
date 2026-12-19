@@ -417,6 +417,7 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 | prop            | type                                              | default     | description                                                            |
 | --------------- | ------------------------------------------------- | ----------- | ---------------------------------------------------------------------- |
 | `children`      | `ReactNode`                                       | -           | The content of the select                                              |
+| `selectionMode` | `'single' \| 'multiple'`                          | `'single'`  | Whether one or several options can be selected                         |
 | `value`         | `SelectOption \| SelectOption[]`                  | -           | The selected value(s) (controlled mode)                                |
 | `onValueChange` | `(value: SelectOption \| SelectOption[]) => void` | -           | Callback when the value changes                                        |
 | `defaultValue`  | `SelectOption \| SelectOption[]`                  | -           | The default selected value(s) (uncontrolled mode)                      |
@@ -425,38 +426,16 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 | `onOpenChange`  | `(isOpen: boolean) => void`                       | -           | Callback when the select open state changes                            |
 | `isDisabled`    | `boolean`                                         | `false`     | Whether the select is disabled                                         |
 | `presentation`  | `'popover' \| 'bottom-sheet' \| 'dialog'`         | `'popover'` | Presentation mode for the select content                               |
-| `animation`     | `SelectRootAnimation`                             | -           | Animation configuration                                                |
+| `animation`     | `AnimationRootDisableAll`                         | -           | Animation configuration                                                |
 | `asChild`       | `boolean`                                         | `false`     | Whether to render as a child element                                   |
 | `...ViewProps`  | `ViewProps`                                       | -           | All standard React Native View props are supported                     |
 
-#### SelectRootAnimation
+#### AnimationRootDisableAll
 
-Animation configuration for Select component. Can be:
+Animation configuration for select root component. Can be:
 
-- `false` or `"disabled"`: Disable only root animations
 - `"disable-all"`: Disable all animations including children
-- `true` or `undefined`: Use default animations
-- `object`: Custom animation configuration
-
-| prop             | type                                             | default | description                                     |
-| ---------------- | ------------------------------------------------ | ------- | ----------------------------------------------- |
-| `state`          | `'disabled' \| 'disable-all' \| boolean`         | -       | Disable animations while customizing properties |
-| `entering.value` | `SpringAnimationConfig \| TimingAnimationConfig` | -       | Animation configuration for when select opens   |
-| `exiting.value`  | `SpringAnimationConfig \| TimingAnimationConfig` | -       | Animation configuration for when select closes  |
-
-#### SpringAnimationConfig
-
-| prop     | type               | default | description                               |
-| -------- | ------------------ | ------- | ----------------------------------------- |
-| `type`   | `'spring'`         | -       | Animation type (must be `'spring'`)       |
-| `config` | `WithSpringConfig` | -       | Reanimated spring animation configuration |
-
-#### TimingAnimationConfig
-
-| prop     | type               | default | description                               |
-| -------- | ------------------ | ------- | ----------------------------------------- |
-| `type`   | `'timing'`         | -       | Animation type (must be `'timing'`)       |
-| `config` | `WithTimingConfig` | -       | Reanimated timing animation configuration |
+- `undefined`: Use default animations
 
 ### Select.Trigger
 
@@ -465,7 +444,7 @@ Animation configuration for Select component. Can be:
 | `variant`           | `'default' \| 'unstyled'` | `'default'` | The variant of the trigger. `'default'` applies pre-styled container styles, `'unstyled'` removes default styling |
 | `children`          | `ReactNode`               | -           | The trigger element content                                                                                       |
 | `className`         | `string`                  | -           | Additional CSS classes for the trigger                                                                            |
-| `asChild`           | `boolean`                 | `true`      | Whether to render as a child element                                                                              |
+| `asChild`           | `boolean`                 | `false`     | Whether to render as a child element                                                                              |
 | `isDisabled`        | `boolean`                 | -           | Whether the trigger is disabled                                                                                   |
 | `...PressableProps` | `PressableProps`          | -           | All standard React Native Pressable props are supported                                                           |
 
@@ -562,22 +541,22 @@ Animation configuration for Select.Overlay component. Can be:
 
 ### Select.Content (Popover Presentation)
 
-| prop                    | type                                             | default         | description                                            |
-| ----------------------- | ------------------------------------------------ | --------------- | ------------------------------------------------------ |
-| `children`              | `ReactNode`                                      | -               | The select content                                     |
-| `width`                 | `number \| 'trigger' \| 'content-fit' \| 'full'` | `'content-fit'` | Width sizing strategy for the content                  |
-| `presentation`          | `'popover'`                                      | `'popover'`     | Presentation mode for the select                       |
-| `placement`             | `'top' \| 'bottom' \| 'left' \| 'right'`         | `'bottom'`      | Placement of the content relative to trigger           |
-| `align`                 | `'start' \| 'center' \| 'end'`                   | `'center'`      | Alignment along the placement axis                     |
-| `avoidCollisions`       | `boolean`                                        | `true`          | Whether to flip placement when close to viewport edges |
-| `offset`                | `number`                                         | `8`             | Distance from trigger element in pixels                |
-| `alignOffset`           | `number`                                         | `0`             | Offset along the alignment axis in pixels              |
-| `className`             | `string`                                         | -               | Additional CSS classes for the content container       |
-| `animation`             | `SelectContentPopoverAnimation`                  | -               | Animation configuration                                |
-| `forceMount`            | `boolean`                                        | -               | Whether to force mount the component in the DOM        |
-| `insets`                | `Insets`                                         | -               | Screen edge insets to respect when positioning         |
-| `asChild`               | `boolean`                                        | `false`         | Whether to render as a child element                   |
-| `...Animated.ViewProps` | `Animated.ViewProps`                             | -               | All Reanimated Animated.View props are supported       |
+| prop                    | type                                             | default         | description                                      |
+| ----------------------- | ------------------------------------------------ | --------------- | ------------------------------------------------ |
+| `children`              | `ReactNode`                                      | -               | The select content                               |
+| `width`                 | `number \| 'trigger' \| 'content-fit' \| 'full'` | `'content-fit'` | Width sizing strategy for the content            |
+| `presentation`          | `'popover'`                                      | `'popover'`     | Presentation mode for the select                 |
+| `placement`             | `'top' \| 'bottom' \| 'left' \| 'right'`         | `'bottom'`      | Placement of the content relative to trigger     |
+| `align`                 | `'start' \| 'center' \| 'end'`                   | `'center'`      | Alignment along the placement axis               |
+| `avoidCollisions`       | `boolean`                                        | `true`          | Whether to reposition to avoid screen edges      |
+| `offset`                | `number`                                         | `8`             | Distance from trigger element in pixels          |
+| `alignOffset`           | `number`                                         | `0`             | Offset along the alignment axis in pixels        |
+| `className`             | `string`                                         | -               | Additional CSS classes for the content container |
+| `animation`             | `SelectContentPopoverAnimation`                  | -               | Animation configuration                          |
+| `forceMount`            | `boolean`                                        | -               | Whether to force mount the component in the DOM  |
+| `insets`                | `Insets`                                         | -               | Screen edge insets to respect when positioning   |
+| `asChild`               | `boolean`                                        | `false`         | Whether to render as a child element             |
+| `...Animated.ViewProps` | `Animated.ViewProps`                             | -               | All Reanimated Animated.View props are supported |
 
 #### SelectContentPopoverAnimation
 

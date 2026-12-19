@@ -54,7 +54,7 @@ export type CheckboxRootAnimation = AnimationRoot<{
   scale?: AnimationValue<{
     /**
      * Scale values [unpressed, pressed]
-     * @default [1, 0.95]
+     * @default [1, 0.96]
      */
     value?: [number, number];
     /**
@@ -149,7 +149,7 @@ export type CheckboxIndicatorAnimation = Animation<{
   borderRadius?: AnimationValue<{
     /**
      * Border radius values [unselected, selected]
-     * @default [99, 0]
+     * @default [8, 0]
      */
     value?: [number, number];
     /**

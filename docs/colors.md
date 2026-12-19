@@ -198,7 +198,7 @@ import { Button } from 'heroui-native';
 
 ## Default Theme
 
-The complete theme definition can be found in [variables.css](./variables.css). This theme automatically switches between light and dark modes through [Uniwind's theming system](https://docs.uniwind.dev/theming/basics), which supports system preferences and programmatic theme switching.
+The complete theme definition can be found in [variables.css](../src/styles/variables.css). This theme automatically switches between light and dark modes through [Uniwind's theming system](https://docs.uniwind.dev/theming/basics), which supports system preferences and programmatic theme switching.
 
 ## Customizing Colors
 

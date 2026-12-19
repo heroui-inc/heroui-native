@@ -224,7 +224,6 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 | `isDisabled`        | `boolean`                                                                    | `false`     | Whether this specific radio item is disabled                              |
 | `isInvalid`         | `boolean`                                                                    | `false`     | Whether the radio item is invalid                                         |
 | `variant`           | `'primary' \| 'secondary'`                                                   | `'primary'` | Variant style for the radio item                                          |
-| `hitSlop`           | `number`                                                                     | `6`         | Hit slop for the pressable area                                           |
 | `className`         | `string`                                                                     | `undefined` | Custom class name                                                         |
 | `...PressableProps` | `PressableProps`                                                             | -           | All standard React Native Pressable props are supported (except disabled) |
 

@@ -139,7 +139,7 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### LinkButton
 
-Extends all [Button](./button/button.md) props except `variant` (enforced as `ghost` internally).
+Extends all [Button](../button/button.md) props except `variant` (enforced as `ghost` internally).
 
 **Behavioral overrides applied internally:**
 
@@ -151,4 +151,4 @@ Extends all [Button](./button/button.md) props except `variant` (enforced as `gh
 
 ### LinkButton.Label
 
-Equivalent to [Button.Label](./button/button.md). Accepts the same props.
+Equivalent to [Button.Label](../button/button.md). Accepts the same props.

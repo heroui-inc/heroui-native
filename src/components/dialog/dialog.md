@@ -168,17 +168,16 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 Animation configuration for dialog root component. Can be:
 
-- `false` or `"disabled"`: Disable only root animations
 - `"disable-all"`: Disable all animations including children
-- `true` or `undefined`: Use default animations
+- `undefined`: Use default animations
 
 ### Dialog.Trigger
 
-| prop                       | type                    | default | description                                                    |
-| -------------------------- | ----------------------- | ------- | -------------------------------------------------------------- |
-| `children`                 | `React.ReactNode`       | -       | Trigger element content                                        |
-| `asChild`                  | `boolean`               | -       | Render as child element without wrapper                        |
-| `...TouchableOpacityProps` | `TouchableOpacityProps` | -       | All standard React Native TouchableOpacity props are supported |
+| prop                | type              | default | description                                             |
+| ------------------- | ----------------- | ------- | ------------------------------------------------------- |
+| `children`          | `React.ReactNode` | -       | Trigger element content                                 |
+| `asChild`           | `boolean`         | -       | Render as child element without wrapper                 |
+| `...PressableProps` | `PressableProps`  | -       | All standard React Native Pressable props are supported |
 
 ### Dialog.Portal
 

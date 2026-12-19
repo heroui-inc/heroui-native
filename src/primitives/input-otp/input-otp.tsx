@@ -123,21 +123,37 @@ const Root = forwardRef<RootRef, RootProps>(
       return typeof pattern === 'string' ? new RegExp(pattern) : pattern;
     }, [pattern]);
 
+    // Whether the text can be the value as it is. Longer text is not a code,
+    // and cutting it would complete the input with a wrong one
+    const isValidValue = useCallback(
+      (text: string) =>
+        text.length <= maxLength && (!regexp || regexp.test(text)),
+      [maxLength, regexp]
+    );
+
     // Get paste transformer function
     const pasteTransformFn = useMemo(() => {
-      return pasteTransformer ?? defaultPasteTransformer(maxLength);
-    }, [pasteTransformer, maxLength]);
+      if (pasteTransformer) return pasteTransformer;
 
-    // Handle text change
-    const onChangeText = useCallback(
+      const extractDigits = defaultPasteTransformer(maxLength);
+      // The default only finds digits, so keep other text that fits the pattern
+      return (text: string) =>
+        extractDigits(text) || (regexp && isValidValue(text) ? text : '');
+    }, [pasteTransformer, maxLength, regexp, isValidValue]);
+
+    const transformPaste = useCallback(
       (text: string) => {
         // Detect paste operation: if text length increases by more than 1 character
         // it's likely a paste operation rather than normal typing
         const isPaste = text.length > value.length + 1;
-        const transformedText =
-          isPaste && pasteTransformFn ? pasteTransformFn(text) : text;
-        // Slice the text to the maxLength as we're not limiting the input length to handle paste properly
-        const newValue = transformedText.slice(0, maxLength);
+        return isPaste ? pasteTransformFn(text) : text;
+      },
+      [pasteTransformFn, value.length]
+    );
+
+    const applyText = useCallback(
+      (text: string) => {
+        const newValue = text.slice(0, maxLength);
         // Validate against pattern if provided
         if (newValue.length > 0 && regexp && !regexp.test(newValue)) {
           return;
@@ -149,7 +165,24 @@ const Root = forwardRef<RootRef, RootProps>(
           onComplete?.(newValue);
         }
       },
-      [maxLength, regexp, setValue, onComplete, pasteTransformFn, value.length]
+      [maxLength, regexp, setValue, onComplete]
+    );
+
+    // Handle text change
+    const onChangeText = useCallback(
+      (text: string) => {
+        // Without a native limit (see `maxLength` below), ignore text added to
+        // a full input as the limit would
+        if (value.length >= maxLength && text.length > value.length) return;
+
+        // Cut text added to a started code as the limit would. Cutting it after
+        // the transformer could complete the input with a wrong code
+        const isAddedText = value.length > 0 && text.startsWith(value);
+        applyText(
+          transformPaste(isAddedText ? text.slice(0, maxLength) : text)
+        );
+      },
+      [applyText, transformPaste, maxLength, value]
     );
 
     // --------------------------------------------------
@@ -193,13 +226,26 @@ const Root = forwardRef<RootRef, RootProps>(
       ref,
       () => ({
         setValue: (newValue: string) => {
-          onChangeText(newValue);
+          const text = transformPaste(newValue);
+          // The default transformer returns an empty string for anything but a
+          // full code, which must not clear a partial value set on purpose
+          const shouldKeepValue =
+            !text && !pasteTransformer && isValidValue(newValue);
+          applyText(shouldKeepValue ? newValue : text);
         },
         focus,
         blur,
         clear,
       }),
-      [focus, blur, clear, onChangeText]
+      [
+        focus,
+        blur,
+        clear,
+        applyText,
+        transformPaste,
+        pasteTransformer,
+        isValidValue,
+      ]
     );
 
     // --------------------------------------------------
@@ -304,7 +350,11 @@ const Root = forwardRef<RootRef, RootProps>(
             onChangeText={onChangeText}
             onFocus={onFocus}
             onBlur={onBlur}
-            maxLength={maxLength}
+            /**
+             * The native limit cuts pasted text before `onChangeText` runs, so a
+             * custom transformer would only see the start of "123-456".
+             */
+            maxLength={pasteTransformer ? undefined : maxLength}
             inputMode={inputMode}
             /**
              * On iOS if the input has an opacity of 0, we can't paste text into it.

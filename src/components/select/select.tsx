@@ -601,6 +601,7 @@ const SelectContentDialog = forwardRef<
 >(
   (
     {
+      className,
       classNames,
       styles,
       style,
@@ -620,7 +621,9 @@ const SelectContentDialog = forwardRef<
     const { wrapper, content } = selectClassNames.dialogContent();
 
     const wrapperClassName = wrapper({ className: classNames?.wrapper });
-    const contentClassName = content({ className: classNames?.content });
+    const contentClassName = content({
+      className: [className, classNames?.content],
+    });
 
     const dragContainerRef = useRef<ViewRef>(null);
 

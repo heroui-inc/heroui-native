@@ -267,7 +267,7 @@ export function useSkeletonShimmerAnimation(options: {
 
   // Calculate default highlight color based on theme
   const defaultHighlightColor = useMemo(() => {
-    return theme === 'dark'
+    return theme.endsWith('dark')
       ? colorKit
           .setAlpha(
             colorKit.increaseBrightness(themeColorBackground, 10).hex(),

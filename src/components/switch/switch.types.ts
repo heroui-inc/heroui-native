@@ -29,7 +29,7 @@ export type SwitchRootAnimation = AnimationRoot<{
   scale?: AnimationValue<{
     /**
      * Scale values [unpressed, pressed]
-     * @default [1, 0.95]
+     * @default [1, 0.96]
      */
     value?: [number, number];
     /**

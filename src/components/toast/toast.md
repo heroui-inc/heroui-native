@@ -162,7 +162,7 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 Configure toast behavior globally using `HeroUINativeProvider` config prop. Global configs serve as defaults for all toasts unless overridden locally.
 
-> **Note**: For complete provider configuration options, see the [Provider documentation](../../providers/hero-ui-native/provider.md).
+> **Note**: For complete provider configuration options, see the [Provider documentation](../../../docs/provider.md).
 
 ### Insets
 

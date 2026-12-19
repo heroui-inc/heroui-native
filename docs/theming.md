@@ -64,7 +64,7 @@ function ThemeToggle() {
 }
 ```
 
-> **Note**: See [Colors](./colors) for the complete color palette and visual reference.
+> **Note**: See [Colors](./colors.md) for the complete color palette and visual reference.
 
 **Create your own theme:**
 
@@ -348,11 +348,11 @@ HeroUI defines three types of variables:
 2. **Theme Variables** — Colors that change between light/dark themes
 3. **Calculated Variables** — Automatically generated hover (pressed) states and size variants
 
-For a complete reference, see: [Colors Documentation](./colors), [Default Theme Variables](./variables.css), [Shared Theme Utilities](./theme.css)
+For a complete reference, see: [Colors Documentation](./colors.md), [Default Theme Variables](../src/styles/variables.css), [Shared Theme Utilities](../src/styles/theme.css)
 
 **Calculated variables (Tailwind):**
 
-We use Tailwind's `@theme` directive to automatically create calculated variables for hover (pressed) states and radius variants. These are defined in [theme.css](./theme.css):
+We use Tailwind's `@theme` directive to automatically create calculated variables for hover (pressed) states and radius variants. These are defined in [theme.css](../src/styles/theme.css):
 
 ```css
 @theme inline static {

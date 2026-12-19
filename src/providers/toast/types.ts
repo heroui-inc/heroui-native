@@ -297,7 +297,7 @@ export interface ToastManager {
    *
    * @example
    * ```tsx
-   * const toast = useToast();
+   * const { toast } = useToast();
    *
    * // Simple string (usage pattern 1)
    * toast.show('This is toast');
@@ -333,7 +333,7 @@ export interface ToastManager {
    *
    * @example
    * ```tsx
-   * const toast = useToast();
+   * const { toast } = useToast();
    *
    * toast.hide();                    // Hide the last toast
    * toast.hide('all');               // Hide all toasts

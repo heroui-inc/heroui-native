@@ -296,24 +296,23 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### Popover
 
-| prop            | type                          | default     | description                                                                                    |
-| --------------- | ----------------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
-| `children`      | `ReactNode`                   | -           | Children elements to be rendered inside the popover                                            |
-| `isOpen`        | `boolean`                     | -           | Whether the popover is open (controlled mode)                                                  |
-| `isDefaultOpen` | `boolean`                     | -           | The open state of the popover when initially rendered (uncontrolled mode)                      |
-| `onOpenChange`  | `(isOpen: boolean) => void`   | -           | Callback when the popover open state changes                                                   |
-| `animation`     | `AnimationRootDisableAll`     | -           | Animation configuration. Can be `false`, `"disabled"`, `"disable-all"`, `true`, or `undefined` |
-| `presentation`  | `'popover' \| 'bottom-sheet'` | `'popover'` | Presentation mode for the popover content                                                      |
-| `asChild`       | `boolean`                     | `false`     | Whether to render as a child element                                                           |
-| `...ViewProps`  | `ViewProps`                   | -           | All standard React Native View props are supported                                             |
+| prop            | type                          | default     | description                                                               |
+| --------------- | ----------------------------- | ----------- | ------------------------------------------------------------------------- |
+| `children`      | `ReactNode`                   | -           | Children elements to be rendered inside the popover                       |
+| `isOpen`        | `boolean`                     | -           | Whether the popover is open (controlled mode)                             |
+| `isDefaultOpen` | `boolean`                     | -           | The open state of the popover when initially rendered (uncontrolled mode) |
+| `onOpenChange`  | `(isOpen: boolean) => void`   | -           | Callback when the popover open state changes                              |
+| `animation`     | `AnimationRootDisableAll`     | -           | Animation configuration. Can be `"disable-all"` or `undefined`            |
+| `presentation`  | `'popover' \| 'bottom-sheet'` | `'popover'` | Presentation mode for the popover content                                 |
+| `asChild`       | `boolean`                     | `false`     | Whether to render as a child element                                      |
+| `...ViewProps`  | `ViewProps`                   | -           | All standard React Native View props are supported                        |
 
 #### AnimationRootDisableAll
 
 Animation configuration for popover root component. Can be:
 
-- `false` or `"disabled"`: Disable only root animations
 - `"disable-all"`: Disable all animations including children
-- `true` or `undefined`: Use default animations
+- `undefined`: Use default animations
 
 ### Popover.Trigger
 
@@ -321,7 +320,7 @@ Animation configuration for popover root component. Can be:
 | ------------------- | ---------------- | ------- | ------------------------------------------------------- |
 | `children`          | `ReactNode`      | -       | The trigger element content                             |
 | `className`         | `string`         | -       | Additional CSS classes for the trigger                  |
-| `asChild`           | `boolean`        | `true`  | Whether to render as a child element                    |
+| `asChild`           | `boolean`        | `false` | Whether to render as a child element                    |
 | `...PressableProps` | `PressableProps` | -       | All standard React Native Pressable props are supported |
 
 ### Popover.Portal
@@ -372,7 +371,7 @@ Animation configuration for popover overlay component. Can be:
 | `width`                   | `number \| 'trigger' \| 'content-fit' \| 'full'` | `'content-fit'` | Width sizing strategy for the content                                                                   |
 | `placement`               | `'top' \| 'bottom' \| 'left' \| 'right'`         | `'bottom'`      | Placement of the popover relative to trigger                                                            |
 | `align`                   | `'start' \| 'center' \| 'end'`                   | `'center'`      | Alignment along the placement axis                                                                      |
-| `avoidCollisions`         | `boolean`                                        | `true`          | Whether to flip placement when close to viewport edges                                                  |
+| `avoidCollisions`         | `boolean`                                        | `true`          | Whether to reposition to avoid screen edges                                                             |
 | `offset`                  | `number`                                         | `9`             | Distance from trigger element in pixels                                                                 |
 | `alignOffset`             | `number`                                         | `0`             | Offset along the alignment axis in pixels                                                               |
 | `disablePositioningStyle` | `boolean`                                        | `false`         | Whether to disable automatic positioning styles                                                         |

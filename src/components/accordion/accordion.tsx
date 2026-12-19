@@ -142,6 +142,9 @@ const Root = forwardRef<ViewRef, AccordionRootProps>((props, ref) => {
       <Background />
     ) : null;
 
+  // `toArray` skips `false`, `null` and `undefined`, unlike `Children.count`
+  const items = Children.toArray(children);
+
   return (
     <AnimationSettingsProvider value={animationSettingsContextValue}>
       <AccordionAnimationProvider value={animationContextValue}>
@@ -154,10 +157,10 @@ const Root = forwardRef<ViewRef, AccordionRootProps>((props, ref) => {
             {...restProps}
           >
             {backgroundElement}
-            {Children.map(children, (child, index) => (
+            {Children.map(items, (child, index) => (
               <>
                 {child}
-                {!hideSeparator && index < Children.count(children) - 1 && (
+                {!hideSeparator && index < items.length - 1 && (
                   <Animated.View
                     className={separatorClassName}
                     style={styles?.separator}

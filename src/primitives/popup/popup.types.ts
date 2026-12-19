@@ -1,0 +1,200 @@
+import type { ReactNode } from 'react';
+import type { ReadonlySignal, Signal } from '../../helpers/internal/store';
+import type {
+  Insets,
+  PressableRef,
+  RenderablePressableProps,
+  RenderableViewProps,
+  ViewRef,
+} from '../../helpers/internal/types';
+import type { PopupDismissReason } from './popup.layers';
+import type {
+  PopupAlign,
+  PopupPosition,
+  PopupRect,
+  PopupSide,
+} from './popup.position';
+
+/**
+ * How the content is shown:
+ * - `popover`: a card anchored to the trigger
+ * - `dialog`: a card centered on the screen
+ * - `bottom-sheet`: a native sheet
+ */
+export type PopupPresentation = 'popover' | 'dialog' | 'bottom-sheet';
+
+/**
+ * Where a popup is between closed and open:
+ * - `closed`: the content is not mounted
+ * - `opening`: mounted with its hidden look, being measured and placed
+ * - `open`: placed, with its open look
+ * - `closing`: back to its hidden look, until the exit has run
+ */
+export type PopupPhase = 'closed' | 'opening' | 'open' | 'closing';
+
+/** A native view (or DOM node on web) that can be measured */
+export interface PopupNode {
+  getBoundingClientRect?: () => {
+    x?: number;
+    y?: number;
+    left?: number;
+    top?: number;
+    width: number;
+    height: number;
+  };
+  offsetWidth?: number;
+  offsetHeight?: number;
+  measureInWindow?: (
+    callback: (x: number, y: number, width: number, height: number) => void
+  ) => void;
+}
+
+export interface PopupPoint {
+  x: number;
+  y: number;
+}
+
+/** Settings of a popup that its parts read */
+export interface PopupConfig {
+  presentation: PopupPresentation;
+  isDisabled: boolean;
+  isDismissable: boolean;
+  /**
+   * An outside press closes the outermost popup of the stack instead of
+   * this one (a sub-menu card: a press beside every card closes the menu)
+   */
+  outsideClosesRoot: boolean;
+}
+
+/** State of one popup, shared by its parts. The object never changes. */
+export interface PopupStore {
+  nativeID: string;
+  isOpen: ReadonlySignal<boolean>;
+  phase: Signal<PopupPhase>;
+  /** Where the anchored content is; `null` until it is placed */
+  position: Signal<PopupPosition | null>;
+  /** The anchor, in the layer's coordinates, as last measured */
+  anchorRect: Signal<PopupRect | null>;
+  /** The placed content, in the layer's coordinates */
+  contentRect: Signal<PopupRect | null>;
+  /** How many popups opened from this one's content are open */
+  nestedDepth: Signal<number>;
+  config: Signal<PopupConfig>;
+  /** The popup this one was opened from, when it sits in another's content */
+  parent: PopupStore | null;
+  /** The outermost popup of the stack this one belongs to */
+  root: PopupStore;
+  anchorRef: { current: PopupNode | null };
+  layerRef: { current: PopupNode | null };
+  /**
+   * How long the exit takes, in milliseconds: the content stays mounted
+   * for it. `0` unmounts at once. The longest of {@link exits}.
+   */
+  exitDuration: { current: number };
+  /** Exit time of each part that animates, see `registerPopupExit` */
+  exits: Map<object, number>;
+  open: () => void;
+  close: () => void;
+  toggle: () => void;
+  /** Closes without an exit: the content already left the screen (a swipe) */
+  closeImmediately: () => void;
+  /**
+   * A close the user asked for outside the popup's own controls. `point`
+   * is where an outside press landed, in the layer's coordinates.
+   */
+  dismiss: (reason: PopupDismissReason, point?: PopupPoint) => void;
+  /** The content is placed: `opening` becomes `open` */
+  markPlaced: () => void;
+}
+
+export interface PopupRootOptions {
+  isOpen?: boolean;
+  isDefaultOpen?: boolean;
+  onOpenChange?: (isOpen: boolean) => void;
+  isDisabled?: boolean;
+  /**
+   * Whether an outside press, the Android back button and the accessibility
+   * escape gesture close the popup. In the dialog presentation it also
+   * decides whether the content can be swiped away.
+   * @default true
+   */
+  isDismissable?: boolean;
+  /** @default 'popover' */
+  presentation?: PopupPresentation;
+  /** See {@link PopupConfig.outsideClosesRoot} */
+  outsideClosesRoot?: boolean;
+}
+
+export type PopupRootProps = RenderableViewProps & PopupRootOptions;
+
+export type PopupTriggerProps = Omit<RenderablePressableProps, 'disabled'> & {
+  isDisabled?: boolean;
+  ref?: React.Ref<PopupTriggerRef>;
+};
+
+export type PopupTriggerRef = PressableRef & {
+  open: () => void;
+  close: () => void;
+};
+
+export interface PopupPortalProps {
+  /** Keeps the content mounted while the popup is closed */
+  forceMount?: true | undefined;
+  /** Host to render into, see `Portal` */
+  hostName?: string;
+  /** @internal */
+  inPlace?: boolean;
+  children: ReactNode;
+}
+
+export type PopupLayerProps = Omit<RenderableViewProps, 'render'> & {
+  /**
+   * What screen readers call the area around the content that closes the
+   * popup
+   * @default 'Dismiss'
+   */
+  dismissLabel?: string;
+  ref?: React.Ref<ViewRef>;
+};
+
+export type PopupContentSizing = 'trigger' | 'content-fit' | 'full' | number;
+
+export interface PopupPositionerOptions {
+  /** @default 'bottom' */
+  placement?: PopupSide;
+  /** @default 'start' */
+  align?: PopupAlign;
+  /** @default 0 */
+  offset?: number;
+  /** @default 0 */
+  alignOffset?: number;
+  /** @default true */
+  avoidCollisions?: boolean;
+  insets?: Insets;
+  /** @default 'content-fit' */
+  width?: PopupContentSizing;
+  /** See `PopupPositionInput.overlap` */
+  overlap?: boolean;
+  /** See `PopupPositionInput.overlapX` */
+  overlapX?: number;
+  /** See `PopupPositionInput.minMainSize` */
+  minMainSize?: number;
+  /** Leaves the placement to the app's own `style` */
+  disablePositioningStyle?: boolean;
+}
+
+export type PopupContentProps = RenderableViewProps & {
+  ref?: React.Ref<ViewRef>;
+};
+
+export type PopupCloseProps = RenderablePressableProps & {
+  ref?: React.Ref<PressableRef>;
+};
+
+export type {
+  PopupAlign,
+  PopupDismissReason,
+  PopupPosition,
+  PopupRect,
+  PopupSide,
+};

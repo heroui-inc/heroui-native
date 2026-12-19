@@ -1,35 +1,33 @@
 import type { ReactNode } from 'react';
 import type { StyleProp, TextProps, ViewProps, ViewStyle } from 'react-native';
-import type { SharedValue } from 'react-native-reanimated';
-import type { FullWindowOptions } from '../../helpers/internal/components';
 import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
 import type {
-  BaseBottomSheetContentProps,
+  PopupAnchoredContentProps,
+  PopupDialogContentProps,
   PopupOverlayAnimation,
-  PopupPopoverContentAnimation,
-} from '../../helpers/internal/types';
-import type * as PopoverPrimitivesTypes from '../../primitives/popover/popover.types';
+  PopupPresenceAnimation,
+  PopupState,
+  PopupStyledOverlayProps,
+  PopupStyledPortalProps,
+  PopupStyledTriggerProps,
+} from '../../helpers/internal/popup';
+import type { BaseBottomSheetContentProps } from '../../helpers/internal/types';
+import type {
+  PopupPresentation,
+  PopupRootProps,
+  PopupTriggerRef,
+} from '../../primitives/popup';
 import type { CloseButtonProps } from '../close-button/close-button.types';
-
-/**
- * Context value for popover animation state
- */
-export interface PopoverAnimationContextValue {
-  /** Animation progress shared value (0=idle, 1=open, 2=close) */
-  progress: SharedValue<number>;
-  /** Dragging state shared value */
-  isDragging: SharedValue<boolean>;
-}
 
 /**
  * Ref type for the Popover Trigger component
  */
-export type PopoverTriggerRef = PopoverPrimitivesTypes.TriggerRef;
+export type PopoverTriggerRef = PopupTriggerRef;
 
 /**
- * Presentation mode for the popover content
+ * How the popover's content is presented
  */
-export type PopoverPresentation = 'popover' | 'bottom-sheet';
+export type PopoverPresentation = PopupPresentation;
 
 /**
  * Popover placement options
@@ -42,152 +40,106 @@ export type PopoverPlacement = 'top' | 'bottom' | 'left' | 'right';
 export type PopoverAlign = 'start' | 'center' | 'end';
 
 /**
- * Popover context value with presentation and placement
- */
-export interface PopoverContentContextValue {
-  /**
-   * Current placement of the popover
-   */
-  placement?: PopoverPlacement;
-}
-
-/**
  * Popover Root component props
  */
-export interface PopoverRootProps extends PopoverPrimitivesTypes.RootProps {
+export interface PopoverRootProps extends PopupRootProps {
   /**
    * The content of the popover
    */
   children?: ReactNode;
   /**
-   * `'disable-all'`: no motion for the popover and every part inside it
+   * `'disable-all'` turns motion off for the popover and every part
+   * inside it
    */
   animation?: MotionDisableAllAnimation;
 }
 
 /**
- * Popover Trigger component props
+ * Popover Trigger component props. The trigger carries `data-open` and
+ * `data-disabled`; by default it scales down while the popover is open
+ * (`data-[open=true]:scale-100` keeps it still).
  */
-export interface PopoverTriggerProps
-  extends PopoverPrimitivesTypes.TriggerProps {
-  /**
-   * The trigger element content
-   */
-  children?: ReactNode;
-  /**
-   * Classes for the trigger. Each state is a data attribute: `data-open`,
-   * `data-disabled` (the trigger's `isDisabled` or the root's). With
-   * `render` the rendered element receives them.
-   *
-   * @example
-   * <Popover.Trigger className="data-[open=true]:opacity-70" />
-   */
-  className?: string;
-}
+export interface PopoverTriggerProps extends PopupStyledTriggerProps {}
 
 /**
  * Popover Portal component props
  */
-export interface PopoverPortalProps
-  extends Omit<PopoverPrimitivesTypes.PortalProps, 'inPlace'> {
-  /**
-   * Render in react-native-screens' full-window overlay on iOS, so the popover
-   * shows above everything in the window, including native modals (formSheet,
-   * pageSheet, React Native `Modal`) and their navigation headers. Pass an
-   * object for overlay options.
-   *
-   * While open, the overlay sits above the app, so the React Native element
-   * inspector can't select elements behind it.
-   *
-   * Inside a native modal, an anchored popover is positioned relative to the
-   * window while its trigger is measured relative to the modal, so it can
-   * open away from its trigger. Prefer `PortalScope` there.
-   *
-   * Has no effect on Android, or on iOS without react-native-screens: there
-   * the content renders through the portal (inside native modals, wrap the
-   * modal's root with `PortalScope`).
-   * @default false
-   * @platform ios
-   */
-  fullWindow?: boolean | FullWindowOptions;
-
-  /**
-   * Additional CSS class for the portal container
-   */
-  className?: string;
-  /**
-   * The portal content
-   */
-  children: ReactNode;
-}
+export interface PopoverPortalProps extends PopupStyledPortalProps {}
 
 /**
- * Popover Overlay component props
+ * Popover Overlay component props. The overlay is visual only: the popover
+ * closes on an outside press with or without it.
  */
-export interface PopoverOverlayProps
-  extends PopoverPrimitivesTypes.OverlayProps {
+export interface PopoverOverlayProps extends PopupStyledOverlayProps {
   /**
-   * Classes for the overlay. Its strength is its color (`bg-black/40`).
-   * In the dialog and bottom-sheet presentations its opacity follows the
-   * content and the swipe, on a view around the overlay, so `opacity-*`
-   * classes and `style` here still apply; `animation={false}` keeps it fully
-   * shown while open.
+   * Motion of the overlay's fade, see {@link PopupOverlayAnimation}
    */
-  className?: string;
-  /** How the overlay appears and goes, see {@link PopupOverlayAnimation} */
   animation?: PopupOverlayAnimation;
 }
 
 /**
- * Props for the Popover.ContentBackground sub-component.
- * Generic absolute-fill container behind the popover content. When no
- * `children` are given, the active library theme decides the default
- * content (e.g. a frosted-glass blur layer when the theme is `glass`).
+ * Popover Content Background component props
  */
 export type PopoverContentBackgroundProps = ViewProps & {
-  /** Additional CSS classes */
+  /**
+   * Additional CSS classes for the content background
+   */
   className?: string;
 };
 
 /**
- * Popover Content props for 'popover' presentation
+ * Motion of the popover content, see {@link PopupPresenceAnimation}
+ */
+export type PopoverContentAnimation = PopupPresenceAnimation;
+
+/**
+ * Popover Content props for the 'popover' presentation
  */
 export interface PopoverContentPopoverProps
-  extends PopoverPrimitivesTypes.ContentProps {
+  extends Omit<PopupAnchoredContentProps, 'base' | 'overlap' | 'overlapX'> {
   /**
-   * Presentation mode for the popover content
+   * Selects this set of props. The presentation itself is set on
+   * `Popover`.
    */
-  presentation: 'popover';
+  presentation?: 'popover';
   /**
-   * Classes for the content container. It carries `data-ready` (`false`
-   * while it is measured and placed), so `data-[ready=false]:*` restyles
-   * the look the entrance starts from.
-   */
-  className?: string;
-  /**
-   * The popover content
-   */
-  children?: ReactNode;
-  /**
-   * Background layer rendered behind the popover content.
-   * - `undefined` (default): renders `Popover.ContentBackground`, whose
-   *   content is decided by the active library theme
-   * - custom node: replaces the default layer entirely (wrap content in
-   *   `Popover.ContentBackground` to keep the absolute-fill and clipping)
-   * - `null`: removes the background layer
+   * Background layer rendered behind the content. Defaults to
+   * `<Popover.ContentBackground />`, which follows the library theme;
+   * `null` removes it.
    */
   background?: ReactNode;
-  /** How the content enters and exits, see {@link PopupPopoverContentAnimation} */
-  animation?: PopupPopoverContentAnimation;
+  /**
+   * Motion of the content's entrance and exit. The content carries
+   * `data-open`: `data-[open=false]:` classes are its hidden look.
+   */
+  animation?: PopoverContentAnimation;
 }
 
 /**
- * Popover Content props for 'bottom-sheet' presentation
+ * Popover Content props for the 'dialog' presentation
+ */
+export interface PopoverContentDialogProps
+  extends Omit<PopupDialogContentProps, 'base'> {
+  /**
+   * Selects the dialog's props. The presentation itself is set on
+   * `Popover`.
+   */
+  presentation: 'dialog';
+  /**
+   * Background layer rendered behind the content. Defaults to
+   * `<Popover.ContentBackground />`; `null` removes it.
+   */
+  background?: ReactNode;
+}
+
+/**
+ * Popover Content props for the 'bottom-sheet' presentation
  */
 export interface PopoverContentBottomSheetProps
   extends BaseBottomSheetContentProps {
   /**
-   * Presentation mode for the popover
+   * Selects the bottom sheet's props. The presentation itself is set on
+   * `Popover`.
    */
   presentation: 'bottom-sheet';
 }
@@ -197,13 +149,11 @@ export interface PopoverContentBottomSheetProps
  */
 export type PopoverContentProps =
   | PopoverContentPopoverProps
+  | PopoverContentDialogProps
   | PopoverContentBottomSheetProps;
 
 /**
  * Popover Close component props
- *
- * Extends CloseButtonProps, allowing full override of all close button props.
- * Automatically handles popover close functionality when pressed.
  */
 export type PopoverCloseProps = CloseButtonProps;
 
@@ -212,7 +162,7 @@ export type PopoverCloseProps = CloseButtonProps;
  */
 export interface PopoverTitleProps extends TextProps {
   /**
-   * Additional CSS class for the title
+   * Additional CSS classes for the title
    */
   className?: string;
 }
@@ -222,7 +172,7 @@ export interface PopoverTitleProps extends TextProps {
  */
 export interface PopoverDescriptionProps extends TextProps {
   /**
-   * Additional CSS class for the description
+   * Additional CSS classes for the description
    */
   className?: string;
 }
@@ -230,22 +180,22 @@ export interface PopoverDescriptionProps extends TextProps {
 /**
  * Return type for the usePopover hook
  */
-export type UsePopoverReturn = PopoverPrimitivesTypes.IRootContext;
+export type UsePopoverReturn = PopupState;
 
 /**
  * Popover Arrow component props
  */
 export interface PopoverArrowProps {
   /**
-   * The arrow content
+   * Custom arrow content, in place of the default SVG
    */
   children?: ReactNode;
   /**
-   * Style for the arrow
+   * Style for the arrow container
    */
   style?: StyleProp<ViewStyle>;
   /**
-   * Additional CSS class for the arrow
+   * Additional CSS classes for the arrow container
    */
   className?: string;
   /**
@@ -259,53 +209,37 @@ export interface PopoverArrowProps {
    */
   width?: number;
   /**
-   * Fill color of the arrow; wins over `fillClassName`
+   * Fill color of the arrow. Wins over `fillClassName`
    */
   fill?: string;
   /**
-   * Stroke (border) color of the arrow; wins over `strokeClassName`
+   * Stroke (border) color of the arrow. Wins over `strokeClassName`
    */
   stroke?: string;
   /**
-   * Classes for the arrow's fill: an `accent-*` class becomes its color.
-   * Match it to the content's background.
+   * Class that sets the arrow's fill: an `accent-*` class becomes the color
    * @default 'accent-overlay'
    */
   fillClassName?: string;
   /**
-   * Classes for the arrow's stroke: an `accent-*` class becomes its color.
-   * Match it to the content's border.
+   * Class that sets the arrow's stroke: an `accent-*` class becomes the
+   * color
    * @default 'accent-border'
    */
   strokeClassName?: string;
   /**
-   * Stroke width of the arrow border in pixels
+   * Stroke width of the arrow border
    * @default 1
    */
   strokeWidth?: number;
   /**
-   * Baseline inset in pixels for stroke alignment (defaults to 1)
-   * Set this to match the popover's border width so the arrow stroke
-   * aligns seamlessly with the popover border. For example, if your
-   * popover has a 2px border, set this to 2
+   * Baseline inset in pixels for stroke alignment
+   * @default 1
    */
   strokeBaselineInset?: number;
   /**
-   * Placement of the popover (inherited from content)
+   * Side of the trigger the arrow points from. Defaults to the side the
+   * content ended on, after a flip.
    */
   placement?: PopoverPlacement;
-}
-
-/**
- * Return type for the usePopoverAnimation hook
- */
-export interface UsePopoverAnimationReturn {
-  /**
-   * Animation progress shared value (0=idle, 1=open, 2=close)
-   */
-  progress: SharedValue<number>;
-  /**
-   * Dragging state shared value
-   */
-  isDragging: SharedValue<boolean>;
 }

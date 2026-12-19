@@ -1,7 +1,3 @@
-import {
-  POPOVER_CONTENT_MOTION,
-  type PopupPopoverContentChannel,
-} from '../../helpers/internal/hooks/use-popup-popover-content-motion';
 import type { MotionDefaults } from '../../helpers/internal/motion';
 import type { MenuItemChannel } from './menu.types';
 
@@ -52,15 +48,3 @@ export const ITEM_MOTION: MotionDefaults<MenuItemChannel> = {
   backgroundColor: { duration: 150 },
   transform: { duration: 150 },
 };
-
-/**
- * Content once a sub-menu has opened: the scale behind it. v1's `withSpring`
- * with Reanimated's default config (stiffness 900, damping 120, mass 4) as a
- * period and a bounce, rounded to 5 ms (418.9 → 420). The entrance keeps
- * {@link POPOVER_CONTENT_MOTION}.
- */
-export const CONTENT_SUBMENU_MOTION: MotionDefaults<PopupPopoverContentChannel> =
-  {
-    ...POPOVER_CONTENT_MOTION,
-    transform: { duration: 420, bounce: 0 },
-  };

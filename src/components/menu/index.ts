@@ -12,7 +12,7 @@ export type {
   MenuContentAnimation,
   MenuContentBackgroundProps,
   MenuContentBottomSheetProps,
-  MenuContentContextValue,
+  MenuContentDialogProps,
   MenuContentPopoverProps,
   MenuContentProps,
   MenuGroupProps,

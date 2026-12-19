@@ -3,11 +3,8 @@ export { subMenuClassNames } from './sub-menu.styles';
 export type {
   SubMenuBackgroundProps,
   SubMenuContentAnimation,
-  SubMenuContentChannel,
   SubMenuContentProps,
   SubMenuContentRef,
-  SubMenuRootAnimation,
-  SubMenuRootChannel,
   SubMenuRootProps,
   SubMenuRootRef,
   SubMenuTriggerAnimation,

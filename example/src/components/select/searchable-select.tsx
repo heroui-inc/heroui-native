@@ -95,10 +95,7 @@ export function SearchableSelect() {
         />
       </Select.Trigger>
       <Select.Portal>
-        <Select.Overlay
-          className="bg-transparent"
-          onPress={() => KeyboardController.dismiss()}
-        />
+        <Select.Overlay className="bg-transparent" />
         <Select.Content presentation="popover" width="trigger">
           {US_STATES.filter((state) =>
             state.label.toLowerCase().includes(searchQuery.toLowerCase())

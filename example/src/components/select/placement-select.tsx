@@ -93,9 +93,10 @@ const PlacementContentList: FC<PlacementContentListProps> = memo(
 
 const PlacementContent = () => {
   const { value } = useSelect();
+  const selectedValue = (Array.isArray(value) ? value[0] : value)?.value;
 
   const valueIndex = useMemo(
-    () => US_STATES.findIndex((item) => item.value === (value?.value ?? 'CA')),
+    () => US_STATES.findIndex((item) => item.value === (selectedValue ?? 'CA')),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );

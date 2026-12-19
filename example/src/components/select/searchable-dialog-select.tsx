@@ -7,7 +7,6 @@ import {
   KeyboardAvoidingView,
   KeyboardController,
 } from 'react-native-keyboard-controller';
-import { Easing, FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '../../contexts/app-theme-context';
 import { AppText } from '../app-text';
@@ -83,8 +82,8 @@ const SearchableSelectContent = () => {
         }}
         style={{ marginTop: insetTop, height: maxDialogHeight }}
         animation={{
-          entering: FadeInDown.duration(250).easing(Easing.out(Easing.ease)),
-          exiting: FadeOutDown.duration(200).easing(Easing.in(Easing.ease)),
+          entering: { duration: 250, easing: 'ease-out' },
+          exiting: { duration: 200, easing: 'ease-in' },
         }}
       >
         <View className="flex-row items-center justify-between mb-2">

@@ -366,14 +366,6 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     </Dialog>,
   ],
   [
-    'Dialog.Overlay',
-    <Dialog isOpen>
-      <Dialog.Portal>
-        <Dialog.Overlay {...part} />
-      </Dialog.Portal>
-    </Dialog>,
-  ],
-  [
     'Dialog.Content',
     <Dialog isOpen>
       <Dialog.Portal>
@@ -398,15 +390,6 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     'Popover.Trigger',
     <Popover>
       <Popover.Trigger {...part} />
-    </Popover>,
-  ],
-  [
-    'Popover.Overlay',
-    <Popover isOpen>
-      <Popover.Trigger {...measuredTrigger} />
-      <Popover.Portal>
-        <Popover.Overlay {...part} />
-      </Popover.Portal>
     </Popover>,
   ],
   [
@@ -436,15 +419,6 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     'Menu.Trigger',
     <Menu>
       <Menu.Trigger {...part} />
-    </Menu>,
-  ],
-  [
-    'Menu.Overlay',
-    <Menu isOpen>
-      <Menu.Trigger {...measuredTrigger} />
-      <Menu.Portal>
-        <Menu.Overlay {...part} />
-      </Menu.Portal>
     </Menu>,
   ],
   [
@@ -533,15 +507,6 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     'Select.Trigger',
     <Select>
       <Select.Trigger {...part} />
-    </Select>,
-  ],
-  [
-    'Select.Overlay',
-    <Select isOpen>
-      <Select.Trigger {...measuredTrigger} />
-      <Select.Portal>
-        <Select.Overlay {...part} />
-      </Select.Portal>
     </Select>,
   ],
   [

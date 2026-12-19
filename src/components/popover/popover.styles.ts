@@ -4,6 +4,12 @@ import { combineStyles } from '../../helpers/internal/utils';
 
 const portal = tv({
   base: 'popover__portal',
+  variants: {
+    /** The dialog presentation centers its content */
+    isDialog: {
+      true: 'popover__portal--dialog',
+    },
+  },
 });
 
 /**
@@ -12,6 +18,21 @@ const portal = tv({
  * on a view around the overlay, so `opacity-*` classes and `style` here
  * still apply; `animation={false}` keeps it fully shown while open.
  */
+/**
+ * Trigger. It carries `data-open`: by default it scales down while the
+ * popover is open (`popover.css`). With `render`, the class goes to the
+ * rendered element, which keeps its own resting transform.
+ */
+const trigger = tv({
+  base: 'popover__trigger',
+  variants: {
+    /** Rendered by the trigger itself, not through `render` */
+    isStandalone: {
+      true: 'popover__trigger--standalone',
+    },
+  },
+});
+
 const overlay = tv({
   base: 'popover__overlay',
 });
@@ -68,6 +89,7 @@ const arrowStroke = tv({
 });
 
 export const popoverClassNames = combineStyles({
+  trigger,
   portal,
   overlay,
   content,
@@ -81,16 +103,6 @@ export const popoverClassNames = combineStyles({
 });
 
 export const popoverStyleSheet = StyleSheet.create({
-  contentWrapper: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    // Pivot custom scale/rotate Keyframes at the top edge, where the wrapper's
-    // centre was before it filled the portal.
-    transformOrigin: 'top',
-  },
   contentContainer: {
     borderCurve: 'continuous',
   },

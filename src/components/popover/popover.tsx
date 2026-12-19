@@ -1,40 +1,30 @@
-import { createContext, forwardRef, use, useMemo } from 'react';
+import { useMemo, type Ref } from 'react';
 import type { GestureResponderEvent, StyleProp, ViewStyle } from 'react-native';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
-import { cn } from '../../helpers/external/utils';
-import {
-  HeroText,
-  isFullWindow,
-  OverlayLayer,
-  ThemeBackground,
-} from '../../helpers/internal/components';
+import { HeroText, ThemeBackground } from '../../helpers/internal/components';
 import { PopupSheetContent } from '../../helpers/internal/components/popup-sheet-content';
-import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import {
-  usePopupOverlayAnimation,
-  usePopupPopoverContentMotion,
-  usePopupRootAnimation,
-} from '../../helpers/internal/hooks';
-import { createMotionComponent } from '../../helpers/internal/motion';
+  PopupAnchoredContent,
+  PopupDialogContent,
+  PopupOverlay,
+  PopupPortal,
+  PopupRootProviders,
+  PopupTrigger,
+  usePopupState,
+  usePopupSwipeValues,
+} from '../../helpers/internal/popup';
+import { useSignal } from '../../helpers/internal/store';
 import type {
   PressableRef,
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
-import { toDataAttributes } from '../../helpers/internal/utils';
-import * as PopoverPrimitives from '../../primitives/popover';
-import * as PopoverPrimitivesTypes from '../../primitives/popover/popover.types';
-import { useIsInPortalScope } from '../../primitives/portal/portal';
+import * as PopupPrimitives from '../../primitives/popup';
 import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
 import { CloseButton } from '../close-button';
 import { ArrowSvg } from './arrow-svg';
-import {
-  PopoverAnimationProvider,
-  usePopoverAnimation,
-} from './popover.animation';
 import {
   DEFAULT_ALIGN_OFFSET,
   DEFAULT_INSETS,
@@ -47,7 +37,7 @@ import type {
   PopoverCloseProps,
   PopoverContentBackgroundProps,
   PopoverContentBottomSheetProps,
-  PopoverContentContextValue,
+  PopoverContentDialogProps,
   PopoverContentPopoverProps,
   PopoverContentProps,
   PopoverDescriptionProps,
@@ -58,28 +48,17 @@ import type {
   PopoverTriggerProps,
 } from './popover.types';
 
-const AnimatedOverlay = Animated.createAnimatedComponent(
-  PopoverPrimitives.Overlay
-);
-
-const AnimatedContent = Animated.createAnimatedComponent(
-  PopoverPrimitives.Content
-);
+/**
+ * The state of the popover this component is in: `isOpen`, `open()`,
+ * `close()`, `toggle()`, and the side its content ended on.
+ */
+const usePopover = usePopupState;
 
 /**
- * The content resolves `className` before Reanimated sees the style, so its
- * `data-ready` looks (hidden while placed, shown once on screen) run as a
- * CSS transition: the default entrance.
+ * The swipe of the popover's content in the dialog presentation, as shared
+ * values (`progress`, `isDragging`)
  */
-const MotionContent = createMotionComponent(PopoverPrimitives.Content);
-
-/**
- * A custom `entering` plays on mount, once the content is placed (the hidden
- * probe measures the placed look too)
- */
-const PLACED = toDataAttributes({ ready: true });
-
-const usePopover = PopoverPrimitives.useRootContext;
+const usePopoverAnimation = usePopupSwipeValues;
 
 /**
  * The arrow takes its fill and stroke from classes (`fillClassName`,
@@ -91,172 +70,58 @@ const StyledArrowSvg = withUniwind(ArrowSvg, {
   stroke: { fromClassName: 'strokeClassName', styleProperty: 'accentColor' },
 });
 
-const PopoverContentContext = createContext<PopoverContentContextValue>({
-  placement: undefined,
-});
+/** Closest the arrow gets to the content's corners */
+const ARROW_EDGE_INSET = 12;
 
 // --------------------------------------------------
 
-const PopoverRoot = forwardRef<
-  PopoverPrimitivesTypes.RootRef,
-  PopoverRootProps
->(
-  (
-    {
-      children,
-      isOpen: isOpenProp,
-      isDefaultOpen,
-      onOpenChange: onOpenChangeProp,
-      presentation = 'popover',
-      animation,
-      ...props
-    },
-    ref
-  ) => {
-    const { isAllAnimationsDisabled, progress, isDragging } =
-      usePopupRootAnimation({
-        animation,
-      });
-
-    const animationContextValue = useMemo(
-      () => ({
-        progress,
-        isDragging,
-      }),
-      [progress, isDragging]
-    );
-
-    const animationSettingsContextValue = useMemo(
-      () => ({
-        isAllAnimationsDisabled,
-      }),
-      [isAllAnimationsDisabled]
-    );
-
-    return (
-      <AnimationSettingsProvider value={animationSettingsContextValue}>
-        <PopoverAnimationProvider value={animationContextValue}>
-          <PopoverPrimitives.Root
-            ref={ref}
-            presentation={presentation}
-            isOpen={isOpenProp}
-            isDefaultOpen={isDefaultOpen}
-            onOpenChange={onOpenChangeProp}
-            {...props}
-          >
-            {children}
-          </PopoverPrimitives.Root>
-        </PopoverAnimationProvider>
-      </AnimationSettingsProvider>
-    );
-  }
-);
-
-// --------------------------------------------------
-
-const PopoverTrigger = forwardRef<
-  PopoverPrimitivesTypes.TriggerRef,
-  PopoverTriggerProps
->((props, ref) => {
-  const { isOpen, isDisabled: isRootDisabled } = usePopover();
-
-  return (
-    <PopoverPrimitives.Trigger
-      ref={ref}
-      {...props}
-      {...toDataAttributes({
-        open: isOpen,
-        // The root disables every trigger; a trigger can only add to it
-        disabled: Boolean(props.isDisabled || isRootDisabled),
-      })}
-    />
-  );
-});
-
-// --------------------------------------------------
-
-const PopoverPortal = ({
-  className,
+function PopoverRoot({
+  ref,
   children,
-  hostName,
-  fullWindow = false,
+  animation,
   ...props
-}: PopoverPortalProps) => {
-  const { presentation } = usePopover();
-  const isInPortalScope = useIsInPortalScope() && hostName === undefined;
-
-  const portalClassName = popoverClassNames.portal({ className });
-
-  /**
-   * The bottom sheet presents natively above everything, so it renders in
-   * place: no portal and no overlay layer.
-   */
-  if (presentation === 'bottom-sheet') {
-    return (
-      <PopoverPrimitives.Portal hostName={hostName} {...props}>
-        {children}
-      </PopoverPrimitives.Portal>
-    );
-  }
-
+}: PopoverRootProps & { ref?: Ref<ViewRef> }) {
   return (
-    <PopoverPrimitives.Portal
-      hostName={hostName}
-      inPlace={isFullWindow(fullWindow)}
-      {...props}
-    >
-      <OverlayLayer fullWindow={fullWindow} isInPortalScope={isInPortalScope}>
-        <View className={portalClassName} pointerEvents="box-none">
-          {children}
-        </View>
-      </OverlayLayer>
-    </PopoverPrimitives.Portal>
+    <PopupRootProviders animation={animation}>
+      <PopupPrimitives.Root ref={ref} {...props}>
+        {children}
+      </PopupPrimitives.Root>
+    </PopupRootProviders>
   );
-};
+}
 
 // --------------------------------------------------
 
-const PopoverOverlay = forwardRef<
-  PopoverPrimitivesTypes.OverlayRef,
-  PopoverOverlayProps
->(({ className, style, animation, ...props }, ref) => {
-  const { isOpen, presentation } = usePopover();
-
-  const overlayClassName = popoverClassNames.overlay({ className });
-
-  const { rContainerStyle, entering, exiting } = usePopupOverlayAnimation({
-    animation,
+function PopoverTrigger({ className, ...props }: PopoverTriggerProps) {
+  const triggerClassName = popoverClassNames.trigger({
+    isStandalone: !props.render,
+    className,
   });
 
-  // The opacity worklet runs on a view of its own, so the overlay's
-  // className and `style` (an `opacity-*` class, the app's own worklet)
-  // are never overridden
-  const motionStyle = [StyleSheet.absoluteFill, rContainerStyle];
+  return <PopupTrigger className={triggerClassName} {...props} />;
+}
 
-  // The bottom sheet dims the screen natively.
-  if (presentation === 'bottom-sheet') {
-    return null;
-  }
+// --------------------------------------------------
 
-  return (
-    <Animated.View
-      entering={entering}
-      exiting={exiting}
-      style={StyleSheet.absoluteFill}
-      pointerEvents="box-none"
-    >
-      <Animated.View style={motionStyle} pointerEvents="box-none">
-        <AnimatedOverlay
-          ref={ref}
-          className={overlayClassName}
-          style={style}
-          pointerEvents={isOpen ? 'auto' : 'none'}
-          {...props}
-        />
-      </Animated.View>
-    </Animated.View>
-  );
-});
+function PopoverPortal({ className, ...props }: PopoverPortalProps) {
+  const store = PopupPrimitives.usePopupStore();
+  const presentation = useSignal(store.config, (config) => config.presentation);
+
+  const portalClassName = popoverClassNames.portal({
+    isDialog: presentation === 'dialog',
+    className,
+  });
+
+  return <PopupPortal className={portalClassName} {...props} />;
+}
+
+// --------------------------------------------------
+
+function PopoverOverlay({ className, ...props }: PopoverOverlayProps) {
+  const overlayClassName = popoverClassNames.overlay({ className });
+
+  return <PopupOverlay className={overlayClassName} {...props} />;
+}
 
 // --------------------------------------------------
 
@@ -267,10 +132,11 @@ const PopoverOverlay = forwardRef<
  * nothing. Pass `children` to host arbitrary content (gradients, images)
  * with the container's positioning and clipping applied.
  */
-const PopoverContentBackground = forwardRef<
-  ViewRef,
-  PopoverContentBackgroundProps
->(({ className, ...props }, ref) => {
+function PopoverContentBackground({
+  ref,
+  className,
+  ...props
+}: PopoverContentBackgroundProps & { ref?: Ref<ViewRef> }) {
   const contentBackgroundClassName = popoverClassNames.contentBackground({
     className,
   });
@@ -282,164 +148,98 @@ const PopoverContentBackground = forwardRef<
       {...props}
     />
   );
-});
+}
 
 // --------------------------------------------------
 
-const PopoverContentPopover = forwardRef<
-  PopoverPrimitivesTypes.ContentRef,
-  PopoverContentPopoverProps
->(
-  (
-    {
-      placement = 'bottom',
-      align = 'center',
-      avoidCollisions = true,
-      offset = DEFAULT_OFFSET,
-      alignOffset = DEFAULT_ALIGN_OFFSET,
-      className,
-      children,
-      background,
-      style,
-      animation,
-      ...props
-    },
-    ref
-  ) => {
-    const { contentLayout } = usePopover();
+function PopoverContentPopover({
+  ref,
+  placement = 'bottom',
+  align = 'center',
+  offset = DEFAULT_OFFSET,
+  alignOffset = DEFAULT_ALIGN_OFFSET,
+  insets: insetsProp,
+  className,
+  children,
+  background,
+  presentation: _presentation,
+  ...props
+}: PopoverContentPopoverProps & { ref?: Ref<ViewRef> }) {
+  const safeAreaInsets = useSafeAreaInsets();
 
-    const safeAreaInsets = useSafeAreaInsets();
-    const { height: screenHeight } = useWindowDimensions();
+  const insets = useMemo(
+    () =>
+      insetsProp ?? {
+        top: DEFAULT_INSETS.top + safeAreaInsets.top,
+        bottom: DEFAULT_INSETS.bottom + safeAreaInsets.bottom,
+        left: DEFAULT_INSETS.left + safeAreaInsets.left,
+        right: DEFAULT_INSETS.right + safeAreaInsets.right,
+      },
+    [insetsProp, safeAreaInsets]
+  );
 
-    // Initially useRelativePosition returns { position: 'absolute', opacity: 0, top: dimensions.height }
-    // So we need to wait for the content to be ready before showing it
-    const isReady = Boolean(contentLayout?.y && contentLayout.y < screenHeight);
+  const contentClassName = popoverClassNames.content({ className });
 
-    const insets = {
-      top: DEFAULT_INSETS.top + safeAreaInsets.top,
-      bottom: DEFAULT_INSETS.bottom + safeAreaInsets.bottom,
-      left: DEFAULT_INSETS.left + safeAreaInsets.left,
-      right: DEFAULT_INSETS.right + safeAreaInsets.right,
-    };
+  /**
+   * Background layer rendered behind the popover content. `undefined`
+   * falls back to the theme-aware default; `null` removes the layer.
+   */
+  const backgroundElement =
+    background === undefined ? <PopoverContentBackground /> : background;
 
-    const contentClassName = popoverClassNames.content({
-      className,
-    });
-
-    const { motionLayer, isCustomEntering, entering, exiting } =
-      usePopupPopoverContentMotion({
-        placement,
-        offset,
-        animation,
-        isReady,
-        base: popoverStyleSheet.contentContainer,
-      });
-
-    /**
-     * Background layer rendered behind the popover content. `undefined`
-     * falls back to the theme-aware default; `null` removes the layer.
-     */
-    const backgroundElement =
-      background === undefined ? <PopoverContentBackground /> : background;
-
-    const contentChildren = (
-      <>
-        {backgroundElement}
-        {children}
-      </>
-    );
-
-    // Single-mount path: the content subtree is rendered once and its CSS
-    // entrance runs once it has been measured and positioned (`data-ready`).
-    if (!isCustomEntering) {
-      return (
-        <PopoverContentContext value={{ placement }}>
-          {/* The wrapper must fill the portal: Android only dispatches native
-              touches to children inside their parent's bounds, so a
-              zero-height wrapper breaks native scrolling in the content. */}
-          <Animated.View
-            exiting={exiting}
-            collapsable={false}
-            style={popoverStyleSheet.contentWrapper}
-            pointerEvents="box-none"
-          >
-            <MotionContent
-              ref={ref}
-              placement={placement}
-              align={align}
-              avoidCollisions={avoidCollisions}
-              offset={offset}
-              alignOffset={alignOffset}
-              insets={insets}
-              collapsable={false}
-              pointerEvents={isReady ? undefined : 'none'}
-              className={contentClassName}
-              style={style}
-              motionLayer={motionLayer}
-              {...props}
-              {...toDataAttributes({ ready: isReady })}
-            >
-              {contentChildren}
-            </MotionContent>
-          </Animated.View>
-        </PopoverContentContext>
-      );
-    }
-
-    // Fallback path: a custom entering Keyframe was provided, which must fire
-    // on mount, so a hidden probe measures the content before the visible node
-    // mounts and plays the Keyframe.
-    return (
-      <PopoverContentContext value={{ placement }}>
-        {isReady && (
-          <AnimatedContent
-            ref={ref}
-            entering={entering}
-            exiting={exiting}
-            placement={placement}
-            align={align}
-            avoidCollisions={avoidCollisions}
-            offset={offset}
-            alignOffset={alignOffset}
-            insets={insets}
-            className={contentClassName}
-            style={[popoverStyleSheet.contentContainer, style]}
-            {...props}
-            {...PLACED}
-          >
-            {contentChildren}
-          </AnimatedContent>
-        )}
-        <AnimatedContent
-          placement={placement}
-          accessible={false}
-          accessibilityElementsHidden={true}
-          importantForAccessibility="no"
-          pointerEvents="none"
-          collapsable={false}
-          align={align}
-          avoidCollisions={avoidCollisions}
-          offset={offset}
-          alignOffset={alignOffset}
-          insets={insets}
-          className={cn(contentClassName, 'absolute opacity-0')}
-          style={[popoverStyleSheet.contentContainer, style]}
-          {...props}
-          {...PLACED}
-        >
-          {children}
-        </AnimatedContent>
-      </PopoverContentContext>
-    );
-  }
-);
+  return (
+    <PopupAnchoredContent
+      ref={ref}
+      role="dialog"
+      placement={placement}
+      align={align}
+      offset={offset}
+      alignOffset={alignOffset}
+      insets={insets}
+      className={contentClassName}
+      base={popoverStyleSheet.contentContainer}
+      {...props}
+    >
+      {backgroundElement}
+      {children}
+    </PopupAnchoredContent>
+  );
+}
 
 // --------------------------------------------------
 
-const PopoverContentBottomSheet = forwardRef<
-  BottomSheetRef,
-  PopoverContentBottomSheetProps
->(({ children, presentation: _presentation, ...props }, ref) => {
+function PopoverContentDialog({
+  className,
+  children,
+  background,
+  presentation: _presentation,
+  ...props
+}: PopoverContentDialogProps) {
+  const contentClassName = popoverClassNames.content({ className });
+
+  const backgroundElement =
+    background === undefined ? <PopoverContentBackground /> : background;
+
+  return (
+    <PopupDialogContent
+      className={contentClassName}
+      base={popoverStyleSheet.contentContainer}
+      {...props}
+    >
+      {backgroundElement}
+      {children}
+    </PopupDialogContent>
+  );
+}
+
+// --------------------------------------------------
+
+function PopoverContentBottomSheet({
+  ref,
+  children,
+  presentation: _presentation,
+  ...props
+}: PopoverContentBottomSheetProps & { ref?: Ref<BottomSheetRef> }) {
   const { isOpen, onOpenChange } = usePopover();
 
   return (
@@ -452,221 +252,193 @@ const PopoverContentBottomSheet = forwardRef<
       {children}
     </PopupSheetContent>
   );
-});
+}
 
 // --------------------------------------------------
 
-const PopoverContent = forwardRef<
-  PopoverPrimitivesTypes.ContentRef | BottomSheetRef,
-  PopoverContentProps
->((props, ref) => {
-  const { presentation: contextPresentation } = usePopover();
+function PopoverContent(
+  props: PopoverContentProps & { ref?: Ref<ViewRef | BottomSheetRef> }
+) {
+  const store = PopupPrimitives.usePopupStore();
+  const presentation = useSignal(store.config, (config) => config.presentation);
 
   if (__DEV__) {
-    if (props.presentation !== contextPresentation) {
-      throw new Error(
-        `Popover.Content presentation prop ("${props.presentation}") does not match Popover.Root presentation prop ("${contextPresentation}"). They must be the same.`
+    if (props.presentation && props.presentation !== presentation) {
+      console.warn(
+        `Popover.Content: presentation="${props.presentation}" does not match the presentation of Popover ("${presentation}"). Set it on Popover; on Popover.Content it only selects the props.`
       );
     }
   }
 
-  if (props.presentation === 'bottom-sheet') {
+  if (presentation === 'bottom-sheet') {
     return (
       <PopoverContentBottomSheet
-        ref={ref as React.Ref<BottomSheetRef>}
-        {...(props as PopoverContentBottomSheetProps)}
+        {...(props as PopoverContentBottomSheetProps & {
+          ref?: Ref<BottomSheetRef>;
+        })}
       />
     );
   }
 
+  if (presentation === 'dialog') {
+    return <PopoverContentDialog {...(props as PopoverContentDialogProps)} />;
+  }
+
   return (
     <PopoverContentPopover
-      ref={ref as React.Ref<PopoverPrimitivesTypes.ContentRef>}
-      {...(props as PopoverContentPopoverProps)}
+      {...(props as PopoverContentPopoverProps & { ref?: Ref<ViewRef> })}
     />
   );
-});
+}
 
 // --------------------------------------------------
 
-const PopoverClose = forwardRef<PressableRef, PopoverCloseProps>(
-  (props, ref) => {
-    const { onPress: onPressProp, ...restProps } = props;
-    const { onOpenChange } = usePopover();
+function PopoverClose({
+  ref,
+  onPress: onPressProp,
+  ...props
+}: PopoverCloseProps & { ref?: Ref<PressableRef> }) {
+  const store = PopupPrimitives.usePopupStore();
 
-    const onPress = (ev: GestureResponderEvent) => {
-      onOpenChange(false);
-      if (typeof onPressProp === 'function') {
-        onPressProp(ev);
-      }
-    };
-
-    return <CloseButton ref={ref} onPress={onPress} {...restProps} />;
-  }
-);
-
-// --------------------------------------------------
-
-const PopoverTitle = forwardRef<TextRef, PopoverTitleProps>(
-  ({ className, children, ...props }, ref) => {
-    const titleClassName = popoverClassNames.label({ className });
-
-    return (
-      <HeroText
-        ref={ref}
-        role="heading"
-        accessibilityRole="header"
-        className={titleClassName}
-        {...props}
-      >
-        {children}
-      </HeroText>
-    );
-  }
-);
-
-// --------------------------------------------------
-
-const PopoverDescription = forwardRef<TextRef, PopoverDescriptionProps>(
-  ({ className, children, ...props }, ref) => {
-    const descriptionClassName = popoverClassNames.description({
-      className,
-    });
-
-    return (
-      <HeroText
-        ref={ref}
-        accessibilityRole="text"
-        className={descriptionClassName}
-        {...props}
-      >
-        {children}
-      </HeroText>
-    );
-  }
-);
-
-// --------------------------------------------------
-
-const PopoverArrow = forwardRef<ViewRef, PopoverArrowProps>(
-  (
-    {
-      children,
-      style,
-      className,
-      height = 12,
-      width = 20,
-      fill,
-      stroke,
-      fillClassName,
-      strokeClassName,
-      strokeWidth = 1,
-      placement: placementLocal,
-      strokeBaselineInset = 1,
-    },
-    ref
-  ) => {
-    const { triggerPosition, contentLayout } = usePopover();
-    const { placement: placementContext } = use(PopoverContentContext);
-
-    const placement = placementLocal || placementContext;
-
-    const arrowClassName = popoverClassNames.arrow({ className });
-
-    if (
-      !triggerPosition ||
-      !contentLayout ||
-      contentLayout.x === 0 ||
-      contentLayout.y === 0 ||
-      !placement
-    ) {
-      return null;
+  const onPress = (event: GestureResponderEvent) => {
+    store.close();
+    if (typeof onPressProp === 'function') {
+      onPressProp(event);
     }
+  };
 
-    const getArrowPosition = (): StyleProp<ViewStyle> => {
-      const triggerCenterX = triggerPosition.pageX + triggerPosition.width / 2;
-      const triggerCenterY = triggerPosition.pageY + triggerPosition.height / 2;
+  return <CloseButton ref={ref} onPress={onPress} {...props} />;
+}
 
-      const baseStyle: ViewStyle = {
-        position: 'absolute',
-      };
+// --------------------------------------------------
 
-      switch (placement) {
-        case 'top':
-          return {
-            ...baseStyle,
-            bottom: -height + strokeBaselineInset,
-            left: Math.min(
-              Math.max(12, triggerCenterX - contentLayout.x - width / 2),
-              contentLayout.width - width - 12
-            ),
-          };
-        case 'bottom':
-          return {
-            ...baseStyle,
-            top: -height + strokeBaselineInset,
-            left: Math.min(
-              Math.max(12, triggerCenterX - contentLayout.x - width / 2),
-              contentLayout.width - width - 12
-            ),
-          };
+function PopoverTitle({
+  ref,
+  className,
+  children,
+  ...props
+}: PopoverTitleProps & { ref?: Ref<TextRef> }) {
+  const titleClassName = popoverClassNames.label({ className });
 
-        case 'left':
-          return {
-            ...baseStyle,
-            right: -height + strokeBaselineInset,
-            top: Math.min(
-              Math.max(12, triggerCenterY - contentLayout.y - width / 2),
-              contentLayout.height - width - 12
-            ),
-          };
+  return (
+    <HeroText
+      ref={ref}
+      role="heading"
+      accessibilityRole="header"
+      className={titleClassName}
+      {...props}
+    >
+      {children}
+    </HeroText>
+  );
+}
 
-        case 'right':
-          return {
-            ...baseStyle,
-            left: -height + strokeBaselineInset,
-            top: Math.min(
-              Math.max(12, triggerCenterY - contentLayout.y - width / 2),
-              contentLayout.height - width - 12
-            ),
-          };
-        default:
-          return baseStyle;
-      }
-    };
+// --------------------------------------------------
 
-    const arrowPositionStyle = getArrowPosition();
+function PopoverDescription({
+  ref,
+  className,
+  children,
+  ...props
+}: PopoverDescriptionProps & { ref?: Ref<TextRef> }) {
+  const descriptionClassName = popoverClassNames.description({ className });
 
-    return (
-      <Animated.View
-        ref={ref}
-        className={arrowClassName}
-        style={[arrowPositionStyle, style]}
-        pointerEvents="none"
-      >
-        {children ? (
-          children
-        ) : (
-          <StyledArrowSvg
-            width={width}
-            height={height}
-            placement={placement}
-            // An empty color falls back to the class, as before
-            fill={fill || undefined}
-            stroke={stroke || undefined}
-            fillClassName={popoverClassNames.arrowFill({
-              className: fillClassName,
-            })}
-            strokeClassName={popoverClassNames.arrowStroke({
-              className: strokeClassName,
-            })}
-            strokeWidth={strokeWidth}
-          />
-        )}
-      </Animated.View>
-    );
+  return (
+    <HeroText
+      ref={ref}
+      accessibilityRole="text"
+      className={descriptionClassName}
+      {...props}
+    >
+      {children}
+    </HeroText>
+  );
+}
+
+// --------------------------------------------------
+
+function PopoverArrow({
+  ref,
+  children,
+  style,
+  className,
+  height = 12,
+  width = 20,
+  fill,
+  stroke,
+  fillClassName,
+  strokeClassName,
+  strokeWidth = 1,
+  placement: placementProp,
+  strokeBaselineInset = 1,
+}: PopoverArrowProps & { ref?: Ref<ViewRef> }) {
+  const store = PopupPrimitives.usePopupStore();
+  const position = useSignal(store.position);
+  const contentRect = useSignal(store.contentRect);
+
+  const arrowClassName = popoverClassNames.arrow({ className });
+
+  if (!position || !contentRect) {
+    return null;
   }
-);
+
+  // The side the content is on, after a flip
+  const placement = placementProp ?? position.side;
+  const isVertical = placement === 'top' || placement === 'bottom';
+
+  // Along the content's edge, pointing at the trigger's center
+  const edgeLength = isVertical ? contentRect.width : contentRect.height;
+  const along = Math.min(
+    Math.max(ARROW_EDGE_INSET, position.arrowOffset - width / 2),
+    Math.max(ARROW_EDGE_INSET, edgeLength - width - ARROW_EDGE_INSET)
+  );
+  const outside = -height + strokeBaselineInset;
+
+  const arrowPositionStyle: StyleProp<ViewStyle> = { position: 'absolute' };
+  switch (placement) {
+    case 'top':
+      Object.assign(arrowPositionStyle, { bottom: outside, left: along });
+      break;
+    case 'bottom':
+      Object.assign(arrowPositionStyle, { top: outside, left: along });
+      break;
+    case 'left':
+      Object.assign(arrowPositionStyle, { right: outside, top: along });
+      break;
+    case 'right':
+      Object.assign(arrowPositionStyle, { left: outside, top: along });
+      break;
+  }
+
+  return (
+    <Animated.View
+      ref={ref}
+      className={arrowClassName}
+      style={[arrowPositionStyle, style]}
+      pointerEvents="none"
+    >
+      {children ? (
+        children
+      ) : (
+        <StyledArrowSvg
+          width={width}
+          height={height}
+          placement={placement}
+          // An empty color falls back to the class, as before
+          fill={fill || undefined}
+          stroke={stroke || undefined}
+          fillClassName={popoverClassNames.arrowFill({
+            className: fillClassName,
+          })}
+          strokeClassName={popoverClassNames.arrowStroke({
+            className: strokeClassName,
+          })}
+          strokeWidth={strokeWidth}
+        />
+      )}
+    </Animated.View>
+  );
+}
 
 // --------------------------------------------------
 
@@ -684,44 +456,33 @@ PopoverArrow.displayName = DISPLAY_NAME.ARROW;
 /**
  * Compound Popover component with sub-components
  *
- * @component Popover - Main container that manages open/close state, positioning,
- * and provides context to child components. Handles placement, alignment, and collision detection.
+ * @component Popover - Root: open state, `presentation` (`popover`, `dialog`,
+ * `bottom-sheet`), `isDismissable`, and `animation="disable-all"`.
  *
- * @component Popover.Trigger - Clickable element that toggles the popover visibility.
- * Wraps any child element with press handlers. Carries `data-open` and
- * `data-disabled`.
+ * @component Popover.Trigger - Opens and closes the popover. It carries
+ * `data-open` and scales down while the popover is open.
  *
- * @component Popover.Portal - Renders popover content in a portal layer above other content.
- * Ensures proper stacking and positioning.
+ * @component Popover.Portal - Renders the popover above the app. It closes
+ * the popover on an outside press.
  *
- * @component Popover.Overlay - Optional background overlay. Can be transparent or
- * semi-transparent to capture outside clicks.
+ * @component Popover.Overlay - Optional backdrop, visual only.
  *
- * @component Popover.Content - Container for popover content with two presentation modes:
- * default floating popover with positioning and collision detection, or bottom sheet modal.
- * Supports arrow indicators and custom animations.
+ * @component Popover.Content - The content: anchored to the trigger, kept
+ * on screen and above the keyboard. It carries `data-open`, `data-side`
+ * and `data-align`.
  *
- * @component Popover.ContentBackground - Absolute-fill background container behind
- * the popover content. With no children, the active library theme decides the content
- * (glass theme renders a blur layer). Accepts children to host custom content such
- * as gradients with the container's positioning and clipping applied. Replaceable
- * via the `background` prop on Popover.Content.
+ * @component Popover.ContentBackground - Background layer behind the
+ * content, chosen by the library theme by default.
  *
- * @component Popover.Arrow - Optional arrow indicator pointing to the trigger element.
- * Automatically positions itself based on popover placement. Its fill and
- * stroke colors come from `accent-*` classes (`fillClassName`, `strokeClassName`).
+ * @component Popover.Arrow - Arrow that points at the trigger.
  *
- * @component Popover.Close - Close button for the popover.
- * Can accept custom children or uses default close icon.
+ * @component Popover.Close - Close button.
  *
- * @component Popover.Title - Optional title text with pre-styled typography.
+ * @component Popover.Title - Title of the content.
  *
- * @component Popover.Description - Optional description text with muted styling.
+ * @component Popover.Description - Description of the content.
  *
- * Props flow from Popover to sub-components via context (placement, align, offset, etc.).
- * The popover automatically positions itself relative to the trigger element.
- *
- * @see Full documentation: https://heroui.com/docs/native/components/popover
+ * @see Full documentation: https://v3.heroui.com/docs/native/components/popover
  */
 const Popover = Object.assign(PopoverRoot, {
   Trigger: PopoverTrigger,

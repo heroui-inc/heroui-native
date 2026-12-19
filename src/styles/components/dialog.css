@@ -23,6 +23,22 @@
     box-shadow: var(--shadow-overlay);
   }
 
+  /*
+   * Content - its entrance and exit: it mounts with its hidden look
+   * (data-open=false), transitions to its open look, and back on close.
+   * Both states declare opacity and scale.
+   */
+
+  .dialog__content[data-open='false'] {
+    opacity: 0;
+    @apply scale-96;
+  }
+
+  .dialog__content[data-open='true'] {
+    opacity: 1;
+    @apply scale-100;
+  }
+
   .dialog__content-background {
     position: absolute;
     inset: 0;

@@ -9,8 +9,27 @@
     inset: 0;
   }
 
+  /* The dialog presentation centers its content, like a dialog */
+  .menu__portal--dialog {
+    justify-content: center;
+    padding: calc(var(--spacing) * 5);
+  }
+
+  /*
+   * Trigger - it holds a scale while the menu is open. Only the open state
+   * is declared for a rendered element (a Button keeps its own resting and
+   * pressed scale); a trigger that renders itself declares both.
+   */
+
+  .menu__trigger[data-open='true'] {
+    @apply scale-95;
+  }
+
+  .menu__trigger--standalone[data-open='false'] {
+    @apply scale-100;
+  }
+
   .menu__content {
-    position: absolute;
     background-color: var(--color-overlay);
     padding-inline: calc(var(--spacing) * 1.5);
     padding-block: calc(var(--spacing) * 3);
@@ -19,30 +38,27 @@
   }
 
   /*
-   * Content (popover presentation) - the entrance, then the look behind an
-   * open sub-menu. The content mounts hidden to be measured and placed
-   * (data-ready=false), then transitions to its placed look. The slide
-   * toward the trigger is the component's own transform, before this scale.
-   * Every state declares opacity and scale. Behind an open sub-menu the
-   * content also drops its shadow: the sub-menu casts its own.
+   * Content - its entrance and exit, then its look behind a sub-menu card.
+   * The content mounts with its hidden look (data-open=false), is measured
+   * and placed, then transitions to its open look; closing transitions
+   * back. It grows from its trigger: the component sets the transform
+   * origin. Every state declares opacity and scale. Behind an open
+   * sub-menu card (data-nested-open) the content steps back: smaller, with
+   * its rows faded (`popup.css`).
    */
 
-  .menu__content[data-ready='false'] {
+  .menu__content[data-open='false'] {
     opacity: 0;
-    @apply scale-97;
+    @apply scale-90;
   }
 
-  .menu__content[data-ready='true'] {
+  .menu__content[data-open='true'] {
     opacity: 1;
     @apply scale-100;
   }
 
-  .menu__content[data-ready='true'][data-sub-menu-open='true'] {
-    @apply scale-98;
-  }
-
-  .menu__content[data-sub-menu-open='true'] {
-    box-shadow: 0 0 #0000;
+  .menu__content[data-open='true'][data-nested-open='true'] {
+    @apply scale-95;
   }
 
   .menu__content-background {
@@ -72,6 +88,8 @@
     gap: calc(var(--spacing) * 2.5);
     padding-inline: calc(var(--spacing) * 2.5);
     padding-block: calc(var(--spacing) * 2);
+    /* A row is never shorter than a comfortable touch target */
+    min-height: 44px;
     border-radius: var(--radius-2xl);
     /* The pressed color at no alpha, so the fade doesn't pass through black */
     background-color: color-mix(in oklab, var(--color-default) 0%, transparent);
@@ -91,23 +109,18 @@
     background-color: color-mix(in oklab, var(--color-danger) 10%, transparent);
   }
 
-  /* Outside a sub-menu the item also scales; both states declare the scale */
+  /* The item also scales while pressed; both states declare the scale */
 
-  .menu__item--press-scale {
+  .menu__item[data-pressed='false'] {
     @apply scale-100;
   }
 
-  .menu__item--press-scale[data-pressed='true'] {
+  .menu__item[data-pressed='true'] {
     @apply scale-98;
   }
 
   .menu__item[data-disabled='true'] {
     @apply element-disabled;
-  }
-
-  .menu__item--is-outside-sub-menu-on-open {
-    opacity: 0.4;
-    pointer-events: none;
   }
 
   .menu__item-title {

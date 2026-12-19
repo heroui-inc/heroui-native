@@ -4,13 +4,32 @@
     inset: 0;
   }
 
+  /* The dialog presentation centers its content, like a dialog */
+  .popover__portal--dialog {
+    justify-content: center;
+    padding: calc(var(--spacing) * 5);
+  }
+
   .popover__overlay {
     position: absolute;
     inset: 0;
   }
 
+  /*
+   * Trigger - it holds a scale while the popover is open. Only the open
+   * state is declared for a rendered element (a Button keeps its own
+   * resting and pressed scale); a trigger that renders itself declares both.
+   */
+
+  .popover__trigger[data-open='true'] {
+    @apply scale-95;
+  }
+
+  .popover__trigger--standalone[data-open='false'] {
+    @apply scale-100;
+  }
+
   .popover__content {
-    position: absolute;
     background-color: var(--color-overlay);
     padding-block: calc(var(--spacing) * 3);
     padding-inline: calc(var(--spacing) * 4);
@@ -19,18 +38,19 @@
   }
 
   /*
-   * Content (popover presentation) - the entrance. The content mounts hidden
-   * to be measured and placed (data-ready=false), then transitions to its
-   * placed look. The slide toward the trigger is the component's own
-   * transform, before this scale. Both states declare opacity and scale.
+   * Content (popover presentation) - its entrance and exit. The content
+   * mounts with its hidden look (data-open=false), is measured and placed,
+   * then transitions to its open look; closing transitions back. It grows
+   * from its trigger: the component sets the transform origin. Both states
+   * declare opacity and scale.
    */
 
-  .popover__content[data-ready='false'] {
+  .popover__content[data-open='false'] {
     opacity: 0;
-    @apply scale-97;
+    @apply scale-90;
   }
 
-  .popover__content[data-ready='true'] {
+  .popover__content[data-open='true'] {
     opacity: 1;
     @apply scale-100;
   }

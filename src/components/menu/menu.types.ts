@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
 import type { TextProps, ViewProps } from 'react-native';
-import type { SharedValue } from 'react-native-reanimated';
-import type { FullWindowOptions } from '../../helpers/internal/components';
 import type {
   Motion,
   MotionAnimation,
@@ -9,43 +7,50 @@ import type {
   MotionPressableStyle,
 } from '../../helpers/internal/motion';
 import type {
-  BaseBottomSheetContentProps,
+  PopupAnchoredContentProps,
+  PopupDialogContentProps,
   PopupOverlayAnimation,
-  PopupPopoverContentAnimation,
-} from '../../helpers/internal/types';
+  PopupPresenceAnimation,
+  PopupState,
+  PopupStyledOverlayProps,
+  PopupStyledPortalProps,
+  PopupStyledTriggerProps,
+  PopupSwipeValues,
+} from '../../helpers/internal/popup';
+import type { BaseBottomSheetContentProps } from '../../helpers/internal/types';
 import type * as MenuPrimitivesTypes from '../../primitives/menu/menu.types';
+import type {
+  PopupPresentation,
+  PopupRootProps,
+  PopupTriggerRef,
+} from '../../primitives/popup';
 import type { CloseButtonProps } from '../close-button/close-button.types';
 
 /**
- * Props for the Menu.ContentBackground sub-component.
- * Generic absolute-fill container behind the menu content. When no
- * `children` are given, the active library theme decides the default
- * content (e.g. a frosted-glass blur layer when the theme is `glass`).
+ * Menu Content Background component props
  */
 export type MenuContentBackgroundProps = ViewProps & {
-  /** Additional CSS classes */
+  /**
+   * Additional CSS classes for the content background
+   */
   className?: string;
 };
 
 /**
- * Context value for menu animation state
+ * The swipe of the menu's content in the dialog presentation, as shared
+ * values, see {@link PopupSwipeValues}
  */
-export interface MenuAnimationContextValue {
-  /** Animation progress shared value (0=idle, 1=open, 2=close) */
-  progress: SharedValue<number>;
-  /** Dragging state shared value */
-  isDragging: SharedValue<boolean>;
-}
+export type MenuAnimationContextValue = PopupSwipeValues;
 
 /**
  * Ref type for the Menu Trigger component
  */
-export type MenuTriggerRef = MenuPrimitivesTypes.TriggerRef;
+export type MenuTriggerRef = PopupTriggerRef;
 
 /**
- * Presentation mode for the menu content
+ * How the menu's content is presented
  */
-export type MenuPresentation = 'popover' | 'bottom-sheet';
+export type MenuPresentation = PopupPresentation;
 
 /**
  * Menu placement options
@@ -58,148 +63,101 @@ export type MenuPlacement = 'top' | 'bottom' | 'left' | 'right';
 export type MenuAlign = 'start' | 'center' | 'end';
 
 /**
- * Menu context value with presentation and placement
- */
-export interface MenuContentContextValue {
-  /**
-   * Current placement of the menu
-   */
-  placement?: MenuPlacement;
-}
-
-/**
  * Menu Root component props
  */
-export interface MenuRootProps extends MenuPrimitivesTypes.RootProps {
+export interface MenuRootProps
+  extends Omit<PopupRootProps, 'outsideClosesRoot'> {
   /**
    * The content of the menu
    */
   children?: ReactNode;
   /**
-   * `'disable-all'`: no motion for the menu and every part inside it
+   * `'disable-all'` turns motion off for the menu and every part inside it
    */
   animation?: MotionDisableAllAnimation;
 }
 
 /**
- * Menu Trigger component props
+ * Menu Trigger component props. The trigger carries `data-open` and
+ * `data-disabled`; by default it scales down while the menu is open
+ * (`data-[open=true]:scale-100` keeps it still).
  */
-export interface MenuTriggerProps extends MenuPrimitivesTypes.TriggerProps {
-  /**
-   * The trigger element content
-   */
-  children?: ReactNode;
-  /**
-   * Classes for the trigger. It carries `data-open` and `data-disabled`
-   * (the trigger's own `isDisabled` or the root's).
-   *
-   * @example
-   * <Menu.Trigger className="data-[open=true]:opacity-70" />
-   */
-  className?: string;
-}
+export interface MenuTriggerProps extends PopupStyledTriggerProps {}
 
 /**
  * Menu Portal component props
  */
-export interface MenuPortalProps
-  extends Omit<MenuPrimitivesTypes.PortalProps, 'inPlace'> {
-  /**
-   * Render in react-native-screens' full-window overlay on iOS, so the menu
-   * shows above everything in the window, including native modals (formSheet,
-   * pageSheet, React Native `Modal`) and their navigation headers. Pass an
-   * object for overlay options.
-   *
-   * While open, the overlay sits above the app, so the React Native element
-   * inspector can't select elements behind it.
-   *
-   * Inside a native modal, an anchored menu is positioned relative to the
-   * window while its trigger is measured relative to the modal, so it can
-   * open away from its trigger. Prefer `PortalScope` there.
-   *
-   * Has no effect on Android, or on iOS without react-native-screens: there
-   * the content renders through the portal (inside native modals, wrap the
-   * modal's root with `PortalScope`).
-   * @default false
-   * @platform ios
-   */
-  fullWindow?: boolean | FullWindowOptions;
-
-  /**
-   * Additional CSS class for the portal container
-   */
-  className?: string;
-  /**
-   * The portal content
-   */
-  children: ReactNode;
-}
+export interface MenuPortalProps extends PopupStyledPortalProps {}
 
 /**
- * Menu Overlay component props
+ * Menu Overlay component props. The overlay is visual only: the menu
+ * closes on an outside press with or without it.
  */
-export interface MenuOverlayProps extends MenuPrimitivesTypes.OverlayProps {
+export interface MenuOverlayProps extends PopupStyledOverlayProps {
   /**
-   * Additional CSS class for the overlay
+   * Motion of the overlay's fade
    */
-  className?: string;
-  /** How the overlay appears and goes, see {@link PopupOverlayAnimation} */
   animation?: PopupOverlayAnimation;
 }
 
 /**
- * Motion of the menu content in the popover presentation: the entrance and
- * exit of {@link PopupPopoverContentAnimation}, and the scale behind an open
- * sub-menu (`data-sub-menu-open`), a 420 ms spring without bounce by
- * default. A `transform` timing applies to both.
+ * Motion of the menu content, see {@link PopupPresenceAnimation}
  */
-export type MenuContentAnimation = PopupPopoverContentAnimation;
+export type MenuContentAnimation = PopupPresenceAnimation;
 
-/**
- * Menu Content props for 'popover' presentation
- */
-export interface MenuContentPopoverProps
-  extends MenuPrimitivesTypes.ContentProps {
+/** What every presentation of the menu content takes */
+interface MenuContentListProps {
   /**
-   * Presentation mode for the menu content
-   */
-  presentation: 'popover';
-  /**
-   * Classes for the content container. It carries `data-ready` (`false`
-   * while it is measured and placed) and `data-sub-menu-open`, so
-   * `data-[ready=false]:*` restyles the look the entrance starts from and
-   * `data-[sub-menu-open=true]:*` the look behind an open sub-menu (scaled
-   * to 0.98 and without its shadow by default).
-   */
-  className?: string;
-  /**
-   * The menu content
-   */
-  children?: ReactNode;
-  /**
-   * Background layer rendered behind the menu content.
-   * - `undefined` (default): renders `Menu.ContentBackground`, whose content
-   *   is decided by the active library theme (suppressed while a sub-menu
-   *   is open)
-   * - custom node: replaces the default layer entirely (wrap content in
-   *   `Menu.ContentBackground` to keep the absolute-fill and clipping)
-   * - `null`: removes the background layer
+   * Background layer rendered behind the content. Defaults to
+   * `<Menu.ContentBackground />`, which follows the library theme; `null`
+   * removes it.
    */
   background?: ReactNode;
   /**
-   * How the content enters, exits and moves behind an open sub-menu, see
-   * {@link MenuContentAnimation}
+   * Whether the items scroll inside the content when it is limited to the
+   * room on screen. Set `false` when the content brings its own list.
+   * @default true
+   */
+  isScrollable?: boolean;
+}
+
+/**
+ * Menu Content props for the 'popover' presentation
+ */
+export interface MenuContentPopoverProps
+  extends Omit<PopupAnchoredContentProps, 'base' | 'overlap' | 'overlapX'>,
+    MenuContentListProps {
+  /**
+   * Selects this set of props. The presentation itself is set on `Menu`.
+   */
+  presentation?: 'popover';
+  /**
+   * Motion of the content's entrance and exit. The content carries
+   * `data-open`: `data-[open=false]:` classes are its hidden look.
    */
   animation?: MenuContentAnimation;
 }
 
 /**
- * Menu Content props for 'bottom-sheet' presentation
+ * Menu Content props for the 'dialog' presentation
+ */
+export interface MenuContentDialogProps
+  extends Omit<PopupDialogContentProps, 'base'>,
+    MenuContentListProps {
+  /**
+   * Selects the dialog's props. The presentation itself is set on `Menu`.
+   */
+  presentation: 'dialog';
+}
+
+/**
+ * Menu Content props for the 'bottom-sheet' presentation
  */
 export interface MenuContentBottomSheetProps
   extends BaseBottomSheetContentProps {
   /**
-   * Presentation mode for the menu
+   * Selects the bottom sheet's props. The presentation itself is set on
+   * `Menu`.
    */
   presentation: 'bottom-sheet';
 }
@@ -209,7 +167,13 @@ export interface MenuContentBottomSheetProps
  */
 export type MenuContentProps =
   | MenuContentPopoverProps
+  | MenuContentDialogProps
   | MenuContentBottomSheetProps;
+
+/**
+ * Return type for the useMenu hook
+ */
+export type UseMenuReturn = PopupState;
 
 /**
  * Menu Close component props
@@ -419,19 +383,9 @@ export interface MenuItemIndicatorProps
 // --------------------------------------------------
 
 /**
- * Return type for the useMenu hook
- */
-export type UseMenuReturn = MenuPrimitivesTypes.IRootContext;
-
-/**
  * Return type for the useMenuAnimation hook
  */
-export interface UseMenuAnimationReturn {
-  /** Animation progress shared value (0=idle, 1=open, 2=close) */
-  progress: SharedValue<number>;
-  /** Dragging state shared value */
-  isDragging: SharedValue<boolean>;
-}
+export type UseMenuAnimationReturn = PopupSwipeValues;
 
 // --------------------------------------------------
 // Re-export primitive types used by consumers

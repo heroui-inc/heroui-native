@@ -1,0 +1,39 @@
+@layer components {
+  /*
+   * A view the library fades as a popup opens and closes: it wraps the
+   * overlay, so the overlay's own classes (an opacity) still apply.
+   */
+
+  .popup__presence[data-open='false'] {
+    opacity: 0;
+  }
+
+  .popup__presence[data-open='true'] {
+    opacity: 1;
+  }
+
+  /*
+   * What fades a card behind another card: a layer of the card's own color
+   * over its content. The card itself stays opaque, so the page does not
+   * show through it.
+   */
+
+  .popup__nested-dim {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-3xl);
+    background-color: color-mix(
+      in oklab,
+      var(--color-overlay) 55%,
+      transparent
+    );
+  }
+
+  .popup__nested-dim[data-nested-open='false'] {
+    opacity: 0;
+  }
+
+  .popup__nested-dim[data-nested-open='true'] {
+    opacity: 1;
+  }
+}

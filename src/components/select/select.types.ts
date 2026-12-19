@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
 import type { TextProps, ViewProps, ViewStyle } from 'react-native';
-import type { SharedValue } from 'react-native-reanimated';
-import type { FullWindowOptions } from '../../helpers/internal/components';
 import type {
   Motion,
   MotionAnimation,
@@ -10,12 +8,24 @@ import type {
   MotionStyle,
 } from '../../helpers/internal/motion';
 import type {
+  PopupAnchoredContentProps,
+  PopupDialogContentProps,
+  PopupOverlayAnimation,
+  PopupPresenceAnimation,
+  PopupState,
+  PopupStyledOverlayProps,
+  PopupStyledPortalProps,
+  PopupStyledTriggerProps,
+  PopupSwipeValues,
+} from '../../helpers/internal/popup';
+import type {
   BaseBottomSheetContentProps,
   ElementSlots,
-  PopupDialogContentAnimation,
-  PopupOverlayAnimation,
-  PopupPopoverContentAnimation,
 } from '../../helpers/internal/types';
+import type {
+  PopupPresentation,
+  PopupTriggerRef,
+} from '../../primitives/popup';
 import type * as SelectPrimitivesTypes from '../../primitives/select/select.types';
 import type { CloseButtonProps } from '../close-button/close-button.types';
 import type { DialogContentFallbackSlots } from './select.styles';
@@ -33,26 +43,20 @@ export type SelectContentBackgroundProps = ViewProps & {
 };
 
 /**
- * Select internal state for animation coordination
+ * The swipe of the select's content in the dialog presentation, as shared
+ * values, see {@link PopupSwipeValues}
  */
-export type SelectState = 'idle' | 'open' | 'close';
-
-/**
- * Context value for select animation state
- */
-export interface SelectAnimationContextValue {
-  /** Animation progress shared value (0=idle, 1=open, 2=close) */
-  progress: SharedValue<number>;
-  /** Dragging state shared value */
-  isDragging: SharedValue<boolean>;
-  /** Gesture release animation running state shared value */
-  isGestureReleaseAnimationRunning: SharedValue<boolean>;
-}
+export type SelectAnimationContextValue = PopupSwipeValues;
 
 /**
  * Ref type for the Select Trigger component
  */
-export type SelectTriggerRef = SelectPrimitivesTypes.TriggerRef;
+export type SelectTriggerRef = PopupTriggerRef;
+
+/**
+ * How the select's content is presented
+ */
+export type SelectPresentation = PopupPresentation;
 
 /**
  * Select placement options
@@ -65,8 +69,7 @@ export type SelectPlacement = 'top' | 'bottom' | 'left' | 'right';
 export type SelectAlign = 'start' | 'center' | 'end';
 
 /**
- * Select Root component props.
- * Generic on `M extends SelectionMode` — inherits value/onChange typing from the primitive.
+ * Select Root component props
  */
 export type SelectRootProps<
   M extends SelectPrimitivesTypes.SelectionMode = 'single',
@@ -76,19 +79,12 @@ export type SelectRootProps<
    */
   children?: ReactNode;
   /**
-   * Additional CSS classes for the select root
+   * Additional CSS classes for the root
    */
   className?: string;
   /**
-   * The controlled open state of the select
-   */
-  isOpen?: boolean;
-  /**
-   * The open state of the select when initially rendered (uncontrolled)
-   */
-  isDefaultOpen?: boolean;
-  /**
-   * `'disable-all'`: no motion for the select and every part inside it
+   * `'disable-all'` turns motion off for the select and every part inside
+   * it
    */
   animation?: MotionDisableAllAnimation;
 };
@@ -106,35 +102,22 @@ export type SelectTriggerBackgroundProps = ViewProps & {
 };
 
 /**
- * Select Trigger component props
+ * Select Trigger component props. The trigger carries `data-open`,
+ * `data-pressed` and `data-disabled`. While the select is open it is
+ * highlighted (`data-[open=true]:` classes change the look); it does not
+ * scale, as a form field stays in line with the fields around it.
  */
-export interface SelectTriggerProps extends SelectPrimitivesTypes.TriggerProps {
+export interface SelectTriggerProps extends PopupStyledTriggerProps {
   /**
-   * The variant of the trigger
+   * Visual variant of the trigger
+   * - `default`: styled like a form field
+   * - `unstyled`: no styles, for a custom trigger
    * @default 'default'
    */
   variant?: 'default' | 'unstyled';
   /**
-   * The trigger element content
-   */
-  children?: ReactNode;
-  /**
-   * Classes for the trigger. Each state is a data attribute: `data-open`,
-   * `data-disabled` (the trigger's `isDisabled` or the root's),
-   * `data-pressed`. With `render` the rendered element receives them.
-   *
-   * @example
-   * <Select.Trigger className="data-[open=true]:border-accent" />
-   */
-  className?: string;
-  /**
-   * Background layer rendered behind the trigger surface.
-   * - `undefined` (default): renders `Select.TriggerBackground` for the
-   *   default variant when the active library theme registers default
-   *   background content (e.g. `glass`); otherwise no layer
-   * - custom node: replaces the default layer entirely (wrap content in
-   *   `Select.TriggerBackground` to keep the absolute-fill and clipping)
-   * - `null`: removes the background layer
+   * Background layer rendered behind the trigger surface. Defaults to the
+   * library theme's layer for the default variant; `null` removes it.
    */
   background?: ReactNode;
 }
@@ -218,84 +201,60 @@ export interface SelectTriggerIndicatorProps
 /**
  * Select Portal component props
  */
-export interface SelectPortalProps
-  extends Omit<SelectPrimitivesTypes.PortalProps, 'inPlace'> {
-  /**
-   * Render in react-native-screens' full-window overlay on iOS, so the select
-   * shows above everything in the window, including native modals (formSheet,
-   * pageSheet, React Native `Modal`) and their navigation headers. Pass an
-   * object for overlay options.
-   *
-   * While open, the overlay sits above the app, so the React Native element
-   * inspector can't select elements behind it.
-   *
-   * Inside a native modal, an anchored select is positioned relative to the
-   * window while its trigger is measured relative to the modal, so it can
-   * open away from its trigger. Prefer `PortalScope` there.
-   *
-   * Has no effect on Android, or on iOS without react-native-screens: there
-   * the content renders through the portal (inside native modals, wrap the
-   * modal's root with `PortalScope`).
-   * @default false
-   * @platform ios
-   */
-  fullWindow?: boolean | FullWindowOptions;
+export interface SelectPortalProps extends PopupStyledPortalProps {}
 
-  /**
-   * Additional CSS class for the portal container
-   */
-  className?: string;
-  /**
-   * The portal content
-   */
-  children: ReactNode;
-}
-
-/** Motion of the Select overlay, see {@link PopupOverlayAnimation} */
+/**
+ * Motion of the select overlay's fade, see {@link PopupOverlayAnimation}
+ */
 export type SelectOverlayAnimation = PopupOverlayAnimation;
 
 /**
- * Select Overlay component props
+ * Select Overlay component props. The overlay is visual only: the select
+ * closes on an outside press with or without it.
  */
-export interface SelectOverlayProps extends SelectPrimitivesTypes.OverlayProps {
+export interface SelectOverlayProps extends PopupStyledOverlayProps {
   /**
-   * Additional CSS class for the overlay
+   * Motion of the overlay's fade
    */
-  className?: string;
-  /** How the overlay appears and goes, see {@link SelectOverlayAnimation} */
   animation?: SelectOverlayAnimation;
 }
 
-/** Motion of the Select content (popover presentation), see {@link PopupPopoverContentAnimation} */
-export type SelectContentPopoverAnimation = PopupPopoverContentAnimation;
-
 /**
- * Select Content props for 'popover' presentation
+ * Motion of the select content, see {@link PopupPresenceAnimation}
  */
-export interface SelectContentPopoverProps
-  extends SelectPrimitivesTypes.PopoverContentProps {
+export type SelectContentPopoverAnimation = PopupPresenceAnimation;
+
+/** What the anchored and dialog presentations of the content take */
+interface SelectContentListProps {
   /**
-   * Additional CSS class for the content container
-   */
-  className?: string;
-  /**
-   * The select content
-   */
-  children?: ReactNode;
-  /**
-   * Background layer rendered behind the select content.
-   * - `undefined` (default): renders `Select.ContentBackground`, whose
-   *   content is decided by the active library theme
-   * - custom node: replaces the default layer entirely (wrap content in
-   *   `Select.ContentBackground` to keep the absolute-fill and clipping)
-   * - `null`: removes the background layer
+   * Background layer rendered behind the content. Defaults to
+   * `<Select.ContentBackground />`, which follows the library theme;
+   * `null` removes it.
    */
   background?: ReactNode;
   /**
-   * Presentation mode for the select
+   * Whether the items scroll inside the content when it is limited to the
+   * room on screen, opening with the selected item in view. Set `false`
+   * when the content brings its own list.
+   * @default true in the popover presentation, false in the dialog one
    */
-  presentation: 'popover';
-  /** How the content appears and goes, see {@link SelectContentPopoverAnimation} */
+  isScrollable?: boolean;
+}
+
+/**
+ * Select Content props for the 'popover' presentation
+ */
+export interface SelectContentPopoverProps
+  extends Omit<PopupAnchoredContentProps, 'base' | 'overlap' | 'overlapX'>,
+    SelectContentListProps {
+  /**
+   * Selects this set of props. The presentation itself is set on `Select`.
+   */
+  presentation?: 'popover';
+  /**
+   * Motion of the content's entrance and exit. The content carries
+   * `data-open`: `data-[open=false]:` classes are its hidden look.
+   */
   animation?: SelectContentPopoverAnimation;
 }
 
@@ -310,46 +269,40 @@ export interface SelectContentBottomSheetProps
   presentation: 'bottom-sheet';
 }
 
-/** Motion of the Select content (dialog presentation), see {@link PopupDialogContentAnimation} */
-export type SelectContentAnimation = PopupDialogContentAnimation;
+/**
+ * Motion of the select content in the dialog presentation, see
+ * {@link PopupPresenceAnimation}
+ */
+export type SelectContentAnimation = PopupPresenceAnimation;
 
 /**
- * Select Content props for 'dialog' presentation
+ * Select Content props for the 'dialog' presentation
  */
 export interface SelectContentDialogProps
-  extends SelectPrimitivesTypes.DialogContentProps {
+  extends Omit<PopupDialogContentProps, 'base' | 'style'>,
+    SelectContentListProps {
   /**
-   * Additional CSS classes for the content container
+   * Selects the dialog's props. The presentation itself is set on
+   * `Select`.
+   */
+  presentation: 'dialog';
+  /**
+   * Additional CSS classes for the wrapper around the content and for the
+   * content
    */
   classNames?: ElementSlots<DialogContentFallbackSlots>;
   /**
-   * Styles for different parts of the dialog content
+   * Styles for the wrapper around the content and for the content
    */
   styles?: Partial<Record<DialogContentFallbackSlots, ViewStyle>>;
   /**
-   * The select content
+   * Style of the content
    */
-  children?: ReactNode;
+  style?: ViewStyle;
   /**
-   * Background layer rendered behind the select content.
-   * - `undefined` (default): renders `Select.ContentBackground`, whose
-   *   content is decided by the active library theme
-   * - custom node: replaces the default layer entirely (wrap content in
-   *   `Select.ContentBackground` to keep the absolute-fill and clipping)
-   * - `null`: removes the background layer
+   * Motion of the content's entrance and exit
    */
-  background?: ReactNode;
-  /**
-   * Presentation mode for the select
-   */
-  presentation: 'dialog';
-  /** How the content appears and goes, see {@link SelectContentAnimation} */
   animation?: SelectContentAnimation;
-  /**
-   * Whether the dialog content can be swiped to dismiss
-   * @default true
-   */
-  isSwipeable?: boolean;
 }
 
 /**
@@ -513,3 +466,9 @@ export interface SelectItemIndicatorProps
    */
   iconProps?: SelectItemIndicatorIconProps;
 }
+
+/**
+ * Return type for the useSelect hook: the select's value and its popup
+ * state
+ */
+export type UseSelectReturn = PopupState & SelectPrimitivesTypes.IRootContext;

@@ -499,6 +499,114 @@ const SubMenuExampleContent = () => {
 
 // ------------------------------------------------------------------------------
 
+/** The label of a sub-menu row, next to its chevron */
+const SubMenuTitle = ({ children }: { children: string }) => (
+  <AppText className="flex-1 text-base font-medium text-foreground text-left">
+    {children}
+  </AppText>
+);
+
+/**
+ * Three sub-menus, one inside the other: Share, then Export, then Image.
+ * Each opens as a card over the one it came from.
+ */
+const NestedSubMenusContent = () => {
+  const { t } = useLingui();
+
+  return (
+    <View className="flex-1 px-5">
+      <View className="h-1/2 items-center justify-center ">
+        <Menu>
+          <Menu.Trigger render={<Button variant="secondary" />}>
+            {t`File Menu`}
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Overlay />
+            <Menu.Content presentation="popover" width={240}>
+              <Menu.Item>
+                <SquarePlusIcon size={16} colorClassName="accent-muted" />
+                <Menu.ItemTitle>{t`New File`}</Menu.ItemTitle>
+              </Menu.Item>
+              <Menu.Item>
+                <PencilIcon size={16} colorClassName="accent-muted" />
+                <Menu.ItemTitle>{t`Rename`}</Menu.ItemTitle>
+              </Menu.Item>
+              <SubMenu>
+                <SubMenu.Trigger textValue={t`Share`}>
+                  <SubMenu.TriggerIndicator />
+                  <SubMenuTitle>{t`Share`}</SubMenuTitle>
+                </SubMenu.Trigger>
+                <SubMenu.Content>
+                  <Menu.Item>
+                    <CopyIcon size={16} colorClassName="accent-muted" />
+                    <Menu.ItemTitle>{t`Copy Link`}</Menu.ItemTitle>
+                  </Menu.Item>
+                  <Menu.Item>
+                    <PersonIcon size={16} colorClassName="accent-muted" />
+                    <Menu.ItemTitle>{t`Invite People`}</Menu.ItemTitle>
+                  </Menu.Item>
+                  <SubMenu>
+                    <SubMenu.Trigger textValue={t`Export`}>
+                      <SubMenu.TriggerIndicator />
+                      <SubMenuTitle>{t`Export`}</SubMenuTitle>
+                    </SubMenu.Trigger>
+                    <SubMenu.Content>
+                      <Menu.Item>
+                        <GlobeIcon size={16} colorClassName="accent-muted" />
+                        <Menu.ItemTitle>{t`Web Page`}</Menu.ItemTitle>
+                      </Menu.Item>
+                      <Menu.Item>
+                        <LockIcon size={16} colorClassName="accent-muted" />
+                        <Menu.ItemTitle>{t`Protected PDF`}</Menu.ItemTitle>
+                      </Menu.Item>
+                      <SubMenu>
+                        <SubMenu.Trigger textValue={t`Image`}>
+                          <SubMenu.TriggerIndicator />
+                          <SubMenuTitle>{t`Image`}</SubMenuTitle>
+                        </SubMenu.Trigger>
+                        <SubMenu.Content>
+                          <Menu.Item>
+                            <PaletteIcon
+                              size={16}
+                              colorClassName="accent-muted"
+                            />
+                            <Menu.ItemTitle>{t`PNG`}</Menu.ItemTitle>
+                          </Menu.Item>
+                          <Menu.Item>
+                            <PaletteIcon
+                              size={16}
+                              colorClassName="accent-muted"
+                            />
+                            <Menu.ItemTitle>{t`JPEG`}</Menu.ItemTitle>
+                          </Menu.Item>
+                          <Menu.Item>
+                            <PaletteIcon
+                              size={16}
+                              colorClassName="accent-muted"
+                            />
+                            <Menu.ItemTitle>{t`WebP`}</Menu.ItemTitle>
+                          </Menu.Item>
+                        </SubMenu.Content>
+                      </SubMenu>
+                    </SubMenu.Content>
+                  </SubMenu>
+                </SubMenu.Content>
+              </SubMenu>
+              <Separator className="mx-2 my-1 opacity-75" />
+              <Menu.Item variant="danger">
+                <TrashIcon size={16} colorClassName="accent-danger" />
+                <Menu.ItemTitle>{t`Delete`}</Menu.ItemTitle>
+              </Menu.Item>
+            </Menu.Content>
+          </Menu.Portal>
+        </Menu>
+      </View>
+    </View>
+  );
+};
+
+// ------------------------------------------------------------------------------
+
 const SubMenuGroupsContent = () => {
   const { t } = useLingui();
   const [notifyChannels, setNotifyChannels] = useState<Set<MenuKey>>(
@@ -714,6 +822,11 @@ const MENU_VARIANTS: UsageVariant[] = [
     value: 'two-sub-menus',
     label: msg`Two Sub Menus`,
     content: <TwoSubMenusContent />,
+  },
+  {
+    value: 'nested-sub-menus',
+    label: msg`Nested Sub Menus`,
+    content: <NestedSubMenusContent />,
   },
   {
     value: 'sub-menu-groups',

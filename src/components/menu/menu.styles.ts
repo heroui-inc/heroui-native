@@ -2,27 +2,44 @@ import { StyleSheet } from 'react-native';
 import { tv } from '../../helpers/external/utils/cn';
 import { combineStyles } from '../../helpers/internal/utils';
 
+/**
+ * Trigger. It carries `data-open`: by default it scales down while the
+ * menu is open (`menu.css`). With `render`, the class goes to the rendered
+ * element, which keeps its own resting transform.
+ */
+const trigger = tv({
+  base: 'menu__trigger',
+  variants: {
+    /** Rendered by the trigger itself, not through `render` */
+    isStandalone: {
+      true: 'menu__trigger--standalone',
+    },
+  },
+});
+
 const portal = tv({
   base: 'menu__portal',
+  variants: {
+    /** The dialog presentation centers its content */
+    isDialog: {
+      true: 'menu__portal--dialog',
+    },
+  },
 });
 
 /**
- * Overlay. Its strength is its color (`bg-black/40`). In the dialog and
- * bottom-sheet presentations its opacity follows the content and the swipe
- * on a view around the overlay, so `opacity-*` classes and `style` here
- * still apply; `animation={false}` keeps it fully shown while open.
+ * Overlay: visual only. Its strength is its color (`bg-black/40`); the
+ * fade runs on a view around it, so `opacity-*` classes here still apply.
  */
 const overlay = tv({
   base: 'menu__overlay',
 });
 
 /**
- * Content in the popover presentation. It appears once it has been
- * measured and placed: `data-ready` switches its opacity and scale
- * (`menu.css`), and its slide toward the trigger is the component's own
- * transform, before the className transform. Behind an open sub-menu
- * (`data-sub-menu-open`) it scales down and drops its shadow. Classes here
- * apply.
+ * Content card. It carries `data-open` (its hidden and open looks, in
+ * `menu.css`), `data-side`, `data-align` and `data-nested-open`: behind an
+ * open sub-menu card it scales down and dims. It grows from its trigger:
+ * the component sets the transform origin. Classes here apply.
  */
 const content = tv({
   base: 'menu__content',
@@ -70,16 +87,9 @@ const item = tv({
       default: '',
       danger: 'menu__item--variant-danger',
     },
-    hasPressScale: {
-      true: 'menu__item--press-scale',
-    },
-    isOutsideSubMenuOnOpen: {
-      true: 'menu__item--is-outside-sub-menu-on-open',
-    },
   },
   defaultVariants: {
     variant: 'default',
-    hasPressScale: true,
   },
 });
 
@@ -113,6 +123,7 @@ const itemIndicatorIcon = tv({
 });
 
 export const menuClassNames = combineStyles({
+  trigger,
   portal,
   overlay,
   content,
@@ -129,16 +140,6 @@ export const menuClassNames = combineStyles({
 });
 
 export const menuStyleSheet = StyleSheet.create({
-  contentWrapper: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    // Pivot custom scale/rotate Keyframes at the top edge, where the wrapper's
-    // centre was before it filled the portal.
-    transformOrigin: 'top',
-  },
   borderCurve: {
     borderCurve: 'continuous',
   },

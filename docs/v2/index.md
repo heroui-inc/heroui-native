@@ -10,6 +10,7 @@ Each page covers one change in v2: what changed, why, what got better, how it af
 | [Animations: className decides the look, `animation` the motion](./animations.md) | Yes         | One `animation` shape (a curve or a spring, `false`, `'disable-all'`); values move to `data-*` state classes; `isAnimatedStyleActive` is removed; state changes and loops run as Reanimated CSS. One page per component in [components](./components/).                                                                                                                   |
 | [Data attributes: every state is a class](./data-attributes.md)                   | Yes (small) | Every part carries its runtime state as `data-*` (always `true`/`false`, the effective state), labels and icons included, so each state's look is a class. Several tv state classes became `data-*` rules; `data-submenu-open` is `data-sub-menu-open`.                                                                                                                   |
 | [The `render` prop replaces `asChild`](./render-prop.md)                          | Yes         | `asChild` is removed. Pressables, containers and `Avatar.Image` take `render`: an element or a function that replaces the part's element, while the children stay on the part. Text parts and decoration take neither. Parts keep their own layers, so `Button`, `Surface` backgrounds and a custom `Avatar.Image` work with it. A render function gets the part's state. |
+| [Popups: one foundation for Dialog, Popover, Menu, Select and SubMenu](./popups.md) | Yes | Work in progress. Sub-menus open as stacked cards to any depth; popups stay on screen and above the keyboard; dismissal no longer needs an `Overlay` (`isDismissable`); enter and exit are `data-open` classes, layout presets are gone; Popover, Menu and Select take the same three presentations. |
 
 ## Upgrade checklist
 
@@ -21,4 +22,5 @@ Each page covers one change in v2: what changed, why, what got better, how it af
 6. Move `animation` props to the v2 shape and remove `isAnimatedStyleActive`: values become `data-*` classes, timings become `{ duration, easing }` or `{ duration, bounce }` ([Animations](./animations.md), then the page of each component you use).
 7. Replace overrides of removed state classes (`*--is-selected`, `*--is-disabled`, `*--is-invalid`…) with `data-*` classes ([Data attributes](./data-attributes.md)).
 8. Replace `asChild` with `render`: the child's opening tag becomes the `render` element and its children move to the part ([The `render` prop](./render-prop.md#migration)).
-9. Go through the migration section of each page above.
+9. Move popup code to the new API: `isDismissable`, `data-open` classes in place of layout presets, `forceMount` on `Portal` ([Popups](./popups.md#migration)).
+10. Go through the migration section of each page above.

@@ -1,21 +1,12 @@
 import {
-  forwardRef,
-  useCallback,
-  useEffect,
+  useLayoutEffect,
   useMemo,
-  useRef,
   useState,
-  type FC,
-  type PropsWithChildren,
   type ReactNode,
+  type Ref,
 } from 'react';
-import {
-  PixelRatio,
-  StyleSheet,
-  View,
-  type LayoutChangeEvent,
-} from 'react-native';
-import Animated from 'react-native-reanimated';
+import { Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
 import {
   ChevronRightIcon,
@@ -29,29 +20,35 @@ import { useIsRTL } from '../../helpers/internal/hooks';
 import {
   createMotionComponent,
   resolvePressableStyle,
-  useMotionPresence,
   useMotionRootDisabled,
   useMotionTransition,
   usePressState,
   type MotionLayer,
-  type MotionStyle,
 } from '../../helpers/internal/motion';
-import type { ViewRef } from '../../helpers/internal/types';
+import {
+  PopupAnchoredContent,
+  PopupPortal,
+  usePopupState,
+} from '../../helpers/internal/popup';
+import { useSignal } from '../../helpers/internal/store';
+import type {
+  PressableRef,
+  RenderablePressableProps,
+  ViewRef,
+} from '../../helpers/internal/types';
 import {
   createContext,
   toDataAttributes,
   type DataAttributes,
 } from '../../helpers/internal/utils';
-import { useRootContext as useMenu } from '../../primitives/menu';
-import * as SubMenuPrimitives from '../../primitives/sub-menu';
-import type * as SubMenuPrimitivesTypes from '../../primitives/sub-menu/sub-menu.types';
+import * as PopupPrimitives from '../../primitives/popup';
+import * as Render from '../../primitives/render';
+import { MenuScrollArea } from '../menu/menu';
+import { DEFAULT_INSETS } from '../menu/menu.constants';
 import {
-  BACKGROUND_PRESENCE,
-  CONTENT_MOTION,
+  CARD_HEADER_OFFSET,
   DEFAULT_INDICATOR_ICON_SIZE,
-  DEFAULT_ROOT_CONTENT_PADDING_TOP,
   DISPLAY_NAME,
-  ROOT_MOTION,
   TRIGGER_INDICATOR_MOTION,
   TRIGGER_MOTION,
 } from './sub-menu.constants';
@@ -59,8 +56,6 @@ import { subMenuClassNames, subMenuStyleSheet } from './sub-menu.styles';
 import type {
   SubMenuBackgroundProps,
   SubMenuContentProps,
-  SubMenuMeasurementsContextValue,
-  SubMenuRootAnimation,
   SubMenuRootProps,
   SubMenuTriggerIndicatorProps,
   SubMenuTriggerProps,
@@ -71,408 +66,218 @@ import type {
 /**
  * These parts resolve `className` before Reanimated sees the style, so a
  * change of class between states (`data-open`, `data-pressed`) runs as a
- * CSS transition. The root also owns its height, computed from the measured
- * trigger and content, and shares where the content sits.
+ * CSS transition.
  */
-const MotionRootContent = createMotionComponent(View);
-
-const MotionTrigger = createMotionComponent(SubMenuPrimitives.Trigger);
+const MotionRow = createMotionComponent(RowHost);
 
 const MotionTriggerIndicator = createMotionComponent(View);
 
-const MotionContent = createMotionComponent(SubMenuPrimitives.Content);
+/** A row: a pressable, or the element given to `render` */
+function RowHost(
+  props: RenderablePressableProps & { ref?: Ref<PressableRef> }
+) {
+  const Component = props.render ? Render.Pressable : Pressable;
+  return <Component {...props} />;
+}
 
-const useSubMenu = SubMenuPrimitives.useSubMenuContext;
+/**
+ * The state of the sub-menu this component is in: `isOpen`, `open()`,
+ * `close()`, `toggle()`.
+ */
+const useSubMenu = usePopupState;
 
 /** The chevron takes its color from a class (`colorClassName`) */
 const StyledChevronRightIcon = withUniwind(ChevronRightIcon);
 
-type TriggerDataAttributes = DataAttributes<{
+type RowDataAttributes = DataAttributes<{
   open: boolean;
   pressed: boolean;
   disabled: boolean;
 }>;
 
-/** The trigger's state as data attributes, shared with its indicator */
-const [TriggerDataProvider, useTriggerData] =
-  createContext<TriggerDataAttributes>({
-    name: 'SubMenuTriggerDataContext',
-    strict: false,
-  });
+/** A row's state as data attributes, shared with its indicator */
+const [RowDataProvider, useRowData] = createContext<RowDataAttributes>({
+  name: 'SubMenuRowDataContext',
+  strict: false,
+});
 
-/** The measured heights the root expands to, set by the trigger and content */
-const [SubMenuMeasurementsProvider, useSubMenuMeasurements] =
-  createContext<SubMenuMeasurementsContextValue>({
-    name: 'SubMenuMeasurementsContext',
-  });
-
-/**
- * A measured height on the device's pixel grid. While the root expands, its
- * children are laid out every frame and their heights flip between two
- * sub-pixel values; each flip would re-render the sub-menu and restart the
- * root's transition. On the grid they are equal, so state doesn't change.
- */
-function toPixelGrid(height: number) {
-  return PixelRatio.roundToNearestPixel(height);
-}
-
-/** A number from a resolved style, `0` for anything else */
-function toNumber(value: unknown) {
-  return typeof value === 'number' ? value : 0;
-}
+/** The trigger's children, which the card repeats as its header */
+const [SubMenuHeaderProvider, useSubMenuHeader] = createContext<{
+  header: ReactNode;
+  setHeader: (header: ReactNode) => void;
+}>({
+  name: 'SubMenuHeaderContext',
+});
 
 // --------------------------------------------------
 
-const SubMenuRoot = forwardRef<
-  SubMenuPrimitivesTypes.RootRef,
-  SubMenuRootProps
->(
-  (
-    {
-      children,
-      isOpen: isOpenProp,
-      isDefaultOpen,
-      animation,
-      background,
-      className,
-      style,
-      ...props
-    },
-    ref
-  ) => {
-    const { presentation } = useMenu();
+function SubMenuRoot({
+  ref,
+  children,
+  animation,
+  ...props
+}: SubMenuRootProps & { ref?: Ref<ViewRef> }) {
+  // The menu (or the sub-menu card) this sub-menu sits in
+  const parent = PopupPrimitives.usePopupStore();
 
-    if (__DEV__) {
-      if (presentation === 'bottom-sheet') {
-        throw new Error(
-          'SubMenu cannot be used inside a Menu with presentation="bottom-sheet". Use presentation="popover" instead.'
-        );
-      }
+  if (__DEV__) {
+    if (parent.config.get().presentation !== 'popover') {
+      throw new Error(
+        'SubMenu works in the popover presentation only: its card opens over the menu card. Set presentation="popover" on Menu.'
+      );
     }
-
-    const animationSettingsContext = useAnimationSettings();
-    const isAllAnimationsDisabled = useMotionRootDisabled(animation);
-
-    const [triggerHeight, setTriggerHeight] = useState(0);
-    const [contentHeight, setContentHeight] = useState(0);
-
-    // Memoized: a new value would re-render every part that reads it
-    const animationSettingsContextValue = useMemo(
-      () => ({ ...animationSettingsContext, isAllAnimationsDisabled }),
-      [animationSettingsContext, isAllAnimationsDisabled]
-    );
-
-    const measurementsContextValue = useMemo(
-      () => ({
-        triggerHeight,
-        contentHeight,
-        setTriggerHeight,
-        setContentHeight,
-      }),
-      [triggerHeight, contentHeight]
-    );
-
-    return (
-      <AnimationSettingsProvider value={animationSettingsContextValue}>
-        <SubMenuMeasurementsProvider value={measurementsContextValue}>
-          <SubMenuPrimitives.Root
-            ref={ref}
-            isOpen={isOpenProp}
-            isDefaultOpen={isDefaultOpen}
-            {...props}
-          >
-            <RootContentContainer
-              animation={animation}
-              background={background}
-              className={className}
-              style={style}
-            >
-              {children}
-            </RootContentContainer>
-          </SubMenuPrimitives.Root>
-        </SubMenuMeasurementsProvider>
-      </AnimationSettingsProvider>
-    );
   }
-);
+
+  const animationSettingsContext = useAnimationSettings();
+  const isAllAnimationsDisabled = useMotionRootDisabled(animation);
+
+  // Memoized: a new value would re-render every part that reads it
+  const animationSettingsContextValue = useMemo(
+    () => ({ ...animationSettingsContext, isAllAnimationsDisabled }),
+    [animationSettingsContext, isAllAnimationsDisabled]
+  );
+
+  const [header, setHeader] = useState<ReactNode>(null);
+  const headerContextValue = useMemo(() => ({ header, setHeader }), [header]);
+
+  return (
+    <AnimationSettingsProvider value={animationSettingsContextValue}>
+      <SubMenuHeaderProvider value={headerContextValue}>
+        <PopupPrimitives.Root
+          ref={ref}
+          presentation="popover"
+          // A press beside every card closes the whole menu; a press on a
+          // card further down goes back to it
+          outsideClosesRoot
+          {...props}
+        >
+          {children}
+        </PopupPrimitives.Root>
+      </SubMenuHeaderProvider>
+    </AnimationSettingsProvider>
+  );
+}
 
 // --------------------------------------------------
 
 /**
- * Absolute-fill background container rendered behind the open sub-menu
- * surface. It paints the sub-menu surface itself (the `--color-overlay`
- * coat) and, with no `children`, lets the active library theme decide the
- * layer above it: `glass` renders a `GlassView` blur; other themes render
- * nothing. Pass `children` to host arbitrary content (gradients, images)
- * with the container's positioning and clipping applied.
- *
- * The coat lives here rather than on the root so it exists only while the
- * sub-menu is presented — under themes with a translucent `--color-overlay`
- * a permanent coat would tint the collapsed trigger row twice and make it
- * read differently from its sibling menu items.
+ * Absolute-fill background container rendered behind the sub-menu card.
+ * With no `children`, the active library theme decides the layer: `glass`
+ * renders a `GlassView` blur; other themes render nothing. Pass `children`
+ * to host arbitrary content (gradients, images) with the container's
+ * positioning and clipping applied.
  */
-const SubMenuBackground = forwardRef<ViewRef, SubMenuBackgroundProps>(
-  ({ className, ...props }, ref) => {
-    const backgroundClassName = subMenuClassNames.background({ className });
+function SubMenuBackground({
+  ref,
+  className,
+  ...props
+}: SubMenuBackgroundProps & { ref?: Ref<ViewRef> }) {
+  const backgroundClassName = subMenuClassNames.background({ className });
 
-    return (
-      <ThemeBackground ref={ref} className={backgroundClassName} {...props} />
-    );
-  }
-);
+  return (
+    <ThemeBackground ref={ref} className={backgroundClassName} {...props} />
+  );
+}
 
 // --------------------------------------------------
 
-const RootContentContainer: FC<
-  PropsWithChildren<{
-    animation?: SubMenuRootAnimation;
-    background?: ReactNode;
-    className?: string;
-    style?: MotionStyle;
-  }>
-> = ({ children, animation, background, className, style }) => {
-  const [isMounted, setIsMounted] = useState(false);
-  const { isOpen, onOpenChange, nativeID } = useSubMenu();
-  const { openSubMenuId, openSubMenu, closeSubMenu } = useMenu();
-  const { triggerHeight, contentHeight } = useSubMenuMeasurements();
+function SubMenuTrigger({
+  children,
+  className,
+  style,
+  animation,
+  textValue,
+  isDisabled,
+  onPress,
+  onPressIn,
+  onPressOut,
+  ...props
+}: SubMenuTriggerProps) {
+  const { setHeader } = useSubMenuHeader();
+
+  // The row is the anchor of the card
+  const trigger = PopupPrimitives.usePopupTrigger({ onPress, isDisabled });
 
   const isAllAnimationsDisabled =
     useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
-  const rootClassName = subMenuClassNames.root({ className });
+  const { isPressed, handlePressIn, handlePressOut } = usePressState({
+    onPressIn,
+    onPressOut,
+  });
+
+  // The card shows the same row as its header
+  useLayoutEffect(() => {
+    setHeader(children);
+  }, [setHeader, children]);
+
+  const dataAttributes = useMemo(
+    () =>
+      toDataAttributes({
+        open: trigger.isOpen,
+        pressed: isPressed,
+        disabled: trigger.isDisabled,
+      }),
+    [trigger.isOpen, isPressed, trigger.isDisabled]
+  );
+
+  const triggerClassName = subMenuClassNames.trigger({ className });
 
   const transition = useMotionTransition({
     animation,
-    defaults: ROOT_MOTION,
+    defaults: TRIGGER_MOTION,
     isAllAnimationsDisabled,
   });
 
-  const { exiting: backgroundExiting } = useMotionPresence({
-    animation:
-      animation === false || animation === 'disable-all' ? false : undefined,
-    defaults: BACKGROUND_PRESENCE,
-    isAllAnimationsDisabled,
-  });
-
-  /**
-   * The padding above the content while open, from the root's
-   * `data-[open=true]` look. The content keeps that offset while it fades
-   * out on close, as the root collapses.
-   */
-  const openPaddingTop = useRef(DEFAULT_ROOT_CONTENT_PADDING_TOP);
-
-  /**
-   * The root expands from the trigger row to the trigger, the content and
-   * the padding between them (from className). Until both are measured it
-   * sizes to its children and doesn't animate, so the first height is set
-   * at once.
-   */
   const motionLayer = useMemo<MotionLayer>(
-    () => ({
-      transition,
-      resolve: (current) => {
-        if (triggerHeight === 0 || contentHeight === 0) {
-          return { isReady: false };
-        }
-        const height = isOpen
-          ? triggerHeight + contentHeight + toNumber(current.paddingTop)
-          : triggerHeight;
-        return { style: { height } };
-      },
-      share: (current) => {
-        if (isOpen) {
-          openPaddingTop.current = toNumber(current.paddingTop);
-        }
-        return { contentTop: triggerHeight + openPaddingTop.current };
-      },
-    }),
-    [transition, isOpen, triggerHeight, contentHeight]
+    () => ({ base: subMenuStyleSheet.borderCurve, transition }),
+    [transition]
   );
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsMounted(true);
-    }, 0);
-    return () => clearTimeout(timer);
-  }, []);
-
-  /** Register / unregister this sub-menu with the parent Menu context. */
-  useEffect(() => {
-    if (isOpen) {
-      openSubMenu(nativeID);
-    } else {
-      closeSubMenu(nativeID);
-    }
-    return () => {
-      closeSubMenu(nativeID);
-    };
-  }, [isOpen, nativeID, openSubMenu, closeSubMenu]);
-
-  /** Close this sub-menu when it's no longer the active one (e.g. backdrop press). */
-  useEffect(() => {
-    if (openSubMenuId !== nativeID && isOpen) {
-      onOpenChange(false);
-    }
-    // Only react to openSubMenuId changes (not isOpen) to avoid
-    // a race condition where isOpen=true fires before registration sets the ID.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openSubMenuId]);
-
-  /**
-   * Background layer rendered behind the open sub-menu surface. `undefined`
-   * falls back to the theme-aware default: mounted without a transition when
-   * the sub-menu opens, then faded out so the collapsing root dissolves into
-   * the menu surface instead of exposing the items behind it in one frame.
-   * `null` removes the layer; a custom node is rendered as provided.
-   */
-  const backgroundElement =
-    background === undefined
-      ? isOpen && (
-          <Animated.View
-            exiting={backgroundExiting}
-            style={StyleSheet.absoluteFill}
-          >
-            <SubMenuBackground />
-          </Animated.View>
-        )
-      : background;
-
-  // The outer view keeps the trigger row's height in the menu's layout; the
-  // root expands over it
   return (
-    <View
-      className={isOpen ? 'z-50' : 'z-40'}
-      style={triggerHeight > 0 ? { height: triggerHeight } : undefined}
-    >
-      {isMounted ? (
-        <MotionRootContent
-          className={rootClassName}
-          style={style}
-          motionLayer={motionLayer}
-          {...toDataAttributes({ open: isOpen })}
-        >
-          {backgroundElement}
-          {children}
-        </MotionRootContent>
-      ) : (
-        children
-      )}
-    </View>
+    <RowDataProvider value={dataAttributes}>
+      <MotionRow
+        {...trigger.props}
+        role="menuitem"
+        aria-valuetext={textValue}
+        className={triggerClassName}
+        style={resolvePressableStyle(style, isPressed)}
+        motionLayer={motionLayer}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        {...props}
+        {...dataAttributes}
+      >
+        {children}
+      </MotionRow>
+    </RowDataProvider>
   );
-};
+}
 
 // --------------------------------------------------
 
-const SubMenuTrigger = forwardRef<
-  SubMenuPrimitivesTypes.TriggerRef,
-  SubMenuTriggerProps
->(
-  (
-    {
-      children,
-      className,
-      style,
-      animation,
-      onLayout: onLayoutProp,
-      onPressIn,
-      onPressOut,
-      isDisabled = false,
-      ...props
-    },
-    ref
-  ) => {
-    const { setTriggerHeight } = useSubMenuMeasurements();
-    const { openSubMenuId } = useMenu();
-    const subMenuContext = useSubMenu();
-
-    const isAllAnimationsDisabled =
-      useAnimationSettings()?.isAllAnimationsDisabled ?? false;
-
-    const { isPressed, handlePressIn, handlePressOut } = usePressState({
-      onPressIn,
-      onPressOut,
-    });
-
-    const isOtherSubMenuOpen =
-      openSubMenuId !== null && openSubMenuId !== subMenuContext.nativeID;
-
-    // The sub-menu's own `isDisabled` disables its trigger too
-    const isTriggerDisabled = isDisabled || subMenuContext.isDisabled;
-
-    const dataAttributes = useMemo(
-      () =>
-        toDataAttributes({
-          open: subMenuContext.isOpen,
-          pressed: isPressed,
-          disabled: isTriggerDisabled,
-        }),
-      [subMenuContext.isOpen, isPressed, isTriggerDisabled]
-    );
-
-    const triggerClassName = subMenuClassNames.trigger({
-      className,
-      isOtherSubMenuOpen,
-    });
-
-    const transition = useMotionTransition({
-      animation,
-      defaults: TRIGGER_MOTION,
-      isAllAnimationsDisabled,
-    });
-
-    const motionLayer = useMemo<MotionLayer>(
-      () => ({ base: subMenuStyleSheet.borderCurve, transition }),
-      [transition]
-    );
-
-    const handleLayout = useCallback(
-      (event: LayoutChangeEvent) => {
-        setTriggerHeight(toPixelGrid(event.nativeEvent.layout.height));
-        onLayoutProp?.(event);
-      },
-      [setTriggerHeight, onLayoutProp]
-    );
-
-    return (
-      <TriggerDataProvider value={dataAttributes}>
-        <MotionTrigger
-          ref={ref}
-          className={triggerClassName}
-          style={resolvePressableStyle(style, isPressed)}
-          motionLayer={motionLayer}
-          isDisabled={isDisabled || isOtherSubMenuOpen}
-          onLayout={handleLayout}
-          onPressIn={handlePressIn}
-          onPressOut={handlePressOut}
-          {...props}
-          {...dataAttributes}
-        >
-          {children}
-        </MotionTrigger>
-      </TriggerDataProvider>
-    );
-  }
-);
-
-// --------------------------------------------------
-
-const SubMenuTriggerIndicator = forwardRef<
-  ViewRef,
-  SubMenuTriggerIndicatorProps
->(({ children, className, iconProps, animation, style, ...restProps }, ref) => {
+function SubMenuTriggerIndicator({
+  ref,
+  children,
+  className,
+  iconProps,
+  animation,
+  style,
+  ...restProps
+}: SubMenuTriggerIndicatorProps & { ref?: Ref<ViewRef> }) {
   const { isOpen, isDisabled } = useSubMenu();
 
-  // The trigger's state; outside a trigger, the sub-menu's own
-  const triggerData = useTriggerData();
+  // The row's state; outside a row, the sub-menu's own
+  const rowData = useRowData();
   const dataAttributes =
-    triggerData ??
+    rowData ??
     toDataAttributes({ open: isOpen, pressed: false, disabled: isDisabled });
 
   const isAllAnimationsDisabled =
     useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
   // Only the default chevron turns: custom children (an icon that swaps
-  // between states) are left alone, as in v1
+  // between states) are left alone
   const hasChevron = !children;
 
   const indicatorClassName = subMenuClassNames.triggerIndicator({
@@ -523,68 +328,113 @@ const SubMenuTriggerIndicator = forwardRef<
       )}
     </MotionTriggerIndicator>
   );
-});
+}
 
 // --------------------------------------------------
 
-const SubMenuContent = forwardRef<
-  SubMenuPrimitivesTypes.ContentRef,
-  SubMenuContentProps
->(
-  (
-    { children, className, style, animation, onLayout: onLayoutProp, ...props },
-    ref
-  ) => {
-    const { isOpen } = useSubMenu();
-    const { setContentHeight } = useSubMenuMeasurements();
+/**
+ * The card's first row: the trigger row again, shown as open. A press on
+ * it goes back to the menu behind.
+ */
+function SubMenuHeader({ children }: { children: ReactNode }) {
+  const store = PopupPrimitives.usePopupStore();
 
-    const isAllAnimationsDisabled =
-      useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+  const { isPressed, handlePressIn, handlePressOut } = usePressState({});
 
-    const contentClassName = subMenuClassNames.content({ className });
+  const dataAttributes = useMemo(
+    () => toDataAttributes({ open: true, pressed: isPressed, disabled: false }),
+    [isPressed]
+  );
 
-    const transition = useMotionTransition({
-      animation,
-      defaults: CONTENT_MOTION,
-      isAllAnimationsDisabled,
-    });
+  const motionLayer = useMemo<MotionLayer>(
+    () => ({ base: subMenuStyleSheet.borderCurve }),
+    []
+  );
 
-    // Sits below the trigger and the root's padding, shared by the root
-    const motionLayer = useMemo<MotionLayer>(
-      () => ({
-        transition,
-        resolve: (_current, shared) => ({
-          style: { top: toNumber(shared.contentTop) },
-        }),
-      }),
-      [transition]
-    );
-
-    const handleLayout = useCallback(
-      (event: LayoutChangeEvent) => {
-        setContentHeight(toPixelGrid(event.nativeEvent.layout.height));
-        onLayoutProp?.(event);
-      },
-      [setContentHeight, onLayoutProp]
-    );
-
-    return (
-      <MotionContent
-        ref={ref}
-        className={contentClassName}
-        style={resolvePressableStyle(style, false)}
+  return (
+    <RowDataProvider value={dataAttributes}>
+      <MotionRow
+        role="button"
+        accessibilityState={{ expanded: true }}
+        className={subMenuClassNames.header()}
         motionLayer={motionLayer}
-        pointerEvents={isOpen ? 'auto' : 'none'}
-        onLayout={handleLayout}
-        forceMount
-        {...props}
-        {...toDataAttributes({ open: isOpen })}
+        onPress={store.close}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        {...dataAttributes}
       >
         {children}
-      </MotionContent>
-    );
-  }
-);
+      </MotionRow>
+    </RowDataProvider>
+  );
+}
+
+// --------------------------------------------------
+
+function SubMenuContent({
+  ref,
+  children,
+  className,
+  background,
+  header: headerProp,
+  isScrollable = true,
+  dismissLabel,
+  ...props
+}: SubMenuContentProps) {
+  const store = PopupPrimitives.usePopupStore();
+  const parent = store.parent ?? store;
+  const parentRect = useSignal(parent.contentRect);
+  const safeAreaInsets = useSafeAreaInsets();
+  const { header } = useSubMenuHeader();
+
+  const insets = useMemo(
+    () => ({
+      top: DEFAULT_INSETS.top + safeAreaInsets.top,
+      bottom: DEFAULT_INSETS.bottom + safeAreaInsets.bottom,
+      left: DEFAULT_INSETS.left + safeAreaInsets.left,
+      right: DEFAULT_INSETS.right + safeAreaInsets.right,
+    }),
+    [safeAreaInsets]
+  );
+
+  const portalClassName = subMenuClassNames.portal();
+  const contentClassName = subMenuClassNames.content({ className });
+
+  /**
+   * Background layer rendered behind the card. `undefined` falls back to
+   * the theme-aware default; `null` removes the layer.
+   */
+  const backgroundElement =
+    background === undefined ? <SubMenuBackground /> : background;
+
+  const headerContent = headerProp === undefined ? header : headerProp;
+
+  return (
+    <PopupPortal className={portalClassName} dismissLabel={dismissLabel}>
+      <PopupAnchoredContent
+        ref={ref}
+        role="menu"
+        overlap
+        // The card takes the width and the horizontal position of the card
+        // it opens from, and sits with its header over the trigger row
+        offset={-CARD_HEADER_OFFSET}
+        overlapX={parentRect?.x}
+        width={parentRect?.width ?? 'content-fit'}
+        insets={insets}
+        className={contentClassName}
+        base={subMenuStyleSheet.borderCurve}
+        dimWhenNested
+        {...props}
+      >
+        {backgroundElement}
+        {headerContent === null ? null : (
+          <SubMenuHeader>{headerContent}</SubMenuHeader>
+        )}
+        <MenuScrollArea isScrollable={isScrollable}>{children}</MenuScrollArea>
+      </PopupAnchoredContent>
+    </PopupPortal>
+  );
+}
 
 // --------------------------------------------------
 
@@ -597,27 +447,28 @@ SubMenuContent.displayName = DISPLAY_NAME.CONTENT;
 // --------------------------------------------------
 
 /**
- * Compound SubMenu component with sub-components.
+ * Compound SubMenu component with sub-components. A sub-menu opens as a
+ * card on top of the menu: the menu behind steps back (smaller, dimmed),
+ * and a sub-menu inside the card opens another card the same way, to any
+ * depth.
  *
- * @component SubMenu - Root container that manages open/close state and
- * provides animation settings context to children.
+ * @component SubMenu - Root: the sub-menu's open state, and
+ * `animation="disable-all"`.
  *
- * @component SubMenu.Background - Absolute-fill background container behind
- * the open sub-menu surface, painting the surface coat and, with no children,
- * the layer chosen by the active library theme (glass theme renders a blur
- * layer). Accepts children to host custom content such as gradients with the
- * container's positioning and clipping applied. Replaceable via the
- * `background` prop on SubMenu.
+ * @component SubMenu.Trigger - Menu row that opens the card. It carries
+ * `data-open`, `data-pressed` and `data-disabled`; its indicator carries
+ * them too.
  *
- * @component SubMenu.Trigger - Pressable item that toggles the submenu,
- * styled like a menu item. It carries `data-open`, `data-pressed` and
- * `data-disabled`; its indicator carries them too.
+ * @component SubMenu.TriggerIndicator - Indicator (default: a chevron that
+ * turns when the card opens). Place inside SubMenu.Trigger.
  *
- * @component SubMenu.TriggerIndicator - Animated indicator (default: chevron-right)
- * that rotates when the submenu opens/closes. Place inside SubMenu.Trigger.
+ * @component SubMenu.Content - The card. Its first row repeats the trigger
+ * and goes back when pressed; a press on the menu behind goes back too,
+ * and a press beside every card closes the menu.
  *
- * @component SubMenu.Content - Absolutely positioned content that animates
- * its height when the submenu opens/closes.
+ * @component SubMenu.Background - Absolute-fill background container
+ * behind the card, with the layer chosen by the library theme by default.
+ * Replaceable via the `background` prop on SubMenu.Content.
  */
 const SubMenu = Object.assign(SubMenuRoot, {
   Background: SubMenuBackground,

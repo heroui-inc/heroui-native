@@ -20,10 +20,9 @@ export function useAugmentedRef<T>({
       if (typeof augmentedRef === 'function' || !augmentedRef?.current) {
         return {} as T;
       }
-      return {
-        ...augmentedRef.current,
-        ...methods,
-      };
+      // Host instances define `measure`, `focus`, etc. on their prototype, so
+      // spreading the instance into a new object would drop them.
+      return Object.assign(augmentedRef.current, methods);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     deps

@@ -104,7 +104,7 @@ const RadioGroupItem = forwardRef<
   } = useRadioGroup();
 
   const isSelected = groupValue === value;
-  const isDisabledValue = isDisabled ?? groupIsDisabled ?? false;
+  const isDisabledValue = Boolean(groupIsDisabled || isDisabled);
   const isInvalidValue = isInvalid ?? groupIsInvalid ?? false;
 
   /** Selects this item in the group (radio behavior: always selects, never deselects) */

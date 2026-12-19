@@ -3,6 +3,8 @@ import {
   createElement,
   forwardRef,
   isValidElement,
+  useLayoutEffect,
+  useRef,
   type ComponentType,
 } from 'react';
 import {
@@ -150,6 +152,7 @@ const ScrollShadowRoot = forwardRef<ViewRef, ScrollShadowProps>(
 
     // Get all animation logic from root hook
     const {
+      scrollOffset,
       contentSize,
       containerSize,
       localScrollHandler,
@@ -162,6 +165,21 @@ const ScrollShadowRoot = forwardRef<ViewRef, ScrollShadowProps>(
       visibility,
       isEnabled,
     });
+
+    const childType = children?.type;
+    const childKey = children?.key;
+    const scrollableRef = useRef({ type: childType, key: childKey });
+
+    // A new scrollable starts at offset 0 without sending a scroll event.
+    // Compared by hand, because the effect also runs again for the same
+    // scrollable, e.g. when a hidden screen is shown
+    useLayoutEffect(() => {
+      const { type, key } = scrollableRef.current;
+      if (type === childType && key === childKey) return;
+
+      scrollableRef.current = { type: childType, key: childKey };
+      scrollOffset.set(0);
+    }, [childType, childKey, scrollOffset]);
 
     // When inverted, swap which animated style drives each visual edge so that
     // shadows appear at the correct edge from the user's perspective.
@@ -209,6 +227,8 @@ const ScrollShadowRoot = forwardRef<ViewRef, ScrollShadowProps>(
         })
       : createElement(getAnimatedComponent(children.type as any), {
           ...(children as any).props,
+          // `key` is not part of `props`, and dropping it would keep the old list
+          key: children.key ?? undefined,
           onContentSizeChange,
           onLayout,
           scrollEventThrottle,

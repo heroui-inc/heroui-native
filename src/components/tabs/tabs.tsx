@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import {
+  Platform,
   ScrollView,
   useWindowDimensions,
   type LayoutChangeEvent,
@@ -48,6 +49,13 @@ import type {
 const AnimatedIndicator = Animated.createAnimatedComponent(
   TabsPrimitives.Indicator
 );
+
+/** What `Tabs.Trigger` uses of its element on web */
+type MeasurableElement = {
+  measure: (
+    callback: (x: number, y: number, width: number, height: number) => void
+  ) => void;
+};
 
 const useTabs = TabsPrimitives.useRootContext;
 const useTabsTrigger = TabsPrimitives.useTriggerContext;
@@ -310,13 +318,45 @@ const TabsTrigger = forwardRef<
 
   const triggerClassName = tabsClassNames.trigger({ isDisabled, className });
 
+  const elementRef = useRef<MeasurableElement | null>(null);
+  const lastMeasurementsRef = useRef<ItemMeasurements | null>(null);
+
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
       const { width, height, x } = event.nativeEvent.layout;
+      if (Platform.OS === 'web') {
+        // On web the target of a layout event is the element itself
+        const { target } = event.nativeEvent as { target?: MeasurableElement };
+        elementRef.current = target ?? null;
+      }
+      lastMeasurementsRef.current = { width, height, x };
       setMeasurements(value, { width, height, x });
     },
     [value, setMeasurements]
   );
+
+  // `onLayout` does not fire again when only `value` changes
+  useEffect(() => {
+    if (lastMeasurementsRef.current) {
+      setMeasurements(value, lastMeasurementsRef.current);
+    }
+  }, [value, setMeasurements]);
+
+  // On web `onLayout` only fires on resize, so it misses a trigger that moved
+  // because a sibling was added, removed or resized
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+
+    elementRef.current?.measure((x, _y, width, height) => {
+      const last = lastMeasurementsRef.current;
+      if (last?.x === x && last.width === width && last.height === height) {
+        return;
+      }
+
+      lastMeasurementsRef.current = { width, height, x };
+      setMeasurements(value, { width, height, x });
+    });
+  });
 
   const renderProps: TabsTriggerRenderProps = {
     isSelected,

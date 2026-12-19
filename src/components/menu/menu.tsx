@@ -572,7 +572,7 @@ const MenuItemComponent = forwardRef<
       children,
       className,
       style,
-      isDisabled = false,
+      isDisabled: isDisabledProp,
       variant = 'default',
       animation,
       isAnimatedStyleActive = true,
@@ -586,6 +586,13 @@ const MenuItemComponent = forwardRef<
     const subMenuContext = useSubMenu();
     const isInsideSubMenu = subMenuContext !== undefined;
 
+    const { isDisabled, isSelected: isSelectedInGroup } =
+      MenuPrimitives.useItemState({
+        id: props.id,
+        isDisabled: isDisabledProp,
+      });
+    const isSelected = isSelectedInGroup || (props.isSelected ?? false);
+
     const isOutsideSubMenuOnOpen = isSubMenuOpen && !isInsideSubMenu;
 
     const { rItemStyle, isPressed, animationOnPressIn, animationOnPressOut } =
@@ -596,8 +603,6 @@ const MenuItemComponent = forwardRef<
       isOutsideSubMenuOnOpen,
       className,
     });
-
-    const isSelected = props.isSelected ?? false;
 
     const handlePressIn = (event: GestureResponderEvent) => {
       animationOnPressIn();

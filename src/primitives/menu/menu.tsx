@@ -464,6 +464,28 @@ function useOptionalGroupContext() {
   return useContext(GroupContext);
 }
 
+/**
+ * Resolves the disabled and selected state of an item, including what it
+ * takes over from the surrounding `Menu.Group`.
+ */
+function useItemState({
+  id,
+  isDisabled = false,
+  isSelected = false,
+}: Pick<ItemProps, 'id' | 'isDisabled' | 'isSelected'>) {
+  const group = useOptionalGroupContext();
+
+  if (!group) return { isDisabled, isSelected };
+
+  return {
+    isDisabled:
+      group.isDisabled ||
+      isDisabled ||
+      (id !== undefined && group.disabledKeys.has(id)),
+    isSelected: id !== undefined && group.selectedKeys.has(id),
+  };
+}
+
 // --------------------------------------------------
 // Item Context
 // --------------------------------------------------
@@ -597,17 +619,11 @@ const Item = forwardRef<ItemRef, ItemProps>(
       );
     }
 
-    // -- Resolve disabled state --
-    const effectiveDisabled = isInsideGroup
-      ? groupContext.isDisabled ||
-        isDisabledProp ||
-        (itemId !== undefined && groupContext.disabledKeys.has(itemId))
-      : isDisabledProp;
-
-    // -- Resolve selected state --
-    const isSelected = isInsideGroup
-      ? itemId !== undefined && groupContext.selectedKeys.has(itemId)
-      : (isSelectedProp ?? false);
+    const { isDisabled: effectiveDisabled, isSelected } = useItemState({
+      id: itemId,
+      isDisabled: isDisabledProp,
+      isSelected: isSelectedProp,
+    });
 
     // -- Resolve shouldCloseOnSelect --
     // Priority: item prop > group prop > selectionMode default
@@ -808,5 +824,6 @@ export {
   Trigger,
   useGroupContext,
   useItemContext,
+  useItemState,
   useRootContext,
 };

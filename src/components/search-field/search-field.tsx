@@ -253,6 +253,7 @@ const SearchFieldClearButton = forwardRef<ViewRef, SearchFieldClearButtonProps>(
         variant="tertiary"
         size="sm"
         isIconOnly
+        isDisabled={searchField?.isDisabled}
         className={clearButtonClassName}
         hitSlop={8}
         accessibilityRole="button"

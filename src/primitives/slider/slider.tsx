@@ -88,9 +88,10 @@ const Root = forwardRef<RootRef, RootProps>(
       }
     );
 
-    // The value can arrive, or change shape, after the first render
-    if (internalValue !== undefined) {
-      wasArray.current = Array.isArray(internalValue);
+    // The value can arrive, or change shape, after the first render. Without a
+    // value the last shape stays
+    if (valueProp !== undefined) {
+      wasArray.current = Array.isArray(valueProp);
     }
 
     const values = useMemo(

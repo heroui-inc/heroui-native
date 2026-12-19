@@ -104,15 +104,17 @@ const Image: React.ForwardRefExoticComponent<
           setStatus('error');
         }
       }
-
-      // Cleanup: only reset to error if component unmounts or source becomes invalid
-      return () => {
-        // Only reset if source is no longer valid or component is unmounting
-        if (!isValidSource(currentSource)) {
-          setStatus('error');
-        }
-      };
     }, [props?.source, setStatus]);
+
+    // Show the fallback again when the image unmounts. Kept apart from the
+    // source effect, whose cleanup also runs when only the source reference
+    // changes. Clearing the ref lets a re-run effect load the source again.
+    useEffect(() => {
+      return () => {
+        previousSourceRef.current = undefined;
+        setStatus('error');
+      };
+    }, [setStatus]);
 
     const onLoad = React.useCallback(
       (e: ImageLoadEvent) => {

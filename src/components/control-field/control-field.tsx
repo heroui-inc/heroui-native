@@ -34,6 +34,7 @@ const ControlField = forwardRef<PressableRef, ControlFieldProps>(
       isDisabled = false,
       isInvalid = false,
       isRequired = false,
+      onPress,
       onPressIn,
       onPressOut,
       animation,
@@ -70,12 +71,14 @@ const ControlField = forwardRef<PressableRef, ControlFieldProps>(
     const isPressed = useSharedValue<boolean>(false);
 
     const handlePress = (e: GestureResponderEvent) => {
-      if (!isDisabled && onSelectedChange && isSelected !== undefined) {
-        onSelectedChange(!isSelected);
+      if (isDisabled) return;
 
-        if (props.onPress && typeof props.onPress === 'function') {
-          props.onPress(e);
-        }
+      if (onSelectedChange && isSelected !== undefined) {
+        onSelectedChange(!isSelected);
+      }
+
+      if (onPress && typeof onPress === 'function') {
+        onPress(e);
       }
     };
 

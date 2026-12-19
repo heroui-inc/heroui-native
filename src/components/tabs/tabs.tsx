@@ -216,6 +216,7 @@ const TabsScrollView = forwardRef<ScrollViewRef, TabsScrollViewProps>(
       className,
       contentContainerClassName,
       onContentSizeChange,
+      onLayout,
       showsHorizontalScrollIndicator = false,
       scrollAlign = 'center',
       ...restProps
@@ -224,6 +225,9 @@ const TabsScrollView = forwardRef<ScrollViewRef, TabsScrollViewProps>(
     const { value } = useTabs();
     const { measurements, setListWidth, variant } = useTabsMeasurements();
     const { width: screenWidth } = useWindowDimensions();
+    const [layoutWidth, setLayoutWidth] = useState(0);
+    // The scroll view can be narrower than the screen, e.g. inside padding
+    const viewportWidth = layoutWidth || screenWidth;
 
     const scrollViewClassName = tabsClassNames.scrollView({
       variant,
@@ -245,6 +249,14 @@ const TabsScrollView = forwardRef<ScrollViewRef, TabsScrollViewProps>(
       [onContentSizeChange, setListWidth]
     );
 
+    const handleLayout = useCallback(
+      (event: LayoutChangeEvent) => {
+        setLayoutWidth(event.nativeEvent.layout.width);
+        onLayout?.(event);
+      },
+      [onLayout]
+    );
+
     useEffect(() => {
       if (scrollAlign === 'none' || !measurements[value]) return;
 
@@ -255,16 +267,16 @@ const TabsScrollView = forwardRef<ScrollViewRef, TabsScrollViewProps>(
         scrollToX = itemMeasurement.x;
       } else if (scrollAlign === 'center') {
         const itemCenter = itemMeasurement.x + itemMeasurement.width / 2;
-        scrollToX = itemCenter - screenWidth / 2;
+        scrollToX = itemCenter - viewportWidth / 2;
       } else if (scrollAlign === 'end') {
-        scrollToX = itemMeasurement.x + itemMeasurement.width - screenWidth;
+        scrollToX = itemMeasurement.x + itemMeasurement.width - viewportWidth;
       }
 
       scrollRef.current?.scrollTo({
         x: Math.max(0, scrollToX),
         animated: true,
       });
-    }, [value, measurements, scrollAlign, screenWidth]);
+    }, [value, measurements, scrollAlign, viewportWidth]);
 
     return (
       <ScrollView
@@ -281,6 +293,7 @@ const TabsScrollView = forwardRef<ScrollViewRef, TabsScrollViewProps>(
         className={scrollViewClassName}
         contentContainerClassName={contentContainerClassNameValue}
         onContentSizeChange={handleContentSizeChange}
+        onLayout={handleLayout}
         {...restProps}
       >
         {children}

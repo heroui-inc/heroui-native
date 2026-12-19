@@ -69,7 +69,7 @@ const Root = forwardRef<RootRef, RootProps>(
     },
     ref
   ) => {
-    /** Track whether the consumer originally passed an array value */
+    /** Track whether the value is an array, so `onChange` reports the same shape */
     const wasArray = useRef(
       Array.isArray(valueProp) || Array.isArray(defaultValue)
     );
@@ -87,6 +87,12 @@ const Root = forwardRef<RootRef, RootProps>(
         onChange,
       }
     );
+
+    // The value can arrive, or change shape, after the first render. Without a
+    // value the last shape stays
+    if (valueProp !== undefined) {
+      wasArray.current = Array.isArray(valueProp);
+    }
 
     const values = useMemo(
       () =>

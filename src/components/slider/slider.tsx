@@ -444,6 +444,8 @@ const SliderThumb = forwardRef<ViewRef, SliderThumbProps>((props, ref) => {
       <SliderPrimitives.Thumb
         ref={ref}
         index={index}
+        aria-disabled={disabled}
+        accessibilityState={{ disabled }}
         className={thumbContainerClassName}
         style={[
           styleSheet.borderCurve,

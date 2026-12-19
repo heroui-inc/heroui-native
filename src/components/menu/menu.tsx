@@ -586,11 +586,12 @@ const MenuItemComponent = forwardRef<
     const subMenuContext = useSubMenu();
     const isInsideSubMenu = subMenuContext !== undefined;
 
-    const { isDisabled, isSelected } = MenuPrimitives.useItemState({
-      id: props.id,
-      isDisabled: isDisabledProp,
-      isSelected: props.isSelected,
-    });
+    const { isDisabled, isSelected: isSelectedInGroup } =
+      MenuPrimitives.useItemState({
+        id: props.id,
+        isDisabled: isDisabledProp,
+      });
+    const isSelected = isSelectedInGroup || (props.isSelected ?? false);
 
     const isOutsideSubMenuOnOpen = isSubMenuOpen && !isInsideSubMenu;
 

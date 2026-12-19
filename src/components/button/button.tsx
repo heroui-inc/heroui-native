@@ -175,6 +175,7 @@ const ButtonRoot = forwardRef<PressableRef, ButtonRootProps>((props, ref) => {
 
     if (typeof highlightAnimation === 'object' && highlightAnimation !== null) {
       return {
+        state: highlightAnimation.state,
         backgroundColor: {
           ...defaultConfig.backgroundColor,
           ...(highlightAnimation.backgroundColor ?? {}),
@@ -209,6 +210,7 @@ const ButtonRoot = forwardRef<PressableRef, ButtonRootProps>((props, ref) => {
 
     if (typeof rippleAnimation === 'object' && rippleAnimation !== null) {
       return {
+        state: rippleAnimation.state,
         backgroundColor: {
           ...defaultConfig.backgroundColor,
           ...(rippleAnimation.backgroundColor ?? {}),

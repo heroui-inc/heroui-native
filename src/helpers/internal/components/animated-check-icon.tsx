@@ -48,9 +48,10 @@ export const AnimatedCheckIcon: React.FC<CheckIconProps> = ({
     }
   });
 
+  // Dash lengths are in viewBox units, so they do not depend on `size`
   const animatedCheckProps = useAnimatedProps(() => ({
-    strokeDasharray: size,
-    strokeDashoffset: size * (1 - checkProgress.value),
+    strokeDasharray: DEFAULT_SIZE,
+    strokeDashoffset: DEFAULT_SIZE * (1 - checkProgress.value),
   }));
 
   return (

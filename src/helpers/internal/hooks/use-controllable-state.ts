@@ -41,10 +41,11 @@ function useControllableState<T>({
   defaultProp,
   onChange = () => {},
 }: UseControllableStateParams<T>) {
-  const [uncontrolledProp, setUncontrolledProp] = useUncontrolledState({
-    defaultProp,
-    onChange,
-  });
+  const [uncontrolledProp, setUncontrolledProp, resetUncontrolledProp] =
+    useUncontrolledState({
+      defaultProp,
+      onChange,
+    });
   const isControlled = prop !== undefined;
   const value = isControlled ? prop : uncontrolledProp;
   const handleChange = useCallbackRef(onChange);
@@ -53,16 +54,17 @@ function useControllableState<T>({
    * When the component transitions from controlled (prop !== undefined)
    * back to uncontrolled (prop === undefined), the internal uncontrolled
    * state may hold a stale value from a previous selection. Reset it so
-   * the component correctly reflects the "no value" state.
+   * the component correctly reflects the "no value" state. The owner of the
+   * prop made this change, so it is not reported through `onChange`.
    */
   const prevPropRef = useRef(prop);
   useLayoutEffect(() => {
     const wasControlled = prevPropRef.current !== undefined;
     if (wasControlled && prop === undefined) {
-      setUncontrolledProp(undefined);
+      resetUncontrolledProp();
     }
     prevPropRef.current = prop;
-  }, [prop, setUncontrolledProp]);
+  }, [prop, resetUncontrolledProp]);
 
   const setValue: React.Dispatch<React.SetStateAction<T | undefined>> =
     useCallback(
@@ -89,8 +91,7 @@ function useUncontrolledState<T>({
   defaultProp,
   onChange,
 }: Omit<UseControllableStateParams<T>, 'prop'>) {
-  const uncontrolledState = useState<T | undefined>(defaultProp);
-  const [value] = uncontrolledState;
+  const [value, setValue] = useState<T | undefined>(defaultProp);
   const prevValueRef = useRef(value);
   const handleChange = useCallbackRef(onChange);
 
@@ -101,7 +102,13 @@ function useUncontrolledState<T>({
     }
   }, [value, prevValueRef, handleChange]);
 
-  return uncontrolledState;
+  /** Clears the value without calling `onChange` */
+  const reset = useCallback(() => {
+    prevValueRef.current = undefined;
+    setValue(undefined);
+  }, []);
+
+  return [value, setValue, reset] as const;
 }
 
 /**

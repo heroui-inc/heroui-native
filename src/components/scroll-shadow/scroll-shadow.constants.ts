@@ -30,7 +30,8 @@ export const DEFAULT_SCROLL_EVENT_THROTTLE = 16;
  * key is resolved once from the running React Native version.
  *
  * `Platform.constants` is undefined on react-native-web, so the lookup is
- * guarded to keep the package importable there.
+ * guarded to keep the package importable there. The web only knows
+ * `backgroundImage`.
  *
  * @see https://reactnative.dev/docs/view-style-props#backgroundimage
  */
@@ -38,6 +39,6 @@ const { major: RN_MAJOR = 0, minor: RN_MINOR = 0 } =
   Platform.constants?.reactNativeVersion ?? {};
 
 export const BACKGROUND_IMAGE_STYLE_KEY =
-  RN_MAJOR > 0 || RN_MINOR >= 87
+  Platform.OS === 'web' || RN_MAJOR > 0 || RN_MINOR >= 87
     ? 'backgroundImage'
     : 'experimental_backgroundImage';

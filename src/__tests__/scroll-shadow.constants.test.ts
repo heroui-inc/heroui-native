@@ -29,6 +29,18 @@ describe('BACKGROUND_IMAGE_STYLE_KEY', () => {
     ).toBe('experimental_backgroundImage');
   });
 
+  it('uses backgroundImage on web', () => {
+    let key: string | undefined;
+
+    jest.isolateModules(() => {
+      jest.replaceProperty(require('react-native').Platform, 'OS', 'web');
+      key =
+        require('../components/scroll-shadow/scroll-shadow.constants').BACKGROUND_IMAGE_STYLE_KEY;
+    });
+
+    expect(key).toBe('backgroundImage');
+  });
+
   it('uses backgroundImage on React Native 0.87+', () => {
     expect(
       loadWithPlatformConstants({

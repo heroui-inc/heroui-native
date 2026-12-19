@@ -6,6 +6,7 @@ import {
   type ComponentType,
 } from 'react';
 import {
+  Platform,
   StyleSheet,
   View,
   type LayoutChangeEvent,
@@ -71,7 +72,8 @@ type GradientDirection = 'to bottom' | 'to top' | 'to right' | 'to left';
 /**
  * Builds a `linear-gradient` background image style from eased color stops.
  * Uses `backgroundImage` on React Native 0.87+ and
- * `experimental_backgroundImage` on older versions.
+ * `experimental_backgroundImage` on older versions. The web needs a CSS string,
+ * react-native-web does not convert the object form.
  *
  * @param direction - CSS gradient direction (from the opaque edge outward)
  * @param colors - Gradient colors
@@ -88,6 +90,16 @@ function createGradientStyle(
     color: stopColor,
     positions: [`${(locations[index] ?? 0) * 100}%`],
   }));
+
+  if (Platform.OS === 'web') {
+    const cssStops = colorStops.map(
+      ({ color, positions }) => `${color} ${positions[0]}`
+    );
+
+    return {
+      [BACKGROUND_IMAGE_STYLE_KEY]: `linear-gradient(${direction}, ${cssStops.join(', ')})`,
+    } as ViewStyle;
+  }
 
   return {
     [BACKGROUND_IMAGE_STYLE_KEY]: [

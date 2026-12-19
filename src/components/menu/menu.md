@@ -457,11 +457,11 @@ Animation configuration for menu overlay component. Can be:
 - `true` or `undefined`: Use default animations
 - `object`: Custom animation configuration
 
-| prop                     | type                    | default                 | description                                     |
-| ------------------------ | ----------------------- | ----------------------- | ----------------------------------------------- |
-| `state`                  | `'disabled' \| boolean` | -                       | Disable animations while customizing properties |
-| `opacity.entering.value` | `EntryOrExitLayoutType` | `FadeIn.duration(200)`  | Custom entering animation for overlay           |
-| `opacity.exiting.value`  | `EntryOrExitLayoutType` | `FadeOut.duration(150)` | Custom exiting animation for overlay            |
+| prop       | type                    | default                 | description                                     |
+| ---------- | ----------------------- | ----------------------- | ----------------------------------------------- |
+| `state`    | `'disabled' \| boolean` | -                       | Disable animations while customizing properties |
+| `entering` | `EntryOrExitLayoutType` | `FadeIn.duration(200)`  | Custom entering animation for overlay           |
+| `exiting`  | `EntryOrExitLayoutType` | `FadeOut.duration(150)` | Custom exiting animation for overlay            |
 
 ### Menu.Content (Popover)
 
@@ -489,11 +489,11 @@ Animation configuration for menu popover content component. Can be:
 - `true` or `undefined`: Use default animations
 - `object`: Custom animation configuration
 
-| prop             | type                    | default                         | description                                     |
-| ---------------- | ----------------------- | ------------------------------- | ----------------------------------------------- |
-| `state`          | `'disabled' \| boolean` | -                               | Disable animations while customizing properties |
-| `entering.value` | `EntryOrExitLayoutType` | Scale + fade entering animation | Custom entering animation for content           |
-| `exiting.value`  | `EntryOrExitLayoutType` | Scale + fade exiting animation  | Custom exiting animation for content            |
+| prop       | type                    | default                         | description                                     |
+| ---------- | ----------------------- | ------------------------------- | ----------------------------------------------- |
+| `state`    | `'disabled' \| boolean` | -                               | Disable animations while customizing properties |
+| `entering` | `EntryOrExitLayoutType` | Scale + fade entering animation | Custom entering animation for content           |
+| `exiting`  | `EntryOrExitLayoutType` | Scale + fade exiting animation  | Custom exiting animation for content            |
 
 ### Menu.Content (BottomSheet)
 

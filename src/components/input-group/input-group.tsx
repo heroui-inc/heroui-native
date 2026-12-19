@@ -1,4 +1,11 @@
-import { forwardRef, useCallback, useMemo, useState } from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { type LayoutChangeEvent, View } from 'react-native';
 import {
   AnimationSettingsProvider,
@@ -83,15 +90,25 @@ const InputGroupPrefix = forwardRef<ViewRef, InputGroupPrefixProps>(
 
     const context = useInputGroup();
     const formField = useFormField();
+    const setPrefixWidth = context?.setPrefixWidth;
+    const widthRef = useRef(0);
     const isDisabled = context?.isDisabled ?? formField?.isDisabled ?? false;
 
     const onLayout = useCallback(
       (event: LayoutChangeEvent) => {
-        context?.setPrefixWidth(event.nativeEvent.layout.width);
+        widthRef.current = event.nativeEvent.layout.width;
+        setPrefixWidth?.(widthRef.current);
         onLayoutProp?.(event);
       },
-      [context, onLayoutProp]
+      [setPrefixWidth, onLayoutProp]
     );
+
+    // Restores the last width when the effect runs again without a new layout
+    // event, e.g. after a hidden screen is shown
+    useLayoutEffect(() => {
+      setPrefixWidth?.(widthRef.current);
+      return () => setPrefixWidth?.(0);
+    }, [setPrefixWidth]);
 
     const prefixClassName = inputGroupClassNames.prefix({
       className,
@@ -130,6 +147,8 @@ const InputGroupSuffix = forwardRef<ViewRef, InputGroupSuffixProps>(
 
     const context = useInputGroup();
     const formField = useFormField();
+    const setSuffixWidth = context?.setSuffixWidth;
+    const widthRef = useRef(0);
     const isDisabled = context?.isDisabled ?? formField?.isDisabled ?? false;
 
     const suffixClassName = inputGroupClassNames.suffix({
@@ -139,11 +158,19 @@ const InputGroupSuffix = forwardRef<ViewRef, InputGroupSuffixProps>(
 
     const onLayout = useCallback(
       (event: LayoutChangeEvent) => {
-        context?.setSuffixWidth(event.nativeEvent.layout.width);
+        widthRef.current = event.nativeEvent.layout.width;
+        setSuffixWidth?.(widthRef.current);
         onLayoutProp?.(event);
       },
-      [context, onLayoutProp]
+      [setSuffixWidth, onLayoutProp]
     );
+
+    // Restores the last width when the effect runs again without a new layout
+    // event, e.g. after a hidden screen is shown
+    useLayoutEffect(() => {
+      setSuffixWidth?.(widthRef.current);
+      return () => setSuffixWidth?.(0);
+    }, [setSuffixWidth]);
 
     return (
       <View

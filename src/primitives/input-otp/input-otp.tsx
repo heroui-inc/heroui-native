@@ -174,9 +174,15 @@ const Root = forwardRef<RootRef, RootProps>(
         // Without a native limit (see `maxLength` below), ignore text added to
         // a full input as the limit would
         if (value.length >= maxLength && text.length > value.length) return;
-        applyText(transformPaste(text));
+
+        // Cut text added to a started code as the limit would. Cutting it after
+        // the transformer could complete the input with a wrong code
+        const isAddedText = value.length > 0 && text.startsWith(value);
+        applyText(
+          transformPaste(isAddedText ? text.slice(0, maxLength) : text)
+        );
       },
-      [applyText, transformPaste, maxLength, value.length]
+      [applyText, transformPaste, maxLength, value]
     );
 
     // --------------------------------------------------

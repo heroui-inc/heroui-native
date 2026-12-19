@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FC,
   type PropsWithChildren,
@@ -194,8 +195,16 @@ const RootContentContainer: FC<
     };
   }, [isOpen, nativeID, openSubMenu, closeSubMenu]);
 
-  /** Close this sub-menu when it's no longer the active one (e.g. backdrop press). */
+  /**
+   * Close this sub-menu when it's no longer the active one (e.g. backdrop
+   * press). Skipped until `openSubMenuId` changes: a sub-menu that mounts open
+   * is not registered as the active one yet.
+   */
+  const previousOpenIdRef = useRef(openSubMenuId);
   useEffect(() => {
+    if (previousOpenIdRef.current === openSubMenuId) return;
+    previousOpenIdRef.current = openSubMenuId;
+
     if (openSubMenuId !== nativeID && isOpen) {
       onOpenChange(false);
     }

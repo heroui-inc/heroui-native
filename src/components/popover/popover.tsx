@@ -532,6 +532,7 @@ const PopoverArrow = forwardRef<ViewRef, PopoverArrowProps>(
       strokeWidth = 1,
       placement: placementLocal,
       strokeBaselineInset = 1,
+      ...restProps
     },
     ref
   ) => {
@@ -619,6 +620,7 @@ const PopoverArrow = forwardRef<ViewRef, PopoverArrowProps>(
         className={arrowClassName}
         style={[arrowPositionStyle, style]}
         pointerEvents="none"
+        {...restProps}
       >
         {children ? (
           children

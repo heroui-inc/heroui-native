@@ -254,7 +254,7 @@ export type UsePopoverReturn = PopoverPrimitivesTypes.IRootContext;
 /**
  * Popover Arrow component props
  */
-export interface PopoverArrowProps {
+export interface PopoverArrowProps extends ViewProps {
   /**
    * The arrow content
    */

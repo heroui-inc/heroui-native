@@ -208,7 +208,7 @@ export interface SwitchThumbProps
 /**
  * Props for the SwitchContent component
  */
-export interface SwitchContentProps {
+export interface SwitchContentProps extends ViewProps {
   /** Content to render inside the switch content */
   children?: React.ReactNode;
 

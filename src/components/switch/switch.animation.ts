@@ -1,4 +1,4 @@
-import type { ViewStyle } from 'react-native';
+import { Platform, type ViewStyle } from 'react-native';
 import {
   useAnimatedStyle,
   useSharedValue,
@@ -136,6 +136,14 @@ export function useSwitchRootAnimation(options: {
 // --------------------------------------------------
 
 /**
+ * Logical offset props of the thumb. On web Reanimated writes animated styles
+ * straight to the DOM, where `start` / `end` do not exist, so the thumb would
+ * never leave its first position. The CSS names work there.
+ */
+const THUMB_START = Platform.OS === 'web' ? 'insetInlineStart' : 'start';
+const THUMB_END = Platform.OS === 'web' ? 'insetInlineEnd' : 'end';
+
+/**
  * Animation hook for Switch thumb component
  * Handles thumb position and background color animations.
  * Animates the Yoga-logical `start` property so the thumb travels in the
@@ -213,12 +221,12 @@ export function useSwitchThumbAnimation(options: {
     if (!isMounted) {
       if (isSelected) {
         return {
-          end: offsetValue,
+          [THUMB_END]: offsetValue,
           backgroundColor: backgroundColorValue[1],
         };
       }
       return {
-        start: offsetValue,
+        [THUMB_START]: offsetValue,
         backgroundColor: backgroundColorValue[0],
       };
     }
@@ -229,7 +237,7 @@ export function useSwitchThumbAnimation(options: {
 
     if (isAnimationDisabledValue) {
       return {
-        start: targetStart,
+        [THUMB_START]: targetStart,
         backgroundColor: isSelected
           ? backgroundColorValue[1]
           : backgroundColorValue[0],
@@ -237,7 +245,7 @@ export function useSwitchThumbAnimation(options: {
     }
 
     return {
-      start: withSpring(targetStart, offsetSpringConfig),
+      [THUMB_START]: withSpring(targetStart, offsetSpringConfig),
       backgroundColor: withTiming(
         isSelected ? backgroundColorValue[1] : backgroundColorValue[0],
         backgroundColorTimingConfig

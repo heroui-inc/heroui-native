@@ -22,7 +22,6 @@ import {
 } from '../../helpers/internal/components';
 import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import type { ScrollViewRef, ViewRef } from '../../helpers/internal/types';
-import { composeRefs } from '../../primitives/slot/utils';
 import * as TabsPrimitives from '../../primitives/tabs';
 import type * as TabsPrimitivesTypes from '../../primitives/tabs/tabs.types';
 import {
@@ -51,6 +50,13 @@ const AnimatedIndicator = Animated.createAnimatedComponent(
   TabsPrimitives.Indicator
 );
 
+/** What `Tabs.Trigger` uses of its element on web */
+type MeasurableElement = {
+  measure: (
+    callback: (x: number, y: number, width: number, height: number) => void
+  ) => void;
+};
+
 const useTabs = TabsPrimitives.useRootContext;
 const useTabsTrigger = TabsPrimitives.useTriggerContext;
 
@@ -76,16 +82,10 @@ const TabsRoot = forwardRef<TabsPrimitivesTypes.RootRef, TabsProps>(
 
     const setMeasurements = useCallback(
       (key: string, newMeasurements: ItemMeasurements) => {
-        setMeasurementsState((prev) => {
-          const current = prev[key];
-          const isUnchanged =
-            current !== undefined &&
-            current.x === newMeasurements.x &&
-            current.width === newMeasurements.width &&
-            current.height === newMeasurements.height;
-
-          return isUnchanged ? prev : { ...prev, [key]: newMeasurements };
-        });
+        setMeasurementsState((prev) => ({
+          ...prev,
+          [key]: newMeasurements,
+        }));
       },
       []
     );
@@ -318,13 +318,17 @@ const TabsTrigger = forwardRef<
 
   const triggerClassName = tabsClassNames.trigger({ isDisabled, className });
 
-  const triggerRef = useRef<TabsPrimitivesTypes.TriggerRef>(null);
-  const composedRef = useMemo(() => composeRefs(ref, triggerRef), [ref]);
+  const elementRef = useRef<MeasurableElement | null>(null);
   const lastMeasurementsRef = useRef<ItemMeasurements | null>(null);
 
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
       const { width, height, x } = event.nativeEvent.layout;
+      if (Platform.OS === 'web') {
+        // On web the target of a layout event is the element itself
+        const { target } = event.nativeEvent as { target?: MeasurableElement };
+        elementRef.current = target ?? null;
+      }
       lastMeasurementsRef.current = { width, height, x };
       setMeasurements(value, { width, height, x });
     },
@@ -343,7 +347,12 @@ const TabsTrigger = forwardRef<
   useEffect(() => {
     if (Platform.OS !== 'web') return;
 
-    triggerRef.current?.measure?.((x, _y, width, height) => {
+    elementRef.current?.measure((x, _y, width, height) => {
+      const last = lastMeasurementsRef.current;
+      if (last?.x === x && last.width === width && last.height === height) {
+        return;
+      }
+
       lastMeasurementsRef.current = { width, height, x };
       setMeasurements(value, { width, height, x });
     });
@@ -360,7 +369,7 @@ const TabsTrigger = forwardRef<
 
   return (
     <TabsPrimitives.Trigger
-      ref={composedRef}
+      ref={ref}
       value={value}
       disabled={isDisabled}
       className={triggerClassName}

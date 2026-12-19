@@ -21,6 +21,8 @@ import { isSameSource, isValidSource } from './avatar.utils';
 interface IRootContext extends RootProps {
   status: AvatarStatus;
   setStatus: (status: AvatarStatus) => void;
+  /** Whether the avatar itself is mounted and not hidden by `<Activity>` */
+  isActiveRef: React.RefObject<boolean>;
 }
 
 const RootContext = createContext<IRootContext | null>(null);
@@ -40,6 +42,16 @@ export function useRootContext() {
 const Root = forwardRef<RootRef, RootProps>(
   ({ asChild, alt = 'Avatar', ...viewProps }, ref) => {
     const [status, setStatus] = useState<AvatarStatus>('error');
+    const isActiveRef = React.useRef(false);
+
+    // React cleans up the effects of a parent first, so this is already `false`
+    // for an image that goes away together with the avatar
+    useEffect(() => {
+      isActiveRef.current = true;
+      return () => {
+        isActiveRef.current = false;
+      };
+    }, []);
 
     const Component = asChild ? Slot.View : View;
 
@@ -48,6 +60,7 @@ const Root = forwardRef<RootRef, RootProps>(
         alt,
         status,
         setStatus,
+        isActiveRef,
       }),
       [alt, status, setStatus]
     );
@@ -80,7 +93,7 @@ const Image: React.ForwardRefExoticComponent<
     },
     ref
   ) => {
-    const { alt, setStatus, status } = useRootContext();
+    const { alt, setStatus, status, isActiveRef } = useRootContext();
 
     // Use ref to track the previous source value for comparison
     const previousSourceRef = React.useRef<ImageProps['source'] | undefined>(
@@ -104,15 +117,21 @@ const Image: React.ForwardRefExoticComponent<
           setStatus('error');
         }
       }
-
-      // Cleanup: only reset to error if component unmounts or source becomes invalid
-      return () => {
-        // Only reset if source is no longer valid or component is unmounting
-        if (!isValidSource(currentSource)) {
-          setStatus('error');
-        }
-      };
     }, [props?.source, setStatus]);
+
+    // Show the fallback again when the image unmounts. Kept apart from the
+    // source effect, whose cleanup also runs when only the source reference
+    // changes. Clearing the ref lets a re-run effect load the source again.
+    useEffect(() => {
+      return () => {
+        // The value at cleanup time is the one that matters
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        if (!isActiveRef.current) return;
+
+        previousSourceRef.current = undefined;
+        setStatus('error');
+      };
+    }, [setStatus, isActiveRef]);
 
     const onLoad = React.useCallback(
       (e: ImageLoadEvent) => {

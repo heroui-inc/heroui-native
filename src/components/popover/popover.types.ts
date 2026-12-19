@@ -172,8 +172,9 @@ export interface PopoverContentPopoverProps
   extends PopoverPrimitivesTypes.ContentProps {
   /**
    * Presentation mode for the popover content
+   * @default 'popover'
    */
-  presentation: 'popover';
+  presentation?: 'popover';
   /**
    * Additional CSS class for the content container
    */

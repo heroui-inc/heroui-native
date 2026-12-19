@@ -53,7 +53,7 @@ export function usePopupOverlayAnimation(options: {
 
     if (isAnimationDisabledValue) {
       return {
-        opacity: progress.get() > 0 ? 1 : 0,
+        opacity: progress.get() > 0 ? opacityValue[1] : opacityValue[0],
       };
     }
 
@@ -62,7 +62,7 @@ export function usePopupOverlayAnimation(options: {
       progress.get() <= 1
     ) {
       return {
-        opacity: 1,
+        opacity: opacityValue[1],
       };
     }
 

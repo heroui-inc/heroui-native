@@ -328,7 +328,10 @@ export function usePopupRoot(options: PopupRootOptions): PopupStore {
             }
             child = node;
           }
-          self.root.close();
+          // The outermost popup decides whether an outside press closes it
+          if (self.root.config.get().isDismissable) {
+            self.root.close();
+          }
           return;
         }
         setValue(false);

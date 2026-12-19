@@ -33,15 +33,19 @@ const trigger = tv({
   },
 });
 
+/**
+ * Overlay: visual only. The fade runs on a view around it, so `opacity-*`
+ * classes here still apply.
+ */
 const overlay = tv({
   base: 'popover__overlay',
 });
 
 /**
- * Content in the popover presentation. It appears once it has been
- * measured and placed: `data-ready` switches its opacity and scale
- * (`popover.css`), and its slide toward the trigger is the component's own
- * transform, before the className transform. Classes here apply.
+ * Content card. It carries `data-open` (its hidden and open looks, in
+ * `popover.css`), and in the popover presentation `data-side`, `data-align`
+ * and `data-nested-open`. It grows from its trigger: the component sets the
+ * transform origin. Classes here apply.
  */
 const content = tv({
   base: 'popover__content',

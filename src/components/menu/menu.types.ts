@@ -16,6 +16,7 @@ import type {
   PopupStyledPortalProps,
   PopupStyledTriggerProps,
   PopupSwipeValues,
+  PopupTriggerAnimation,
 } from '../../helpers/internal/popup';
 import type { BaseBottomSheetContentProps } from '../../helpers/internal/types';
 import type * as MenuPrimitivesTypes from '../../primitives/menu/menu.types';
@@ -97,8 +98,18 @@ export interface MenuOverlayProps extends PopupStyledOverlayProps {
   /**
    * Motion of the overlay's fade
    */
-  animation?: PopupOverlayAnimation;
+  animation?: MenuOverlayAnimation;
 }
+
+/**
+ * Motion of the menu overlay's fade, see {@link PopupOverlayAnimation}
+ */
+export type MenuOverlayAnimation = PopupOverlayAnimation;
+
+/**
+ * Motion of the menu trigger's own state changes (its open look)
+ */
+export type MenuTriggerAnimation = PopupTriggerAnimation;
 
 /**
  * Motion of the menu content, see {@link PopupPresenceAnimation}
@@ -125,7 +136,15 @@ interface MenuContentListProps {
  * Menu Content props for the 'popover' presentation
  */
 export interface MenuContentPopoverProps
-  extends Omit<PopupAnchoredContentProps, 'base' | 'overlap' | 'overlapX'>,
+  extends Omit<
+      PopupAnchoredContentProps,
+      | 'base'
+      | 'overlap'
+      | 'overlapX'
+      | 'enterDefaults'
+      | 'exitDefaults'
+      | 'dimWhenNested'
+    >,
     MenuContentListProps {
   /**
    * Selects this set of props. The presentation itself is set on `Menu`.
@@ -227,8 +246,8 @@ export interface MenuLabelProps extends TextProps {
 export type MenuItemChannel = 'backgroundColor' | 'transform';
 
 /**
- * Motion of an item: its pressed background and press scale (none inside a
- * sub-menu), and every other change you style on `data-pressed`,
+ * Motion of an item: its pressed background and press scale, and every
+ * other change you style on `data-pressed`,
  * `data-selected` or `data-disabled`.
  * - `undefined`: default motion: 150 ms
  * - `false`: changes apply at once

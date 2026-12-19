@@ -2,24 +2,29 @@
 
 > Work in progress
 
-API reference: [Menu](../../../src/components/menu/menu.md). Shared rules: [Animations](../animations.md), [SubMenu](./sub-menu.md).
+API reference: [Menu](../../../src/components/menu/menu.md). Shared rules: [Animations](../animations.md), [Popups](../popups.md), [SubMenu](./sub-menu.md).
 
 ## What changed
 
 - `Menu.Item` carries `data-pressed` and `data-disabled`. The pressed color (per variant) and scale are CSS rules, overridable with `data-[pressed=true]:bg-*` / `data-[pressed=true]:scale-*`. `animation` times `backgroundColor` and `transform` (150 ms).
 - `Menu.Item`'s `isPressed` render prop is a boolean, no longer a `SharedValue<boolean>` (breaking).
-- `Menu.Content` (popover presentation) carries `data-ready` and appears with a CSS transition once placed, like [Select.Content](./select.md). It also carries `data-sub-menu-open` and sinks behind an open sub-menu (default `transform` spring `{ 420, 0 }`). The sub-menu's shadow swap and the dimmed items' `opacity: 0.4` now fade.
-- `Menu.Overlay`: strength from its color class; timing as in [Select.Overlay](./select.md).
+- `Menu.Content` (popover presentation) carries `data-open` and transitions between its hidden look (`data-[open=false]:`, by default opacity 0 and `scale-90`) and its open look, like [Popover.Content](./popover.md). It stays on screen and above the keyboard, and its items scroll inside it when its height is limited (`isScrollable={false}` for content with its own list). It also carries `data-nested-open`: behind a sub-menu card it steps back (`scale-95`, rows faded).
+- `Menu` takes `isDismissable` (default `true`) and a third presentation, `dialog`. `presentation` is set on `Menu`; on `Menu.Content` it is optional and selects the props.
+- Rows are at least 44 px tall. Every item scales while pressed, inside a sub-menu card too.
+- `Menu.Overlay` is visual only: the menu closes on an outside press with or without it. Strength from its color class; timing as in [Select.Overlay](./select.md).
 - The root takes `'disable-all'`.
-- Removed: `isAnimatedStyleActive` (item, overlay), v1's `state` key.
-- Data attributes: `Menu.Content`'s sub-menu attribute is `data-sub-menu-open` (`data-submenu-open` in earlier v2 builds). The content's shadow behind an open sub-menu is a `data-sub-menu-open` rule; the `menu__content--is-sub-menu-open` classes are gone. `Menu.Trigger` carries `data-open` and `data-disabled`. `Menu.Item` also carries `data-selected`, and its effective `data-disabled` and `data-selected` count the group's `isDisabled`, `disabledKeys` and `selectedKeys`. `Menu.ItemTitle`, `Menu.ItemDescription`, `Menu.ItemIndicator` and its default icon carry the item's `data-pressed`, `data-selected`, `data-disabled`.
+- Removed: `isAnimatedStyleActive` (item, overlay), v1's `state` key, layout presets in the content's and the overlay's `animation`, `data-ready`, `forceMount` on the overlay and the content (it is on `Menu.Portal`). `useMenu` no longer returns the trigger and content measurements.
+- Data attributes: `Menu.Content`'s sub-menu attribute is `data-nested-open` (`data-sub-menu-open` and `data-submenu-open` in earlier v2 builds); the `menu__content--is-sub-menu-open` classes are gone. `Menu.Trigger` carries `data-open` and `data-disabled`, reports `aria-expanded`, and scales down while the menu is open (`data-[open=true]:scale-100` keeps it still). `Menu.Item` also carries `data-selected`, and its effective `data-disabled` and `data-selected` count the group's `isDisabled`, `disabledKeys` and `selectedKeys`. `Menu.ItemTitle`, `Menu.ItemDescription`, `Menu.ItemIndicator` and its default icon carry the item's `data-pressed`, `data-selected`, `data-disabled`.
 - `Menu.ItemIndicator`: the default icon's color is a class, `iconProps.colorClassName` (default `accent-muted`), for the check and the dot. `iconProps.color` still wins.
 
 ## Migration
 
-| v1                                                      | v2                                                         |
-| ------------------------------------------------------- | ---------------------------------------------------------- |
-| Item `animation.backgroundColor.value` / `.scale.value` | `data-[pressed=true]:bg-*` / `data-[pressed=true]:scale-*` |
-| Item `*.timingConfig`                                   | Item `animation={{ duration }}` or per-property keys       |
-| Item render prop `isPressed.value`                      | `isPressed`                                                |
-| Item `isAnimatedStyleActive={false}`                    | Remove. A class or `animation={false}` replaces the look   |
+| v1                                                      | v2                                                                    |
+| ------------------------------------------------------- | --------------------------------------------------------------------- |
+| Item `animation.backgroundColor.value` / `.scale.value` | `data-[pressed=true]:bg-*` / `data-[pressed=true]:scale-*`            |
+| Item `*.timingConfig`                                   | Item `animation={{ duration }}` or per-property keys                  |
+| Item render prop `isPressed.value`                      | `isPressed`                                                           |
+| Item `isAnimatedStyleActive={false}`                    | Remove. A class or `animation={false}` replaces the look              |
+| Content `entering` / `exiting` presets                  | A timing per direction, and `data-[open=false]:` classes for the look |
+| `data-[sub-menu-open=true]:` on the content             | `data-[nested-open=true]:`                                            |
+| `<Menu.Overlay closeOnPress={false} />`                 | `<Menu isDismissable={false}>`                                        |

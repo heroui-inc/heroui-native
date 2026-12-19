@@ -31,13 +31,15 @@ import { Select } from 'heroui-native';
 </Select>
 ```
 
-- **Select**: Main container that manages open/close state, value selection and provides context to child components.
-- **Select.Trigger**: Clickable element that toggles the select visibility. Wraps any child element with press handlers. Supports `variant` prop (`'default'` or `'unstyled'`).
+- **Select**: Main container that manages open/close state, value selection and provides context to child components. Sets the `presentation` and whether the select can be dismissed.
+- **Select.Trigger**: Pressable element that toggles the select visibility. Highlighted while the select is open. Supports `variant` prop (`'default'` or `'unstyled'`).
+- **Select.TriggerBackground**: Optional theme-aware background container rendered behind the default variant's trigger surface. Mounted automatically when the active theme registers default background content (e.g. `glass`). Replace or remove it via the `background` prop on `Select.Trigger`.
 - **Select.Value**: Displays the selected value or placeholder text. Automatically updates when selection changes. Styling changes based on selection state.
 - **Select.TriggerIndicator**: Optional visual indicator showing open/close state. Renders an animated chevron icon by default that rotates when the select opens/closes.
-- **Select.Portal**: Renders select content in a portal layer above other content. Ensures proper stacking and positioning.
-- **Select.Overlay**: Optional background overlay. Can be transparent or semi-transparent to capture outside clicks.
-- **Select.Content**: Container for select content with three presentation modes: popover (floating with positioning), bottom sheet modal, or dialog modal.
+- **Select.Portal**: Renders select content in a portal layer above other content. Its layer closes the select on an outside press.
+- **Select.Overlay**: Optional backdrop behind the content. Visual only: it is transparent until you give it a color, and presses go through it. The select closes on an outside press with or without it.
+- **Select.Content**: Container for select content with three presentation modes: popover (anchored to the trigger and kept on screen), bottom sheet modal, or dialog modal. In the popover presentation the items scroll inside it when there is not enough room.
+- **Select.ContentBackground**: Optional theme-aware background container rendered behind the content (popover and dialog presentations). Mounted automatically; the active theme decides what it shows (e.g. a blur layer for `glass`). Replace or remove it via the `background` prop on `Select.Content`.
 - **Select.Close**: Close button for the select. Can accept custom children or uses default close icon.
 - **Select.ListLabel**: Label for the list of items with pre-styled typography.
 - **Select.Item**: Selectable option item. Handles selection state and press events.
@@ -87,7 +89,7 @@ Display the selected value in the trigger using the Value component.
 
 ### Popover Presentation
 
-Use popover presentation for floating content with automatic positioning.
+Popover is the default presentation: the content is anchored to the trigger. `placement` is the preferred side. When there is no room there, the content flips to the other side, shifts along the edge and limits its height to the room on screen. The space above the keyboard counts as the room.
 
 ```tsx
 <Select>
@@ -101,6 +103,8 @@ Use popover presentation for floating content with automatic positioning.
   </Select.Portal>
 </Select>
 ```
+
+`presentation` is set on `Select`. On `Select.Content` it only selects which set of props applies: it is optional for the popover, and a value that differs from the root's logs a warning in development.
 
 ### Width Control
 
@@ -162,13 +166,12 @@ Control the width of the select content using the `width` prop. This only works 
 
 ### BottomSheet Presentation
 
-Use bottom sheet for mobile-optimized selection experience.
+Use bottom sheet for mobile-optimized selection experience. The sheet dims the screen natively, so `Select.Overlay` renders nothing in this presentation.
 
 ```tsx
 <Select presentation="bottom-sheet">
   <Select.Trigger>...</Select.Trigger>
   <Select.Portal>
-    <Select.Overlay />
     <Select.Content presentation="bottom-sheet" detents={[0.35]}>
       <Select.Item value="1" label="Item 1" />
       <Select.Item value="2" label="Item 2" />
@@ -179,16 +182,83 @@ Use bottom sheet for mobile-optimized selection experience.
 
 ### Dialog Presentation
 
-Use dialog presentation for centered modal-style selection.
+Use dialog presentation for centered modal-style selection. The content can be swiped down to dismiss (`isSwipeable`), and it moves up to stay clear of the keyboard (`avoidKeyboard`). Give the overlay a color to dim the screen behind it.
 
 ```tsx
 <Select presentation="dialog">
   <Select.Trigger>...</Select.Trigger>
   <Select.Portal>
-    <Select.Overlay />
+    <Select.Overlay className="bg-black/40" />
     <Select.Content presentation="dialog">
       <Select.Close />
       <Select.ListLabel>Choose an option</Select.ListLabel>
+      <Select.Item value="1" label="Item 1" />
+      <Select.Item value="2" label="Item 2" />
+    </Select.Content>
+  </Select.Portal>
+</Select>
+```
+
+`classNames` and `styles` reach the wrapper that centers the content and the content itself:
+
+```tsx
+<Select.Content
+  presentation="dialog"
+  classNames={{ wrapper: 'justify-end', content: 'rounded-2xl' }}
+  isSwipeable={false}
+>
+  ...
+</Select.Content>
+```
+
+### Long Lists
+
+In the popover presentation the content has a built-in scroll area: when the content is limited to the room on screen, the items scroll inside it, and the list opens with the selected item in view. Everything inside the content scrolls together, so you don't wrap the items in a `ScrollView`.
+
+```tsx
+<Select.Content presentation="popover" width="trigger">
+  {COUNTRIES.map((country) => (
+    <Select.Item
+      key={country.value}
+      value={country.value}
+      label={country.label}
+    />
+  ))}
+</Select.Content>
+```
+
+When the content brings its own list (a `FlatList`, a scroll view with a ref of your own), set `isScrollable={false}`:
+
+```tsx
+<Select.Content
+  presentation="popover"
+  width="trigger"
+  className="h-64"
+  isScrollable={false}
+>
+  <FlatList
+    data={COUNTRIES}
+    keyExtractor={(country) => country.value}
+    renderItem={({ item }) => (
+      <Select.Item value={item.value} label={item.label} />
+    )}
+  />
+</Select.Content>
+```
+
+In the dialog presentation the built-in scroll area is off by default, as a dialog often has a title, a close button or a search field above its list. Pass `isScrollable` to scroll everything inside the content when its height is limited.
+
+### Dismissal
+
+The select closes on an outside press, the Android back button and the accessibility escape gesture, with or without `Select.Overlay`. In the dialog presentation a swipe down closes it too. `isDismissable={false}` on `Select` turns all of these off: the select then closes through an item, `Select.Close` or your own code. It does not apply to the bottom-sheet presentation, where the sheet is dismissed natively.
+
+```tsx
+<Select presentation="dialog" isDismissable={false}>
+  <Select.Trigger>...</Select.Trigger>
+  <Select.Portal>
+    <Select.Overlay className="bg-black/40" />
+    <Select.Content presentation="dialog">
+      <Select.Close />
       <Select.Item value="1" label="Item 1" />
       <Select.Item value="2" label="Item 2" />
     </Select.Content>
@@ -317,6 +387,23 @@ Add a visual indicator to show the open/close state of the select. The indicator
 <Select.TriggerIndicator animation={{ duration: 300, easing: 'ease-out' }} />
 ```
 
+### Open Trigger
+
+While the select is open, the default trigger is highlighted: its border takes the focus color. It does not scale, as a form field stays in line with the fields around it. The trigger carries `data-open`, so the open look is a class, and `animation` times the change:
+
+```tsx
+<Select.Trigger className="data-[open=true]:border-accent">...</Select.Trigger>
+
+<Select.Trigger animation={{ duration: 300, easing: 'ease-out' }}>
+  ...
+</Select.Trigger>
+
+{/* The look changes at once */}
+<Select.Trigger animation={false}>...</Select.Trigger>
+```
+
+The `unstyled` variant has no open look of its own. With `render`, the rendered element receives the classes and the data attributes and animates itself, so `animation` is not used.
+
 ### Pressed Items
 
 A disabled item is dimmed. Items have no pressed look by default; a `data-[pressed=true]:` class adds one and animates (see [Data attributes](#data-attributes)):
@@ -331,22 +418,17 @@ A disabled item is dimmed. Items have no pressed look by default; a `data-[press
 
 ### Content Motion
 
-The content mounts hidden while it is measured and placed, then enters: it fades in, grows from 0.97 and slides in from the trigger over 200 ms. It carries `data-ready` (`false` until placed), so the look it enters from is a class:
+The content carries `data-open`. It mounts with its hidden look (`data-open=false`) while it is measured and placed, then moves to its open look; closing moves it back. By default it is hidden at `opacity-0` and `scale-90` and grows from its trigger: the component sets the transform origin. The hidden look is a class:
 
 ```tsx
-<Select.Content
-  presentation="popover"
-  className="data-[ready=false]:scale-90 data-[ready=false]:opacity-0"
->
+<Select.Content presentation="popover" className="data-[open=false]:scale-50">
   ...
 </Select.Content>
 ```
 
-`animation` times the entrance and the exit (a 150 ms fade and slide back). `entering` / `exiting` take a timing for one direction, or a preset that replaces it:
+`animation` times the change. A timing at the top level applies to both directions, `opacity` and `transform` time one property, and `entering` / `exiting` take a timing for one direction:
 
 ```tsx
-import { ZoomIn, ZoomOut } from 'react-native-reanimated';
-
 {
   /* A bouncier entrance and exit */
 }
@@ -371,11 +453,11 @@ import { ZoomIn, ZoomOut } from 'react-native-reanimated';
 </Select.Content>;
 
 {
-  /* Presets */
+  /* A slower fade, the default scale */
 }
 <Select.Content
   presentation="popover"
-  animation={{ entering: ZoomIn, exiting: ZoomOut }}
+  animation={{ opacity: { duration: 250, easing: 'ease-out' } }}
 >
   ...
 </Select.Content>;
@@ -386,6 +468,21 @@ import { ZoomIn, ZoomOut } from 'react-native-reanimated';
 <Select.Content presentation="popover" animation={false}>
   ...
 </Select.Content>;
+```
+
+The dialog presentation works the same way: its content is hidden at `opacity-0` and `scale-96`, and `animation` takes the same keys.
+
+```tsx
+<Select.Content
+  presentation="dialog"
+  className="data-[open=false]:scale-90"
+  animation={{
+    entering: { duration: 250, easing: 'ease-out' },
+    exiting: { duration: 200, easing: 'ease-in' },
+  }}
+>
+  ...
+</Select.Content>
 ```
 
 ### Custom Trigger with Unstyled Variant
@@ -484,45 +581,69 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ## Data attributes
 
-Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+Each part carries its state as `data-*` attributes, so you style a state with a `data-[name=true]:` class. A state is always `"true"` or `"false"`; `data-side` and `data-align` hold a value. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
 
-| Attribute          | `true` when                                               | Parts                                                        |
-| ------------------ | --------------------------------------------------------- | ------------------------------------------------------------ |
-| `data-open`        | The select is open                                        | `Select.Trigger`, `Select.TriggerIndicator`, default chevron |
-| `data-pressed`     | The trigger is pressed                                    | `Select.Trigger`                                             |
-| `data-disabled`    | The trigger or the root is disabled                       | `Select.Trigger`                                             |
-| `data-placeholder` | No value is selected                                      | `Select.Value`                                               |
-| `data-ready`       | The content is measured and placed (popover presentation) | `Select.Content`                                             |
-| `data-selected`    | The item is selected                                      | item parts                                                   |
-| `data-pressed`     | The item is pressed                                       | item parts                                                   |
-| `data-disabled`    | The item is disabled                                      | item parts                                                   |
+| Attribute          | `true` when                                                                              | Parts                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `data-open`        | The select is open                                                                       | `Select.Trigger`, `Select.TriggerIndicator`, default chevron |
+| `data-pressed`     | The trigger is pressed (not with `render`)                                               | `Select.Trigger`                                             |
+| `data-disabled`    | The trigger or the root is disabled                                                      | `Select.Trigger`                                             |
+| `data-placeholder` | No value is selected                                                                     | `Select.Value`                                               |
+| `data-open`        | The content is shown: `false` while it is measured and placed, and again while it closes | `Select.Content` (popover and dialog presentations)          |
+| `data-nested-open` | A popup opened from the content is on top of it                                          | `Select.Content` (popover presentation)                      |
+| `data-selected`    | The item is selected                                                                     | item parts                                                   |
+| `data-pressed`     | The item is pressed                                                                      | item parts                                                   |
+| `data-disabled`    | The item is disabled                                                                     | item parts                                                   |
+
+| Attribute    | Value                                                                                       | Parts                                   |
+| ------------ | ------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `data-side`  | The side of the trigger the content is on, after a flip: `top`, `bottom`, `left` or `right` | `Select.Content` (popover presentation) |
+| `data-align` | The content's `align`: `start`, `center` or `end`                                           | `Select.Content` (popover presentation) |
 
 The item parts are `Select.Item`, `Select.ItemLabel`, `Select.ItemDescription`, `Select.ItemIndicator` and its default check icon.
 
 ```tsx
 <Select.Trigger className="data-[open=true]:border-accent">...</Select.Trigger>
+
+<Select.Content
+  presentation="popover"
+  className="data-[side=top]:rounded-b-xl data-[side=bottom]:rounded-t-xl"
+>
+  ...
+</Select.Content>
 ```
 
-With `render`, the rendered element receives the trigger's attributes, and a render function gets them as state (`isOpen`, `isDisabled`, `isPressed`).
+The default looks behind these attributes:
+
+- `Select.Trigger` (default variant): its border takes the focus color while open. Both variants are dimmed and take no presses while disabled.
+- `Select.TriggerIndicator`: turned over (`-rotate-180`) while open.
+- `Select.Value`: `text-field-placeholder` while the placeholder shows, `text-foreground` otherwise.
+- `Select.Content`: `opacity-0` and `scale-90` while `data-open` is `false` (`scale-96` in the dialog presentation).
+- `Select.Item`: dimmed while disabled.
+
+With `render`, the rendered element receives the trigger's attributes (`data-open` and `data-disabled`), and a render function gets them as state (`isOpen`, `isDisabled`).
 
 ## API Reference
 
 ### Select
 
-| prop            | type                                               | default     | description                                                            |
-| --------------- | -------------------------------------------------- | ----------- | ---------------------------------------------------------------------- |
-| `children`      | `ReactNode`                                        | -           | The content of the select                                              |
-| `value`         | `SelectOption \| SelectOption[]`                   | -           | The selected value(s) (controlled mode)                                |
-| `onValueChange` | `(value: SelectOption \| SelectOption[]) => void`  | -           | Callback when the value changes                                        |
-| `defaultValue`  | `SelectOption \| SelectOption[]`                   | -           | The default selected value(s) (uncontrolled mode)                      |
-| `isOpen`        | `boolean`                                          | -           | Whether the select is open (controlled mode)                           |
-| `isDefaultOpen` | `boolean`                                          | -           | Whether the select is open when initially rendered (uncontrolled mode) |
-| `onOpenChange`  | `(isOpen: boolean) => void`                        | -           | Callback when the select open state changes                            |
-| `isDisabled`    | `boolean`                                          | `false`     | Whether the select is disabled                                         |
-| `presentation`  | `'popover' \| 'bottom-sheet' \| 'dialog'`          | `'popover'` | Presentation mode for the select content                               |
-| `animation`     | `SelectRootAnimation`                              | -           | Animation configuration                                                |
-| `render`        | `ReactElement \| ((props, state) => ReactElement)` | -           | Replaces the element this part renders; its children stay on the part  |
-| `...ViewProps`  | `ViewProps`                                        | -           | All standard React Native View props are supported                     |
+| prop            | type                                               | default     | description                                                                                                                                                                                                                           |
+| --------------- | -------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`      | `ReactNode`                                        | -           | The content of the select                                                                                                                                                                                                             |
+| `selectionMode` | `'single' \| 'multiple'`                           | `'single'`  | Whether one option or several can be selected                                                                                                                                                                                         |
+| `value`         | `SelectOption \| SelectOption[]`                   | -           | The selected option (an array in the multiple mode), when controlled                                                                                                                                                                  |
+| `onValueChange` | `(value: SelectOption \| SelectOption[]) => void`  | -           | Callback when the selection changes                                                                                                                                                                                                   |
+| `defaultValue`  | `SelectOption \| SelectOption[]`                   | -           | The option(s) selected at first, when uncontrolled                                                                                                                                                                                    |
+| `isOpen`        | `boolean`                                          | -           | Whether the select is open (controlled mode)                                                                                                                                                                                          |
+| `isDefaultOpen` | `boolean`                                          | -           | Whether the select is open when initially rendered (uncontrolled mode)                                                                                                                                                                |
+| `onOpenChange`  | `(isOpen: boolean) => void`                        | -           | Callback when the select open state changes                                                                                                                                                                                           |
+| `isDisabled`    | `boolean`                                          | `false`     | Whether the select is disabled                                                                                                                                                                                                        |
+| `isDismissable` | `boolean`                                          | `true`      | Whether an outside press, the Android back button and the accessibility escape gesture close the select. In the dialog presentation it also decides whether the content can be swiped away. Not used in the bottom-sheet presentation |
+| `presentation`  | `'popover' \| 'dialog' \| 'bottom-sheet'`          | `'popover'` | How the content is presented: a card anchored to the trigger, a card centered on the screen, or a native sheet                                                                                                                        |
+| `animation`     | `SelectRootAnimation`                              | -           | Animation configuration                                                                                                                                                                                                               |
+| `className`     | `string`                                           | -           | Additional CSS classes for the root                                                                                                                                                                                                   |
+| `render`        | `ReactElement \| ((props, state) => ReactElement)` | -           | Replaces the element this part renders; its children stay on the part                                                                                                                                                                 |
+| `...ViewProps`  | `ViewProps`                                        | -           | All standard React Native View props are supported                                                                                                                                                                                    |
 
 #### SelectRootAnimation
 
@@ -531,14 +652,39 @@ With `render`, the rendered element receives the trigger's attributes, and a ren
 
 ### Select.Trigger
 
-| prop                | type                                               | default     | description                                                                                                       |
-| ------------------- | -------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------- |
-| `variant`           | `'default' \| 'unstyled'`                          | `'default'` | The variant of the trigger. `'default'` applies pre-styled container styles, `'unstyled'` removes default styling |
-| `children`          | `ReactNode`                                        | -           | The trigger element content                                                                                       |
-| `className`         | `string`                                           | -           | Classes for the trigger. It carries `data-open`, `data-disabled` and `data-pressed`                               |
-| `render`            | `ReactElement \| ((props, state) => ReactElement)` | -           | Replaces the element this part renders; its children stay on the part                                             |
-| `isDisabled`        | `boolean`                                          | -           | Whether the trigger is disabled. The root's `isDisabled` disables it too                                          |
-| `...PressableProps` | `PressableProps`                                   | -           | All standard React Native Pressable props are supported                                                           |
+| prop                | type                                               | default     | description                                                                                                                                                    |
+| ------------------- | -------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`           | `'default' \| 'unstyled'`                          | `'default'` | The variant of the trigger. `'default'` is styled like a form field, `'unstyled'` removes default styling                                                      |
+| `children`          | `ReactNode`                                        | -           | The trigger element content                                                                                                                                    |
+| `className`         | `string`                                           | -           | Classes for the trigger. It carries `data-open`, `data-disabled` and `data-pressed`                                                                            |
+| `style`             | `ViewStyle \| ((state) => ViewStyle)`              | -           | Raw override: wins over className and the trigger's own motion                                                                                                 |
+| `animation`         | `SelectTriggerAnimation`                           | -           | How the trigger moves between states, see below. Not used with `render`: the rendered element animates itself                                                  |
+| `background`        | `ReactNode`                                        | -           | Background layer behind the trigger surface. `undefined` renders the theme-aware default for the default variant; a custom node replaces it; `null` removes it |
+| `render`            | `ReactElement \| ((props, state) => ReactElement)` | -           | Replaces the element this part renders; its children stay on the part                                                                                          |
+| `isDisabled`        | `boolean`                                          | -           | Whether the trigger is disabled. The root's `isDisabled` disables it too                                                                                       |
+| `...PressableProps` | `PressableProps`                                   | -           | All standard React Native Pressable props are supported, except `disabled` (use `isDisabled`)                                                                  |
+
+While the select is open, the default variant's border takes the focus color (`data-[open=true]:` classes change the look). The trigger does not scale. It reports `aria-expanded`, and its ref (`SelectTriggerRef`) adds `open()` and `close()` to the pressable's ref.
+
+#### SelectTriggerAnimation
+
+- `undefined`: default motion
+- `false`: the look changes at once
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for every animated property, plus per-property timings
+
+| property    | animates                                   | default                          |
+| ----------- | ------------------------------------------ | -------------------------------- |
+| `transform` | A transform you style on one of its states | `{ duration: 300, bounce: 0.1 }` |
+
+Every other property, like the border color of the open look, changes over 200 ms (`ease-out`).
+
+### Select.TriggerBackground
+
+| prop           | type        | default | description                                        |
+| -------------- | ----------- | ------- | -------------------------------------------------- |
+| `children`     | `ReactNode` | -       | Custom content inside the background container     |
+| `className`    | `string`    | -       | Additional CSS classes                             |
+| `...ViewProps` | `ViewProps` | -       | All standard React Native View props are supported |
 
 ### Select.Value
 
@@ -587,25 +733,28 @@ Change the placeholder color with `data-[placeholder=true]:text-muted`.
 
 ### Select.Portal
 
-| prop           | type                           | default | description                                                                                                                                                                                                         |
-| -------------- | ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`     | `ReactNode`                    | -       | The portal content (required)                                                                                                                                                                                       |
-| `className`    | `string`                       | -       | Additional CSS classes for the portal container                                                                                                                                                                     |
-| `hostName`     | `string`                       | -       | Optional name of the host element for the portal                                                                                                                                                                    |
-| `fullWindow`   | `boolean \| FullWindowOptions` | `false` | iOS: render in the full-window overlay, above native modals and their headers. Inside native modals prefer `PortalScope`: with `fullWindow` the dropdown is positioned relative to the window. No effect on Android |
-| `forceMount`   | `boolean`                      | -       | Whether to force mount the component in the DOM                                                                                                                                                                     |
-| `...ViewProps` | `ViewProps`                    | -       | All standard React Native View props are supported                                                                                                                                                                  |
+| prop           | type                           | default     | description                                                                                                                                                                                                         |
+| -------------- | ------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`     | `ReactNode`                    | -           | The portal content (required)                                                                                                                                                                                       |
+| `className`    | `string`                       | -           | Additional CSS classes for the portal's layer                                                                                                                                                                       |
+| `style`        | `StyleProp<ViewStyle>`         | -           | Styles for the portal's layer                                                                                                                                                                                       |
+| `hostName`     | `string`                       | -           | Optional name of the host element for the portal                                                                                                                                                                    |
+| `fullWindow`   | `boolean \| FullWindowOptions` | `false`     | iOS: render in the full-window overlay, above native modals and their headers. Inside native modals prefer `PortalScope`: with `fullWindow` the dropdown is positioned relative to the window. No effect on Android |
+| `forceMount`   | `true`                         | -           | Keeps the content mounted while the select is closed                                                                                                                                                                |
+| `dismissLabel` | `string`                       | `'Dismiss'` | What screen readers call the area around the content that closes the select                                                                                                                                         |
+
+The portal's layer fills its host and closes the select when it is pressed outside the content. No `Select.Overlay` is needed for that. In the bottom-sheet presentation the sheet presents natively: the portal renders its children in place, and `className`, `style` and `dismissLabel` are not used.
 
 ### Select.Overlay
 
-| prop                    | type                                               | default | description                                                           |
-| ----------------------- | -------------------------------------------------- | ------- | --------------------------------------------------------------------- |
-| `className`             | `string`                                           | -       | Additional CSS classes for the overlay                                |
-| `animation`             | `SelectOverlayAnimation`                           | -       | Animation configuration                                               |
-| `closeOnPress`          | `boolean`                                          | `true`  | Whether to close the select when overlay is pressed                   |
-| `forceMount`            | `boolean`                                          | -       | Whether to force mount the component in the DOM                       |
-| `render`                | `ReactElement \| ((props, state) => ReactElement)` | -       | Replaces the element this part renders; its children stay on the part |
-| `...Animated.ViewProps` | `Animated.ViewProps`                               | -       | All Reanimated Animated.View props are supported                      |
+| prop           | type                     | default | description                                        |
+| -------------- | ------------------------ | ------- | -------------------------------------------------- |
+| `className`    | `string`                 | -       | Additional CSS classes for the overlay             |
+| `style`        | `StyleProp<ViewStyle>`   | -       | Styles for the overlay                             |
+| `animation`    | `SelectOverlayAnimation` | -       | Motion of the overlay's fade                       |
+| `...ViewProps` | `ViewProps`              | -       | All standard React Native View props are supported |
+
+The overlay is visual only: a view that presses go through. The select closes on an outside press with or without it.
 
 #### SelectOverlayAnimation
 
@@ -613,53 +762,59 @@ Change the placeholder color with `data-[placeholder=true]:text-muted`.
 - `false`: the overlay appears and disappears at once
 - `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for both fades, plus the keys below
 
-| property   | type                              | default                        | description                                                                          |
-| ---------- | --------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------ |
-| `entering` | `EntryOrExitLayoutType \| Motion` | `FadeIn`, `{ duration: 200 }`  | A timing for the default fade-in only, or your own preset (it keeps its own timing)  |
-| `exiting`  | `EntryOrExitLayoutType \| Motion` | `FadeOut`, `{ duration: 150 }` | A timing for the default fade-out only, or your own preset (it keeps its own timing) |
+| property   | animates                       | default                                                                                       |
+| ---------- | ------------------------------ | --------------------------------------------------------------------------------------------- |
+| `opacity`  | The fade                       | `{ duration: 200, easing: 'ease-in-out' }` in, `{ duration: 150, easing: 'ease-in-out' }` out |
+| `entering` | A timing for the fade-in only  | -                                                                                             |
+| `exiting`  | A timing for the fade-out only | -                                                                                             |
 
-The overlay's strength is its color: `className="bg-black/40"`. In the dialog and bottom-sheet presentations its opacity follows the content and the swipe, on a view around the overlay, so `opacity-*` classes and `style` on the overlay still apply. `animation={false}` keeps it fully shown while open, for a backdrop that animates itself.
+The overlay is transparent by default. Its strength is its color: `className="bg-black/40"`. The fade runs on a view around the overlay, so `opacity-*` classes and `style` on the overlay still apply. In the dialog presentation the overlay also fades as the content is swiped away. In the bottom-sheet presentation it renders nothing: the sheet dims the screen natively.
 
 ### Select.Content (Popover Presentation)
 
-| prop                    | type                                               | default         | description                                                                                          |
-| ----------------------- | -------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------- |
-| `children`              | `ReactNode`                                        | -               | The select content                                                                                   |
-| `width`                 | `number \| 'trigger' \| 'content-fit' \| 'full'`   | `'content-fit'` | Width sizing strategy for the content                                                                |
-| `presentation`          | `'popover'`                                        | `'popover'`     | Presentation mode for the select                                                                     |
-| `placement`             | `'top' \| 'bottom' \| 'left' \| 'right'`           | `'bottom'`      | Placement of the content relative to trigger                                                         |
-| `align`                 | `'start' \| 'center' \| 'end'`                     | `'center'`      | Alignment along the placement axis                                                                   |
-| `avoidCollisions`       | `boolean`                                          | `true`          | Whether to flip placement when close to viewport edges                                               |
-| `offset`                | `number`                                           | `8`             | Distance from trigger element in pixels                                                              |
-| `alignOffset`           | `number`                                           | `0`             | Offset along the alignment axis in pixels                                                            |
-| `className`             | `string`                                           | -               | Classes for the content container. It carries `data-ready` (`false` while it is measured and placed) |
-| `animation`             | `SelectContentPopoverAnimation`                    | -               | How the content enters and exits                                                                     |
-| `forceMount`            | `boolean`                                          | -               | Whether to force mount the component in the DOM                                                      |
-| `insets`                | `Insets`                                           | -               | Screen edge insets to respect when positioning                                                       |
-| `render`                | `ReactElement \| ((props, state) => ReactElement)` | -               | Replaces the element this part renders; its children stay on the part                                |
-| `...Animated.ViewProps` | `Animated.ViewProps`                               | -               | All Reanimated Animated.View props are supported                                                     |
+| prop                      | type                                               | default                               | description                                                                                                                                                                                    |
+| ------------------------- | -------------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`                | `ReactNode`                                        | -                                     | The select content                                                                                                                                                                             |
+| `presentation`            | `'popover'`                                        | -                                     | Selects this set of props. Optional: the presentation itself is set on `Select`                                                                                                                |
+| `width`                   | `number \| 'trigger' \| 'content-fit' \| 'full'`   | `'content-fit'`                       | Width sizing strategy for the content                                                                                                                                                          |
+| `placement`               | `'top' \| 'bottom' \| 'left' \| 'right'`           | `'bottom'`                            | The preferred side of the trigger                                                                                                                                                              |
+| `align`                   | `'start' \| 'center' \| 'end'`                     | `'center'`                            | Alignment along the trigger's edge                                                                                                                                                             |
+| `avoidCollisions`         | `boolean`                                          | `true`                                | Whether the content flips to the other side when there is no room, shifts along the edge and limits its height to the room on screen. With too little room on both sides it covers its trigger |
+| `offset`                  | `number`                                           | `8`                                   | Distance from trigger element in pixels                                                                                                                                                        |
+| `alignOffset`             | `number`                                           | `0`                                   | Offset along the alignment axis in pixels                                                                                                                                                      |
+| `insets`                  | `Insets`                                           | `12` on each side, plus the safe area | Screen edge insets to respect when positioning                                                                                                                                                 |
+| `isScrollable`            | `boolean`                                          | `true`                                | Whether the items scroll inside the content when it is limited to the room on screen, opening with the selected item in view. Set `false` when the content brings its own list                 |
+| `background`              | `ReactNode`                                        | -                                     | Background layer behind the content. `undefined` renders `<Select.ContentBackground />`, which follows the library theme; a custom node replaces it; `null` removes it                         |
+| `className`               | `string`                                           | -                                     | Classes for the content container. It carries `data-open` (`false` while it is measured and placed, and again while it closes), `data-side`, `data-align` and `data-nested-open`               |
+| `style`                   | `ViewStyle`                                        | -                                     | Raw override: wins over className and the content's own motion                                                                                                                                 |
+| `animation`               | `SelectContentPopoverAnimation`                    | -                                     | How the content enters and exits                                                                                                                                                               |
+| `disablePositioningStyle` | `boolean`                                          | `false`                               | Leaves the placement to your own `style`                                                                                                                                                       |
+| `render`                  | `ReactElement \| ((props, state) => ReactElement)` | -                                     | Replaces the element this part renders; its children stay on the part                                                                                                                          |
+| `...ViewProps`            | `ViewProps`                                        | -                                     | All standard React Native View props are supported                                                                                                                                             |
+
+The room on screen is the portal's layer minus `insets` and the part the keyboard covers.
 
 #### SelectContentPopoverAnimation
 
-How the content enters and exits (popover presentation).
+How the content enters and exits (popover presentation). The content moves between its hidden look (`data-[open=false]:` classes; `opacity-0` and `scale-90` by default) and its open look, and grows from its trigger.
 
 - `undefined`: default motion
 - `false`: the content appears and disappears at once
-- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the entrance and the exit, plus the keys below. `entering` / `exiting` take a timing for one direction or a preset
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the entrance and the exit, plus the keys below
 
-| property    | animates                                                                                                        | default                                 |
-| ----------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| `opacity`   | The entrance's fade                                                                                             | `{ duration: 200, easing: 'ease-out' }` |
-| `transform` | The entrance's scale and slide                                                                                  | `{ duration: 200, easing: 'ease-out' }` |
-| `entering`  | A timing for the entrance only, or a layout animation preset that replaces it (played once placed)              | -                                       |
-| `exiting`   | A timing for the exit only (a fade and slide back toward the trigger over 150 ms), or a preset that replaces it | -                                       |
+| property    | animates                       | default                                                                          |
+| ----------- | ------------------------------ | -------------------------------------------------------------------------------- |
+| `opacity`   | The fade                       | `{ duration: 150, easing: 'ease-out' }` in and out                               |
+| `transform` | The scale                      | `{ duration: 300, bounce: 0.1 }` in, `{ duration: 150, easing: 'ease-out' }` out |
+| `entering`  | A timing for the entrance only | -                                                                                |
+| `exiting`   | A timing for the exit only     | -                                                                                |
 
 ### Select.Content (BottomSheet Presentation)
 
 | prop                        | type                                 | default    | description                                                                                                 |
 | --------------------------- | ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------- |
 | `children`                  | `ReactNode`                          | -          | The bottom sheet content                                                                                    |
-| `presentation`              | `'bottom-sheet'`                     | -          | Presentation mode - must be 'bottom-sheet' and match Select.Root presentation prop (required)               |
+| `presentation`              | `'bottom-sheet'`                     | -          | Selects the bottom sheet's props (required to pass them). The presentation itself is set on `Select`        |
 | `detents`                   | `('auto' \| 'peek' \| number)[]`     | `['auto']` | Sizes the sheet can rest at, smallest first, up to 3                                                        |
 | `contentContainerClassName` | `string`                             | -          | Additional CSS classes for the content container                                                            |
 | `className`                 | `string`                             | -          | Classes for the sheet's content view (see `BottomSheet`); the sheet's color is `backgroundClassName`        |
@@ -670,18 +825,21 @@ The sheet is presented when the Select opens and dismissed when it closes. Dismi
 
 ### Select.Content (Dialog Presentation)
 
-| prop           | type                                                     | default | description                                                           |
-| -------------- | -------------------------------------------------------- | ------- | --------------------------------------------------------------------- |
-| `children`     | `ReactNode`                                              | -       | The dialog content                                                    |
-| `presentation` | `'dialog'`                                               | -       | Presentation mode for the select                                      |
-| `className`    | `string`                                                 | -       | Additional CSS classes for the content, like `classNames.content`     |
-| `classNames`   | `{ wrapper?: string; content?: string }`                 | -       | Additional CSS classes for wrapper and content                        |
-| `styles`       | `Partial<Record<DialogContentFallbackSlots, ViewStyle>>` | -       | Styles for different parts of the dialog content                      |
-| `animation`    | `SelectContentAnimation`                                 | -       | Animation configuration                                               |
-| `isSwipeable`  | `boolean`                                                | `true`  | Whether the dialog content can be swiped to dismiss                   |
-| `forceMount`   | `boolean`                                                | -       | Whether to force mount the component in the DOM                       |
-| `render`       | `ReactElement \| ((props, state) => ReactElement)`       | -       | Replaces the element this part renders; its children stay on the part |
-| `...ViewProps` | `ViewProps`                                              | -       | All standard React Native View props are supported                    |
+| prop            | type                                                     | default | description                                                                                                                                                            |
+| --------------- | -------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`      | `ReactNode`                                              | -       | The dialog content                                                                                                                                                     |
+| `presentation`  | `'dialog'`                                               | -       | Selects the dialog's props (required to pass them). The presentation itself is set on `Select`                                                                         |
+| `className`     | `string`                                                 | -       | Additional CSS classes for the content, like `classNames.content`. The content carries `data-open`                                                                     |
+| `classNames`    | `{ wrapper?: string; content?: string }`                 | -       | Additional CSS classes for the wrapper around the content and for the content                                                                                          |
+| `styles`        | `Partial<Record<DialogContentFallbackSlots, ViewStyle>>` | -       | Styles for the wrapper around the content and for the content                                                                                                          |
+| `style`         | `ViewStyle`                                              | -       | Style of the content                                                                                                                                                   |
+| `animation`     | `SelectContentAnimation`                                 | -       | How the content enters and exits                                                                                                                                       |
+| `isSwipeable`   | `boolean`                                                | `true`  | Whether the content can be swiped away. A select that is not dismissable (`isDismissable={false}` on `Select`) cannot be swiped                                        |
+| `avoidKeyboard` | `boolean`                                                | `true`  | Whether the content moves up to stay clear of the keyboard, and limits its height to the space above it                                                                |
+| `isScrollable`  | `boolean`                                                | `false` | Whether the items scroll inside the content when its height is limited, opening with the selected item in view                                                         |
+| `background`    | `ReactNode`                                              | -       | Background layer behind the content. `undefined` renders `<Select.ContentBackground />`, which follows the library theme; a custom node replaces it; `null` removes it |
+| `render`        | `ReactElement \| ((props, state) => ReactElement)`       | -       | Replaces the element this part renders; its children stay on the part                                                                                                  |
+| `...ViewProps`  | `ViewProps`                                              | -       | All standard React Native View props are supported                                                                                                                     |
 
 #### `styles`
 
@@ -692,16 +850,26 @@ The sheet is presented when the Select opens and dismissed when it closes. Dismi
 
 #### SelectContentAnimation
 
-The content grows from 0.96 and fades in as it mounts, and shrinks back and fades out as it unmounts. Swiping it down to dismiss follows the finger, then continues with the release speed.
+How the content enters and exits (dialog presentation). The content moves between its hidden look (`data-[open=false]:` classes; `opacity-0` and `scale-96` by default) and its open look. Swiping it down to dismiss follows the finger, then continues with the release speed.
 
 - `undefined`: default motion
 - `false`: the content appears and disappears at once, and can't be swiped
-- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for both, plus the keys below
+- `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the entrance and the exit, plus the keys below
 
-| property   | type                              | default                                                             | description                                                                          |
-| ---------- | --------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `entering` | `EntryOrExitLayoutType \| Motion` | scale 0.96 → 1 and fade in, `{ duration: 200, easing: 'ease-out' }` | A timing for the default entrance only, or your own preset (it keeps its own timing) |
-| `exiting`  | `EntryOrExitLayoutType \| Motion` | scale 1 → 0.96 and fade out, `{ duration: 150, easing: 'ease-in' }` | A timing for the default exit only, or your own preset (it keeps its own timing)     |
+| property    | animates                       | default                                                                                |
+| ----------- | ------------------------------ | -------------------------------------------------------------------------------------- |
+| `opacity`   | The fade                       | `{ duration: 200, easing: 'ease-out' }` in, `{ duration: 150, easing: 'ease-in' }` out |
+| `transform` | The scale                      | `{ duration: 200, easing: 'ease-out' }` in, `{ duration: 150, easing: 'ease-in' }` out |
+| `entering`  | A timing for the entrance only | -                                                                                      |
+| `exiting`   | A timing for the exit only     | -                                                                                      |
+
+### Select.ContentBackground
+
+| prop           | type        | default | description                                        |
+| -------------- | ----------- | ------- | -------------------------------------------------- |
+| `children`     | `ReactNode` | -       | Custom content inside the background container     |
+| `className`    | `string`    | -       | Additional CSS classes                             |
+| `...ViewProps` | `ViewProps` | -       | All standard React Native View props are supported |
 
 ### Select.Close
 
@@ -717,16 +885,17 @@ Select.Close extends [CloseButton](../close-button/close-button.md) and automati
 
 ### Select.Item
 
-| prop                | type                                                         | default | description                                                                          |
-| ------------------- | ------------------------------------------------------------ | ------- | ------------------------------------------------------------------------------------ |
-| `children`          | `ReactNode \| ((props: SelectItemRenderProps) => ReactNode)` | -       | Custom item content. Defaults to label and indicator, or a render function           |
-| `value`             | `any`                                                        | -       | The value associated with this item (required)                                       |
-| `label`             | `string`                                                     | -       | The label text for this item (required)                                              |
-| `disabled`          | `boolean`                                                    | `false` | Whether this item is disabled. A disabled item is dimmed                             |
-| `className`         | `string`                                                     | -       | Classes for the item. It carries `data-pressed`, `data-selected` and `data-disabled` |
-| `style`             | `ViewStyle \| ((state) => ViewStyle)`                        | -       | Raw override: wins over className and the item's own motion                          |
-| `animation`         | `SelectItemAnimation`                                        | -       | How the item moves between states (200 ms by default; `false` for none)              |
-| `...PressableProps` | `PressableProps`                                             | -       | All standard React Native Pressable props are supported                              |
+| prop                | type                                                         | default                                                 | description                                                                          |
+| ------------------- | ------------------------------------------------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `children`          | `ReactNode \| ((props: SelectItemRenderProps) => ReactNode)` | -                                                       | Custom item content. Defaults to label and indicator, or a render function           |
+| `value`             | `string`                                                     | -                                                       | The value associated with this item (required)                                       |
+| `label`             | `string`                                                     | -                                                       | The label text for this item (required)                                              |
+| `disabled`          | `boolean`                                                    | `false`                                                 | Whether this item is disabled. A disabled item is dimmed                             |
+| `closeOnPress`      | `boolean`                                                    | `true` in the single mode, `false` in the multiple mode | Whether the select closes when this item is pressed                                  |
+| `className`         | `string`                                                     | -                                                       | Classes for the item. It carries `data-pressed`, `data-selected` and `data-disabled` |
+| `style`             | `ViewStyle \| ((state) => ViewStyle)`                        | -                                                       | Raw override: wins over className and the item's own motion                          |
+| `animation`         | `SelectItemAnimation`                                        | -                                                       | How the item moves between states (200 ms by default; `false` for none)              |
+| `...PressableProps` | `PressableProps`                                             | -                                                       | All standard React Native Pressable props are supported                              |
 
 #### SelectItemRenderProps
 
@@ -761,6 +930,7 @@ When using a render function for `children`, the following props are provided:
 | `children`     | `ReactNode`                    | -       | Custom indicator content. Defaults to check icon                                                          |
 | `className`    | `string`                       | -       | Classes for the item indicator. It carries the item's `data-selected`, `data-pressed` and `data-disabled` |
 | `iconProps`    | `SelectItemIndicatorIconProps` | -       | Check icon configuration                                                                                  |
+| `forceMount`   | `true`                         | -       | Keeps the indicator mounted while the item is not selected                                                |
 | `...ViewProps` | `ViewProps`                    | -       | All standard React Native View props are supported                                                        |
 
 #### SelectItemIndicatorIconProps
@@ -776,7 +946,7 @@ When using a render function for `children`, the following props are provided:
 
 ### useSelect
 
-Hook to access the Select root context. Returns the select state and control functions.
+Hook to access the state of the select it is used in: its value and its open state. The component re-renders when the select opens, closes, changes side or changes value.
 
 ```tsx
 import { useSelect } from 'heroui-native';
@@ -784,58 +954,46 @@ import { useSelect } from 'heroui-native';
 const {
   isOpen,
   onOpenChange,
-  isDefaultOpen,
-  isDisabled,
+  open,
+  close,
+  toggle,
   presentation,
-  triggerPosition,
-  setTriggerPosition,
-  contentLayout,
-  setContentLayout,
-  nativeID,
+  isDisabled,
+  side,
+  align,
   value,
   onValueChange,
+  selectionMode,
 } = useSelect();
 ```
 
 #### Return Value
 
-| property             | type                                               | description                                               |
-| -------------------- | -------------------------------------------------- | --------------------------------------------------------- |
-| `isOpen`             | `boolean`                                          | Whether the select is currently open                      |
-| `onOpenChange`       | `(open: boolean) => void`                          | Callback to change the open state                         |
-| `isDefaultOpen`      | `boolean \| undefined`                             | Whether the select is open by default (uncontrolled mode) |
-| `isDisabled`         | `boolean \| undefined`                             | Whether the select is disabled                            |
-| `presentation`       | `'popover' \| 'bottom-sheet' \| 'dialog'`          | Presentation mode for the select content                  |
-| `triggerPosition`    | `LayoutPosition \| null`                           | Position of the trigger element relative to viewport      |
-| `setTriggerPosition` | `(position: LayoutPosition \| null) => void`       | Updates the trigger element's position                    |
-| `contentLayout`      | `LayoutRectangle \| null`                          | Layout measurements of the select content                 |
-| `setContentLayout`   | `(layout: LayoutRectangle \| null) => void`        | Updates the content layout measurements                   |
-| `nativeID`           | `string`                                           | Unique identifier for the select instance                 |
-| `value`              | `SelectOption \| SelectOption[]`                   | Currently selected option                                 |
-| `onValueChange`      | `(option: SelectOption \| SelectOption[]) => void` | Callback fired when the selected value changes            |
+| property        | type                                                  | description                                                                                                                            |
+| --------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `isOpen`        | `boolean`                                             | Whether the select is open                                                                                                             |
+| `onOpenChange`  | `(isOpen: boolean) => void`                           | Opens or closes the select; in controlled mode it asks the parent                                                                      |
+| `open`          | `() => void`                                          | Opens the select                                                                                                                       |
+| `close`         | `() => void`                                          | Closes the select                                                                                                                      |
+| `toggle`        | `() => void`                                          | Opens the select when it is closed, closes it when it is open                                                                          |
+| `presentation`  | `'popover' \| 'dialog' \| 'bottom-sheet'`             | How the content is presented, from `Select`                                                                                            |
+| `isDisabled`    | `boolean`                                             | Whether `Select` disables its trigger                                                                                                  |
+| `side`          | `'top' \| 'bottom' \| 'left' \| 'right' \| undefined` | The side of the trigger the content is on, after a flip. `undefined` until the content is placed, and outside the popover presentation |
+| `align`         | `'start' \| 'center' \| 'end' \| undefined`           | The content's alignment. `undefined` until the content is placed, and outside the popover presentation                                 |
+| `value`         | `SelectOption \| SelectOption[]`                      | The selected option; an array in the multiple mode                                                                                     |
+| `onValueChange` | `(value: SelectOption \| SelectOption[]) => void`     | Changes the selection                                                                                                                  |
+| `selectionMode` | `'single' \| 'multiple'`                              | Whether one option or several can be selected                                                                                          |
 
-**Note:** This hook must be used within a `Select` component. It will throw an error if called outside of the select context.
-
-### useSelectAnimation
-
-Hook to access the Select animation state values within custom components or compound components.
+`value` covers both selection modes, so narrow it before you read an option:
 
 ```tsx
-import { useSelectAnimation } from 'heroui-native';
+const { value } = useSelect();
 
-const { selectState, progress, isDragging, isGestureReleaseAnimationRunning } =
-  useSelectAnimation();
+const selected = Array.isArray(value) ? value[0] : value;
+const selectedValue = selected?.value;
 ```
 
-#### Return Value
-
-| property                           | type                   | description                                                |
-| ---------------------------------- | ---------------------- | ---------------------------------------------------------- |
-| `progress`                         | `SharedValue<number>`  | Progress value for animations (0=idle, 1=open, 2=close)    |
-| `isDragging`                       | `SharedValue<boolean>` | Whether the select content is currently being dragged      |
-| `isGestureReleaseAnimationRunning` | `SharedValue<boolean>` | Whether the gesture release animation is currently running |
-
-**Note:** This hook must be used within a `Select` component. It will throw an error if called outside of the select animation context.
+**Note:** This hook must be used within a `Select` component. It will throw an error if called outside of the select context.
 
 #### SelectOption
 
@@ -843,6 +1001,40 @@ const { selectState, progress, isDragging, isGestureReleaseAnimationRunning } =
 | -------- | -------- | ---------------------------- |
 | `value`  | `string` | The value of the option      |
 | `label`  | `string` | The label text of the option |
+
+A `SelectOption` is `undefined` while nothing is selected.
+
+### useSelectAnimation
+
+Hook to access the swipe of the select's content in the dialog presentation, as shared values. A custom backdrop can follow them. In the other presentations the values stay at rest.
+
+```tsx
+import { useSelectAnimation } from 'heroui-native';
+
+const { progress, isDragging, isGestureReleaseAnimationRunning } =
+  useSelectAnimation();
+```
+
+#### Return Value
+
+| property                           | type                   | description                                                                                                  |
+| ---------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `progress`                         | `SharedValue<number>`  | `1` while the content rests. A swipe down moves it toward `2` (off screen, dismissed); a swipe up toward `0` |
+| `isDragging`                       | `SharedValue<boolean>` | Whether the content is being dragged                                                                         |
+| `isGestureReleaseAnimationRunning` | `SharedValue<boolean>` | Whether the content is moving after the finger left it                                                       |
+
+`progress` is the swipe only: it does not follow the entrance and the exit, and it is `1` while the select is closed too. For the open state use `isOpen` from `useSelect`, or `data-open` on the content.
+
+```tsx
+const { progress } = useSelectAnimation();
+
+// Fades out as the content is swiped away
+const rBackdropStyle = useAnimatedStyle(() => ({
+  opacity: interpolate(progress.get(), [1, 2], [1, 0], Extrapolation.CLAMP),
+}));
+```
+
+**Note:** This hook must be used within a `Select` component. It will throw an error if called outside of the select animation context.
 
 ### useSelectItem
 

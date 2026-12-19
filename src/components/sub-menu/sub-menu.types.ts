@@ -12,11 +12,10 @@ import type {
   PopupState,
 } from '../../helpers/internal/popup';
 import type {
-  PressableRef,
   RenderablePressableProps,
   ViewRef,
 } from '../../helpers/internal/types';
-import type { PopupRootProps } from '../../primitives/popup';
+import type { PopupRootProps, PopupTriggerRef } from '../../primitives/popup';
 
 /**
  * SubMenu Background component props
@@ -66,8 +65,13 @@ export interface SubMenuTriggerProps
    * @default false
    */
   isDisabled?: boolean;
+  /** Ref to the row; it also has `open()` and `close()` */
+  ref?: React.Ref<SubMenuTriggerRef>;
+  /** Additional CSS classes for the row */
   className?: string;
+  /** Style of the row: an object, or a function of the pressed state */
   style?: MotionPressableStyle;
+  /** Motion of the row's own state changes */
   animation?: SubMenuTriggerAnimation;
   children?: ReactNode;
 }
@@ -132,7 +136,9 @@ export type SubMenuContentAnimation = PopupPresenceAnimation;
  */
 export interface SubMenuContentProps extends Omit<ViewProps, 'style'> {
   ref?: React.Ref<ViewRef>;
+  /** Additional CSS classes for the card */
   className?: string;
+  /** Style of the card */
   style?: MotionStyle;
   /**
    * Motion of the card's entrance and exit. The card carries `data-open`:
@@ -171,5 +177,5 @@ export interface SubMenuContentProps extends Omit<ViewProps, 'style'> {
 export type UseSubMenuReturn = PopupState;
 
 export type SubMenuRootRef = ViewRef;
-export type SubMenuTriggerRef = PressableRef;
+export type SubMenuTriggerRef = PopupTriggerRef;
 export type SubMenuContentRef = ViewRef;

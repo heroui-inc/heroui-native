@@ -482,7 +482,7 @@ PopoverArrow.displayName = DISPLAY_NAME.ARROW;
  *
  * @component Popover.Description - Description of the content.
  *
- * @see Full documentation: https://v3.heroui.com/docs/native/components/popover
+ * @see Full documentation: https://heroui.com/docs/native/components/popover
  */
 const Popover = Object.assign(PopoverRoot, {
   Trigger: PopoverTrigger,

@@ -108,14 +108,19 @@ export interface PopupStore {
 }
 
 export interface PopupRootOptions {
+  /** Whether the popup is open, when controlled */
   isOpen?: boolean;
+  /** Whether the popup is open at first, when uncontrolled */
   isDefaultOpen?: boolean;
+  /** Called when the popup asks to open or close */
   onOpenChange?: (isOpen: boolean) => void;
+  /** Whether the triggers of this popup are disabled */
   isDisabled?: boolean;
   /**
    * Whether an outside press, the Android back button and the accessibility
    * escape gesture close the popup. In the dialog presentation it also
-   * decides whether the content can be swiped away.
+   * decides whether the content can be swiped away. A bottom sheet is
+   * dismissed natively and does not follow it.
    * @default true
    */
   isDismissable?: boolean;

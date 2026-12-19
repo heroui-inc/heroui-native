@@ -854,8 +854,8 @@ SelectListLabel.displayName = DISPLAY_NAME.LIST_LABEL;
  * @component Select.Portal - Renders select content in a portal layer above other content.
  * Ensures proper stacking and positioning.
  *
- * @component Select.Overlay - Optional background overlay. Can be transparent or
- * semi-transparent to capture outside clicks.
+ * @component Select.Overlay - Optional backdrop, visual only: the select closes on
+ * an outside press with or without it.
  *
  * @component Select.Content - Container for select content with three presentation modes:
  * popover (default floating with positioning and collision detection), bottom sheet modal, or dialog modal.

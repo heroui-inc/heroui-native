@@ -10,6 +10,7 @@ import type {
   PopupStyledPortalProps,
   PopupStyledTriggerProps,
   PopupSwipeValues,
+  PopupTriggerAnimation,
 } from '../../helpers/internal/popup';
 import type {
   PopupOverlayBlurViewProps,
@@ -157,3 +158,13 @@ export interface DialogDescriptionProps extends TextProps {
  * Return type for the useDialog hook
  */
 export type UseDialogReturn = PopupState;
+
+/**
+ * Return type for the useDialogAnimation hook: the swipe of the content
+ */
+export type UseDialogAnimationReturn = PopupSwipeValues;
+
+/**
+ * Motion of the dialog trigger's own state changes
+ */
+export type DialogTriggerAnimation = PopupTriggerAnimation;

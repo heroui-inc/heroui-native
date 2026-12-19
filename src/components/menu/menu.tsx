@@ -671,10 +671,11 @@ MenuItemIndicator.displayName = DISPLAY_NAME.ITEM_INDICATOR;
  *
  * @component Menu.Portal - Renders menu content in a portal layer above other content.
  *
- * @component Menu.Overlay - Optional background overlay to capture outside clicks.
+ * @component Menu.Overlay - Optional backdrop, visual only: the menu closes on an
+ * outside press with or without it.
  *
- * @component Menu.Content - Container for menu content with two presentation modes:
- * default floating popover with positioning and collision detection, or bottom sheet modal.
+ * @component Menu.Content - The menu card, in one of three presentations: anchored to
+ * the trigger (kept on screen and above the keyboard), a centered dialog, or a bottom sheet.
  *
  * @component Menu.ContentBackground - Absolute-fill background container behind
  * the menu content. With no children, the active library theme decides the content

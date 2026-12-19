@@ -15,7 +15,6 @@ import {
   View,
   type ScrollViewInstance,
 } from 'react-native';
-import { ScrollView } from 'react-native-gesture-handler';
 import { AppText } from '../../../components/app-text';
 import type { UsageVariant } from '../../../components/component-presentation/types';
 import { UsageVariantFlatList } from '../../../components/component-presentation/usage-variant-flatlist';
@@ -150,34 +149,32 @@ const PresentationContent = () => {
               align="start"
               alignOffset={-20}
             >
-              <ScrollView>
-                {COUNTRIES.map((country) => (
-                  <Select.Item
-                    key={country.value}
-                    value={country.value}
-                    label={country.label}
-                  >
-                    <View className="flex-1 flex-row items-center gap-3">
-                      <AppText className="text-2xl" maxFontSizeMultiplier={1}>
-                        {country.flag}
-                      </AppText>
-                      <AppText
-                        className="text-sm text-muted w-10"
-                        maxFontSizeMultiplier={1}
-                      >
-                        {country.code}
-                      </AppText>
-                      <AppText
-                        className="text-base text-foreground flex-1"
-                        maxFontSizeMultiplier={1}
-                      >
-                        {country.label}
-                      </AppText>
-                    </View>
-                    <Select.ItemIndicator />
-                  </Select.Item>
-                ))}
-              </ScrollView>
+              {COUNTRIES.map((country) => (
+                <Select.Item
+                  key={country.value}
+                  value={country.value}
+                  label={country.label}
+                >
+                  <View className="flex-1 flex-row items-center gap-3">
+                    <AppText className="text-2xl" maxFontSizeMultiplier={1}>
+                      {country.flag}
+                    </AppText>
+                    <AppText
+                      className="text-sm text-muted w-10"
+                      maxFontSizeMultiplier={1}
+                    >
+                      {country.code}
+                    </AppText>
+                    <AppText
+                      className="text-base text-foreground flex-1"
+                      maxFontSizeMultiplier={1}
+                    >
+                      {country.label}
+                    </AppText>
+                  </View>
+                  <Select.ItemIndicator />
+                </Select.Item>
+              ))}
             </Select.Content>
           </Select.Portal>
         </Select>

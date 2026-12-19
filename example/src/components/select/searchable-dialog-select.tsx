@@ -77,6 +77,8 @@ const SearchableSelectContent = () => {
     <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={24}>
       <Select.Content
         presentation="dialog"
+        // This example places the content itself, with the view around it
+        avoidKeyboard={false}
         classNames={{
           content: cn('gap-2 rounded-3xl', isDark && 'bg-surface'),
         }}

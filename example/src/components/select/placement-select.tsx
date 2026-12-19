@@ -130,6 +130,8 @@ export const PlacementSelect: FC<Props> = ({ placeholder, placement }) => {
           width={200}
           placement={placement}
           className="h-[150px]"
+          // The list is this example's own FlatList
+          isScrollable={false}
         >
           <PlacementContent />
         </Select.Content>

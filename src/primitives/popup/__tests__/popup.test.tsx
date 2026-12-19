@@ -370,4 +370,37 @@ describe('Popup outside press in a stack', () => {
     expect(card?.isOpen.get()).toBe(false);
     expect(menu?.isOpen.get()).toBe(false);
   });
+
+  it('keeps a stack open on a press beside it when its first popup is not dismissable', async () => {
+    let menu: PopupStore | undefined;
+    let card: PopupStore | undefined;
+    await render(
+      <App>
+        <Popup
+          isDefaultOpen
+          isDismissable={false}
+          onStore={(s) => (menu = s)}
+          nested={
+            <Popup
+              isDefaultOpen
+              outsideClosesRoot
+              onStore={(s) => (card = s)}
+            />
+          }
+        />
+      </App>
+    );
+    await act(async () => {
+      menu?.contentRect.set({ x: 100, y: 100, width: 200, height: 300 });
+    });
+
+    await act(async () => card?.dismiss('outside', { x: 10, y: 10 }));
+    expect(menu?.isOpen.get()).toBe(true);
+    expect(card?.isOpen.get()).toBe(true);
+
+    // A press on the card behind still goes back to it
+    await act(async () => card?.dismiss('outside', { x: 150, y: 350 }));
+    expect(card?.isOpen.get()).toBe(false);
+    expect(menu?.isOpen.get()).toBe(true);
+  });
 });

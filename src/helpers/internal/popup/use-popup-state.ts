@@ -13,8 +13,11 @@ export interface PopupState {
   isOpen: boolean;
   /** Opens or closes the popup; in controlled mode it asks the parent */
   onOpenChange: (isOpen: boolean) => void;
+  /** Opens the popup */
   open: () => void;
+  /** Closes the popup */
   close: () => void;
+  /** Opens the popup when it is closed, closes it when it is open */
   toggle: () => void;
   /** How the content is presented, from the root */
   presentation: PopupPresentation;
@@ -25,6 +28,7 @@ export interface PopupState {
    * until the content is placed, and outside the popover presentation.
    */
   side: PopupSide | undefined;
+  /** The alignment of the content along the trigger, as it was asked for */
   align: PopupAlign | undefined;
 }
 

@@ -7,10 +7,11 @@ const portal = tv({
 });
 
 /**
- * Overlay. Its strength is its color (`bg-black/40`). In the dialog and
- * bottom-sheet presentations its opacity follows the content and the swipe
- * on a view around the overlay, so `opacity-*` classes and `style` here
- * still apply; `animation={false}` keeps it fully shown while open.
+ * Overlay: visual only. Its strength is its color (`bg-black/40`). Its fade
+ * as the dialog opens and closes, and its fade with the swipe, run on views
+ * around the overlay, so `opacity-*` classes and `style` here still apply.
+ * `animation={false}` removes the fade in and out; the fade with the swipe
+ * stays.
  */
 const overlay = tv({
   base: 'dialog__overlay',
@@ -26,9 +27,9 @@ const overlay = tv({
 });
 
 /**
- * Content. It scales and fades in and out as it mounts and unmounts, and
- * the swipe moves it; both run on views around it, so every class here
- * applies.
+ * Content. It carries `data-open`: its hidden and open looks are
+ * `data-open` rules (`dialog.css`) and it transitions between them. The
+ * swipe moves a view around it, so every class here applies.
  */
 const content = tv({
   base: 'dialog__content',

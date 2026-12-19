@@ -33,8 +33,9 @@ import {
 } from './popup.motion';
 
 /**
- * Content of the dialog presentation: it fades in and grows from 0.96 over
- * 200 ms, and leaves over 150 ms.
+ * Content of the dialog presentation: it transitions from its hidden look
+ * (the component's `data-open` classes) over 200 ms, and leaves over
+ * 150 ms.
  */
 export const POPUP_DIALOG_ENTER: MotionDefaults<PopupPresenceChannel> = {
   opacity: { duration: 200, easing: 'ease-out' },
@@ -61,7 +62,9 @@ export interface PopupDialogContentProps
   animation?: PopupPresenceAnimation;
   /**
    * Whether the content can be swiped away. A popup that is not
-   * dismissable (`isDismissable={false}` on the root) cannot be swiped.
+   * dismissable (`isDismissable={false}` on the root) cannot be swiped,
+   * and neither can one whose motion is off (`animation={false}`,
+   * `'disable-all'`, Reduce Motion).
    * @default true
    */
   isSwipeable?: boolean;

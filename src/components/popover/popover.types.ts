@@ -10,6 +10,8 @@ import type {
   PopupStyledOverlayProps,
   PopupStyledPortalProps,
   PopupStyledTriggerProps,
+  PopupSwipeValues,
+  PopupTriggerAnimation,
 } from '../../helpers/internal/popup';
 import type { BaseBottomSheetContentProps } from '../../helpers/internal/types';
 import type {
@@ -42,7 +44,8 @@ export type PopoverAlign = 'start' | 'center' | 'end';
 /**
  * Popover Root component props
  */
-export interface PopoverRootProps extends PopupRootProps {
+export interface PopoverRootProps
+  extends Omit<PopupRootProps, 'outsideClosesRoot'> {
   /**
    * The content of the popover
    */
@@ -67,14 +70,19 @@ export interface PopoverTriggerProps extends PopupStyledTriggerProps {}
 export interface PopoverPortalProps extends PopupStyledPortalProps {}
 
 /**
+ * Motion of the popover overlay's fade, see {@link PopupOverlayAnimation}
+ */
+export type PopoverOverlayAnimation = PopupOverlayAnimation;
+
+/**
  * Popover Overlay component props. The overlay is visual only: the popover
  * closes on an outside press with or without it.
  */
 export interface PopoverOverlayProps extends PopupStyledOverlayProps {
   /**
-   * Motion of the overlay's fade, see {@link PopupOverlayAnimation}
+   * Motion of the overlay's fade
    */
-  animation?: PopupOverlayAnimation;
+  animation?: PopoverOverlayAnimation;
 }
 
 /**
@@ -96,7 +104,15 @@ export type PopoverContentAnimation = PopupPresenceAnimation;
  * Popover Content props for the 'popover' presentation
  */
 export interface PopoverContentPopoverProps
-  extends Omit<PopupAnchoredContentProps, 'base' | 'overlap' | 'overlapX'> {
+  extends Omit<
+    PopupAnchoredContentProps,
+    | 'base'
+    | 'overlap'
+    | 'overlapX'
+    | 'enterDefaults'
+    | 'exitDefaults'
+    | 'dimWhenNested'
+  > {
   /**
    * Selects this set of props. The presentation itself is set on
    * `Popover`.
@@ -181,6 +197,17 @@ export interface PopoverDescriptionProps extends TextProps {
  * Return type for the usePopover hook
  */
 export type UsePopoverReturn = PopupState;
+
+/**
+ * Return type for the usePopoverAnimation hook: the swipe of the dialog
+ * presentation
+ */
+export type UsePopoverAnimationReturn = PopupSwipeValues;
+
+/**
+ * Motion of the popover trigger's own state changes (its open look)
+ */
+export type PopoverTriggerAnimation = PopupTriggerAnimation;
 
 /**
  * Popover Arrow component props

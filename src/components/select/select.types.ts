@@ -17,6 +17,7 @@ import type {
   PopupStyledPortalProps,
   PopupStyledTriggerProps,
   PopupSwipeValues,
+  PopupTriggerAnimation,
 } from '../../helpers/internal/popup';
 import type {
   BaseBottomSheetContentProps,
@@ -245,7 +246,15 @@ interface SelectContentListProps {
  * Select Content props for the 'popover' presentation
  */
 export interface SelectContentPopoverProps
-  extends Omit<PopupAnchoredContentProps, 'base' | 'overlap' | 'overlapX'>,
+  extends Omit<
+      PopupAnchoredContentProps,
+      | 'base'
+      | 'overlap'
+      | 'overlapX'
+      | 'enterDefaults'
+      | 'exitDefaults'
+      | 'dimWhenNested'
+    >,
     SelectContentListProps {
   /**
    * Selects this set of props. The presentation itself is set on `Select`.
@@ -466,6 +475,17 @@ export interface SelectItemIndicatorProps
    */
   iconProps?: SelectItemIndicatorIconProps;
 }
+
+/**
+ * Motion of the select trigger's own state changes (its open look)
+ */
+export type SelectTriggerAnimation = PopupTriggerAnimation;
+
+/**
+ * Return type for the useSelectAnimation hook: the swipe of the dialog
+ * presentation
+ */
+export type UseSelectAnimationReturn = PopupSwipeValues;
 
 /**
  * Return type for the useSelect hook: the select's value and its popup

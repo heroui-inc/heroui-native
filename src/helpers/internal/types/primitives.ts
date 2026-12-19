@@ -21,7 +21,7 @@ interface RenderState {
   readonly isDragging?: boolean;
   readonly isSelected?: boolean;
   readonly isOpen?: boolean;
-  readonly isSubMenuOpen?: boolean;
+  readonly isNestedOpen?: boolean;
   readonly isExpanded?: boolean;
   readonly isDisabled?: boolean;
   readonly isInvalid?: boolean;

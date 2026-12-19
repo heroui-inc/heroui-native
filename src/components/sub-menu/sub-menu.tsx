@@ -182,6 +182,7 @@ function SubMenuBackground({
 // --------------------------------------------------
 
 function SubMenuTrigger({
+  ref,
   children,
   className,
   style,
@@ -196,7 +197,11 @@ function SubMenuTrigger({
   const { setHeader } = useSubMenuHeader();
 
   // The row is the anchor of the card
-  const trigger = PopupPrimitives.usePopupTrigger({ onPress, isDisabled });
+  const trigger = PopupPrimitives.usePopupTrigger({
+    ref: ref as Ref<PopupPrimitives.PopupTriggerRef> | undefined,
+    onPress,
+    isDisabled,
+  });
 
   const isAllAnimationsDisabled =
     useAnimationSettings()?.isAllAnimationsDisabled ?? false;

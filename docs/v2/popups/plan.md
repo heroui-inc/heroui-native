@@ -11,13 +11,15 @@ What changed for apps is in [../popups.md](../popups.md).
 - The foundation: `src/primitives/popup` (store and phases, positioner, layer stack, keyboard source, parts) and `src/helpers/internal/popup` (shared styled trigger, portal, overlay, anchored content, dialog content with the swipe).
 - Popover, Dialog, Menu, SubMenu and Select are built on it. `src/primitives/popover`, `dialog` and `sub-menu` are gone; `menu` and `select` keep their items and value only. The `use-popup-*` hooks, `use-relative-position` and `use-web-content-layout-sync` are removed.
 - Tests: 26 for the positioner, 23 for the primitive (phases, reversal, dismissal, back button order, nesting, outside press in a stack), run in default and Strict Mode. The whole suite, `yarn lint`, `yarn typecheck` and `yarn prepare` pass.
-- The example app is updated to the new API, with a third sub-menu level in the Menu screen.
+- The example app is updated to the new API, with a "Nested Sub Menus" case (three sub-menus, one inside the other) in the Menu screen.
+- Docs (2026-12-19): the API references next to the components (`dialog.md`, `popover.md`, `menu.md` with SubMenu, `select.md`), the five pages in `docs/v2/components`, and the popup rows of `docs/v2/data-attributes.md` and `docs/v2/render-prop.md` describe the current API.
+- Found while writing the docs and fixed: a menu with `isDismissable={false}` closed on a press beside its cards while a sub-menu was open; internal props (`enterDefaults`, `exitDefaults`, `dimWhenNested`, `outsideClosesRoot`) were visible in public prop types; the animation and hook return types had no exported names (`PopoverOverlayAnimation`, `MenuTriggerAnimation`, `UseSelectReturn`…).
 
 ### Checked on the iOS simulator (iPhone 17, iOS 26.5)
 
 - Popover: four placements with the arrow, the trigger's scale with `render={<Button />}`, outside press without an overlay.
 - Dialog: centered, swipe to dismiss, a short swipe springs back, outside press, reopen.
-- Menu: placement, 44 pt rows, three levels of stacked sub-menu cards; the header and a press on a card behind go back one level, a press beside every card closes the menu, selecting an item closes the menu.
+- Menu: placement, 44 pt rows, three levels of stacked sub-menu cards; the header goes back one level, a press on a card behind goes back to that card, a press beside every card closes the menu, selecting an item closes the menu.
 - Select: popover presentation with selection, dialog presentation with a focused search field and the keyboard up, bottom sheet.
 - Screen-reader tree: triggers report `expanded`, cards behind the top one are absent.
 
@@ -40,7 +42,8 @@ What changed for apps is in [../popups.md](../popups.md).
 - **Keyboard on a device**: only the dialog presentation of Select with a top-aligned card was seen with the keyboard up. A centered dialog with an input, an anchored popup opened from a focused form, and the optional keyboard package on Android are not checked.
 - **Reopen during a close, and rotation**: covered by unit tests of the phases; not watched frame by frame on a device.
 - **VoiceOver and TalkBack passes**, the largest font size, a `PortalScope` inside a native modal, `fullWindow`, RTL and the web.
-- **API references**: `dialog.md`, `popover.md`, `menu.md` and `select.md` next to the components, and the pages in `docs/v2/components`, still describe the previous API.
+- **`fullWindow` wording in the references**: the Portal rows and the "Native Modal" notes still say a popup with `fullWindow` is positioned relative to the window and can open away from its trigger. The new positioner measures the trigger relative to the popup's layer, which may have removed that limit; it is not checked, so the text is unchanged.
+- **`useSubMenu` is the same function as `useMenu`**: both return the state of the nearest popup, so `useSubMenu()` outside a `SubMenu` returns the menu's state instead of failing.
 - **Scroll shadow** in the built-in scroll area, **screen-reader focus** on open and close on a real device, and **frame-by-frame keyboard following** (interactive dismissal).
 - **Motion values** (open question 6) are first choices: content from `scale-90` with a 300 ms spring, trigger `scale-95`, card behind `scale-95`. They were not tuned by eye beyond screenshots.
 
@@ -59,20 +62,20 @@ What an app gets from it:
 
 ## Decisions taken (2026-12-14)
 
-| Topic | Decision |
-| --- | --- |
-| Public API | May be reshaped freely. Breaking changes are documented in `docs/v2`. |
-| Future components | The foundation must be able to carry a long-press context menu and a combobox later. Tooltip is not a goal. |
-| Layout presets in `animation` | Dropped for popups (`entering={ZoomIn}`, a `Keyframe`). Enter and exit are transitions between state classes, timed by `animation`. |
-| Platforms | iOS and Android. react-native-web keeps working, with no web-specific polish. |
-| Trigger motion | Scales down as the content appears, holds while open, springs back on close. |
-| Trigger motion, default | Scale on Menu and Popover. Select highlights and does not scale (changed after the UX review: it is a form field, often full width). Dialog has none. |
-| Sub-menu model | Stacked cards (as on iOS 14 to 18), not replace-in-place (iOS 26). |
-| Dismissal | Owned by the foundation. `Overlay` becomes visual and optional. |
-| Keyboard source | `react-native-keyboard-controller` when the app has it installed (optional package), React Native's `Keyboard` events otherwise. |
-| Popup opened while the keyboard is up | The keyboard stays; the popup fits in the space above it. |
-| Presentations | The same three for Popover, Menu and Select. Bottom sheet stays the native TrueSheet. |
-| Process | This plan first, then the build. |
+| Topic                                 | Decision                                                                                                                                              |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public API                            | May be reshaped freely. Breaking changes are documented in `docs/v2`.                                                                                 |
+| Future components                     | The foundation must be able to carry a long-press context menu and a combobox later. Tooltip is not a goal.                                           |
+| Layout presets in `animation`         | Dropped for popups (`entering={ZoomIn}`, a `Keyframe`). Enter and exit are transitions between state classes, timed by `animation`.                   |
+| Platforms                             | iOS and Android. react-native-web keeps working, with no web-specific polish.                                                                         |
+| Trigger motion                        | Scales down as the content appears, holds while open, springs back on close.                                                                          |
+| Trigger motion, default               | Scale on Menu and Popover. Select highlights and does not scale (changed after the UX review: it is a form field, often full width). Dialog has none. |
+| Sub-menu model                        | Stacked cards (as on iOS 14 to 18), not replace-in-place (iOS 26).                                                                                    |
+| Dismissal                             | Owned by the foundation. `Overlay` becomes visual and optional.                                                                                       |
+| Keyboard source                       | `react-native-keyboard-controller` when the app has it installed (optional package), React Native's `Keyboard` events otherwise.                      |
+| Popup opened while the keyboard is up | The keyboard stays; the popup fits in the space above it.                                                                                             |
+| Presentations                         | The same three for Popover, Menu and Select. Bottom sheet stays the native TrueSheet.                                                                 |
+| Process                               | This plan first, then the build.                                                                                                                      |
 
 ## Today
 
@@ -137,14 +140,14 @@ src/helpers/internal/popup/
 
 One store per root, built on `helpers/internal/store` (the store the Accordion uses).
 
-| Signal | Meaning |
-| --- | --- |
-| `isOpen` | Controlled or uncontrolled (`useControllableSignal`) |
-| `phase` | `closed`, `opening`, `open`, `closing` |
-| `anchorRect` | The trigger (or a custom anchor) in the layer's coordinates |
-| `contentSize` | Measured size of the content |
-| `position` | Output of the positioner: `x`, `y`, `side`, `align`, available width and height, transform origin, arrow offset |
-| `hasNestedOpen` | A layer opened from this one is on top |
+| Signal          | Meaning                                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------------------------- |
+| `isOpen`        | Controlled or uncontrolled (`useControllableSignal`)                                                            |
+| `phase`         | `closed`, `opening`, `open`, `closing`                                                                          |
+| `anchorRect`    | The trigger (or a custom anchor) in the layer's coordinates                                                     |
+| `contentSize`   | Measured size of the content                                                                                    |
+| `position`      | Output of the positioner: `x`, `y`, `side`, `align`, available width and height, transform origin, arrow offset |
+| `hasNestedOpen` | A layer opened from this one is on top                                                                          |
 
 The context value never changes, and each part subscribes to what it reads. An item reads only `close`, so measuring no longer re-renders items. Closing is one `close()` everywhere.
 
@@ -167,14 +170,14 @@ closed ──open──▶ opening ──placed──▶ open ──close──�
 
 A pure function, tested without React Native. The steps follow Floating UI's order (`offset`, `flip`, `shift`, `size`, `arrow`):
 
-| Step | What it does |
-| --- | --- |
-| offset | `offset` away from the anchor, `alignOffset` along it |
-| flip | No room on the requested side: use the opposite side if the content fits there, else the side with more room |
-| shift | Slide along the edge to stay inside the boundary (what `avoidCollisions` does today) |
-| size | Return the available width and height, applied as `maxWidth` and `maxHeight`, so long content scrolls inside the popup |
-| origin | Transform origin on the content's edge at the anchor, so the content grows from its trigger |
-| arrow | Offset of `Popover.Arrow` along the edge, pointing at the anchor's center |
+| Step   | What it does                                                                                                           |
+| ------ | ---------------------------------------------------------------------------------------------------------------------- |
+| offset | `offset` away from the anchor, `alignOffset` along it                                                                  |
+| flip   | No room on the requested side: use the opposite side if the content fits there, else the side with more room           |
+| shift  | Slide along the edge to stay inside the boundary (what `avoidCollisions` does today)                                   |
+| size   | Return the available width and height, applied as `maxWidth` and `maxHeight`, so long content scrolls inside the popup |
+| origin | Transform origin on the content's edge at the anchor, so the content grows from its trigger                            |
+| arrow  | Offset of `Popover.Arrow` along the edge, pointing at the anchor's center                                              |
 
 The boundary is the layer's rectangle minus safe area, minus `insets`, minus the part the keyboard covers. The anchor is measured relative to the layer, not the window, so a `PortalScope` inside a native modal needs no special case.
 
@@ -204,11 +207,11 @@ The anchor is measured when the popup opens and again when the window size, the 
 
 ### 7. Presentations
 
-| Presentation | Layer content | Dismissal | Positioner |
-| --- | --- | --- | --- |
-| `popover` | Anchored card | Foundation | Yes |
-| `dialog` | Centered card, swipe to dismiss | Foundation, plus the swipe | Keyboard padding only |
-| `bottom-sheet` | Native TrueSheet, rendered in place | The sheet (native) | No |
+| Presentation   | Layer content                       | Dismissal                  | Positioner            |
+| -------------- | ----------------------------------- | -------------------------- | --------------------- |
+| `popover`      | Anchored card                       | Foundation                 | Yes                   |
+| `dialog`       | Centered card, swipe to dismiss     | Foundation, plus the swipe | Keyboard padding only |
+| `bottom-sheet` | Native TrueSheet, rendered in place | The sheet (native)         | No                    |
 
 Popover, Menu and Select take all three. Dialog is the `dialog` presentation with its own parts (Title, Description). The swipe stays a gesture worklet: it is finger-driven motion. When a swipe ends with the content off screen, the phase goes straight to `closed` with no second exit.
 
@@ -295,115 +298,115 @@ Defaults are the ones in the code, not the ones in the comments.
 
 ### Root
 
-| Today | v2 | Note |
-| --- | --- | --- |
-| `isOpen`, `isDefaultOpen`, `onOpenChange` | Kept | |
-| `isDisabled` (Popover, Menu, Select) | Kept, added to Dialog | |
-| `presentation` on Root, default `'popover'` | Kept, the only place | Popover and Menu gain `'dialog'` |
-| `presentation` on Content (must match Root) | Removed | See [open question 1](#open-questions) |
-| `animation="disable-all"` | Kept | |
-| None | New: `isDismissable`, default `true` | Outside tap, Android back, accessibility escape and the dialog swipe. A user asked for exactly this on Discord: today it takes `isCloseOnPress={false}` on the overlay plus `isSwipeable={false}` on the content, and Android back still closes the dialog |
-| `usePopover` / `useMenu` / `useSelect` / `useDialog` return the root context | Simplified: `isOpen`, `open()`, `close()`, `toggle()` and the component's own state (Select's value) | Measurements and setters stop being public |
-| `usePopoverAnimation`, `useMenuAnimation` | Removed | Their values are never set today |
-| `useDialogAnimation`, `useSelectAnimation` (`progress`, `isDragging`, `isGestureReleaseAnimationRunning`) | Kept as the swipe's state in the dialog presentation, one hook shape for every component | Decided in the Dialog phase |
+| Today                                                                                                     | v2                                                                                                   | Note                                                                                                                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isOpen`, `isDefaultOpen`, `onOpenChange`                                                                 | Kept                                                                                                 |                                                                                                                                                                                                                                                            |
+| `isDisabled` (Popover, Menu, Select)                                                                      | Kept, added to Dialog                                                                                |                                                                                                                                                                                                                                                            |
+| `presentation` on Root, default `'popover'`                                                               | Kept, the only place                                                                                 | Popover and Menu gain `'dialog'`                                                                                                                                                                                                                           |
+| `presentation` on Content (must match Root)                                                               | Removed                                                                                              | See [open question 1](#open-questions)                                                                                                                                                                                                                     |
+| `animation="disable-all"`                                                                                 | Kept                                                                                                 |                                                                                                                                                                                                                                                            |
+| None                                                                                                      | New: `isDismissable`, default `true`                                                                 | Outside tap, Android back, accessibility escape and the dialog swipe. A user asked for exactly this on Discord: today it takes `isCloseOnPress={false}` on the overlay plus `isSwipeable={false}` on the content, and Android back still closes the dialog |
+| `usePopover` / `useMenu` / `useSelect` / `useDialog` return the root context                              | Simplified: `isOpen`, `open()`, `close()`, `toggle()` and the component's own state (Select's value) | Measurements and setters stop being public                                                                                                                                                                                                                 |
+| `usePopoverAnimation`, `useMenuAnimation`                                                                 | Removed                                                                                              | Their values are never set today                                                                                                                                                                                                                           |
+| `useDialogAnimation`, `useSelectAnimation` (`progress`, `isDragging`, `isGestureReleaseAnimationRunning`) | Kept as the swipe's state in the dialog presentation, one hook shape for every component             | Decided in the Dialog phase                                                                                                                                                                                                                                |
 
 ### Trigger
 
-| Today | v2 | Note |
-| --- | --- | --- |
-| `isDisabled` (Dialog: `disabled`) | `isDisabled` everywhere | |
-| `data-open`, `data-disabled` | Kept | |
-| Ref `open()` / `close()` | Kept | |
-| No motion | New: open look in CSS that holds while open, and an `animation` prop | Menu and Popover: scale down. Select: highlight, no scale. Dialog: none |
-| Select measures on every layout | Measures on open only | |
+| Today                             | v2                                                                   | Note                                                                    |
+| --------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `isDisabled` (Dialog: `disabled`) | `isDisabled` everywhere                                              |                                                                         |
+| `data-open`, `data-disabled`      | Kept                                                                 |                                                                         |
+| Ref `open()` / `close()`          | Kept                                                                 |                                                                         |
+| No motion                         | New: open look in CSS that holds while open, and an `animation` prop | Menu and Popover: scale down. Select: highlight, no scale. Dialog: none |
+| Select measures on every layout   | Measures on open only                                                |                                                                         |
 
 ### Portal
 
-| Today | v2 | Note |
-| --- | --- | --- |
-| `hostName`, `fullWindow`, `className` | Kept | |
+| Today                                       | v2                          | Note                                                                             |
+| ------------------------------------------- | --------------------------- | -------------------------------------------------------------------------------- |
+| `hostName`, `fullWindow`, `className`       | Kept                        |                                                                                  |
 | `forceMount` on Portal, Overlay and Content | One `forceMount`, on Portal | Keeps the content mounted while closed; the back handler no longer depends on it |
 
 ### Overlay
 
-| Today | v2 | Note |
-| --- | --- | --- |
-| Needed for outside-tap dismissal | Optional, visual only | |
-| `closeOnPress` (Dialog: `isCloseOnPress`), default `true` | Removed, replaced by Root `isDismissable` | |
-| `animation`: timing, `entering` / `exiting` as timing or preset; 200 ms in, 150 ms out | Timing only | Fades with `data-open` |
-| Dialog: `variant` (`'blur'` in the glass theme), `blurViewProps` | Kept | |
-| Opacity follows the swipe in the dialog presentation | Kept | |
+| Today                                                                                  | v2                                        | Note                   |
+| -------------------------------------------------------------------------------------- | ----------------------------------------- | ---------------------- |
+| Needed for outside-tap dismissal                                                       | Optional, visual only                     |                        |
+| `closeOnPress` (Dialog: `isCloseOnPress`), default `true`                              | Removed, replaced by Root `isDismissable` |                        |
+| `animation`: timing, `entering` / `exiting` as timing or preset; 200 ms in, 150 ms out | Timing only                               | Fades with `data-open` |
+| Dialog: `variant` (`'blur'` in the glass theme), `blurViewProps`                       | Kept                                      |                        |
+| Opacity follows the swipe in the dialog presentation                                   | Kept                                      |                        |
 
 ### Content, popover presentation
 
-| Today | v2 | Note |
-| --- | --- | --- |
-| `placement`, default `'bottom'` | Kept | Becomes the preferred side; the resolved one is `data-side` |
-| `align` (primitive `'start'`, styled `'center'`) | Kept, styled default `'center'` | |
-| `offset` (Popover and Menu 9, Select 8), `alignOffset` (0) | Kept | |
-| `avoidCollisions`, default `true`: clamps to the screen | Kept, now flip, shift and size | `false` places the content exactly as asked |
-| `insets`, default 12 plus the safe area | Kept | The keyboard is added by the foundation |
-| `width`: `'content-fit'` (default), `'trigger'`, `'full'`, number | Kept | |
-| `disablePositioningStyle` | Kept | See [open question 4](#open-questions) |
-| `background` | Kept | |
-| `animation`: timing, per-property timing, `entering` / `exiting` as timing or preset | Presets removed | |
-| Entrance from `scale-97`, `opacity: 0`, 200 ms `ease-out`; exit 150 ms | `data-open` classes; the start scale is tuned ([open question 6](#open-questions)) | `data-[ready=false]:` classes become `data-[open=false]:` |
-| Slide toward the trigger, at most 12 px | Removed | Growing from the trigger replaces it |
-| Hidden second copy for a custom `entering` | Removed | |
-| `Popover.Arrow`: `placement` prop or the content's | Follows the resolved side | Its size, fill and stroke props stay |
+| Today                                                                                | v2                                                                                 | Note                                                        |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `placement`, default `'bottom'`                                                      | Kept                                                                               | Becomes the preferred side; the resolved one is `data-side` |
+| `align` (primitive `'start'`, styled `'center'`)                                     | Kept, styled default `'center'`                                                    |                                                             |
+| `offset` (Popover and Menu 9, Select 8), `alignOffset` (0)                           | Kept                                                                               |                                                             |
+| `avoidCollisions`, default `true`: clamps to the screen                              | Kept, now flip, shift and size                                                     | `false` places the content exactly as asked                 |
+| `insets`, default 12 plus the safe area                                              | Kept                                                                               | The keyboard is added by the foundation                     |
+| `width`: `'content-fit'` (default), `'trigger'`, `'full'`, number                    | Kept                                                                               |                                                             |
+| `disablePositioningStyle`                                                            | Kept                                                                               | See [open question 4](#open-questions)                      |
+| `background`                                                                         | Kept                                                                               |                                                             |
+| `animation`: timing, per-property timing, `entering` / `exiting` as timing or preset | Presets removed                                                                    |                                                             |
+| Entrance from `scale-97`, `opacity: 0`, 200 ms `ease-out`; exit 150 ms               | `data-open` classes; the start scale is tuned ([open question 6](#open-questions)) | `data-[ready=false]:` classes become `data-[open=false]:`   |
+| Slide toward the trigger, at most 12 px                                              | Removed                                                                            | Growing from the trigger replaces it                        |
+| Hidden second copy for a custom `entering`                                           | Removed                                                                            |                                                             |
+| `Popover.Arrow`: `placement` prop or the content's                                   | Follows the resolved side                                                          | Its size, fill and stroke props stay                        |
 
 ### Content, dialog presentation (Dialog, Select; new in Popover and Menu)
 
-| Today | v2 | Note |
-| --- | --- | --- |
-| `isSwipeable`, default `true` | Kept | |
-| `animation`: from 0.96, 200 ms `ease-out` in, 150 ms `ease-in` out, presets allowed | Same values as `data-open` classes; presets removed | |
-| Release spring 420 ms, no bounce, with the finger's speed | Kept | |
-| `background` | Kept | |
-| Select: `classNames` and `styles` slots | Kept | Reviewed in the Select phase |
-| No keyboard handling | New: centers above the keyboard, `maxHeight` from the available space | |
+| Today                                                                               | v2                                                                    | Note                         |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------- |
+| `isSwipeable`, default `true`                                                       | Kept                                                                  |                              |
+| `animation`: from 0.96, 200 ms `ease-out` in, 150 ms `ease-in` out, presets allowed | Same values as `data-open` classes; presets removed                   |                              |
+| Release spring 420 ms, no bounce, with the finger's speed                           | Kept                                                                  |                              |
+| `background`                                                                        | Kept                                                                  |                              |
+| Select: `classNames` and `styles` slots                                             | Kept                                                                  | Reviewed in the Select phase |
+| No keyboard handling                                                                | New: centers above the keyboard, `maxHeight` from the available space |                              |
 
 ### Content, bottom-sheet presentation
 
-| Today | v2 | Note |
-| --- | --- | --- |
+| Today                                                 | v2   | Note                                                                 |
+| ----------------------------------------------------- | ---- | -------------------------------------------------------------------- |
 | Every `BottomSheet` prop, `contentContainerClassName` | Kept | Where they are written depends on [open question 1](#open-questions) |
-| Renders in place, no overlay | Kept | |
+| Renders in place, no overlay                          | Kept |                                                                      |
 
 ### Close
 
-| Today | v2 | Note |
-| --- | --- | --- |
+| Today                               | v2   | Note                    |
+| ----------------------------------- | ---- | ----------------------- |
 | `CloseButton` that closes the popup | Kept | Calls the one `close()` |
 
 ### SubMenu
 
-| Today | v2 | Note |
-| --- | --- | --- |
-| `isOpen`, `isDefaultOpen`, `onOpenChange`, `isDisabled` | Kept | |
-| Root `animation`: height, margins, padding (spring 355 ms, bounce 0.06) | Removed | Nothing expands in place |
-| Root `className` open margins and padding | Removed | The card's look is `SubMenu.Content`'s class |
-| Root `background`, `SubMenu.Background` | Moved to `SubMenu.Content` `background` | Same as `Menu.Content` |
-| Trigger `textValue`, `isDisabled`, `animation`, press state | Kept | |
-| Trigger dims while another sub-menu is open | Removed | The parent card dims as a whole |
-| `SubMenu.TriggerIndicator`: chevron turns 90° (spring 395 ms, bounce -0.1), `iconProps` | Kept | |
-| Content `animation`: opacity 150 ms | The card's enter and exit timing | |
-| Menu content behind: `scale-98`, no shadow (spring 420 ms) | `data-nested-open` look, stronger by default | Value tuned on a device |
-| One level only | Any depth | |
-| Throws inside a `bottom-sheet` Menu | Unchanged for now | See [open question 5](#open-questions) |
+| Today                                                                                   | v2                                           | Note                                         |
+| --------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------- |
+| `isOpen`, `isDefaultOpen`, `onOpenChange`, `isDisabled`                                 | Kept                                         |                                              |
+| Root `animation`: height, margins, padding (spring 355 ms, bounce 0.06)                 | Removed                                      | Nothing expands in place                     |
+| Root `className` open margins and padding                                               | Removed                                      | The card's look is `SubMenu.Content`'s class |
+| Root `background`, `SubMenu.Background`                                                 | Moved to `SubMenu.Content` `background`      | Same as `Menu.Content`                       |
+| Trigger `textValue`, `isDisabled`, `animation`, press state                             | Kept                                         |                                              |
+| Trigger dims while another sub-menu is open                                             | Removed                                      | The parent card dims as a whole              |
+| `SubMenu.TriggerIndicator`: chevron turns 90° (spring 395 ms, bounce -0.1), `iconProps` | Kept                                         |                                              |
+| Content `animation`: opacity 150 ms                                                     | The card's enter and exit timing             |                                              |
+| Menu content behind: `scale-98`, no shadow (spring 420 ms)                              | `data-nested-open` look, stronger by default | Value tuned on a device                      |
+| One level only                                                                          | Any depth                                    |                                              |
+| Throws inside a `bottom-sheet` Menu                                                     | Unchanged for now                            | See [open question 5](#open-questions)       |
 
 ## Build order
 
 Each phase ends with the component verified on iOS and Android and its page in `docs/v2/components` updated.
 
-| Phase | Work | Why here |
-| --- | --- | --- |
-| 0. Spike | Check the assumptions in [Risks](#risks-to-check-first) on a temporary example screen. Record today's numbers (commits and item renders per open, frames to first paint). | A wrong assumption changes the design, so it is checked before anything is built on it. |
-| 1. Foundation and Popover | Store, phases, positioner with unit tests, layer stack, keyboard as a boundary input. Popover on top: the fewest parts of its own. | Proves the foundation on the simplest component. |
-| 2. Menu and SubMenu | Menu on the foundation, trigger scale, stacked sub-menu cards. | The largest visible change. |
-| 3. Select | Three presentations from the foundation; the trigger's open highlight; the search field with the keyboard open. | The hardest keyboard case that exists today. |
-| 4. Dialog | Dialog on the foundation, the dialog presentation for Popover and Menu, a popup inside a dialog. | Removes the second copy of the swipe code. |
-| 5. Cleanup | Delete the old primitives' shared code and the `use-popup-*` hooks, write the "what changed" page, add it to `docs/v2/index.md`. | |
+| Phase                     | Work                                                                                                                                                                      | Why here                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| 0. Spike                  | Check the assumptions in [Risks](#risks-to-check-first) on a temporary example screen. Record today's numbers (commits and item renders per open, frames to first paint). | A wrong assumption changes the design, so it is checked before anything is built on it. |
+| 1. Foundation and Popover | Store, phases, positioner with unit tests, layer stack, keyboard as a boundary input. Popover on top: the fewest parts of its own.                                        | Proves the foundation on the simplest component.                                        |
+| 2. Menu and SubMenu       | Menu on the foundation, trigger scale, stacked sub-menu cards.                                                                                                            | The largest visible change.                                                             |
+| 3. Select                 | Three presentations from the foundation; the trigger's open highlight; the search field with the keyboard open.                                                           | The hardest keyboard case that exists today.                                            |
+| 4. Dialog                 | Dialog on the foundation, the dialog presentation for Popover and Menu, a popup inside a dialog.                                                                          | Removes the second copy of the swipe code.                                              |
+| 5. Cleanup                | Delete the old primitives' shared code and the `use-popup-*` hooks, write the "what changed" page, add it to `docs/v2/index.md`.                                          |                                                                                         |
 
 Packages built on heroui-native that use these components or their hooks have to migrate with this change.
 

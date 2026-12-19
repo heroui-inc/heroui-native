@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import {
+  Platform,
   ScrollView,
   useWindowDimensions,
   type LayoutChangeEvent,
@@ -21,6 +22,7 @@ import {
 } from '../../helpers/internal/components';
 import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import type { ScrollViewRef, ViewRef } from '../../helpers/internal/types';
+import { composeRefs } from '../../primitives/slot/utils';
 import * as TabsPrimitives from '../../primitives/tabs';
 import type * as TabsPrimitivesTypes from '../../primitives/tabs/tabs.types';
 import {
@@ -74,10 +76,16 @@ const TabsRoot = forwardRef<TabsPrimitivesTypes.RootRef, TabsProps>(
 
     const setMeasurements = useCallback(
       (key: string, newMeasurements: ItemMeasurements) => {
-        setMeasurementsState((prev) => ({
-          ...prev,
-          [key]: newMeasurements,
-        }));
+        setMeasurementsState((prev) => {
+          const current = prev[key];
+          const isUnchanged =
+            current !== undefined &&
+            current.x === newMeasurements.x &&
+            current.width === newMeasurements.width &&
+            current.height === newMeasurements.height;
+
+          return isUnchanged ? prev : { ...prev, [key]: newMeasurements };
+        });
       },
       []
     );
@@ -310,13 +318,36 @@ const TabsTrigger = forwardRef<
 
   const triggerClassName = tabsClassNames.trigger({ isDisabled, className });
 
+  const triggerRef = useRef<TabsPrimitivesTypes.TriggerRef>(null);
+  const composedRef = useMemo(() => composeRefs(ref, triggerRef), [ref]);
+  const lastMeasurementsRef = useRef<ItemMeasurements | null>(null);
+
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
       const { width, height, x } = event.nativeEvent.layout;
+      lastMeasurementsRef.current = { width, height, x };
       setMeasurements(value, { width, height, x });
     },
     [value, setMeasurements]
   );
+
+  // `onLayout` does not fire again when only `value` changes
+  useEffect(() => {
+    if (lastMeasurementsRef.current) {
+      setMeasurements(value, lastMeasurementsRef.current);
+    }
+  }, [value, setMeasurements]);
+
+  // On web `onLayout` only fires on resize, so it misses a trigger that moved
+  // because a sibling was added, removed or resized
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+
+    triggerRef.current?.measure?.((x, _y, width, height) => {
+      lastMeasurementsRef.current = { width, height, x };
+      setMeasurements(value, { width, height, x });
+    });
+  });
 
   const renderProps: TabsTriggerRenderProps = {
     isSelected,
@@ -329,7 +360,7 @@ const TabsTrigger = forwardRef<
 
   return (
     <TabsPrimitives.Trigger
-      ref={ref}
+      ref={composedRef}
       value={value}
       disabled={isDisabled}
       className={triggerClassName}

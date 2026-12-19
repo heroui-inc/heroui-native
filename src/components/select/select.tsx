@@ -4,7 +4,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useThemeColor } from '../../helpers/external/hooks';
+import { useTextComponent, useThemeColor } from '../../helpers/external/hooks';
 import { cn } from '../../helpers/external/utils';
 import {
   CheckIcon,
@@ -236,6 +236,7 @@ const SelectValue = forwardRef<
   SelectValueProps
 >(({ className, ...props }, ref) => {
   const { value } = useSelect();
+  const { textProps } = useTextComponent();
 
   const isSelected = Array.isArray(value)
     ? value.length > 0
@@ -247,7 +248,12 @@ const SelectValue = forwardRef<
   });
 
   return (
-    <SelectPrimitives.Value ref={ref} className={valueClassName} {...props} />
+    <SelectPrimitives.Value
+      ref={ref}
+      className={valueClassName}
+      {...textProps}
+      {...props}
+    />
   );
 });
 

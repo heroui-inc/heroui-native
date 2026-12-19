@@ -10409,7 +10409,7 @@ __metadata:
     react-native-web: ^0.21.4
     react-native-worklets: 0.13.0
     tailwind-merge: ^3.6.0
-    tailwind-variants: ^3.2.2
+    tailwind-variants: ^4.0.2
     tailwindcss: ^4.3.2
     uniwind: 1.13.0
   languageName: unknown
@@ -10456,7 +10456,7 @@ __metadata:
     react-native-svg: 15.16.0
     react-native-worklets: 0.13.0
     tailwind-merge: ^3.6.0
-    tailwind-variants: ^3.2.2
+    tailwind-variants: ^4.0.2
     tailwindcss: ^4.3.2
     typescript: ^5.8.3
     uniwind: 1.13.0
@@ -10472,7 +10472,7 @@ __metadata:
     react-native-svg: ^15.12.1
     react-native-worklets: ">=0.5.1"
     tailwind-merge: ^3.4.0
-    tailwind-variants: ^3.2.2
+    tailwind-variants: ^3.2.2 || ^4.0.2
   peerDependenciesMeta:
     "@lodev09/react-native-true-sheet":
       optional: true
@@ -15793,16 +15793,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tailwind-variants@npm:^3.2.2":
-  version: 3.2.2
-  resolution: "tailwind-variants@npm:3.2.2"
-  peerDependencies:
-    tailwind-merge: ">=3.0.0"
-    tailwindcss: "*"
-  peerDependenciesMeta:
-    tailwind-merge:
-      optional: true
-  checksum: 6e694427c1bf9c6143936d959b60e8518d42c7ae36eb495024df411c0abc588f644f190a6e5af3e46a160b03a7dbd7cedb270a268adff339dabbffc0e5c30941
+"tailwind-variants@npm:^4.0.2":
+  version: 4.1.0
+  resolution: "tailwind-variants@npm:4.1.0"
+  checksum: d914284e4d603a65be1b87e6d84d021854267659d4311d56de691cfb841298938d9b5f89339b8f7ecbf4b5a7c3dc9ac7f78e39866c620e532d03f4c60cc63b39
   languageName: node
   linkType: hard
 

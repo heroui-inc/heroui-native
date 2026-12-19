@@ -1,8 +1,0 @@
-{
-  "extends": "./tsconfig",
-  "exclude": [
-    "example",
-    "lib",
-    "nitro-ui"
-  ]
-}

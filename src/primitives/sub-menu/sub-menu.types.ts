@@ -17,6 +17,10 @@ interface ISubMenuContext {
    */
   isOpen: boolean;
   /**
+   * Whether the sub-menu is uncontrolled and mounts open
+   */
+  isDefaultOpen: boolean;
+  /**
    * Callback to change the open state of the sub-menu
    */
   onOpenChange: (open: boolean) => void;

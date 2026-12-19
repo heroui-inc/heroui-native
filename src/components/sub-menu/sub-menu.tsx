@@ -169,7 +169,7 @@ const RootContentContainer: FC<
   }>
 > = ({ children, animation, background, className }) => {
   const [isMounted, setIsMounted] = useState(false);
-  const { isOpen, onOpenChange, nativeID } = useSubMenu();
+  const { isOpen, isDefaultOpen, onOpenChange, nativeID } = useSubMenu();
   const { openSubMenuId, openSubMenu, closeSubMenu } = useMenu();
   const { rOuterContainerStyle, rInnerContentStyle, backgroundExiting } =
     useRootContentContainerAnimation({ animation });
@@ -197,12 +197,12 @@ const RootContentContainer: FC<
 
   /**
    * Close this sub-menu when it's no longer the active one (e.g. backdrop
-   * press). Skipped until `openSubMenuId` changes: a sub-menu that mounts open
-   * is not registered as the active one yet.
+   * press). With `isDefaultOpen` it is skipped until `openSubMenuId` changes,
+   * because the sub-menu is not registered as the active one yet.
    */
   const previousOpenIdRef = useRef(openSubMenuId);
   useEffect(() => {
-    if (previousOpenIdRef.current === openSubMenuId) return;
+    if (isDefaultOpen && previousOpenIdRef.current === openSubMenuId) return;
     previousOpenIdRef.current = openSubMenuId;
 
     if (openSubMenuId !== nativeID && isOpen) {

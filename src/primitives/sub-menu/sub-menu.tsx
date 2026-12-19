@@ -45,6 +45,7 @@ const Root = forwardRef<RootRef, RootProps>(
       <SubMenuProvider
         value={{
           isOpen,
+          isDefaultOpen: isOpenProp === undefined && Boolean(isDefaultOpen),
           onOpenChange,
           isDisabled,
           nativeID,

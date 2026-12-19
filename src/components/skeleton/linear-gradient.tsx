@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { StyleSheet } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { colorKit } from '../../helpers/external/utils';
@@ -7,7 +7,12 @@ import { DISPLAY_NAME } from './skeleton.constants';
 const LinearGradientComponent: React.FC<{ colors?: string[] }> = ({
   colors = ['transparent', 'rgba(255, 255, 255, 0.5)', 'transparent'],
 }) => {
-  const gradientId = colors.join('-');
+  /**
+   * Ids built from the colors are not valid inside `url(#…)` when a color
+   * contains spaces or parentheses, such as `rgba(59, 130, 246, 0.3)`.
+   * React's id characters (`:`, `«`, `»`) are stripped for the same reason.
+   */
+  const gradientId = `heroui-skeleton-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   return (
     <Svg style={StyleSheet.absoluteFill}>

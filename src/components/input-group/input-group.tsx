@@ -1,6 +1,7 @@
 import {
   forwardRef,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -46,6 +47,8 @@ const InputGroupRoot = forwardRef<ViewRef, InputGroupProps>((props, ref) => {
 
   const [prefixWidth, setPrefixWidth] = useState(0);
   const [suffixWidth, setSuffixWidth] = useState(0);
+  const prefixOwnerRef = useRef<unknown>(null);
+  const suffixOwnerRef = useRef<unknown>(null);
 
   const { isAllAnimationsDisabled } = useInputGroupRootAnimation({ animation });
 
@@ -61,6 +64,8 @@ const InputGroupRoot = forwardRef<ViewRef, InputGroupProps>((props, ref) => {
       suffixWidth,
       setPrefixWidth,
       setSuffixWidth,
+      prefixOwnerRef,
+      suffixOwnerRef,
     }),
     [isDisabled, prefixWidth, suffixWidth]
   );
@@ -91,6 +96,7 @@ const InputGroupPrefix = forwardRef<ViewRef, InputGroupPrefixProps>(
     const context = useInputGroup();
     const formField = useFormField();
     const setPrefixWidth = context?.setPrefixWidth;
+    const prefixOwnerRef = context?.prefixOwnerRef;
     const widthRef = useRef(0);
     const isDisabled = context?.isDisabled ?? formField?.isDisabled ?? false;
 
@@ -106,9 +112,17 @@ const InputGroupPrefix = forwardRef<ViewRef, InputGroupPrefixProps>(
     // Restores the last width when the effect runs again without a new layout
     // event, e.g. after a hidden screen is shown
     useLayoutEffect(() => {
-      setPrefixWidth?.(widthRef.current);
-      return () => setPrefixWidth?.(0);
-    }, [setPrefixWidth]);
+      if (prefixOwnerRef) prefixOwnerRef.current = widthRef;
+      if (widthRef.current > 0) setPrefixWidth?.(widthRef.current);
+    }, [setPrefixWidth, prefixOwnerRef]);
+
+    // Runs after the layout effect of a prefix that takes over in the same
+    // commit, which keeps the padding until its first layout event
+    useEffect(() => {
+      return () => {
+        if (prefixOwnerRef?.current === widthRef) setPrefixWidth?.(0);
+      };
+    }, [setPrefixWidth, prefixOwnerRef]);
 
     const prefixClassName = inputGroupClassNames.prefix({
       className,
@@ -148,6 +162,7 @@ const InputGroupSuffix = forwardRef<ViewRef, InputGroupSuffixProps>(
     const context = useInputGroup();
     const formField = useFormField();
     const setSuffixWidth = context?.setSuffixWidth;
+    const suffixOwnerRef = context?.suffixOwnerRef;
     const widthRef = useRef(0);
     const isDisabled = context?.isDisabled ?? formField?.isDisabled ?? false;
 
@@ -168,9 +183,17 @@ const InputGroupSuffix = forwardRef<ViewRef, InputGroupSuffixProps>(
     // Restores the last width when the effect runs again without a new layout
     // event, e.g. after a hidden screen is shown
     useLayoutEffect(() => {
-      setSuffixWidth?.(widthRef.current);
-      return () => setSuffixWidth?.(0);
-    }, [setSuffixWidth]);
+      if (suffixOwnerRef) suffixOwnerRef.current = widthRef;
+      if (widthRef.current > 0) setSuffixWidth?.(widthRef.current);
+    }, [setSuffixWidth, suffixOwnerRef]);
+
+    // Runs after the layout effect of a suffix that takes over in the same
+    // commit, which keeps the padding until its first layout event
+    useEffect(() => {
+      return () => {
+        if (suffixOwnerRef?.current === widthRef) setSuffixWidth?.(0);
+      };
+    }, [setSuffixWidth, suffixOwnerRef]);
 
     return (
       <View

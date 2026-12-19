@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import type { ViewProps } from 'react-native';
 import type { AnimationRootDisableAll } from '../../helpers/internal/types';
 import type { InputProps } from '../input';
@@ -18,6 +19,10 @@ export interface InputGroupContextType {
   setPrefixWidth: (width: number) => void;
   /** Called by Suffix after layout to report its width */
   setSuffixWidth: (width: number) => void;
+  /** The Prefix that mounted last, the only one that may clear the width */
+  prefixOwnerRef: RefObject<unknown>;
+  /** The Suffix that mounted last, the only one that may clear the width */
+  suffixOwnerRef: RefObject<unknown>;
 }
 
 /**

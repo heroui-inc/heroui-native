@@ -164,7 +164,7 @@ const config: HeroUINativeConfig = {
       isSwipeable: true,
       animation: true,
     },
-    // Insets for spacing from screen edges (added to safe area insets)
+    // Distance from the screen edges (replaces the safe area inset of each edge you set)
     insets: {
       top: 0, // Default: iOS = 0, Android = 12
       bottom: 6, // Default: iOS = 6, Android = 12

@@ -166,7 +166,7 @@ Configure toast behavior globally using `HeroUINativeProvider` config prop. Glob
 
 ### Insets
 
-Insets control the distance of toast sides from screen edges. Insets are added to safe area insets. To set all toasts to have a side distance of 20px from screen edges, configure insets:
+Insets control the distance of toast sides from screen edges. By default each edge uses its safe area inset plus a small padding. A value you pass replaces the safe area inset of that edge instead of being added to it, so include the safe area yourself where it matters. To set all toasts to have a side distance of 20px from screen edges, configure insets:
 
 ```tsx
 <HeroUINativeProvider
@@ -355,7 +355,7 @@ Props for configuring toast behavior globally via `HeroUINativeProvider` config 
 | `defaultProps`                               | `ToastGlobalConfig`                                 | -       | Global toast configuration used as defaults for all toasts                                                                                                                                                       |
 | `disableFullWindowOverlay`                   | `boolean`                                           | `false` | When true on iOS, uses View instead of FullWindowOverlay. Enables element inspector; toasts won't appear above native modals                                                                                     |
 | `unstable_accessibilityContainerViewIsModal` | `boolean`                                           | `false` | Controls whether VoiceOver treats the overlay window as a modal container. When `true`, VoiceOver is restricted to elements inside the overlay. iOS only. Unstable: may change with react-native-screens updates |
-| `insets`                                     | `ToastInsets`                                       | -       | Insets for spacing from screen edges (added to safe area insets)                                                                                                                                                 |
+| `insets`                                     | `ToastInsets`                                       | -       | Distance from the screen edges. A value replaces the safe area inset of its edge                                                                                                                                 |
 | `maxVisibleToasts`                           | `number`                                            | `3`     | Maximum number of visible toasts before opacity starts fading                                                                                                                                                    |
 | `maxToasts`                                  | `number`                                            | -       | Maximum number of toasts kept at once. A new toast past the limit dismisses the oldest ones, so `1` makes each toast replace the previous one                                                                    |
 | `contentWrapper`                             | `(children: React.ReactNode) => React.ReactElement` | -       | Custom wrapper function to wrap toast content                                                                                                                                                                    |
@@ -374,14 +374,14 @@ Global toast configuration used as defaults for all toasts unless overridden loc
 
 #### ToastInsets
 
-Insets for spacing from screen edges. Values are added to safe area insets.
+Distance from the screen edges. A value replaces the safe area inset of its edge. An edge that is left out keeps its default, which includes the safe area inset.
 
-| prop     | type     | default | description                                                                                               |
-| -------- | -------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| `top`    | `number` | -       | Inset from the top edge in pixels (added to safe area inset). Platform-specific: iOS = 0, Android = 12    |
-| `bottom` | `number` | -       | Inset from the bottom edge in pixels (added to safe area inset). Platform-specific: iOS = 6, Android = 12 |
-| `left`   | `number` | -       | Inset from the left edge in pixels (added to safe area inset). Default: 12                                |
-| `right`  | `number` | -       | Inset from the right edge in pixels (added to safe area inset). Default: 12                               |
+| prop     | type     | default | description                                                                                 |
+| -------- | -------- | ------- | ------------------------------------------------------------------------------------------- |
+| `top`    | `number` | -       | Inset from the top edge in pixels. Default: safe area inset, plus 12 on Android             |
+| `bottom` | `number` | -       | Inset from the bottom edge in pixels. Default: safe area inset plus 6 on iOS, 12 on Android |
+| `left`   | `number` | -       | Inset from the left edge in pixels. Default: safe area inset plus 12                        |
+| `right`  | `number` | -       | Inset from the right edge in pixels. Default: safe area inset plus 12                       |
 
 ## Hooks
 

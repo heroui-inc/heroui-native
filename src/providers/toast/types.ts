@@ -9,27 +9,28 @@ import type { ToastStackState } from './toast-store';
 export interface ToastGlobalConfig extends ToastBaseConfig {}
 
 /**
- * Insets for spacing from screen edges
+ * Insets for spacing from screen edges. A value replaces the safe area inset
+ * of its edge; an edge that is left out keeps its default.
  */
 export interface ToastInsets {
   /**
-   * Inset from the top edge in pixels (added to safe area inset)
-   * @default Platform-specific: iOS = 0, Android = 12
+   * Inset from the top edge in pixels
+   * @default safe area inset, plus 12 on Android
    */
   top?: number;
   /**
-   * Inset from the bottom edge in pixels (added to safe area inset)
-   * @default Platform-specific: iOS = 6, Android = 12
+   * Inset from the bottom edge in pixels
+   * @default safe area inset, plus 6 on iOS and 12 on Android
    */
   bottom?: number;
   /**
-   * Inset from the left edge in pixels (added to safe area inset)
-   * @default 12
+   * Inset from the left edge in pixels
+   * @default safe area inset plus 12
    */
   left?: number;
   /**
-   * Inset from the right edge in pixels (added to safe area inset)
-   * @default 12
+   * Inset from the right edge in pixels
+   * @default safe area inset plus 12
    */
   right?: number;
 }
@@ -61,8 +62,8 @@ export interface ToastProviderProps {
    */
   defaultProps?: ToastGlobalConfig;
   /**
-   * Insets for spacing from screen edges (added to safe area insets)
-   * @default Platform-specific:
+   * Insets for spacing from screen edges. A value replaces the safe area inset
+   * of its edge. Edges that are left out use the safe area inset plus:
    *   - iOS: { top: 0, bottom: 6, left: 12, right: 12 }
    *   - Android: { top: 12, bottom: 12, left: 12, right: 12 }
    */

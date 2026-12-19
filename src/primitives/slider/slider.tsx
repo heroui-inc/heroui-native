@@ -30,6 +30,7 @@ import {
   clamp,
   denormalizeValue,
   formatValue,
+  getClosestThumbIndex,
   normalizeValue,
   snapToStep,
   valueToPercent,
@@ -223,20 +224,8 @@ const Root = forwardRef<RootRef, RootProps>(
 
         const snapped = snapToStep(targetValue, minValue, maxValue, step);
 
-        let closestIdx = 0;
-        if (values.length > 1) {
-          let closestDist = Math.abs((values[0] ?? 0) - snapped);
-          for (let i = 1; i < values.length; i++) {
-            const dist = Math.abs((values[i] ?? 0) - snapped);
-            if (dist < closestDist) {
-              closestDist = dist;
-              closestIdx = i;
-            }
-          }
-        }
-
         const newValues = [...values];
-        newValues[closestIdx] = snapped;
+        newValues[getClosestThumbIndex(values, snapped)] = snapped;
         const newSliderValue = denormalizeValue(newValues, wasArray.current);
         setInternalValue(newSliderValue);
         onChangeEnd?.(newSliderValue);

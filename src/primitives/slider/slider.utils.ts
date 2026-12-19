@@ -65,6 +65,32 @@ export function valueToPercent(
 }
 
 /**
+ * Finds the thumb that should move to a target value.
+ * Thumbs at the same distance resolve to the first one, except when the target
+ * lies above them: the last one moves then, so the values stay in order.
+ * @param values - Thumb values in ascending order
+ * @param target - The value to move a thumb to
+ * @returns Index of the closest thumb
+ */
+export function getClosestThumbIndex(values: number[], target: number): number {
+  let closestIndex = 0;
+  let closestDistance = Infinity;
+
+  values.forEach((value, index) => {
+    const distance = Math.abs(value - target);
+    if (
+      distance < closestDistance ||
+      (distance === closestDistance && target > value)
+    ) {
+      closestDistance = distance;
+      closestIndex = index;
+    }
+  });
+
+  return closestIndex;
+}
+
+/**
  * Formats a slider value using Intl.NumberFormat.
  * Values are passed directly to the formatter — consumers are responsible
  * for providing values in the scale the formatter expects (e.g. 0–1 for

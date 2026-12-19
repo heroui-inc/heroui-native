@@ -144,6 +144,15 @@ const THUMB_START = Platform.OS === 'web' ? 'insetInlineStart' : 'start';
 const THUMB_END = Platform.OS === 'web' ? 'insetInlineEnd' : 'end';
 
 /**
+ * On web class names resolve to CSS strings such as `22px`, so a custom thumb
+ * size would be ignored.
+ */
+const parsePixels = (value: unknown) =>
+  typeof value === 'string' && /^-?[\d.]+px$/.test(value)
+    ? parseFloat(value)
+    : value;
+
+/**
  * Animation hook for Switch thumb component
  * Handles thumb position and background color animations.
  * Animates the Yoga-logical `start` property so the thumb travels in the
@@ -163,7 +172,7 @@ export function useSwitchThumbAnimation(options: {
     className,
     style,
     propertyNames: ['width', 'start', 'left'] as const,
-  });
+  }).map(parsePixels);
 
   const computedWidth = typeof width === 'number' ? width : DEFAULT_THUMB_WIDTH;
   // Prefer the logical `start` offset; keep `left` as a fallback for user overrides

@@ -2,7 +2,6 @@ import { useEffect, useMemo } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 import {
   cancelAnimation,
-  Easing,
   FadeIn,
   FadeOut,
   interpolate,
@@ -29,6 +28,7 @@ import {
 import {
   DEFAULT_EASING,
   DEFAULT_PULSE_DURATION,
+  DEFAULT_PULSE_EASING,
   DEFAULT_PULSE_MAX_OPACITY,
   DEFAULT_PULSE_MIN_OPACITY,
   DEFAULT_SHIMMER_DURATION,
@@ -168,7 +168,7 @@ export function useSkeletonRootAnimation(options: {
   const pulseEasing = getAnimationValueProperty({
     animationValue: pulseAnimationConfig,
     property: 'easing',
-    defaultValue: Easing.inOut(Easing.ease),
+    defaultValue: DEFAULT_PULSE_EASING,
   });
 
   // Handle progress animation

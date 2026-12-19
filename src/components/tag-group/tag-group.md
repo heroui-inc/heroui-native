@@ -77,7 +77,7 @@ Allow multiple tags to be selected simultaneously.
 Control selection state with `selectedKeys` and `onSelectionChange`.
 
 ```tsx
-const [selected, setSelected] = useState(new Set(['news']));
+const [selected, setSelected] = useState<Set<TagKey>>(new Set(['news']));
 
 <TagGroup
   selectionMode="single"
@@ -229,11 +229,12 @@ Disable individual tags or the entire group.
 
 ```tsx
 import { TagGroup, Label, Description, FieldError } from 'heroui-native';
+import type { TagKey } from 'heroui-native';
 import { useState, useMemo } from 'react';
 import { View } from 'react-native';
 
 export default function TagGroupExample() {
-  const [selected, setSelected] = useState(new Set());
+  const [selected, setSelected] = useState<Set<TagKey>>(new Set());
   const isInvalid = useMemo(
     () => Array.from(selected).length === 0,
     [selected]

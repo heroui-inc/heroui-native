@@ -164,7 +164,7 @@ Use `Accordion.Trigger` with `asChild` prop and wrap content with `PressableFeed
 
 ```tsx
 import { Accordion, PressableFeedback } from 'heroui-native';
-import { View } from 'react-native';
+import { Text } from 'react-native';
 
 <Accordion>
   <Accordion.Item value="1">

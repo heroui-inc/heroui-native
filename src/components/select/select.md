@@ -341,7 +341,9 @@ Use the `unstyled` variant when composing a custom trigger with other components
 Control the select state programmatically.
 
 ```tsx
-const [value, setValue] = useState();
+type SelectOption = { value: string; label: string };
+
+const [value, setValue] = useState<SelectOption | undefined>();
 const [isOpen, setIsOpen] = useState(false);
 
 <Select
@@ -756,7 +758,7 @@ Hook to access the Select animation state values within custom components or com
 ```tsx
 import { useSelectAnimation } from 'heroui-native';
 
-const { selectState, progress, isDragging, isGestureReleaseAnimationRunning } =
+const { progress, isDragging, isGestureReleaseAnimationRunning } =
   useSelectAnimation();
 ```
 

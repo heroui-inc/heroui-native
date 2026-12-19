@@ -82,7 +82,7 @@ When `hideOnInvalid` is `true`, the description will be hidden when the field is
 ## Example
 
 ```tsx
-import { Description, TextField } from 'heroui-native';
+import { Description, Input, Label, TextField } from 'heroui-native';
 import { View } from 'react-native';
 
 export default function DescriptionExample() {

@@ -197,7 +197,7 @@ import {
 import { HeroUINativeProvider } from 'heroui-native';
 import { useCallback } from 'react';
 
-function AppContent() {
+function AppContent({ children }: { children: React.ReactNode }) {
   const contentWrapper = useCallback(
     (children: React.ReactNode) => (
       <KeyboardAvoidingView

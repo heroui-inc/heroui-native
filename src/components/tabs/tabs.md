@@ -45,7 +45,7 @@ import { Tabs } from 'heroui-native';
 The Tabs component uses compound parts to create navigable content sections.
 
 ```tsx
-<Tabs value="tab1" onValueChange={setActiveTab}>
+<Tabs value={activeTab} onValueChange={setActiveTab}>
   <Tabs.List>
     <Tabs.Indicator />
     <Tabs.Trigger value="tab1">
@@ -248,6 +248,7 @@ import {
   Checkbox,
   Description,
   ControlField,
+  Input,
   Label,
   Tabs,
   TextField,

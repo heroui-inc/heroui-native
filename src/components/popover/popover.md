@@ -198,27 +198,27 @@ Fine-tune content alignment along the placement axis.
 
 ### Custom Animation
 
-Configure custom animations for open and close transitions using the `animation` prop on `Popover.Root`.
+Configure custom animations for open and close transitions using the `animation` prop on `Popover.Content`.
 
 ```tsx
-<Popover
-  animation={{
-    entering: {
-      type: 'spring',
-      config: { damping: 15, stiffness: 300 },
-    },
-    exiting: {
-      type: 'timing',
-      config: { duration: 200 },
-    },
-  }}
->
+import { Popover } from 'heroui-native';
+import { FadeIn, FadeOut } from 'react-native-reanimated';
+
+<Popover>
   <Popover.Trigger>...</Popover.Trigger>
   <Popover.Portal>
     <Popover.Overlay />
-    <Popover.Content presentation="popover">...</Popover.Content>
+    <Popover.Content
+      presentation="popover"
+      animation={{
+        entering: FadeIn.duration(300),
+        exiting: FadeOut.duration(200),
+      }}
+    >
+      ...
+    </Popover.Content>
   </Popover.Portal>
-</Popover>
+</Popover>;
 ```
 
 ### Programmatic control

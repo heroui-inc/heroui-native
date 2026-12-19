@@ -269,11 +269,12 @@ You can now select multiple colors at once, which is useful when you need to wor
 
 ```tsx
 import { useThemeColor } from 'heroui-native';
+import { Text, View } from 'react-native';
 
 // Select multiple colors at once
 const [accent, accentForeground, success, danger] = useThemeColor([
   'accent',
-  'accentForeground',
+  'accent-foreground',
   'success',
   'danger',
 ]);

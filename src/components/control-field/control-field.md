@@ -170,7 +170,7 @@ export default function ControlFieldExample() {
             <Label>Subscribe to newsletter</Label>
           </View>
           <ControlField.Indicator>
-            <Checkbox color="warning" />
+            <Checkbox />
           </ControlField.Indicator>
         </ControlField>
       </View>

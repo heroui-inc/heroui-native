@@ -153,6 +153,7 @@ const config: HeroUINativeConfig = {
 **Option 2: Configure Toast Provider**
 
 ```tsx
+import type { HeroUINativeConfig } from 'heroui-native';
 import { KeyboardAvoidingView } from 'react-native';
 
 const config: HeroUINativeConfig = {
@@ -194,6 +195,7 @@ const config: HeroUINativeConfig = {
 Tell HeroUI Native components which layout direction they render in:
 
 ```tsx
+import type { HeroUINativeConfig } from 'heroui-native';
 import { I18nManager } from 'react-native';
 
 const config: HeroUINativeConfig = {
@@ -386,6 +388,7 @@ If you need toast or portal functionality with the raw provider, add them yourse
 import { HeroUINativeProviderRaw } from 'heroui-native/provider-raw';
 import { PortalHost } from 'heroui-native/portal';
 import { ToastProvider } from 'heroui-native/toast';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 export default function App() {
   return (

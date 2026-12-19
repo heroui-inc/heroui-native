@@ -380,7 +380,6 @@ Animation configuration for popover overlay component. Can be:
 | `insets`                  | `Insets`                                         | -               | Screen edge insets to respect when positioning                                                          |
 | `className`               | `string`                                         | -               | Additional CSS classes for the content container                                                        |
 | `animation`               | `PopupPopoverContentAnimation`                   | -               | Animation configuration                                                                                 |
-| `isAnimatedStyleActive`   | `boolean`                                        | `true`          | Whether animated styles (react-native-reanimated) are active                                            |
 | `asChild`                 | `boolean`                                        | `false`         | Whether to render as a child element                                                                    |
 | `...Animated.ViewProps`   | `Animated.ViewProps`                             | -               | All Reanimated Animated.View props are supported                                                        |
 

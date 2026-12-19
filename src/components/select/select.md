@@ -660,7 +660,7 @@ Select.Close extends [CloseButton](../close-button/close-button.md) and automati
 | `children`          | `ReactNode \| ((props: SelectItemRenderProps) => ReactNode)` | -       | Custom item content. Defaults to label and indicator, or a render function |
 | `value`             | `any`                                                        | -       | The value associated with this item (required)                             |
 | `label`             | `string`                                                     | -       | The label text for this item (required)                                    |
-| `isDisabled`        | `boolean`                                                    | `false` | Whether this item is disabled                                              |
+| `disabled`          | `boolean`                                                    | `false` | Whether this item is disabled                                              |
 | `className`         | `string`                                                     | -       | Additional CSS classes for the item                                        |
 | `...PressableProps` | `PressableProps`                                             | -       | All standard React Native Pressable props are supported                    |
 

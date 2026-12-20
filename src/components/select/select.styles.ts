@@ -86,7 +86,7 @@ const dialogContent = tv({
 });
 
 /**
- * @note When Select.Content uses `presentation="bottom-sheet"`, it uses `bottomSheetClassNames`
+ * @note In the bottom-sheet presentation Select.Content uses `bottomSheetClassNames`
  * from `../bottom-sheet/bottom-sheet.styles` instead of `selectClassNames.content`.
  * See `select.tsx` SelectContentBottomSheet component for usage.
  */

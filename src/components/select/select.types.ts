@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { TextProps, ViewProps, ViewStyle } from 'react-native';
 import type {
   Motion,
@@ -28,6 +28,7 @@ import type {
   PopupTriggerRef,
 } from '../../primitives/popup';
 import type * as SelectPrimitivesTypes from '../../primitives/select/select.types';
+import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
 import type { CloseButtonProps } from '../close-button/close-button.types';
 import type { DialogContentFallbackSlots } from './select.styles';
 
@@ -223,78 +224,18 @@ export interface SelectOverlayProps extends PopupStyledOverlayProps {
 /**
  * Motion of the select content, see {@link PopupPresenceAnimation}
  */
-export type SelectContentPopoverAnimation = PopupPresenceAnimation;
-
-/** What the anchored and dialog presentations of the content take */
-interface SelectContentListProps {
-  /**
-   * Background layer rendered behind the content. Defaults to
-   * `<Select.ContentBackground />`, which follows the library theme;
-   * `null` removes it.
-   */
-  background?: ReactNode;
-  /**
-   * Whether the items scroll inside the content when it is limited to the
-   * room on screen, opening with the selected item in view. Set `false`
-   * when the content brings its own list.
-   * @default true in the popover presentation, false in the dialog one
-   */
-  isScrollable?: boolean;
-}
-
-/**
- * Select Content props for the 'popover' presentation
- */
-export interface SelectContentPopoverProps
-  extends Omit<
-      PopupAnchoredContentProps,
-      | 'base'
-      | 'overlap'
-      | 'overlapX'
-      | 'enterDefaults'
-      | 'exitDefaults'
-      | 'dimWhenNested'
-    >,
-    SelectContentListProps {
-  /**
-   * Selects this set of props. The presentation itself is set on `Select`.
-   */
-  presentation?: 'popover';
-  /**
-   * Motion of the content's entrance and exit. The content carries
-   * `data-open`: `data-[open=false]:` classes are its hidden look.
-   */
-  animation?: SelectContentPopoverAnimation;
-}
-
-/**
- * Select Content props for 'bottom-sheet' presentation
- */
-export interface SelectContentBottomSheetProps
-  extends BaseBottomSheetContentProps {
-  /**
-   * Presentation mode for the select
-   */
-  presentation: 'bottom-sheet';
-}
-
-/**
- * Motion of the select content in the dialog presentation, see
- * {@link PopupPresenceAnimation}
- */
 export type SelectContentAnimation = PopupPresenceAnimation;
 
 /**
- * Select Content props for the 'dialog' presentation
+ * @deprecated Use {@link SelectContentAnimation}
+ */
+export type SelectContentPopoverAnimation = SelectContentAnimation;
+
+/**
+ * Props of the dialog presentation, passed as `dialogProps`
  */
 export interface SelectContentDialogProps
-  extends Omit<PopupDialogContentProps, 'base' | 'style'>,
-    SelectContentListProps {
-  /**
-   * Selects the dialog's props. The presentation itself is set on
-   * `Select`.
-   */
-  presentation: 'dialog';
+  extends Pick<PopupDialogContentProps, 'isSwipeable' | 'avoidKeyboard'> {
   /**
    * Additional CSS classes for the wrapper around the content and for the
    * content
@@ -304,23 +245,67 @@ export interface SelectContentDialogProps
    * Styles for the wrapper around the content and for the content
    */
   styles?: Partial<Record<DialogContentFallbackSlots, ViewStyle>>;
-  /**
-   * Style of the content
-   */
-  style?: ViewStyle;
-  /**
-   * Motion of the content's entrance and exit
-   */
-  animation?: SelectContentAnimation;
 }
 
 /**
- * Select Content component props
+ * Props of the bottom-sheet presentation, passed as `bottomSheetProps`: the
+ * sheet's own props
  */
-export type SelectContentProps =
-  | SelectContentPopoverProps
-  | SelectContentBottomSheetProps
-  | SelectContentDialogProps;
+export interface SelectContentBottomSheetProps
+  extends Omit<BaseBottomSheetContentProps, 'children'> {
+  /** Ref to the sheet */
+  ref?: Ref<BottomSheetRef>;
+}
+
+/**
+ * Select Content component props. The presentation is set on `Select`; the
+ * content takes the props of the popover presentation directly, and those
+ * of the other two in `dialogProps` and `bottomSheetProps`.
+ */
+export interface SelectContentProps
+  extends Omit<
+    PopupAnchoredContentProps,
+    | 'base'
+    | 'overlap'
+    | 'overlapX'
+    | 'enterDefaults'
+    | 'exitDefaults'
+    | 'dimWhenNested'
+  > {
+  /**
+   * Background layer rendered behind the content. Defaults to
+   * `<Select.ContentBackground />`, which follows the library theme;
+   * `null` removes it. Used in the popover and dialog presentations.
+   */
+  background?: ReactNode;
+  /**
+   * Whether the items scroll inside the content when it is limited to the
+   * room on screen, opening with the selected item in view. Set `false`
+   * when the content brings its own list.
+   * @default true in the popover presentation, false in the dialog one
+   */
+  isScrollable?: boolean;
+  /**
+   * Motion of the content's entrance and exit, in the popover and dialog
+   * presentations. The content carries `data-open`: `data-[open=false]:`
+   * classes are its hidden look.
+   */
+  animation?: SelectContentAnimation;
+  /**
+   * Props that apply only when `Select` has `presentation="dialog"`
+   */
+  dialogProps?: SelectContentDialogProps;
+  /**
+   * Props that apply only when `Select` has `presentation="bottom-sheet"`.
+   * The sheet has its own look: `className`, `style`, `background` and
+   * `animation` of the content do not reach it.
+   */
+  bottomSheetProps?: SelectContentBottomSheetProps;
+  /**
+   * @deprecated Set `presentation` on `Select`. Here it does nothing.
+   */
+  presentation?: SelectPresentation;
+}
 
 /**
  * Select Close component props

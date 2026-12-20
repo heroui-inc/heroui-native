@@ -25,7 +25,7 @@ What changed for apps is in [../popups.md](../popups.md).
 
 ### Decided while building
 
-- **`presentation` typing (open question 1)**: set on the root. `Content` keeps an optional `presentation` that only selects the props of that presentation; a mismatch warns in development. Existing code that sets both keeps working.
+- **`presentation` typing (open question 1)**: set on the root only (decided 2026-12-19, after comparing five shapes). `Content` has one set of props: the popover's directly, the dialog's in `dialogProps` and the sheet's in `bottomSheetProps`, each typed exactly. `presentation` on `Content` stays as a deprecated prop that does nothing, so existing screens compile. Reasons: one place for the value, exact types, styling props stay on the part they style, and switching presentation by screen size is a one-prop change (this also answers open question 7).
 - **Sub-menu header (open question 2)**: `SubMenu.Content` repeats the trigger's children as its first row. `header` replaces it, `null` removes it.
 - **`isDismissable` (open question 3)**: one prop, which also stops the dialog swipe.
 - **Risk 1 held**: content teleported into a host is measured correctly in a layout effect on its first mount (default host, iOS).
@@ -39,7 +39,7 @@ What changed for apps is in [../popups.md](../popups.md).
 
 - **Android**: not run. No Android device was available in this session.
 - **Baseline recordings**: no before/after e2e run was recorded before the change, and the numbers of phase 0 (commits and item renders per open) were not taken, so the "less work on open" claim is not measured.
-- **Keyboard on a device**: only the dialog presentation of Select with a top-aligned card was seen with the keyboard up. A centered dialog with an input, an anchored popup opened from a focused form, and the optional keyboard package on Android are not checked.
+- **Keyboard on a device**: on the iOS simulator, dialogs whose input takes focus as they open move up and stay clear of the keyboard (the text-input dialog, the searchable dialog select, the task showcase's dialogs in a custom portal host), and a dialog is centered again once the keyboard is down. The example app no longer wraps any dialog in a keyboard-avoiding view. Not checked: an anchored popup opened from a focused form, a dialog too tall for the space above the keyboard, and the optional keyboard package on Android.
 - **Reopen during a close, and rotation**: covered by unit tests of the phases; not watched frame by frame on a device.
 - **VoiceOver and TalkBack passes**, the largest font size, a `PortalScope` inside a native modal, `fullWindow`, RTL and the web.
 - **`fullWindow` wording in the references**: the Portal rows and the "Native Modal" notes still say a popup with `fullWindow` is positioned relative to the window and can open away from its trigger. The new positioner measures the trigger relative to the popup's layer, which may have removed that limit; it is not checked, so the text is unchanged.

@@ -142,7 +142,6 @@ const PresentationContent = () => {
           <Select.Portal>
             <Select.Overlay />
             <Select.Content
-              presentation="popover"
               width={300}
               className="aspect-[1.2]"
               placement="top"
@@ -217,10 +216,11 @@ const PresentationContent = () => {
           <Select.Portal>
             <Select.Overlay />
             <Select.Content
-              presentation="bottom-sheet"
-              detents={[0.35, 0.5]}
-              scrollableRef={bottomSheetScrollRef}
-              contentContainerClassName="h-full px-0 pb-0"
+              bottomSheetProps={{
+                detents: [0.35, 0.5],
+                scrollableRef: bottomSheetScrollRef,
+                contentContainerClassName: 'h-full px-0 pb-0',
+              }}
             >
               <ScrollShadow color={themeColorOverlay}>
                 <RNScrollView
@@ -328,12 +328,7 @@ const AlignmentOptionsContent = () => {
           </Select.Trigger>
           <Select.Portal>
             <Select.Overlay />
-            <Select.Content
-              presentation="popover"
-              width={200}
-              placement="top"
-              align="start"
-            >
+            <Select.Content width={200} placement="top" align="start">
               {US_STATES.slice(0, 3).map((state) => (
                 <Select.Item
                   key={state.value}
@@ -359,12 +354,7 @@ const AlignmentOptionsContent = () => {
           </Select.Trigger>
           <Select.Portal>
             <Select.Overlay />
-            <Select.Content
-              presentation="popover"
-              width={200}
-              placement="top"
-              align="center"
-            >
+            <Select.Content width={200} placement="top" align="center">
               {US_STATES.slice(0, 3).map((state) => (
                 <Select.Item
                   key={state.value}
@@ -390,12 +380,7 @@ const AlignmentOptionsContent = () => {
           </Select.Trigger>
           <Select.Portal>
             <Select.Overlay />
-            <Select.Content
-              presentation="popover"
-              width={200}
-              placement="top"
-              align="end"
-            >
+            <Select.Content width={200} placement="top" align="end">
               {US_STATES.slice(0, 3).map((state) => (
                 <Select.Item
                   key={state.value}

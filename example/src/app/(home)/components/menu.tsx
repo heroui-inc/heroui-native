@@ -47,10 +47,7 @@ const BasicUsageContent = () => {
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Overlay />
-              <Menu.Content
-                presentation={isBottomSheet ? 'bottom-sheet' : 'popover'}
-                width={isBottomSheet ? undefined : 260}
-              >
+              <Menu.Content width={isBottomSheet ? undefined : 260}>
                 <Menu.Label className="mb-1">{t`Actions`}</Menu.Label>
                 <View className={cn('gap-1', isBottomSheet && 'gap-2')}>
                   <Menu.Item className="items-start">
@@ -137,7 +134,7 @@ const SectionsContent = () => {
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Overlay />
-              <Menu.Content presentation="popover" width={250}>
+              <Menu.Content width={250}>
                 <Menu.Label className="mb-1">{t`Text Style`}</Menu.Label>
                 <Menu.Group
                   selectionMode="multiple"
@@ -213,7 +210,7 @@ const PlacementsContent = () => {
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
-            <Menu.Content presentation="popover" placement="bottom" width={220}>
+            <Menu.Content placement="bottom" width={220}>
               <View className="flex-row items-center gap-3 px-3 py-2">
                 {/* eslint-disable-next-line lingui/no-unlocalized-strings -- Sample person name. */}
                 <Avatar size="sm" alt="Emily Chen">
@@ -260,11 +257,7 @@ const PlacementsContent = () => {
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Overlay />
-              <Menu.Content
-                presentation="popover"
-                placement="right"
-                width={180}
-              >
+              <Menu.Content placement="right" width={180}>
                 <Menu.Label className="mb-1">{t`Appearance`}</Menu.Label>
                 <Menu.Group
                   selectionMode="single"
@@ -301,12 +294,7 @@ const PlacementsContent = () => {
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Overlay />
-              <Menu.Content
-                presentation="popover"
-                placement="left"
-                width={300}
-                className="gap-2"
-              >
+              <Menu.Content placement="left" width={300} className="gap-2">
                 <Menu.Label>{t`Browse`}</Menu.Label>
                 <Menu.Item>
                   <AppText className="text-xl">🎵</AppText>
@@ -375,7 +363,7 @@ const PlacementsContent = () => {
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
-            <Menu.Content presentation="popover" placement="top" width={220}>
+            <Menu.Content placement="top" width={220}>
               <Menu.Item className="data-[pressed=true]:bg-transparent">
                 <Menu.ItemTitle>{t`Mark all as read`}</Menu.ItemTitle>
               </Menu.Item>
@@ -433,7 +421,7 @@ const SubMenuExampleContent = () => {
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
-            <Menu.Content presentation="popover" width={240}>
+            <Menu.Content width={240}>
               <Menu.Item>
                 <SquarePlusIcon size={16} colorClassName="accent-muted" />
                 <Menu.ItemTitle>{t`New Space`}</Menu.ItemTitle>
@@ -522,7 +510,7 @@ const NestedSubMenusContent = () => {
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
-            <Menu.Content presentation="popover" width={240}>
+            <Menu.Content width={240}>
               <Menu.Item>
                 <SquarePlusIcon size={16} colorClassName="accent-muted" />
                 <Menu.ItemTitle>{t`New File`}</Menu.ItemTitle>
@@ -625,7 +613,7 @@ const SubMenuGroupsContent = () => {
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
-            <Menu.Content presentation="popover" width={260}>
+            <Menu.Content width={260}>
               <Menu.Item>
                 <PersonIcon size={16} colorClassName="accent-muted" />
                 <Menu.ItemTitle>{t`Account`}</Menu.ItemTitle>
@@ -725,7 +713,7 @@ const TwoSubMenusContent = () => {
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
-            <Menu.Content presentation="popover" width={250}>
+            <Menu.Content width={250}>
               <Menu.Item>
                 <SquarePlusIcon size={16} colorClassName="accent-muted" />
                 <Menu.ItemTitle>{t`New Project`}</Menu.ItemTitle>

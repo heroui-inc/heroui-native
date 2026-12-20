@@ -1,18 +1,12 @@
 import { useLingui } from '@lingui/react/macro';
 import { Button, cn, ScrollShadow, Select, useThemeColor } from 'heroui-native';
 import { useState } from 'react';
-import { TextInput, useWindowDimensions, View } from 'react-native';
+import { Keyboard, TextInput, useWindowDimensions, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
-import {
-  KeyboardAvoidingView,
-  KeyboardController,
-} from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '../../contexts/app-theme-context';
 import { AppText } from '../app-text';
 import { SelectBlurBackdrop } from './select-blur-backdrop';
-
-KeyboardController.preload();
 
 type CountryOption = {
   value: string;
@@ -54,8 +48,8 @@ const SearchableSelectContent = () => {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
-  const insetTop = insets.top + 12;
-  const maxDialogHeight = (height - insetTop) / 2;
+  // About half of the screen: the card and the keyboard fit together
+  const dialogHeight = (height - insets.top - 12) / 2;
 
   /**
    * Filters countries based on the search query.
@@ -73,85 +67,80 @@ const SearchableSelectContent = () => {
     setSearchQuery('');
   };
 
+  // The search field opens the keyboard as the dialog appears. The content
+  // moves up to stay clear of it on its own: no keyboard-avoiding view here.
   return (
-    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={24}>
-      <Select.Content
-        presentation="dialog"
-        // This example places the content itself, with the view around it
-        avoidKeyboard={false}
-        classNames={{
-          content: cn('gap-2 rounded-3xl', isDark && 'bg-surface'),
-        }}
-        style={{ marginTop: insetTop, height: maxDialogHeight }}
-        animation={{
-          entering: { duration: 250, easing: 'ease-out' },
-          exiting: { duration: 200, easing: 'ease-in' },
-        }}
+    <Select.Content
+      className={cn('gap-2 rounded-3xl', isDark && 'bg-surface')}
+      style={{ height: dialogHeight }}
+      animation={{
+        entering: { duration: 250, easing: 'ease-out' },
+        exiting: { duration: 200, easing: 'ease-in' },
+      }}
+    >
+      <View className="flex-row items-center justify-between mb-2">
+        <Select.ListLabel maxFontSizeMultiplier={1}>
+          {t`Country`}
+        </Select.ListLabel>
+        <Select.Close variant="ghost" />
+      </View>
+      <View className="w-full mb-2">
+        <TextInput
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder={t`Search country...`}
+          placeholderTextColor={themeColorMuted}
+          className="p-3 rounded-xl bg-surface-secondary/80 text-foreground rtl:text-right"
+          autoFocus
+          maxFontSizeMultiplier={1}
+        />
+      </View>
+      <ScrollShadow
+        className="flex-1"
+        color={isDark ? themeColorSurface : themeColorOverlay}
       >
-        <View className="flex-row items-center justify-between mb-2">
-          <Select.ListLabel maxFontSizeMultiplier={1}>
-            {t`Country`}
-          </Select.ListLabel>
-          <Select.Close variant="ghost" />
-        </View>
-        <View className="w-full mb-2">
-          <TextInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder={t`Search country...`}
-            placeholderTextColor={themeColorMuted}
-            className="p-3 rounded-xl bg-surface-secondary/80 text-foreground rtl:text-right"
-            autoFocus
-            maxFontSizeMultiplier={1}
-          />
-        </View>
-        <ScrollShadow
-          className="flex-1"
-          color={isDark ? themeColorSurface : themeColorOverlay}
-        >
-          <ScrollView keyboardShouldPersistTaps="handled">
-            {filteredCountries.map((country) => (
-              <Select.Item
-                key={country.value}
-                value={country.value}
-                label={country.label}
-                onPress={() => {
-                  KeyboardController.dismiss();
-                  resetSearch();
-                }}
-              >
-                <View className="flex-row items-center gap-3 flex-1">
-                  <AppText className="text-2xl" maxFontSizeMultiplier={1}>
-                    {country.flag}
-                  </AppText>
-                  <AppText
-                    className="text-sm text-muted w-10"
-                    maxFontSizeMultiplier={1}
-                  >
-                    {country.code}
-                  </AppText>
-                  <AppText
-                    className="text-base text-foreground flex-1"
-                    maxFontSizeMultiplier={1}
-                  >
-                    {country.label}
-                  </AppText>
-                </View>
-                <Select.ItemIndicator />
-              </Select.Item>
-            ))}
-            {filteredCountries.length === 0 && (
-              <AppText
-                className="text-muted text-center mt-8"
-                maxFontSizeMultiplier={1}
-              >
-                {t`No countries found`}
-              </AppText>
-            )}
-          </ScrollView>
-        </ScrollShadow>
-      </Select.Content>
-    </KeyboardAvoidingView>
+        <ScrollView keyboardShouldPersistTaps="handled">
+          {filteredCountries.map((country) => (
+            <Select.Item
+              key={country.value}
+              value={country.value}
+              label={country.label}
+              onPress={() => {
+                Keyboard.dismiss();
+                resetSearch();
+              }}
+            >
+              <View className="flex-row items-center gap-3 flex-1">
+                <AppText className="text-2xl" maxFontSizeMultiplier={1}>
+                  {country.flag}
+                </AppText>
+                <AppText
+                  className="text-sm text-muted w-10"
+                  maxFontSizeMultiplier={1}
+                >
+                  {country.code}
+                </AppText>
+                <AppText
+                  className="text-base text-foreground flex-1"
+                  maxFontSizeMultiplier={1}
+                >
+                  {country.label}
+                </AppText>
+              </View>
+              <Select.ItemIndicator />
+            </Select.Item>
+          ))}
+          {filteredCountries.length === 0 && (
+            <AppText
+              className="text-muted text-center mt-8"
+              maxFontSizeMultiplier={1}
+            >
+              {t`No countries found`}
+            </AppText>
+          )}
+        </ScrollView>
+      </ScrollShadow>
+    </Select.Content>
   );
 };
 

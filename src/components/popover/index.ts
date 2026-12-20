@@ -8,7 +8,6 @@ export type {
   PopoverContentBackgroundProps,
   PopoverContentBottomSheetProps,
   PopoverContentDialogProps,
-  PopoverContentPopoverProps,
   PopoverContentProps,
   PopoverDescriptionProps,
   PopoverOverlayAnimation,

@@ -397,7 +397,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Popover isOpen>
       <Popover.Trigger {...measuredTrigger} />
       <Popover.Portal>
-        <Popover.Content presentation="popover" {...part} />
+        <Popover.Content {...part} />
       </Popover.Portal>
     </Popover>,
   ],
@@ -406,7 +406,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Popover isOpen>
       <Popover.Trigger {...measuredTrigger} />
       <Popover.Portal>
-        <Popover.Content presentation="popover">
+        <Popover.Content>
           <Popover.Close {...part} />
         </Popover.Content>
       </Popover.Portal>
@@ -426,7 +426,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Menu isOpen>
       <Menu.Trigger {...measuredTrigger} />
       <Menu.Portal>
-        <Menu.Content presentation="popover" {...part} />
+        <Menu.Content {...part} />
       </Menu.Portal>
     </Menu>,
   ],
@@ -435,7 +435,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Menu isOpen>
       <Menu.Trigger {...measuredTrigger} />
       <Menu.Portal>
-        <Menu.Content presentation="popover">
+        <Menu.Content>
           <Menu.Close {...part} />
         </Menu.Content>
       </Menu.Portal>
@@ -446,7 +446,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Menu isOpen>
       <Menu.Trigger {...measuredTrigger} />
       <Menu.Portal>
-        <Menu.Content presentation="popover">
+        <Menu.Content>
           <Menu.Group {...part} />
         </Menu.Content>
       </Menu.Portal>
@@ -457,7 +457,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Menu isOpen>
       <Menu.Trigger {...measuredTrigger} />
       <Menu.Portal>
-        <Menu.Content presentation="popover">
+        <Menu.Content>
           <Menu.Item {...part} />
         </Menu.Content>
       </Menu.Portal>
@@ -468,7 +468,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Menu isOpen>
       <Menu.Trigger {...measuredTrigger} />
       <Menu.Portal>
-        <Menu.Content presentation="popover">
+        <Menu.Content>
           <SubMenu {...part} />
         </Menu.Content>
       </Menu.Portal>
@@ -479,7 +479,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Menu isOpen>
       <Menu.Trigger {...measuredTrigger} />
       <Menu.Portal>
-        <Menu.Content presentation="popover">
+        <Menu.Content>
           <SubMenu>
             <SubMenu.Trigger textValue="more" {...part} />
           </SubMenu>
@@ -492,7 +492,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Menu isOpen>
       <Menu.Trigger {...measuredTrigger} />
       <Menu.Portal>
-        <Menu.Content presentation="popover">
+        <Menu.Content>
           <SubMenu isOpen>
             <SubMenu.Content {...part} />
           </SubMenu>
@@ -514,7 +514,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Select isOpen>
       <Select.Trigger {...measuredTrigger} />
       <Select.Portal>
-        <Select.Content presentation="popover" {...part} />
+        <Select.Content {...part} />
       </Select.Portal>
     </Select>,
   ],
@@ -523,7 +523,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Select isOpen presentation="dialog">
       <Select.Trigger {...measuredTrigger} />
       <Select.Portal>
-        <Select.Content presentation="dialog" {...part} />
+        <Select.Content {...part} />
       </Select.Portal>
     </Select>,
   ],
@@ -532,7 +532,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Select isOpen>
       <Select.Trigger {...measuredTrigger} />
       <Select.Portal>
-        <Select.Content presentation="popover">
+        <Select.Content>
           <Select.Item value="a" label="A" {...part} />
         </Select.Content>
       </Select.Portal>
@@ -543,7 +543,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Select isOpen>
       <Select.Trigger {...measuredTrigger} />
       <Select.Portal>
-        <Select.Content presentation="popover">
+        <Select.Content>
           <Select.Close {...part} />
         </Select.Content>
       </Select.Portal>

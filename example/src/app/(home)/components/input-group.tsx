@@ -226,7 +226,7 @@ const WithSelectPrefixContent = () => {
                 </Select.Trigger>
                 <Select.Portal>
                   <Select.Overlay />
-                  <Select.Content presentation="bottom-sheet">
+                  <Select.Content>
                     <Select.ListLabel>{t`Select country`}</Select.ListLabel>
                     {DIAL_CODES.map((option, index) => (
                       <React.Fragment key={option.value}>

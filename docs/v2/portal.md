@@ -44,17 +44,18 @@ These stay the same:
 
 ## How it affects your app
 
-| Area                           | Impact                                                                                                         |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Dependencies                   | `react-native-teleport` is a required peer dependency with native code. Rebuild the app. Expo Go is not supported; use a development build. |
-| React Native                   | 0.82 or newer (New Architecture).                                                                              |
-| Overlay content                | Receives context from where it is written. Code that only worked around the missing context can go.           |
-| `HeroUINativeProviderRaw`      | You mount `PortalProvider` from react-native-teleport yourself, above the raw provider.                        |
-| Your own teleport `PortalProvider` | Set `config.portalProvider: false` so the registry is not mounted twice.                                   |
-| `useModalPortalRoot`           | Removed.                                                                                                       |
-| Overlays in native modals      | Render behind the modal unless the modal's root is wrapped in `PortalScope` (iOS and Android), or the overlay sets `fullWindow` (iOS). |
-| `disableFullWindowOverlay`, `unstable_accessibilityContainerViewIsModal` | Replaced by `fullWindow` on `Dialog.Portal`, `Popover.Portal`, `Menu.Portal`, `Select.Portal` and `config.toast`. |
-| Bottom-sheet presentation      | `className` on `Popover.Portal`, `Menu.Portal` and `Select.Portal` has no effect in that mode.                 |
+| Area                                                                     | Impact                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Dependencies                                                             | `react-native-teleport` is a required peer dependency with native code. Rebuild the app. Expo Go is not supported; use a development build.                                                                                                                                    |
+| React Native                                                             | 0.82 or newer (New Architecture).                                                                                                                                                                                                                                              |
+| Overlay content                                                          | Receives context from where it is written. Code that only worked around the missing context can go.                                                                                                                                                                            |
+| Overlay with an input, opened from a `ScrollView` or a list              | The overlay's content is still a React child of that scroll view, so its keyboard rule applies inside the overlay: while the keyboard is up, the first press on a button or an item only dismisses the keyboard. Set `keyboardShouldPersistTaps="handled"` on the scroll view. |
+| `HeroUINativeProviderRaw`                                                | You mount `PortalProvider` from react-native-teleport yourself, above the raw provider.                                                                                                                                                                                        |
+| Your own teleport `PortalProvider`                                       | Set `config.portalProvider: false` so the registry is not mounted twice.                                                                                                                                                                                                       |
+| `useModalPortalRoot`                                                     | Removed.                                                                                                                                                                                                                                                                       |
+| Overlays in native modals                                                | Render behind the modal unless the modal's root is wrapped in `PortalScope` (iOS and Android), or the overlay sets `fullWindow` (iOS).                                                                                                                                         |
+| `disableFullWindowOverlay`, `unstable_accessibilityContainerViewIsModal` | Replaced by `fullWindow` on `Dialog.Portal`, `Popover.Portal`, `Menu.Portal`, `Select.Portal` and `config.toast`.                                                                                                                                                              |
+| Bottom-sheet presentation                                                | `className` on `Popover.Portal`, `Menu.Portal` and `Select.Portal` has no effect in that mode.                                                                                                                                                                                 |
 
 ## Migration
 
@@ -85,7 +86,7 @@ These stay the same:
 
    ```tsx
    // v1
-   <Popover.Content offset={insets.top + 20}>…</Popover.Content>
+   <Popover.Content offset={insets.top + 20}>…</Popover.Content>;
 
    // v2
    import { PortalScope } from 'heroui-native';

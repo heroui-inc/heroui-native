@@ -39,10 +39,7 @@ export const Share: FC<Props> = ({ isOnboardingDone, triggerRef }) => {
         </Button>
       </Popover.Trigger>
       <Popover.Portal hostName={SHOWCASE_PORTAL_HOST}>
-        <Popover.Content
-          presentation="popover"
-          className={className.popoverContent}
-        >
+        <Popover.Content className={className.popoverContent}>
           <Popover.Arrow
             stroke={themeColorForeground}
             fill={themeColorForeground}

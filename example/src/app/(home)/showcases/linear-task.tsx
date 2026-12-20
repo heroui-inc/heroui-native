@@ -30,6 +30,10 @@ export default function LinearTaskScreen() {
       className="flex-1 bg-background px-6"
       style={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }}
       showsVerticalScrollIndicator={false}
+      // The dialogs opened from this screen stay its React children. Without
+      // this, the first press inside one while the keyboard is up (its close
+      // button, an item) would only dismiss the keyboard.
+      keyboardShouldPersistTaps="handled"
     >
       <View className="flex-row items-center gap-5 mb-4">
         <Pressable

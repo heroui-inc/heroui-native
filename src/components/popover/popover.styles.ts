@@ -52,7 +52,7 @@ const content = tv({
 });
 
 /**
- * @note When Popover.Content uses `presentation="bottom-sheet"`, it uses `bottomSheetClassNames`
+ * @note In the bottom-sheet presentation Popover.Content uses `bottomSheetClassNames`
  * from `../bottom-sheet/bottom-sheet.styles` instead of `popoverClassNames.content`.
  * See `popover.tsx` PopoverContentBottomSheet component for usage.
  */

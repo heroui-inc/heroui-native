@@ -4,11 +4,8 @@ import { type FC, type PropsWithChildren } from 'react';
 export const SelectContentContainer: FC<PropsWithChildren> = ({ children }) => {
   return (
     <Select.Content
-      presentation="dialog"
-      classNames={{
-        wrapper: 'p-0 justify-start',
-        content: 'w-full h-full border-0 bg-transparent gap-2',
-      }}
+      className="w-full h-full border-0 bg-transparent gap-2"
+      dialogProps={{ classNames: { wrapper: 'p-0 justify-start' } }}
       animation={{
         entering: { duration: 200 },
         exiting: { duration: 150, easing: 'ease-out' },

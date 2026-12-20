@@ -29,7 +29,7 @@ import { Popover } from 'heroui-native';
 - **Popover.Trigger**: Pressable element that toggles the popover. It shows that the popover is open: by default it scales down while open.
 - **Popover.Portal**: Renders popover content in a portal layer above other content. Its layer closes the popover on an outside press.
 - **Popover.Overlay**: Optional backdrop behind the content. It is visual only: transparent by default, and presses go through it.
-- **Popover.Content**: Container for popover content with positioning, styling, and collision detection. Supports the popover, dialog and bottom-sheet presentations.
+- **Popover.Content**: Container for popover content with positioning, styling, and collision detection. It is shown as the presentation set on `Popover`: a popover, a dialog or a bottom sheet.
 - **Popover.ContentBackground**: Layer behind the content. Rendered by default; replaced through the `background` prop of `Popover.Content`.
 - **Popover.Arrow**: Optional arrow element pointing to the trigger. It follows the side the content ended on.
 - **Popover.Close**: Close button for the popover. Can accept custom children or uses default close icon.
@@ -163,7 +163,7 @@ The `presentation` prop of `Popover` decides how the content is shown:
 - `dialog`: a card centered on the screen
 - `bottom-sheet`: a native sheet
 
-> **Important:** Set `presentation` on `Popover`. On `Popover.Content` it only selects which set of props applies: TypeScript needs it there to accept the props of the dialog or the bottom sheet. In development mode, a value that differs from the one on `Popover` logs a warning.
+> **Important:** `presentation` is set on `Popover` only. `Popover.Content` has one set of props: it takes the props of the popover presentation directly (`placement`, `align`, `width`, …), the dialog's props in `dialogProps` and the sheet's props in `bottomSheetProps`. Each group is used only in its presentation.
 
 ### BottomSheet Presentation
 
@@ -173,7 +173,7 @@ Use bottom sheet presentation for mobile-optimized interaction patterns. The she
 <Popover presentation="bottom-sheet">
   <Popover.Trigger>...</Popover.Trigger>
   <Popover.Portal>
-    <Popover.Content presentation="bottom-sheet">
+    <Popover.Content>
       <Popover.Title>...</Popover.Title>
       <Popover.Description>...</Popover.Description>
       <Button>Close</Button>
@@ -181,6 +181,14 @@ Use bottom sheet presentation for mobile-optimized interaction patterns. The she
   </Popover.Portal>
 </Popover>
 ```
+
+The sheet's own props (`detents`, `dimmed`, `backgroundClassName`, …) go in `bottomSheetProps`:
+
+```tsx
+<Popover.Content bottomSheetProps={{ detents: [0.5, 1] }}>...</Popover.Content>
+```
+
+The sheet has its own look: of the content's props only `children` and `bottomSheetProps` are used here. `className`, `style`, `background` and `animation` of `Popover.Content` do not reach the sheet.
 
 ### Dialog Presentation
 
@@ -191,13 +199,47 @@ Use dialog presentation to show the content as a card centered on the screen. Th
   <Popover.Trigger>...</Popover.Trigger>
   <Popover.Portal>
     <Popover.Overlay className="bg-black/40" />
-    <Popover.Content presentation="dialog">
+    <Popover.Content>
       <Popover.Close />
       <Popover.Title>...</Popover.Title>
       <Popover.Description>...</Popover.Description>
     </Popover.Content>
   </Popover.Portal>
 </Popover>
+```
+
+The props that only the dialog takes go in `dialogProps`:
+
+```tsx
+<Popover.Content dialogProps={{ isSwipeable: false, avoidKeyboard: false }}>
+  ...
+</Popover.Content>
+```
+
+`className`, `style`, `background` and `animation` of `Popover.Content` style the card as in the popover presentation. The placement props (`placement`, `align`, `offset`, `width`, …) are not used: the portal lays the card out.
+
+### Switching Presentations
+
+The presentation can change while the same `Popover.Content` carries the props of each one. Here the content is a popover on a wide screen and a bottom sheet on a narrow one:
+
+```tsx
+const { width } = useWindowDimensions();
+const presentation = width >= 768 ? 'popover' : 'bottom-sheet';
+
+<Popover presentation={presentation}>
+  <Popover.Trigger>...</Popover.Trigger>
+  <Popover.Portal>
+    <Popover.Overlay />
+    <Popover.Content
+      placement="bottom"
+      align="start"
+      width={320}
+      bottomSheetProps={{ detents: [0.5, 1] }}
+    >
+      ...
+    </Popover.Content>
+  </Popover.Portal>
+</Popover>;
 ```
 
 ### Placement Options
@@ -457,56 +499,59 @@ The fade runs on a view around the overlay, so `opacity-*` classes and `style` o
 | `entering` | `Motion` | `{ duration: 200, easing: 'ease-in-out' }` | A timing for the fade-in only  |
 | `exiting`  | `Motion` | `{ duration: 150, easing: 'ease-in-out' }` | A timing for the fade-out only |
 
-### Popover.Content (Popover Presentation)
+### Popover.Content
 
-| prop                      | type                                               | default                              | description                                                                                                                         |
-| ------------------------- | -------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `children`                | `ReactNode`                                        | -                                    | The popover content                                                                                                                 |
-| `presentation`            | `'popover'`                                        | -                                    | Selects this set of props. The presentation itself is set on `Popover`                                                              |
-| `width`                   | `number \| 'trigger' \| 'content-fit' \| 'full'`   | `'content-fit'`                      | Width sizing strategy for the content                                                                                               |
-| `placement`               | `'top' \| 'bottom' \| 'left' \| 'right'`           | `'bottom'`                           | Preferred side of the trigger. With `avoidCollisions` the content can end on the other side                                         |
-| `align`                   | `'start' \| 'center' \| 'end'`                     | `'center'`                           | Alignment along the placement axis                                                                                                  |
-| `avoidCollisions`         | `boolean`                                          | `true`                               | Whether the content flips to the other side when there is no room, shifts along the edge, and limits its size to the room on screen |
-| `offset`                  | `number`                                           | `9`                                  | Distance from trigger element in pixels                                                                                             |
-| `alignOffset`             | `number`                                           | `0`                                  | Offset along the alignment axis in pixels                                                                                           |
-| `insets`                  | `Insets`                                           | `12` plus the safe area on each side | Screen edge insets to respect when positioning                                                                                      |
-| `minMainSize`             | `number`                                           | `132`                                | The least room worth shrinking into. With less on both sides, the content covers its trigger                                        |
-| `disablePositioningStyle` | `boolean`                                          | `false`                              | Leaves the placement to your own `style`                                                                                            |
-| `background`              | `ReactNode`                                        | `<Popover.ContentBackground />`      | Layer rendered behind the content. `null` removes it                                                                                |
-| `className`               | `string`                                           | -                                    | Classes for the content container. It carries `data-open`, `data-side`, `data-align` and `data-nested-open`                         |
-| `animation`               | `PopoverContentAnimation`                          | -                                    | How the content enters and exits                                                                                                    |
-| `render`                  | `ReactElement \| ((props, state) => ReactElement)` | -                                    | Replaces the element this part renders; its children stay on the part                                                               |
-| `...ViewProps`            | `ViewProps`                                        | -                                    | All standard React Native View props are supported                                                                                  |
+The content is shown as the presentation set on `Popover`. Its direct props are those of the popover presentation; `dialogProps` and `bottomSheetProps` hold what only the other two take. A description names the presentations a prop is used in when that is not all three.
 
-The content is anchored to the trigger and kept on screen. The space above the keyboard counts as the room on screen, and the content moves when the keyboard opens or closes.
+| prop                      | type                                               | default                              | description                                                                                                                                                                   |
+| ------------------------- | -------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`                | `ReactNode`                                        | -                                    | The content                                                                                                                                                                   |
+| `width`                   | `number \| 'trigger' \| 'content-fit' \| 'full'`   | `'content-fit'`                      | Width sizing strategy for the content. Popover presentation only                                                                                                              |
+| `placement`               | `'top' \| 'bottom' \| 'left' \| 'right'`           | `'bottom'`                           | Preferred side of the trigger. With `avoidCollisions` the content can end on the other side. Popover presentation only                                                        |
+| `align`                   | `'start' \| 'center' \| 'end'`                     | `'center'`                           | Alignment along the placement axis. Popover presentation only                                                                                                                 |
+| `avoidCollisions`         | `boolean`                                          | `true`                               | Whether the content flips to the other side when there is no room, shifts along the edge, and limits its size to the room on screen. Popover presentation only                |
+| `offset`                  | `number`                                           | `9`                                  | Distance from trigger element in pixels. Popover presentation only                                                                                                            |
+| `alignOffset`             | `number`                                           | `0`                                  | Offset along the alignment axis in pixels. Popover presentation only                                                                                                          |
+| `insets`                  | `Insets`                                           | `12` plus the safe area on each side | Screen edge insets to respect when positioning. Popover presentation only                                                                                                     |
+| `minMainSize`             | `number`                                           | `132`                                | The least room worth shrinking into. With less on both sides, the content covers its trigger. Popover presentation only                                                       |
+| `disablePositioningStyle` | `boolean`                                          | `false`                              | Leaves the placement to your own `style`. Popover presentation only                                                                                                           |
+| `background`              | `ReactNode`                                        | `<Popover.ContentBackground />`      | Layer rendered behind the content. `null` removes it. Popover and dialog presentations                                                                                        |
+| `className`               | `string`                                           | -                                    | Classes for the content container. It carries `data-open`, and in the popover presentation `data-side`, `data-align` and `data-nested-open`. Popover and dialog presentations |
+| `animation`               | `PopoverContentAnimation`                          | -                                    | How the content enters and exits. Popover and dialog presentations                                                                                                            |
+| `render`                  | `ReactElement \| ((props, state) => ReactElement)` | -                                    | Replaces the element this part renders; its children stay on the part. Popover and dialog presentations                                                                       |
+| `dialogProps`             | `PopoverContentDialogProps`                        | -                                    | Props of the dialog presentation, see [dialogProps](#dialogprops). Dialog presentation only                                                                                   |
+| `bottomSheetProps`        | `PopoverContentBottomSheetProps`                   | -                                    | Props of the bottom-sheet presentation: the sheet's own props, see [bottomSheetProps](#bottomsheetprops). Bottom-sheet presentation only                                      |
+| `...ViewProps`            | `ViewProps`                                        | -                                    | All standard React Native View props are supported. Popover and dialog presentations                                                                                          |
 
-### Popover.Content (Dialog Presentation)
+In the popover presentation the content is anchored to the trigger and kept on screen. The space above the keyboard counts as the room on screen, and the content moves when the keyboard opens or closes.
 
-| prop            | type                                               | default                         | description                                                                                                                       |
-| --------------- | -------------------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `children`      | `ReactNode`                                        | -                               | The dialog content                                                                                                                |
-| `presentation`  | `'dialog'`                                         | -                               | Selects the dialog's props. The presentation itself is set on `Popover`                                                           |
-| `isSwipeable`   | `boolean`                                          | `true`                          | Whether the content can be swiped away. A popover that is not dismissable (`isDismissable={false}` on `Popover`) cannot be swiped |
-| `avoidKeyboard` | `boolean`                                          | `true`                          | Whether the content moves up to stay clear of the keyboard, and limits its height to the space above it                           |
-| `background`    | `ReactNode`                                        | `<Popover.ContentBackground />` | Layer rendered behind the content. `null` removes it                                                                              |
-| `className`     | `string`                                           | -                               | Classes for the content container. It carries `data-open`                                                                         |
-| `animation`     | `PopoverContentAnimation`                          | -                               | How the content enters and exits                                                                                                  |
-| `render`        | `ReactElement \| ((props, state) => ReactElement)` | -                               | Replaces the element this part renders; its children stay on the part                                                             |
-| `...ViewProps`  | `ViewProps`                                        | -                               | All standard React Native View props are supported                                                                                |
+Each group is typed exactly. A dialog or sheet prop written directly on `Popover.Content`, or a prop of another presentation inside `dialogProps` or `bottomSheetProps`, is a type error.
 
-The content is a card laid out by its portal, centered by default. Swiping it down follows the finger, then continues with the release speed; past the threshold it dismisses the popover, otherwise the content springs back. The content cannot be swiped with `animation={false}`, or with `animation="disable-all"` on `Popover`.
+#### dialogProps
 
-### Popover.Content (BottomSheet Presentation)
+Props used only when `Popover` has `presentation="dialog"` (`PopoverContentDialogProps`).
 
-| prop                        | type                                 | default    | description                                                                                                 |
-| --------------------------- | ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------- |
-| `children`                  | `ReactNode`                          | -          | The bottom sheet content                                                                                    |
-| `presentation`              | `'bottom-sheet'`                     | -          | Selects the bottom sheet's props. The presentation itself is set on `Popover`                               |
-| `detents`                   | `('auto' \| 'peek' \| number)[]`     | `['auto']` | Sizes the sheet can rest at, smallest first, up to 3                                                        |
-| `contentContainerClassName` | `string`                             | -          | Additional CSS classes for the content container                                                            |
-| `className`                 | `string`                             | -          | Classes for the sheet's content view (see `BottomSheet`); the sheet's color is `backgroundClassName`        |
-| `scrollableRef`             | `RefObject<ScrollViewInstance \| …>` | -          | Ref of a scroll view inside the sheet                                                                       |
-| `...BottomSheetProps`       | `BottomSheetProps`                   | -          | All [`BottomSheet`](../bottom-sheet/bottom-sheet.md) props except `name` and TrueSheet's own `presentation` |
+| prop            | type      | default | description                                                                                                                       |
+| --------------- | --------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `isSwipeable`   | `boolean` | `true`  | Whether the content can be swiped away. A popover that is not dismissable (`isDismissable={false}` on `Popover`) cannot be swiped |
+| `avoidKeyboard` | `boolean` | `true`  | Whether the content moves up to stay clear of the keyboard, and limits its height to the space above it                           |
+
+In the dialog presentation the content is a card laid out by its portal, centered by default. It takes `className`, `style`, `background`, `animation`, `render` and the view props of `Popover.Content`; the placement props are not used. Swiping the card down follows the finger, then continues with the release speed; past the threshold it dismisses the popover, otherwise the content springs back. The content cannot be swiped with `animation={false}`, or with `animation="disable-all"` on `Popover`.
+
+#### bottomSheetProps
+
+Props used only when `Popover` has `presentation="bottom-sheet"` (`PopoverContentBottomSheetProps`): the sheet's own props.
+
+| prop                        | type                                 | default    | description                                                                                                             |
+| --------------------------- | ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `detents`                   | `('auto' \| 'peek' \| number)[]`     | `['auto']` | Sizes the sheet can rest at, smallest first, up to 3                                                                    |
+| `contentContainerClassName` | `string`                             | -          | Additional CSS classes for the sheet's content container                                                                |
+| `className`                 | `string`                             | -          | Classes for the sheet's content view (see `BottomSheet`); the sheet's color is `backgroundClassName`                    |
+| `scrollableRef`             | `RefObject<ScrollViewInstance \| …>` | -          | Ref of a scroll view inside the sheet                                                                                   |
+| `ref`                       | `Ref<BottomSheetRef>`                | -          | Ref to the sheet                                                                                                        |
+| `...BottomSheetProps`       | `BottomSheetProps`                   | -          | All [`BottomSheet`](../bottom-sheet/bottom-sheet.md) props except `name`, `children` and TrueSheet's own `presentation` |
+
+In the bottom-sheet presentation only `children` and `bottomSheetProps` of `Popover.Content` are used. The sheet has its own look: `className`, `style`, `background` and `animation` of the content do not reach it.
 
 The sheet is presented when the Popover opens and dismissed when it closes. Dismissing the sheet natively (dragging it down, tapping the dimmed area, Android back) closes the Popover. Requires `@lodev09/react-native-true-sheet`.
 
@@ -654,6 +699,18 @@ const CustomBackdrop = () => {
 **Note:** This hook must be used within a `Popover` component. It will throw an error if called outside of it.
 
 ## Special Notes
+
+### Inputs Inside a Popover Opened From a Scroll View
+
+The popover's content stays a React child of the screen it is written in. If that screen is a `ScrollView` or a list, React Native's rule for scroll views applies inside the popover too: while the keyboard is up, the first press on anything that is not a text input only dismisses the keyboard. A press on the close button or on an item then needs a second press.
+
+Set `keyboardShouldPersistTaps="handled"` on that scroll view:
+
+```tsx
+<ScrollView keyboardShouldPersistTaps="handled">
+  {/* the screen, with the Popover somewhere inside */}
+</ScrollView>
+```
 
 ### Native Modal
 

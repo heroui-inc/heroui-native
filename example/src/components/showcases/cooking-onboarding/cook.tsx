@@ -35,11 +35,7 @@ export const Cook: FC<Props> = ({ isOnboardingDone, triggerRef }) => {
         </Button>
       </Popover.Trigger>
       <Popover.Portal hostName={SHOWCASE_PORTAL_HOST}>
-        <Popover.Content
-          presentation="popover"
-          className={className.popoverContent}
-          placement="top"
-        >
+        <Popover.Content className={className.popoverContent} placement="top">
           <Popover.Arrow
             stroke={themeColorForeground}
             fill={themeColorForeground}

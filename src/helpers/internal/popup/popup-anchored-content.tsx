@@ -55,6 +55,36 @@ export interface PopupAnchoredContentProps
 
 const MotionContent = createMotionComponent(PopupPrimitives.Content);
 
+/** Every prop that only places anchored content */
+const POSITIONER_PROPS: readonly (keyof PopupPositionerOptions)[] = [
+  'placement',
+  'align',
+  'offset',
+  'alignOffset',
+  'avoidCollisions',
+  'insets',
+  'width',
+  'overlap',
+  'overlapX',
+  'minMainSize',
+  'disablePositioningStyle',
+];
+
+/**
+ * Drops the props that only place anchored content (`placement`, `align`,
+ * `width`…). A content part passes the rest to another presentation, where
+ * a placement means nothing.
+ */
+export function omitPositionerProps<T extends PopupPositionerOptions>(
+  props: T
+): Omit<T, keyof PopupPositionerOptions> {
+  const rest: Partial<T> = { ...props };
+  for (const key of POSITIONER_PROPS) {
+    delete rest[key];
+  }
+  return rest as Omit<T, keyof PopupPositionerOptions>;
+}
+
 const MotionDim = createMotionComponent(View);
 
 const NESTED_DIM_CLASS_NAME = 'popup__nested-dim';

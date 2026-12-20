@@ -126,7 +126,6 @@ export const PlacementSelect: FC<Props> = ({ placeholder, placement }) => {
       <Select.Portal>
         <Select.Overlay />
         <Select.Content
-          presentation="popover"
           width={200}
           placement={placement}
           className="h-[150px]"

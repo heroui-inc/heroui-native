@@ -3,6 +3,7 @@ import {
   forwardRef,
   useContext,
   useMemo,
+  type ReactNode,
   type Ref,
 } from 'react';
 import type { GestureResponderEvent, ViewStyle } from 'react-native';
@@ -24,6 +25,7 @@ import {
   type MotionLayer,
 } from '../../helpers/internal/motion';
 import {
+  omitPositionerProps,
   PopupAnchoredContent,
   PopupDialogContent,
   PopupOverlay,
@@ -47,8 +49,8 @@ import {
 } from '../../helpers/internal/utils';
 import * as MenuPrimitives from '../../primitives/menu';
 import * as MenuPrimitivesTypes from '../../primitives/menu/menu.types';
+import type { PopupPositionerOptions } from '../../primitives/popup';
 import * as PopupPrimitives from '../../primitives/popup';
-import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
 import { CloseButton } from '../close-button';
 import {
   DEFAULT_ALIGN_OFFSET,
@@ -63,7 +65,6 @@ import type {
   MenuContentBackgroundProps,
   MenuContentBottomSheetProps,
   MenuContentDialogProps,
-  MenuContentPopoverProps,
   MenuContentProps,
   MenuGroupProps,
   MenuItemDescriptionProps,
@@ -76,6 +77,12 @@ import type {
   MenuRootProps,
   MenuTriggerProps,
 } from './menu.types';
+
+/** The content's own props, without the groups of the other presentations */
+type MenuContentCardProps = Omit<
+  MenuContentProps,
+  'dialogProps' | 'bottomSheetProps' | 'presentation'
+> & { ref?: Ref<ViewRef> };
 
 /**
  * Items resolve `className` before Reanimated sees the style, so a change
@@ -258,9 +265,8 @@ function MenuContentPopover({
   children,
   background,
   isScrollable = true,
-  presentation: _presentation,
   ...props
-}: MenuContentPopoverProps & { ref?: Ref<ViewRef> }) {
+}: MenuContentCardProps) {
   const safeAreaInsets = useSafeAreaInsets();
 
   const insets = useMemo(
@@ -310,9 +316,9 @@ function MenuContentDialog({
   children,
   background,
   isScrollable = true,
-  presentation: _presentation,
   ...props
-}: MenuContentDialogProps) {
+}: Omit<MenuContentCardProps, keyof PopupPositionerOptions> &
+  MenuContentDialogProps) {
   const contentClassName = menuClassNames.content({ className });
 
   const backgroundElement =
@@ -334,12 +340,10 @@ function MenuContentDialog({
 // --------------------------------------------------
 
 function MenuContentBottomSheet({
-  ref,
   children,
-  presentation: _presentation,
   contentContainerClassName: contentContainerClassNameProp,
   ...props
-}: MenuContentBottomSheetProps & { ref?: Ref<BottomSheetRef> }) {
+}: MenuContentBottomSheetProps & { children?: ReactNode }) {
   const { isOpen, onOpenChange } = useMenu();
 
   const contentContainerClassName = menuClassNames.contentBottomSheet({
@@ -348,7 +352,6 @@ function MenuContentBottomSheet({
 
   return (
     <PopupSheetContent
-      ref={ref}
       isOpen={isOpen}
       onOpenChange={onOpenChange}
       contentContainerClassName={contentContainerClassName}
@@ -361,39 +364,35 @@ function MenuContentBottomSheet({
 
 // --------------------------------------------------
 
-function MenuContent(
-  props: MenuContentProps & { ref?: Ref<ViewRef | BottomSheetRef> }
-) {
+/**
+ * The content, as the presentation set on `Menu` shows it. Its own props
+ * are those of the popover presentation; `dialogProps` and `bottomSheetProps`
+ * hold what only the other two take.
+ */
+function MenuContent({
+  dialogProps,
+  bottomSheetProps,
+  presentation: _presentation,
+  ...props
+}: MenuContentProps & { ref?: Ref<ViewRef> }) {
   const store = PopupPrimitives.usePopupStore();
   const presentation = useSignal(store.config, (config) => config.presentation);
 
-  if (__DEV__) {
-    if (props.presentation && props.presentation !== presentation) {
-      console.warn(
-        `Menu.Content: presentation="${props.presentation}" does not match the presentation of Menu ("${presentation}"). Set it on Menu; on Menu.Content it only selects the props.`
-      );
-    }
-  }
-
   if (presentation === 'bottom-sheet') {
     return (
-      <MenuContentBottomSheet
-        {...(props as MenuContentBottomSheetProps & {
-          ref?: Ref<BottomSheetRef>;
-        })}
-      />
+      <MenuContentBottomSheet {...bottomSheetProps}>
+        {props.children}
+      </MenuContentBottomSheet>
     );
   }
 
   if (presentation === 'dialog') {
-    return <MenuContentDialog {...(props as MenuContentDialogProps)} />;
+    return (
+      <MenuContentDialog {...omitPositionerProps(props)} {...dialogProps} />
+    );
   }
 
-  return (
-    <MenuContentPopover
-      {...(props as MenuContentPopoverProps & { ref?: Ref<ViewRef> })}
-    />
-  );
+  return <MenuContentPopover {...props} />;
 }
 
 // --------------------------------------------------

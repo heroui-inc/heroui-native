@@ -14,7 +14,6 @@ export type {
   SelectContentBottomSheetProps,
   SelectContentDialogProps,
   SelectContentPopoverAnimation,
-  SelectContentPopoverProps,
   SelectContentProps,
   SelectItemAnimation,
   SelectItemDescriptionProps,

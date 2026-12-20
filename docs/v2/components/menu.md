@@ -9,7 +9,7 @@ API reference: [Menu](../../../src/components/menu/menu.md). Shared rules: [Anim
 - `Menu.Item` carries `data-pressed` and `data-disabled`. The pressed color (per variant) and scale are CSS rules, overridable with `data-[pressed=true]:bg-*` / `data-[pressed=true]:scale-*`. `animation` times `backgroundColor` and `transform` (150 ms).
 - `Menu.Item`'s `isPressed` render prop is a boolean, no longer a `SharedValue<boolean>` (breaking).
 - `Menu.Content` (popover presentation) carries `data-open` and transitions between its hidden look (`data-[open=false]:`, by default opacity 0 and `scale-90`) and its open look, like [Popover.Content](./popover.md). It stays on screen and above the keyboard, and its items scroll inside it when its height is limited (`isScrollable={false}` for content with its own list). It also carries `data-nested-open`: behind a sub-menu card it steps back (`scale-95`, rows faded).
-- `Menu` takes `isDismissable` (default `true`) and a third presentation, `dialog`. `presentation` is set on `Menu`; on `Menu.Content` it is optional and selects the props.
+- `Menu` takes `isDismissable` (default `true`) and a third presentation, `dialog`. `presentation` is set on `Menu` only. `Menu.Content` takes the popover props directly and the props of the other two presentations in `dialogProps` and `bottomSheetProps`.
 - Rows are at least 44 px tall. Every item scales while pressed, inside a sub-menu card too.
 - `Menu.Overlay` is visual only: the menu closes on an outside press with or without it. Strength from its color class; timing as in [Select.Overlay](./select.md).
 - The root takes `'disable-all'`.
@@ -19,12 +19,13 @@ API reference: [Menu](../../../src/components/menu/menu.md). Shared rules: [Anim
 
 ## Migration
 
-| v1                                                      | v2                                                                    |
-| ------------------------------------------------------- | --------------------------------------------------------------------- |
-| Item `animation.backgroundColor.value` / `.scale.value` | `data-[pressed=true]:bg-*` / `data-[pressed=true]:scale-*`            |
-| Item `*.timingConfig`                                   | Item `animation={{ duration }}` or per-property keys                  |
-| Item render prop `isPressed.value`                      | `isPressed`                                                           |
-| Item `isAnimatedStyleActive={false}`                    | Remove. A class or `animation={false}` replaces the look              |
-| Content `entering` / `exiting` presets                  | A timing per direction, and `data-[open=false]:` classes for the look |
-| `data-[sub-menu-open=true]:` on the content             | `data-[nested-open=true]:`                                            |
-| `<Menu.Overlay closeOnPress={false} />`                 | `<Menu isDismissable={false}>`                                        |
+| v1                                                       | v2                                                                                           |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Item `animation.backgroundColor.value` / `.scale.value`  | `data-[pressed=true]:bg-*` / `data-[pressed=true]:scale-*`                                   |
+| Item `*.timingConfig`                                    | Item `animation={{ duration }}` or per-property keys                                         |
+| Item render prop `isPressed.value`                       | `isPressed`                                                                                  |
+| Item `isAnimatedStyleActive={false}`                     | Remove. A class or `animation={false}` replaces the look                                     |
+| Content `entering` / `exiting` presets                   | A timing per direction, and `data-[open=false]:` classes for the look                        |
+| `data-[sub-menu-open=true]:` on the content              | `data-[nested-open=true]:`                                                                   |
+| `<Menu.Overlay closeOnPress={false} />`                  | `<Menu isDismissable={false}>`                                                               |
+| `<Menu.Content presentation="bottom-sheet" detents={…}>` | `<Menu presentation="bottom-sheet">` with `<Menu.Content bottomSheetProps={{ detents: … }}>` |

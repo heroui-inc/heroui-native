@@ -165,18 +165,43 @@ export type PopupLayerProps = Omit<RenderableViewProps, 'render'> & {
 export type PopupContentSizing = 'trigger' | 'content-fit' | 'full' | number;
 
 export interface PopupPositionerOptions {
-  /** @default 'bottom' */
+  /**
+   * The preferred side of the trigger. The content flips to the other side
+   * when there is no room (see `avoidCollisions`).
+   * @default 'bottom'
+   */
   placement?: PopupSide;
-  /** @default 'start' */
+  /**
+   * Where the content sits along the trigger's edge. Each component sets
+   * its own default.
+   */
   align?: PopupAlign;
-  /** @default 0 */
+  /**
+   * Distance from the trigger. Each component sets its own default.
+   */
   offset?: number;
-  /** @default 0 */
+  /**
+   * Distance along the trigger's edge
+   * @default 0
+   */
   alignOffset?: number;
-  /** @default true */
+  /**
+   * Keeps the content on screen: it flips to the other side, shifts along
+   * the edge and limits its size to the room that is left, above the
+   * keyboard included.
+   * @default true
+   */
   avoidCollisions?: boolean;
+  /**
+   * Space kept between the content and the screen's edges. Each component
+   * defaults to a margin plus the safe area.
+   */
   insets?: Insets;
-  /** @default 'content-fit' */
+  /**
+   * Width of the content: its own (`'content-fit'`), the trigger's
+   * (`'trigger'`), the screen's (`'full'`), or a number
+   * @default 'content-fit'
+   */
   width?: PopupContentSizing;
   /** See `PopupPositionInput.overlap` */
   overlap?: boolean;

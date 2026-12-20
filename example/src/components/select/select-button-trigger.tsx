@@ -46,11 +46,7 @@ export function SelectButtonTrigger({
       </Select.Trigger>
       <Select.Portal>
         <Select.Overlay />
-        <Select.Content
-          presentation="popover"
-          width="trigger"
-          offset={contentOffset}
-        >
+        <Select.Content width="trigger" offset={contentOffset}>
           <Select.ListLabel className="mb-2">
             {t`Choose a state`}
           </Select.ListLabel>

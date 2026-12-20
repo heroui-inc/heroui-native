@@ -15,7 +15,7 @@ import { Menu, SubMenu } from 'heroui-native';
   <Menu.Trigger>...</Menu.Trigger>
   <Menu.Portal>
     <Menu.Overlay />
-    <Menu.Content presentation="popover">
+    <Menu.Content>
       <Menu.Close />
       <Menu.Label>...</Menu.Label>
       <Menu.Group>
@@ -44,7 +44,7 @@ import { Menu, SubMenu } from 'heroui-native';
 - **Menu.Trigger**: Clickable element that toggles the menu visibility.
 - **Menu.Portal**: Renders menu content in a portal layer above other content. Its layer closes the menu on an outside press.
 - **Menu.Overlay**: Optional backdrop behind the content. Visual only: the menu closes on an outside press with or without it.
-- **Menu.Content**: Container for menu content with three presentations: a popover anchored to the trigger with collision handling, a dialog centered on the screen, or a bottom sheet.
+- **Menu.Content**: Container for menu content, shown as the presentation of the menu: a popover anchored to the trigger with collision handling, a dialog centered on the screen, or a bottom sheet. It takes the popover's props directly, the dialog's in `dialogProps` and the sheet's in `bottomSheetProps`.
 - **Menu.Close**: Close button that dismisses the menu when pressed.
 - **Menu.Label**: Non-interactive section heading text within the menu.
 - **Menu.Group**: Groups menu items with optional selection state (none, single, multiple).
@@ -69,7 +69,7 @@ The Menu component uses compound parts to create a floating context menu.
   <Menu.Trigger>...</Menu.Trigger>
   <Menu.Portal>
     <Menu.Overlay />
-    <Menu.Content presentation="popover" width={220}>
+    <Menu.Content width={220}>
       <Menu.Item>
         <Menu.ItemTitle>View Profile</Menu.ItemTitle>
       </Menu.Item>
@@ -90,7 +90,7 @@ Add secondary description text to menu items alongside titles.
   <Menu.Trigger>...</Menu.Trigger>
   <Menu.Portal>
     <Menu.Overlay />
-    <Menu.Content presentation="popover" width={260}>
+    <Menu.Content width={260}>
       <Menu.Item className="items-start">
         <View className="flex-1">
           <Menu.ItemTitle>New file</Menu.ItemTitle>
@@ -119,7 +119,7 @@ const [theme, setTheme] = useState<Set<MenuKey>>(() => new Set(['system']));
   <Menu.Trigger>...</Menu.Trigger>
   <Menu.Portal>
     <Menu.Overlay />
-    <Menu.Content presentation="popover" width={180}>
+    <Menu.Content width={180}>
       <Menu.Label>Appearance</Menu.Label>
       <Menu.Group
         selectionMode="single"
@@ -157,7 +157,7 @@ const [textStyles, setTextStyles] = useState<Set<MenuKey>>(
   <Menu.Trigger>...</Menu.Trigger>
   <Menu.Portal>
     <Menu.Overlay />
-    <Menu.Content presentation="popover" width={250}>
+    <Menu.Content width={250}>
       <Menu.Label>Text Style</Menu.Label>
       <Menu.Group
         selectionMode="multiple"
@@ -197,7 +197,7 @@ Place a `SubMenu` inside `Menu.Content` to open more items as a card over the me
   </Menu.Trigger>
   <Menu.Portal>
     <Menu.Overlay />
-    <Menu.Content presentation="popover" width={240}>
+    <Menu.Content width={240}>
       <Menu.Item>
         <Menu.ItemTitle>New Space</Menu.ItemTitle>
       </Menu.Item>
@@ -273,7 +273,7 @@ Use `variant="danger"` on a menu item for destructive actions.
   <Menu.Trigger>...</Menu.Trigger>
   <Menu.Portal>
     <Menu.Overlay />
-    <Menu.Content presentation="popover" width={220}>
+    <Menu.Content width={220}>
       <Menu.Item>
         <Menu.ItemTitle>Edit</Menu.ItemTitle>
       </Menu.Item>
@@ -308,10 +308,7 @@ An item fills with the `default` color (a 10% `danger` on the danger variant) an
 The content mounts with its hidden look while it is measured and placed, then moves to its open look: it fades in and grows from 0.9, out of its trigger. Closing moves it back. It carries `data-open` (`false` while it is measured and placed, and again while it closes), so the hidden look is a class:
 
 ```tsx
-<Menu.Content
-  presentation="popover"
-  className="data-[open=false]:scale-75 data-[open=false]:opacity-0"
->
+<Menu.Content className="data-[open=false]:scale-75 data-[open=false]:opacity-0">
   ...
 </Menu.Content>
 ```
@@ -320,13 +317,12 @@ The content mounts with its hidden look while it is measured and placed, then mo
 
 ```tsx
 // A bouncier entrance and exit
-<Menu.Content presentation="popover" animation={{ duration: 300, bounce: 0.2 }}>
+<Menu.Content animation={{ duration: 300, bounce: 0.2 }}>
   ...
 </Menu.Content>
 
 // A spring in, a quick curve out
 <Menu.Content
-  presentation="popover"
   animation={{
     entering: { duration: 300, bounce: 0.5 },
     exiting: { duration: 100, easing: 'ease-in' },
@@ -336,7 +332,7 @@ The content mounts with its hidden look while it is measured and placed, then mo
 </Menu.Content>
 
 // No motion
-<Menu.Content presentation="popover" animation={false}>
+<Menu.Content animation={false}>
   ...
 </Menu.Content>
 ```
@@ -344,12 +340,7 @@ The content mounts with its hidden look while it is measured and placed, then mo
 While a sub-menu card is open on top of it, the content carries `data-nested-open`: it scales to 0.95 and its rows fade. A `data-[nested-open=true]:` class replaces the scale:
 
 ```tsx
-<Menu.Content
-  presentation="popover"
-  className="data-[nested-open=true]:scale-90"
->
-  ...
-</Menu.Content>
+<Menu.Content className="data-[nested-open=true]:scale-90">...</Menu.Content>
 ```
 
 ### Placements
@@ -361,7 +352,7 @@ Control where the menu appears relative to the trigger. `placement` is the prefe
   <Menu.Trigger>...</Menu.Trigger>
   <Menu.Portal>
     <Menu.Overlay />
-    <Menu.Content presentation="popover" placement="right" width={200}>
+    <Menu.Content placement="right" width={200}>
       <Menu.Item>
         <Menu.ItemTitle>Option A</Menu.ItemTitle>
       </Menu.Item>
@@ -378,7 +369,7 @@ Control where the menu appears relative to the trigger. `placement` is the prefe
 When the content is limited to the room on screen, its items scroll inside it. Set `isScrollable={false}` when the content brings its own list.
 
 ```tsx
-<Menu.Content presentation="popover" width={240} isScrollable={false}>
+<Menu.Content width={240} isScrollable={false}>
   <FlatList
     data={options}
     renderItem={({ item }) => (
@@ -392,14 +383,14 @@ When the content is limited to the room on screen, its items scroll inside it. S
 
 ### BottomSheet Presentation
 
-Set `presentation="bottom-sheet"` on `Menu` to display menu content as a bottom sheet modal. On `Menu.Content` the same value selects the bottom sheet's props.
+Set `presentation="bottom-sheet"` on `Menu` to display menu content as a bottom sheet modal. The presentation is set on `Menu` only: `Menu.Content` is the same part in every presentation. The sheet's own props go in `bottomSheetProps`.
 
 ```tsx
 <Menu presentation="bottom-sheet">
   <Menu.Trigger>...</Menu.Trigger>
   <Menu.Portal>
     <Menu.Overlay />
-    <Menu.Content presentation="bottom-sheet">
+    <Menu.Content bottomSheetProps={{ detents: [0.5, 1] }}>
       <Menu.Item>
         <Menu.ItemTitle>Option A</Menu.ItemTitle>
       </Menu.Item>
@@ -411,16 +402,18 @@ Set `presentation="bottom-sheet"` on `Menu` to display menu content as a bottom 
 </Menu>
 ```
 
+The sheet has its own look: `className`, `style`, `background` and `animation` of `Menu.Content` do not reach it.
+
 ### Dialog Presentation
 
-Set `presentation="dialog"` on `Menu` to display menu content as a card centered on the screen. The card can be swiped away and stays clear of the keyboard.
+Set `presentation="dialog"` on `Menu` to display menu content as a card centered on the screen. The card can be swiped away and stays clear of the keyboard; `dialogProps` turns either off. The placement props (`placement`, `align`, `width` and the others) are ignored here.
 
 ```tsx
 <Menu presentation="dialog">
   <Menu.Trigger>...</Menu.Trigger>
   <Menu.Portal>
     <Menu.Overlay className="bg-black/40" />
-    <Menu.Content presentation="dialog">
+    <Menu.Content dialogProps={{ isSwipeable: false }}>
       <Menu.Item>
         <Menu.ItemTitle>Option A</Menu.ItemTitle>
       </Menu.Item>
@@ -430,6 +423,35 @@ Set `presentation="dialog"` on `Menu` to display menu content as a card centered
     </Menu.Content>
   </Menu.Portal>
 </Menu>
+```
+
+### Switching Presentation
+
+The presentation can come from a variable. `Menu.Content` carries the props of every presentation at once, and the one in use reads its own: here the popover takes `placement`, `align` and `width`, and the sheet takes `bottomSheetProps`.
+
+```tsx
+const { width } = useWindowDimensions();
+const presentation = width >= 768 ? 'popover' : 'bottom-sheet';
+
+<Menu presentation={presentation}>
+  <Menu.Trigger>...</Menu.Trigger>
+  <Menu.Portal>
+    <Menu.Overlay />
+    <Menu.Content
+      placement="bottom"
+      align="end"
+      width={220}
+      bottomSheetProps={{ detents: ['auto'] }}
+    >
+      <Menu.Item>
+        <Menu.ItemTitle>Option A</Menu.ItemTitle>
+      </Menu.Item>
+      <Menu.Item>
+        <Menu.ItemTitle>Option B</Menu.ItemTitle>
+      </Menu.Item>
+    </Menu.Content>
+  </Menu.Portal>
+</Menu>;
 ```
 
 ### Dismissal
@@ -453,7 +475,7 @@ Use `variant="dot"` on `Menu.ItemIndicator` to show a filled circle instead of a
   <Menu.Trigger>...</Menu.Trigger>
   <Menu.Portal>
     <Menu.Overlay />
-    <Menu.Content presentation="popover" width={180}>
+    <Menu.Content width={180}>
       <Menu.Group
         selectionMode="single"
         selectedKeys={alignment}
@@ -500,7 +522,7 @@ export default function MenuExample() {
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Overlay />
-        <Menu.Content presentation="popover" width={250}>
+        <Menu.Content width={250}>
           <Menu.Label className="mb-1">Text Style</Menu.Label>
           <Menu.Group
             selectionMode="multiple"
@@ -574,7 +596,6 @@ In the popover presentation `Menu.Content` also carries where it ended up: `data
 <Menu.Item className="data-[selected=true]:bg-accent-soft">...</Menu.Item>
 
 <Menu.Content
-  presentation="popover"
   className="data-[side=bottom]:rounded-t-xl data-[side=top]:rounded-b-xl"
 >
   ...
@@ -660,81 +681,96 @@ A view behind the content that dims or blurs the screen. It is visual only: pres
 
 The overlay's strength is its color: `className="bg-black/40"`. The fade runs on a view around the overlay, so `opacity-*` classes and `style` on the overlay still apply. In the dialog presentation the overlay also fades as the content is swiped away.
 
-### Menu.Content (Popover)
+### Menu.Content
 
-Props when the menu's `presentation` is `"popover"`. The content is a card anchored to the trigger. It grows from the trigger: the component sets the transform origin.
+The menu card. The `presentation` of `Menu` decides how it is shown: a card anchored to the trigger (`"popover"`), a card centered on the screen (`"dialog"`) or a native sheet (`"bottom-sheet"`). The props below are passed directly on `Menu.Content`. Props that only the dialog takes go in [`dialogProps`](#dialogprops), and the sheet's own props in [`bottomSheetProps`](#bottomsheetprops).
 
-| prop              | type                                             | default                      | description                                                                                                                                                               |
-| ----------------- | ------------------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`        | `React.ReactNode`                                | -                            | The menu content                                                                                                                                                          |
-| `presentation`    | `'popover'`                                      | -                            | Optional: selects this set of props. The presentation itself is set on `Menu`                                                                                             |
-| `placement`       | `'top' \| 'bottom' \| 'left' \| 'right'`         | `'bottom'`                   | The preferred side of the trigger                                                                                                                                         |
-| `align`           | `'start' \| 'center' \| 'end'`                   | `'center'`                   | Alignment of the menu relative to the trigger                                                                                                                             |
-| `avoidCollisions` | `boolean`                                        | `true`                       | Whether the content flips to the other side when there is no room, shifts along the edge and limits its height to the room on screen                                      |
-| `offset`          | `number`                                         | `9`                          | Distance from the trigger element in pixels                                                                                                                               |
-| `alignOffset`     | `number`                                         | `0`                          | Offset along the alignment axis in pixels                                                                                                                                 |
-| `insets`          | `{ top?, bottom?, left?, right? }`               | `12` plus the safe area      | Space kept between the content and the screen edges                                                                                                                       |
-| `width`           | `'content-fit' \| 'trigger' \| 'full' \| number` | `'content-fit'`              | Content width sizing strategy                                                                                                                                             |
-| `background`      | `React.ReactNode`                                | `<Menu.ContentBackground />` | Background layer behind the content. The default follows the library theme; `null` removes it                                                                             |
-| `isScrollable`    | `boolean`                                        | `true`                       | Whether the items scroll inside the content when it is limited to the room on screen. Set `false` when the content brings its own list                                    |
-| `className`       | `string`                                         | -                            | Classes for the content container. It carries `data-open` (`false` while it is measured and placed and while it closes), `data-side`, `data-align` and `data-nested-open` |
-| `style`           | `ViewStyle`                                      | -                            | Raw override: wins over className and the content's own motion                                                                                                            |
-| `animation`       | `MenuContentAnimation`                           | -                            | How the content enters, exits and moves behind a sub-menu card                                                                                                            |
-| `...ViewProps`    | `ViewProps`                                      | -                            | All standard React Native View props are supported                                                                                                                        |
+| prop                      | type                                               | default                      | description                                                                                                                                                                                                                                  |
+| ------------------------- | -------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`                | `React.ReactNode`                                  | -                            | The menu content                                                                                                                                                                                                                             |
+| `placement`               | `'top' \| 'bottom' \| 'left' \| 'right'`           | `'bottom'`                   | The preferred side of the trigger. Popover presentation only                                                                                                                                                                                 |
+| `align`                   | `'start' \| 'center' \| 'end'`                     | `'center'`                   | Alignment of the menu relative to the trigger. Popover presentation only                                                                                                                                                                     |
+| `avoidCollisions`         | `boolean`                                          | `true`                       | Whether the content flips to the other side when there is no room, shifts along the edge and limits its height to the room on screen. Popover presentation only                                                                              |
+| `offset`                  | `number`                                           | `9`                          | Distance from the trigger element in pixels. Popover presentation only                                                                                                                                                                       |
+| `alignOffset`             | `number`                                           | `0`                          | Offset along the alignment axis in pixels. Popover presentation only                                                                                                                                                                         |
+| `insets`                  | `{ top?, bottom?, left?, right? }`                 | `12` plus the safe area      | Space kept between the content and the screen edges. Popover presentation only                                                                                                                                                               |
+| `width`                   | `'content-fit' \| 'trigger' \| 'full' \| number`   | `'content-fit'`              | Content width sizing strategy. Popover presentation only                                                                                                                                                                                     |
+| `minMainSize`             | `number`                                           | `132`                        | The least room worth shrinking into. With less on both sides, the content covers its trigger. Popover presentation only                                                                                                                      |
+| `disablePositioningStyle` | `boolean`                                          | `false`                      | Leaves the placement to your own `style`. Popover presentation only                                                                                                                                                                          |
+| `background`              | `React.ReactNode`                                  | `<Menu.ContentBackground />` | Background layer behind the content. The default follows the library theme; `null` removes it. Popover and dialog presentations                                                                                                              |
+| `isScrollable`            | `boolean`                                          | `true`                       | Whether the items scroll inside the content when it is limited to the room on screen. Set `false` when the content brings its own list. Popover and dialog presentations                                                                     |
+| `className`               | `string`                                           | -                            | Classes for the content container. It carries `data-open` (`false` while it is measured and placed and while it closes) and, in the popover presentation, `data-side`, `data-align` and `data-nested-open`. Popover and dialog presentations |
+| `style`                   | `ViewStyle`                                        | -                            | Raw override: wins over className and the content's own motion. Popover and dialog presentations                                                                                                                                             |
+| `animation`               | `MenuContentAnimation`                             | -                            | How the content enters, exits and moves behind a sub-menu card. Popover and dialog presentations                                                                                                                                             |
+| `dialogProps`             | `MenuContentDialogProps`                           | -                            | Props that apply only in the dialog presentation, see [`dialogProps`](#dialogprops)                                                                                                                                                          |
+| `bottomSheetProps`        | `MenuContentBottomSheetProps`                      | -                            | Props that apply only in the bottom-sheet presentation, see [`bottomSheetProps`](#bottomsheetprops)                                                                                                                                          |
+| `render`                  | `ReactElement \| ((props, state) => ReactElement)` | -                            | Replaces the element this part renders; its children stay on the part. Popover and dialog presentations                                                                                                                                      |
+| `...ViewProps`            | `ViewProps`                                        | -                            | All standard React Native View props are supported. Popover and dialog presentations                                                                                                                                                         |
 
-With too little room on both sides of the trigger, the content covers the trigger. The space above the keyboard counts as the room on screen.
+Each group is typed exactly: a dialog prop written directly on `Menu.Content`, or a sheet prop inside `dialogProps`, is a type error.
+
+In the popover presentation the content is a card anchored to the trigger. It grows from the trigger: the component sets the transform origin. With too little room on both sides of the trigger, the content covers the trigger. The space above the keyboard counts as the room on screen.
+
+In the dialog presentation the content is a card centered on the screen. The placement props are ignored.
+
+In the bottom-sheet presentation only `children` and `bottomSheetProps` are used. The sheet has its own look: `className`, `style`, `background` and `animation` of the content do not reach it.
 
 `Menu.ContentBackground` is an absolute-fill view behind the content. With no children, the active library theme decides the layer: a `GlassView` blur under the `glass` theme, nothing under other themes. Wrap custom content in it to keep the fill and the clipping to the content's corners.
 
+#### dialogProps
+
+Props of the dialog presentation (`MenuContentDialogProps`). They apply when `Menu` has `presentation="dialog"`.
+
+| prop            | type      | default | description                                                                                                                                                                                 |
+| --------------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isSwipeable`   | `boolean` | `true`  | Whether the content can be swiped away. A menu with `isDismissable={false}` cannot be swiped, and neither can one whose motion is off (`animation={false}`, `"disable-all"`, Reduce Motion) |
+| `avoidKeyboard` | `boolean` | `true`  | Whether the content moves up to stay clear of the keyboard, and limits its height to the space above it                                                                                     |
+
+The swipe follows the finger, then continues with the release speed; [useMenuAnimation](#usemenuanimation) returns it as shared values.
+
+```tsx
+<Menu.Content dialogProps={{ isSwipeable: false, avoidKeyboard: false }}>
+  ...
+</Menu.Content>
+```
+
+#### bottomSheetProps
+
+Props of the bottom-sheet presentation (`MenuContentBottomSheetProps`): the sheet's own props. They apply when `Menu` has `presentation="bottom-sheet"`.
+
+| prop                        | type                                 | default    | description                                                                                                             |
+| --------------------------- | ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `detents`                   | `('auto' \| 'peek' \| number)[]`     | `['auto']` | Sizes the sheet can rest at, smallest first, up to 3                                                                    |
+| `contentContainerClassName` | `string`                             | -          | Additional CSS classes for the content container                                                                        |
+| `className`                 | `string`                             | -          | Classes for the sheet's content view (see `BottomSheet`); the sheet's color is `backgroundClassName`                    |
+| `scrollableRef`             | `RefObject<ScrollViewInstance \| …>` | -          | Ref of a scroll view inside the sheet                                                                                   |
+| `ref`                       | `Ref<BottomSheetRef>`                | -          | Ref to the sheet                                                                                                        |
+| `...BottomSheetProps`       | `BottomSheetProps`                   | -          | All [`BottomSheet`](../bottom-sheet/bottom-sheet.md) props except `name`, `children` and TrueSheet's own `presentation` |
+
+The sheet is presented when the Menu opens and dismissed when it closes. Dismissing the sheet natively (dragging it down, tapping the dimmed area, Android back) closes the Menu. Requires `@lodev09/react-native-true-sheet`.
+
+```tsx
+<Menu.Content
+  bottomSheetProps={{ detents: [0.5, 1], contentContainerClassName: 'px-4' }}
+>
+  ...
+</Menu.Content>
+```
+
 #### MenuContentAnimation
 
-How the content enters and exits, and scales behind an open sub-menu card. The entrance and the exit are transitions between the content's `data-[open=false]:` and `data-[open=true]:` looks, so classes set the looks and `animation` times the change.
+How the content enters and exits in the popover and dialog presentations, and scales behind an open sub-menu card. The entrance and the exit are transitions between the content's `data-[open=false]:` and `data-[open=true]:` looks, so classes set the looks and `animation` times the change.
 
 - `undefined`: default motion
 - `false`: the content appears and disappears at once
 - `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the entrance and the exit, plus the keys below
 
-| property    | animates                                                      | default (popover presentation)                                                             |
-| ----------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `opacity`   | The fade                                                      | `{ duration: 150, easing: 'ease-out' }`                                                    |
-| `transform` | The growth from the trigger; the scale behind a sub-menu card | `{ duration: 300, bounce: 0.1 }` entering, `{ duration: 150, easing: 'ease-out' }` exiting |
-| `entering`  | A timing for the entrance only                                | -                                                                                          |
-| `exiting`   | A timing for the exit only                                    | -                                                                                          |
-
-### Menu.Content (Dialog)
-
-Props when the menu's `presentation` is `"dialog"`. The content is a card centered on the screen. It can be swiped away and stays clear of the keyboard.
-
-| prop            | type                   | default                      | description                                                                                                                                                                                 |
-| --------------- | ---------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`      | `React.ReactNode`      | -                            | The menu content                                                                                                                                                                            |
-| `presentation`  | `'dialog'`             | -                            | Selects the dialog's props (required for them). The presentation itself is set on `Menu`                                                                                                    |
-| `isSwipeable`   | `boolean`              | `true`                       | Whether the content can be swiped away. A menu with `isDismissable={false}` cannot be swiped, and neither can one whose motion is off (`animation={false}`, `"disable-all"`, Reduce Motion) |
-| `avoidKeyboard` | `boolean`              | `true`                       | Whether the content moves up to stay clear of the keyboard, and limits its height to the space above it                                                                                     |
-| `background`    | `React.ReactNode`      | `<Menu.ContentBackground />` | Background layer behind the content. The default follows the library theme; `null` removes it                                                                                               |
-| `isScrollable`  | `boolean`              | `true`                       | Whether the items scroll inside the content when it is limited to the room on screen. Set `false` when the content brings its own list                                                      |
-| `className`     | `string`               | -                            | Classes for the content container. It carries `data-open`: `data-[open=false]:` classes are its hidden look                                                                                 |
-| `style`         | `ViewStyle`            | -                            | Raw override: wins over className and the content's own motion                                                                                                                              |
-| `animation`     | `MenuContentAnimation` | -                            | How the content enters and exits                                                                                                                                                            |
-| `...ViewProps`  | `ViewProps`            | -                            | All standard React Native View props are supported                                                                                                                                          |
-
-`animation` is a [MenuContentAnimation](#menucontentanimation). In the dialog presentation the entrance takes `{ duration: 200, easing: 'ease-out' }` and the exit `{ duration: 150, easing: 'ease-in' }`, for both `opacity` and `transform`. The swipe follows the finger, then continues with the release speed; [useMenuAnimation](#usemenuanimation) returns it as shared values.
-
-### Menu.Content (BottomSheet)
-
-Props when the menu's `presentation` is `"bottom-sheet"`.
-
-| prop                        | type                                 | default    | description                                                                                                 |
-| --------------------------- | ------------------------------------ | ---------- | ----------------------------------------------------------------------------------------------------------- |
-| `children`                  | `ReactNode`                          | -          | The bottom sheet content                                                                                    |
-| `presentation`              | `'bottom-sheet'`                     | -          | Selects the bottom sheet's props (required for them). The presentation itself is set on `Menu`              |
-| `detents`                   | `('auto' \| 'peek' \| number)[]`     | `['auto']` | Sizes the sheet can rest at, smallest first, up to 3                                                        |
-| `contentContainerClassName` | `string`                             | -          | Additional CSS classes for the content container                                                            |
-| `className`                 | `string`                             | -          | Classes for the sheet's content view (see `BottomSheet`); the sheet's color is `backgroundClassName`        |
-| `scrollableRef`             | `RefObject<ScrollViewInstance \| …>` | -          | Ref of a scroll view inside the sheet                                                                       |
-| `...BottomSheetProps`       | `BottomSheetProps`                   | -          | All [`BottomSheet`](../bottom-sheet/bottom-sheet.md) props except `name` and TrueSheet's own `presentation` |
-
-The sheet is presented when the Menu opens and dismissed when it closes. Dismissing the sheet natively (dragging it down, tapping the dimmed area, Android back) closes the Menu. Requires `@lodev09/react-native-true-sheet`.
+| property    | animates                                     | default (popover presentation)                                                             | default (dialog presentation)                                                                    |
+| ----------- | -------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `opacity`   | The fade                                     | `{ duration: 150, easing: 'ease-out' }`                                                    | `{ duration: 200, easing: 'ease-out' }` entering, `{ duration: 150, easing: 'ease-in' }` exiting |
+| `transform` | The growth; the scale behind a sub-menu card | `{ duration: 300, bounce: 0.1 }` entering, `{ duration: 150, easing: 'ease-out' }` exiting | `{ duration: 200, easing: 'ease-out' }` entering, `{ duration: 150, easing: 'ease-in' }` exiting |
+| `entering`  | A timing for the entrance only               | -                                                                                          | -                                                                                                |
+| `exiting`   | A timing for the exit only                   | -                                                                                          | -                                                                                                |
 
 ### Menu.Close
 

@@ -59,7 +59,7 @@ const contentBottomSheet = tv({
 });
 
 /**
- * @note When Menu.Content uses `presentation="bottom-sheet"`, it uses `bottomSheetClassNames`
+ * @note In the bottom-sheet presentation Menu.Content uses `bottomSheetClassNames`
  * from `../bottom-sheet/bottom-sheet.styles` instead of `menuClassNames.content`.
  */
 

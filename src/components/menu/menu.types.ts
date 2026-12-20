@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { TextProps, ViewProps } from 'react-native';
 import type {
   Motion,
@@ -25,6 +25,7 @@ import type {
   PopupRootProps,
   PopupTriggerRef,
 } from '../../primitives/popup';
+import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
 import type { CloseButtonProps } from '../close-button/close-button.types';
 
 /**
@@ -116,78 +117,77 @@ export type MenuTriggerAnimation = PopupTriggerAnimation;
  */
 export type MenuContentAnimation = PopupPresenceAnimation;
 
-/** What every presentation of the menu content takes */
-interface MenuContentListProps {
+/**
+ * Props of the dialog presentation, passed as `dialogProps`
+ */
+export interface MenuContentDialogProps
+  extends Pick<PopupDialogContentProps, 'isSwipeable' | 'avoidKeyboard'> {}
+
+/**
+ * Props of the bottom-sheet presentation, passed as `bottomSheetProps`: the
+ * sheet's own props
+ */
+export interface MenuContentBottomSheetProps
+  extends Omit<BaseBottomSheetContentProps, 'children'> {
+  /** Ref to the sheet */
+  ref?: Ref<BottomSheetRef>;
+}
+
+/**
+ * Menu Content component props. The presentation is set on `Menu`; the
+ * content takes the props of the popover presentation directly, and those
+ * of the other two in `dialogProps` and `bottomSheetProps`.
+ */
+export interface MenuContentProps
+  extends Omit<
+    PopupAnchoredContentProps,
+    | 'base'
+    | 'overlap'
+    | 'overlapX'
+    | 'enterDefaults'
+    | 'exitDefaults'
+    | 'dimWhenNested'
+  > {
   /**
    * Background layer rendered behind the content. Defaults to
    * `<Menu.ContentBackground />`, which follows the library theme; `null`
-   * removes it.
+   * removes it. Used in the popover and dialog presentations.
    */
   background?: ReactNode;
   /**
    * Whether the items scroll inside the content when it is limited to the
-   * room on screen. Set `false` when the content brings its own list.
+   * room on screen, in the popover and dialog presentations. Set `false`
+   * when the content brings its own list.
    * @default true
    */
   isScrollable?: boolean;
-}
-
-/**
- * Menu Content props for the 'popover' presentation
- */
-export interface MenuContentPopoverProps
-  extends Omit<
-      PopupAnchoredContentProps,
-      | 'base'
-      | 'overlap'
-      | 'overlapX'
-      | 'enterDefaults'
-      | 'exitDefaults'
-      | 'dimWhenNested'
-    >,
-    MenuContentListProps {
   /**
-   * Selects this set of props. The presentation itself is set on `Menu`.
-   */
-  presentation?: 'popover';
-  /**
-   * Motion of the content's entrance and exit. The content carries
-   * `data-open`: `data-[open=false]:` classes are its hidden look.
+   * Motion of the content's entrance and exit, in the popover and dialog
+   * presentations. The content carries `data-open`: `data-[open=false]:`
+   * classes are its hidden look.
    */
   animation?: MenuContentAnimation;
-}
-
-/**
- * Menu Content props for the 'dialog' presentation
- */
-export interface MenuContentDialogProps
-  extends Omit<PopupDialogContentProps, 'base'>,
-    MenuContentListProps {
   /**
-   * Selects the dialog's props. The presentation itself is set on `Menu`.
+   * Props that apply only when `Menu` has `presentation="dialog"`
    */
-  presentation: 'dialog';
-}
-
-/**
- * Menu Content props for the 'bottom-sheet' presentation
- */
-export interface MenuContentBottomSheetProps
-  extends BaseBottomSheetContentProps {
+  dialogProps?: MenuContentDialogProps;
   /**
-   * Selects the bottom sheet's props. The presentation itself is set on
-   * `Menu`.
+   * Props that apply only when `Menu` has `presentation="bottom-sheet"`.
+   * The sheet has its own look: `className`, `style`, `background` and
+   * `animation` of the content do not reach it.
    */
-  presentation: 'bottom-sheet';
+  bottomSheetProps?: MenuContentBottomSheetProps;
+  /**
+   * @deprecated Set `presentation` on `Menu`. Here it does nothing.
+   */
+  presentation?: MenuPresentation;
 }
 
 /**
- * Menu Content component props
+ * @deprecated Use {@link MenuContentProps}: the content has one set of
+ * props.
  */
-export type MenuContentProps =
-  | MenuContentPopoverProps
-  | MenuContentDialogProps
-  | MenuContentBottomSheetProps;
+export type MenuContentPopoverProps = MenuContentProps;
 
 /**
  * Return type for the useMenu hook

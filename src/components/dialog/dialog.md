@@ -435,6 +435,18 @@ const style = useAnimatedStyle(() => ({
 
 With `fullWindow`, the overlay sits above the app while the dialog is open, so the React Native element inspector can't select elements behind it. Close the dialog to inspect the screen.
 
+### Inputs Inside a Dialog Opened From a Scroll View
+
+The dialog's content stays a React child of the screen it is written in. If that screen is a `ScrollView` or a list, React Native's rule for scroll views applies inside the dialog too: while the keyboard is up, the first press on anything that is not a text input only dismisses the keyboard. A press on the close button or on an item then needs a second press.
+
+Set `keyboardShouldPersistTaps="handled"` on that scroll view:
+
+```tsx
+<ScrollView keyboardShouldPersistTaps="handled">
+  {/* the screen, with the Dialog somewhere inside */}
+</ScrollView>
+```
+
 ### Native Modal
 
 Inside a screen presented as a native modal (`presentation: 'modal' | 'formSheet' | 'pageSheet'`) or a React Native `<Modal>`, wrap the screen's root with `PortalScope`. The dialog then renders inside the modal, above its content. Without it the dialog renders in the app root, behind the modal.

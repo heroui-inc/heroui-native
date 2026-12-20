@@ -28,6 +28,7 @@ import {
   type MotionLayer,
 } from '../../helpers/internal/motion';
 import {
+  omitPositionerProps,
   PopupAnchoredContent,
   PopupDialogContent,
   PopupOverlay,
@@ -47,11 +48,11 @@ import {
   createContext as createInternalContext,
   toDataAttributes,
 } from '../../helpers/internal/utils';
+import type { PopupPositionerOptions } from '../../primitives/popup';
 import * as PopupPrimitives from '../../primitives/popup';
 import { composeRefs } from '../../primitives/render';
 import * as SelectPrimitives from '../../primitives/select';
 import * as SelectPrimitivesTypes from '../../primitives/select/select.types';
-import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
 import { CloseButton } from '../close-button';
 import {
   DEFAULT_ALIGN_OFFSET,
@@ -68,7 +69,6 @@ import type {
   SelectContentBackgroundProps,
   SelectContentBottomSheetProps,
   SelectContentDialogProps,
-  SelectContentPopoverProps,
   SelectContentProps,
   SelectItemDescriptionProps,
   SelectItemIndicatorProps,
@@ -115,6 +115,12 @@ function useSelect(): UseSelectReturn {
 const useSelectAnimation = usePopupSwipeValues;
 
 const useSelectItem = SelectPrimitives.useItemContext;
+
+/** The content's own props, without the groups of the other presentations */
+type SelectContentCardProps = Omit<
+  SelectContentProps,
+  'dialogProps' | 'bottomSheetProps' | 'presentation'
+> & { ref?: React.Ref<ViewRef> };
 
 /** Where the selected item is, so the list opens with it in view */
 const [SelectScrollProvider, useSelectScroll] = createInternalContext<{
@@ -419,9 +425,8 @@ function SelectContentPopover({
   children,
   background,
   isScrollable = true,
-  presentation: _presentation,
   ...props
-}: SelectContentPopoverProps & { ref?: React.Ref<ViewRef> }) {
+}: SelectContentCardProps) {
   const safeAreaInsets = useSafeAreaInsets();
 
   const insets = useMemo(
@@ -447,7 +452,7 @@ function SelectContentPopover({
   return (
     <PopupAnchoredContent
       ref={ref}
-      role="list"
+      role="dialog"
       placement={placement}
       align={align}
       offset={offset}
@@ -468,20 +473,13 @@ function SelectContentPopover({
 // --------------------------------------------------
 
 function SelectContentBottomSheet({
-  ref,
   children,
-  presentation: _presentation,
   ...props
-}: SelectContentBottomSheetProps & { ref?: React.Ref<BottomSheetRef> }) {
+}: SelectContentBottomSheetProps & { children?: ReactNode }) {
   const { isOpen, onOpenChange } = usePopupState();
 
   return (
-    <PopupSheetContent
-      ref={ref}
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
-      {...props}
-    >
+    <PopupSheetContent isOpen={isOpen} onOpenChange={onOpenChange} {...props}>
       {children}
     </PopupSheetContent>
   );
@@ -498,9 +496,9 @@ function SelectContentDialog({
   children,
   background,
   isScrollable = false,
-  presentation: _presentation,
   ...props
-}: SelectContentDialogProps & { ref?: React.Ref<ViewRef> }) {
+}: Omit<SelectContentCardProps, keyof PopupPositionerOptions> &
+  SelectContentDialogProps) {
   const store = PopupPrimitives.usePopupStore();
 
   const { wrapper, content } = selectClassNames.dialogContent();
@@ -526,9 +524,9 @@ function SelectContentDialog({
     >
       <PopupDialogContent
         ref={ref}
-        role="list"
+        role="dialog"
         className={contentClassName}
-        style={[styles?.content, style]}
+        style={styles?.content ? [styles.content, style] : style}
         base={selectStyleSheet.contentContainer}
         aria-labelledby={`${store.nativeID}_label`}
         {...props}
@@ -544,43 +542,35 @@ function SelectContentDialog({
 
 // --------------------------------------------------
 
-function SelectContent(
-  props: SelectContentProps & { ref?: React.Ref<ViewRef | BottomSheetRef> }
-) {
+/**
+ * The content, as the presentation set on `Select` shows it. Its own props
+ * are those of the popover presentation; `dialogProps` and `bottomSheetProps`
+ * hold what only the other two take.
+ */
+function SelectContent({
+  dialogProps,
+  bottomSheetProps,
+  presentation: _presentation,
+  ...props
+}: SelectContentProps & { ref?: React.Ref<ViewRef> }) {
   const store = PopupPrimitives.usePopupStore();
   const presentation = useSignal(store.config, (config) => config.presentation);
 
-  if (__DEV__) {
-    if (props.presentation && props.presentation !== presentation) {
-      console.warn(
-        `Select.Content: presentation="${props.presentation}" does not match the presentation of Select ("${presentation}"). Set it on Select; on Select.Content it only selects the props.`
-      );
-    }
-  }
-
   if (presentation === 'bottom-sheet') {
     return (
-      <SelectContentBottomSheet
-        {...(props as SelectContentBottomSheetProps & {
-          ref?: React.Ref<BottomSheetRef>;
-        })}
-      />
+      <SelectContentBottomSheet {...bottomSheetProps}>
+        {props.children}
+      </SelectContentBottomSheet>
     );
   }
 
   if (presentation === 'dialog') {
     return (
-      <SelectContentDialog
-        {...(props as SelectContentDialogProps & { ref?: React.Ref<ViewRef> })}
-      />
+      <SelectContentDialog {...omitPositionerProps(props)} {...dialogProps} />
     );
   }
 
-  return (
-    <SelectContentPopover
-      {...(props as SelectContentPopoverProps & { ref?: React.Ref<ViewRef> })}
-    />
-  );
+  return <SelectContentPopover {...props} />;
 }
 
 // --------------------------------------------------
@@ -883,8 +873,9 @@ SelectListLabel.displayName = DISPLAY_NAME.LIST_LABEL;
  *
  * @component Select.ItemDescription - Optional description text for items with muted styling.
  *
- * Props flow from Select to sub-components via context (placement, align, offset, value, etc.).
- * The select automatically positions itself relative to the trigger element.
+ * The value and the open state reach the parts through context. The presentation is
+ * set on Select; Select.Content takes the popover props directly and those of the
+ * other presentations in `dialogProps` and `bottomSheetProps`.
  *
  * @see Full documentation: https://heroui.com/docs/native/components/select
  */

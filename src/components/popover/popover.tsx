@@ -1,4 +1,4 @@
-import { useMemo, type Ref } from 'react';
+import { useMemo, type ReactNode, type Ref } from 'react';
 import type { GestureResponderEvent, StyleProp, ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,6 +6,7 @@ import { withUniwind } from 'uniwind';
 import { HeroText, ThemeBackground } from '../../helpers/internal/components';
 import { PopupSheetContent } from '../../helpers/internal/components/popup-sheet-content';
 import {
+  omitPositionerProps,
   PopupAnchoredContent,
   PopupDialogContent,
   PopupOverlay,
@@ -21,8 +22,8 @@ import type {
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
+import type { PopupPositionerOptions } from '../../primitives/popup';
 import * as PopupPrimitives from '../../primitives/popup';
-import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
 import { CloseButton } from '../close-button';
 import { ArrowSvg } from './arrow-svg';
 import {
@@ -38,7 +39,6 @@ import type {
   PopoverContentBackgroundProps,
   PopoverContentBottomSheetProps,
   PopoverContentDialogProps,
-  PopoverContentPopoverProps,
   PopoverContentProps,
   PopoverDescriptionProps,
   PopoverOverlayProps,
@@ -69,6 +69,12 @@ const StyledArrowSvg = withUniwind(ArrowSvg, {
   fill: { fromClassName: 'fillClassName', styleProperty: 'accentColor' },
   stroke: { fromClassName: 'strokeClassName', styleProperty: 'accentColor' },
 });
+
+/** The content's own props, without the groups of the other presentations */
+type PopoverContentCardProps = Omit<
+  PopoverContentProps,
+  'dialogProps' | 'bottomSheetProps' | 'presentation'
+> & { ref?: Ref<ViewRef> };
 
 /** Closest the arrow gets to the content's corners */
 const ARROW_EDGE_INSET = 12;
@@ -162,9 +168,8 @@ function PopoverContentPopover({
   className,
   children,
   background,
-  presentation: _presentation,
   ...props
-}: PopoverContentPopoverProps & { ref?: Ref<ViewRef> }) {
+}: PopoverContentCardProps) {
   const safeAreaInsets = useSafeAreaInsets();
 
   const insets = useMemo(
@@ -212,9 +217,9 @@ function PopoverContentDialog({
   className,
   children,
   background,
-  presentation: _presentation,
   ...props
-}: PopoverContentDialogProps) {
+}: Omit<PopoverContentCardProps, keyof PopupPositionerOptions> &
+  PopoverContentDialogProps) {
   const contentClassName = popoverClassNames.content({ className });
 
   const backgroundElement =
@@ -235,20 +240,13 @@ function PopoverContentDialog({
 // --------------------------------------------------
 
 function PopoverContentBottomSheet({
-  ref,
   children,
-  presentation: _presentation,
   ...props
-}: PopoverContentBottomSheetProps & { ref?: Ref<BottomSheetRef> }) {
+}: PopoverContentBottomSheetProps & { children?: ReactNode }) {
   const { isOpen, onOpenChange } = usePopover();
 
   return (
-    <PopupSheetContent
-      ref={ref}
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
-      {...props}
-    >
+    <PopupSheetContent isOpen={isOpen} onOpenChange={onOpenChange} {...props}>
       {children}
     </PopupSheetContent>
   );
@@ -256,39 +254,35 @@ function PopoverContentBottomSheet({
 
 // --------------------------------------------------
 
-function PopoverContent(
-  props: PopoverContentProps & { ref?: Ref<ViewRef | BottomSheetRef> }
-) {
+/**
+ * The content, as the presentation set on `Popover` shows it. Its own props
+ * are those of the popover presentation; `dialogProps` and `bottomSheetProps`
+ * hold what only the other two take.
+ */
+function PopoverContent({
+  dialogProps,
+  bottomSheetProps,
+  presentation: _presentation,
+  ...props
+}: PopoverContentProps & { ref?: Ref<ViewRef> }) {
   const store = PopupPrimitives.usePopupStore();
   const presentation = useSignal(store.config, (config) => config.presentation);
 
-  if (__DEV__) {
-    if (props.presentation && props.presentation !== presentation) {
-      console.warn(
-        `Popover.Content: presentation="${props.presentation}" does not match the presentation of Popover ("${presentation}"). Set it on Popover; on Popover.Content it only selects the props.`
-      );
-    }
-  }
-
   if (presentation === 'bottom-sheet') {
     return (
-      <PopoverContentBottomSheet
-        {...(props as PopoverContentBottomSheetProps & {
-          ref?: Ref<BottomSheetRef>;
-        })}
-      />
+      <PopoverContentBottomSheet {...bottomSheetProps}>
+        {props.children}
+      </PopoverContentBottomSheet>
     );
   }
 
   if (presentation === 'dialog') {
-    return <PopoverContentDialog {...(props as PopoverContentDialogProps)} />;
+    return (
+      <PopoverContentDialog {...omitPositionerProps(props)} {...dialogProps} />
+    );
   }
 
-  return (
-    <PopoverContentPopover
-      {...(props as PopoverContentPopoverProps & { ref?: Ref<ViewRef> })}
-    />
-  );
+  return <PopoverContentPopover {...props} />;
 }
 
 // --------------------------------------------------

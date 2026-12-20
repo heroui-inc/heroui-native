@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { StyleProp, TextProps, ViewProps, ViewStyle } from 'react-native';
 import type { MotionDisableAllAnimation } from '../../helpers/internal/motion';
 import type {
@@ -19,6 +19,7 @@ import type {
   PopupRootProps,
   PopupTriggerRef,
 } from '../../primitives/popup';
+import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
 import type { CloseButtonProps } from '../close-button/close-button.types';
 
 /**
@@ -101,9 +102,27 @@ export type PopoverContentBackgroundProps = ViewProps & {
 export type PopoverContentAnimation = PopupPresenceAnimation;
 
 /**
- * Popover Content props for the 'popover' presentation
+ * Props of the dialog presentation, passed as `dialogProps`
  */
-export interface PopoverContentPopoverProps
+export interface PopoverContentDialogProps
+  extends Pick<PopupDialogContentProps, 'isSwipeable' | 'avoidKeyboard'> {}
+
+/**
+ * Props of the bottom-sheet presentation, passed as `bottomSheetProps`: the
+ * sheet's own props
+ */
+export interface PopoverContentBottomSheetProps
+  extends Omit<BaseBottomSheetContentProps, 'children'> {
+  /** Ref to the sheet */
+  ref?: Ref<BottomSheetRef>;
+}
+
+/**
+ * Popover Content component props. The presentation is set on `Popover`;
+ * the content takes the props of the popover presentation directly, and
+ * those of the other two in `dialogProps` and `bottomSheetProps`.
+ */
+export interface PopoverContentProps
   extends Omit<
     PopupAnchoredContentProps,
     | 'base'
@@ -114,59 +133,32 @@ export interface PopoverContentPopoverProps
     | 'dimWhenNested'
   > {
   /**
-   * Selects this set of props. The presentation itself is set on
-   * `Popover`.
-   */
-  presentation?: 'popover';
-  /**
    * Background layer rendered behind the content. Defaults to
    * `<Popover.ContentBackground />`, which follows the library theme;
-   * `null` removes it.
+   * `null` removes it. Used in the popover and dialog presentations.
    */
   background?: ReactNode;
   /**
-   * Motion of the content's entrance and exit. The content carries
-   * `data-open`: `data-[open=false]:` classes are its hidden look.
+   * Motion of the content's entrance and exit, in the popover and dialog
+   * presentations. The content carries `data-open`: `data-[open=false]:`
+   * classes are its hidden look.
    */
   animation?: PopoverContentAnimation;
-}
-
-/**
- * Popover Content props for the 'dialog' presentation
- */
-export interface PopoverContentDialogProps
-  extends Omit<PopupDialogContentProps, 'base'> {
   /**
-   * Selects the dialog's props. The presentation itself is set on
-   * `Popover`.
+   * Props that apply only when `Popover` has `presentation="dialog"`
    */
-  presentation: 'dialog';
+  dialogProps?: PopoverContentDialogProps;
   /**
-   * Background layer rendered behind the content. Defaults to
-   * `<Popover.ContentBackground />`; `null` removes it.
+   * Props that apply only when `Popover` has `presentation="bottom-sheet"`.
+   * The sheet has its own look: `className`, `style`, `background` and
+   * `animation` of the content do not reach it.
    */
-  background?: ReactNode;
-}
-
-/**
- * Popover Content props for the 'bottom-sheet' presentation
- */
-export interface PopoverContentBottomSheetProps
-  extends BaseBottomSheetContentProps {
+  bottomSheetProps?: PopoverContentBottomSheetProps;
   /**
-   * Selects the bottom sheet's props. The presentation itself is set on
-   * `Popover`.
+   * @deprecated Set `presentation` on `Popover`. Here it does nothing.
    */
-  presentation: 'bottom-sheet';
+  presentation?: PopoverPresentation;
 }
-
-/**
- * Popover Content component props
- */
-export type PopoverContentProps =
-  | PopoverContentPopoverProps
-  | PopoverContentDialogProps
-  | PopoverContentBottomSheetProps;
 
 /**
  * Popover Close component props

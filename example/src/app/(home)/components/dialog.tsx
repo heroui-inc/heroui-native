@@ -145,8 +145,9 @@ const UpdateProfileDialogForm = ({ onClose }: { onClose: () => void }) => {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
-  const insetTop = insets.top + 12;
-  const maxTextInputDialogHeight = (height - insetTop) / 2;
+  // About half of the screen, so the dialog and the keyboard fit together.
+  // The dialog moves up to stay clear of the keyboard on its own.
+  const textInputDialogHeight = (height - insets.top - 12) / 2;
 
   const themeColorMuted = useThemeColor('muted');
 
@@ -219,10 +220,7 @@ const UpdateProfileDialogForm = ({ onClose }: { onClose: () => void }) => {
         entering: { duration: 200, easing: 'ease-out' },
         exiting: { duration: 150, easing: 'ease-in' },
       }}
-      style={{
-        marginTop: insetTop,
-        height: maxTextInputDialogHeight,
-      }}
+      style={{ height: textInputDialogHeight }}
     >
       <View className="items-end">
         <Dialog.Close />
@@ -304,7 +302,7 @@ const TextInputDialogContent = () => {
               {t`Dialog with text input`}
             </Button.Label>
           </Dialog.Trigger>
-          <Dialog.Portal className="justify-start">
+          <Dialog.Portal>
             <DialogBlurBackdrop />
             <UpdateProfileDialogForm
               onClose={() => setTextInputDialogOpen(false)}

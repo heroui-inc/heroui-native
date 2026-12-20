@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { GestureResponderEvent } from 'react-native';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
 import {
@@ -34,9 +34,11 @@ import {
   PopupOverlay,
   PopupPortal,
   PopupRootProviders,
+  PopupScrollArea,
   PopupTrigger,
   usePopupState,
   usePopupSwipeValues,
+  type PopupScrollAreaRef,
 } from '../../helpers/internal/popup';
 import { useSignal } from '../../helpers/internal/store';
 import type {
@@ -367,7 +369,7 @@ function SelectScrollArea({
   isScrollable: boolean;
   children: ReactNode;
 }) {
-  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const scrollRef = useRef<PopupScrollAreaRef>(null);
   const hasShownSelected = useRef(false);
 
   const context = useMemo(
@@ -400,14 +402,7 @@ function SelectScrollArea({
 
   return (
     <SelectScrollProvider value={context}>
-      <ScrollView
-        ref={scrollRef}
-        alwaysBounceVertical={false}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {children}
-      </ScrollView>
+      <PopupScrollArea ref={scrollRef}>{children}</PopupScrollArea>
     </SelectScrollProvider>
   );
 }

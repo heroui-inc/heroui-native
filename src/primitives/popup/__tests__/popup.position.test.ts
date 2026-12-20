@@ -163,8 +163,28 @@ describe('computePopupPosition', () => {
         anchor: { x: 150, y: 380, width: 100, height: 40 },
         content: { width: 200, height: 80 },
       });
+      // below: 512 - 420 - 8 = 84, less than the minimum but enough
       expect(result.side).toBe('bottom');
-      expect(result.maxHeight).toBe(80);
+      expect(result.maxHeight).toBe(84);
+    });
+
+    it('leaves content that fits the rest of the room, so it can grow while open', () => {
+      const below = position({ content: { width: 200, height: 120 } });
+      expect(below.side).toBe('bottom');
+      expect(below.maxHeight).toBe(440);
+
+      // Above the anchor the content grows upward: its bottom edge stays
+      const above = position({
+        side: 'top',
+        content: { width: 200, height: 120 },
+      });
+      const taller = position({
+        side: 'top',
+        content: { width: 200, height: 200 },
+      });
+      expect(above.maxHeight).toBe(280);
+      expect(taller.side).toBe('top');
+      expect(taller.y + 200).toBe(above.y + 120);
     });
   });
 

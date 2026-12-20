@@ -6,13 +6,17 @@ import type {
   PopupPositionerOptions,
 } from '../../../primitives/popup';
 import * as PopupPrimitives from '../../../primitives/popup';
+import { useAnimationSettings } from '../contexts/animation-settings-context';
 import { createMotionComponent } from '../motion/create-motion-component';
 import type {
   MotionDefaults,
   MotionLayer,
   MotionStyle,
 } from '../motion/motion.types';
-import { NO_TRANSITION } from '../motion/use-motion-transition';
+import {
+  NO_TRANSITION,
+  useMotionTransition,
+} from '../motion/use-motion-transition';
 import { useSignal } from '../store';
 import type { ViewRef } from '../types';
 import { toDataAttributes } from '../utils/data-attributes';
@@ -88,6 +92,11 @@ export function omitPositionerProps<T extends PopupPositionerOptions>(
 const MotionDim = createMotionComponent(View);
 
 const NESTED_DIM_CLASS_NAME = 'popup__nested-dim';
+
+/** The fade of a card's rows as a card opens over it and leaves again */
+const NESTED_DIM_MOTION: MotionDefaults<'opacity'> = {
+  opacity: { duration: 200, easing: 'ease-out' },
+};
 
 const CONTENT_BASE: ViewStyle = {
   // The wrapper limits the height to the room on screen: the content
@@ -186,6 +195,18 @@ export function PopupAnchoredContent({
     [base, transition, originX, originY, depthScale]
   );
 
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+  const dimTransition = useMotionTransition({
+    animation: animation === false ? false : undefined,
+    defaults: NESTED_DIM_MOTION,
+    isAllAnimationsDisabled,
+  });
+  const dimMotionLayer = useMemo<MotionLayer>(
+    () => ({ transition: dimTransition }),
+    [dimTransition]
+  );
+
   // A move while open (the keyboard, a rotation) glides; the first
   // placement does not
   const moveTransition = useMemo<ViewStyle>(
@@ -232,6 +253,7 @@ export function PopupAnchoredContent({
         {dimWhenNested ? (
           <MotionDim
             className={NESTED_DIM_CLASS_NAME}
+            motionLayer={dimMotionLayer}
             pointerEvents="none"
             {...toDataAttributes({ nestedOpen: nestedDepth > 0 })}
           />

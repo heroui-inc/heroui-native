@@ -1,4 +1,5 @@
 import type { MotionDefaults } from '../../helpers/internal/motion';
+import type { PopupPresenceChannel } from '../../helpers/internal/popup';
 import type { SubMenuTriggerIndicatorChannel } from './sub-menu.types';
 
 /**
@@ -36,3 +37,31 @@ export const TRIGGER_INDICATOR_MOTION: MotionDefaults<SubMenuTriggerIndicatorCha
   {
     transform: { duration: 395, bounce: -0.1 },
   };
+
+/**
+ * The card's entrance, in two steps, because it opens over the rows of the
+ * menu behind: a card that fades in slowly shows its rows and the menu's at
+ * once. So the card itself (its surface and its first row, which lies over
+ * the trigger row) turns solid in 60 ms, and its other rows fade in on that
+ * surface ({@link ROWS_MOTION}). Meanwhile it grows from the trigger row
+ * with the menu's light spring.
+ */
+export const CONTENT_ENTER: MotionDefaults<PopupPresenceChannel> = {
+  opacity: { duration: 60, easing: 'ease-out' },
+  transform: { duration: 300, bounce: 0.1 },
+};
+
+/**
+ * The card's exit: back toward the trigger row with a short fade. The rows
+ * of the menu behind are faded by then, so one fade of the whole card is
+ * enough.
+ */
+export const CONTENT_EXIT: MotionDefaults<PopupPresenceChannel> = {
+  opacity: { duration: 50, easing: 'ease-out' },
+  transform: { duration: 150, easing: 'ease-out' },
+};
+
+/** The fade in of the card's rows below its first row, as the card opens */
+export const ROWS_MOTION: MotionDefaults<'opacity'> = {
+  opacity: { duration: 150, easing: 'ease-out', delay: 40 },
+};

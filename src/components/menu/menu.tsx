@@ -7,7 +7,7 @@ import {
   type Ref,
 } from 'react';
 import type { GestureResponderEvent, ViewStyle } from 'react-native';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
 import {
@@ -31,6 +31,7 @@ import {
   PopupOverlay,
   PopupPortal,
   PopupRootProviders,
+  PopupScrollArea,
   PopupTrigger,
   usePopupState,
   usePopupSwipeValues,
@@ -227,9 +228,9 @@ const MenuContentBackground = forwardRef<ViewRef, MenuContentBackgroundProps>(
 // --------------------------------------------------
 
 /**
- * The list area of a menu card. When the card is limited to the room on
- * screen, the items scroll inside it; a press on an item while the
- * keyboard is up selects it.
+ * The list area of a menu card: the items scroll inside it when the card
+ * is limited to the room on screen. With `isScrollable` off the items are
+ * the card's own children.
  */
 export function MenuScrollArea({
   isScrollable,
@@ -242,15 +243,7 @@ export function MenuScrollArea({
     return <>{children}</>;
   }
 
-  return (
-    <ScrollView
-      alwaysBounceVertical={false}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-    >
-      {children}
-    </ScrollView>
-  );
+  return <PopupScrollArea>{children}</PopupScrollArea>;
 }
 
 // --------------------------------------------------

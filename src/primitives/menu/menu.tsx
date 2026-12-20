@@ -385,7 +385,7 @@ const ItemIndicator = forwardRef<ItemIndicatorRef, ItemIndicatorProps>(
 // --------------------------------------------------
 
 const Label = forwardRef<LabelRef, LabelProps>((props, ref) => {
-  return <View ref={ref} accessibilityRole="header" {...props} />;
+  return <Text ref={ref} accessibilityRole="header" {...props} />;
 });
 
 // --------------------------------------------------

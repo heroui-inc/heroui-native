@@ -405,12 +405,26 @@ export function usePopupRoot(options: PopupRootOptions): PopupStore {
           ? undefined
           : pushPopupLayer({ dismiss: store.dismiss });
 
+      return () => {
+        removeLayer?.();
+      };
+    });
+
+    /**
+     * The popups this one was opened from learn that it is on top when it
+     * starts to show, not when it is asked to open: the content is measured
+     * and placed in between, and a card behind that stepped back before the
+     * card on top appeared would move a frame early. Leaving `open` (the
+     * exit starts) undoes it in the same commit.
+     */
+    const disposeNested = effect([store.phase], (phase) => {
+      if (phase !== 'open') {
+        return undefined;
+      }
       for (let node = store.parent; node; node = node.parent) {
         node.nestedDepth.set(node.nestedDepth.get() + 1);
       }
-
       return () => {
-        removeLayer?.();
         for (let node = store.parent; node; node = node.parent) {
           node.nestedDepth.set(Math.max(0, node.nestedDepth.get() - 1));
         }
@@ -419,6 +433,7 @@ export function usePopupRoot(options: PopupRootOptions): PopupStore {
 
     return () => {
       dispose();
+      disposeNested();
       if (exitTimer !== undefined) {
         clearTimeout(exitTimer);
       }

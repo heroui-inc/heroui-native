@@ -66,7 +66,11 @@ export interface PopupPosition {
   /** The side the content ended on, after a flip */
   side: PopupSide;
   align: PopupAlign;
-  /** Room for the content at this position; `undefined` without collision handling */
+  /**
+   * Room for the content at this position: how large it may be, and so how
+   * far it may grow while it is open. `undefined` without collision
+   * handling.
+   */
   maxWidth: number | undefined;
   maxHeight: number | undefined;
   /** Where the content grows from, in its own coordinates: the anchor */
@@ -191,6 +195,8 @@ export function computePopupPosition(input: PopupPositionInput): PopupPosition {
   const boundaryMain = vertical ? boundary.height : boundary.width;
 
   let mainSize = contentMain;
+  // How far the content may grow on its main axis where it is placed
+  let mainRoom: number | undefined;
 
   if (avoidCollisions) {
     // Flip: the other side when the content fits there, else the roomier one
@@ -206,11 +212,15 @@ export function computePopupPosition(input: PopupPositionInput): PopupPosition {
     // worth it: then the content covers its anchor
     const available = getRoom(side, anchor, boundary, offset);
     if (contentMain <= available) {
+      // It fits, and may grow into the rest of the room while it is open
       mainSize = contentMain;
+      mainRoom = available;
     } else if (available >= Math.min(minMainSize, contentMain)) {
       mainSize = available;
+      mainRoom = available;
     } else {
       mainSize = Math.min(contentMain, boundaryMain);
+      mainRoom = boundaryMain;
     }
   }
 
@@ -280,13 +290,13 @@ export function computePopupPosition(input: PopupPositionInput): PopupPosition {
     maxWidth: avoidCollisions
       ? vertical
         ? boundary.width
-        : mainSize
+        : mainRoom
       : vertical
         ? boundary.width
         : undefined,
     maxHeight: avoidCollisions
       ? vertical
-        ? mainSize
+        ? mainRoom
         : boundary.height
       : undefined,
     originX,

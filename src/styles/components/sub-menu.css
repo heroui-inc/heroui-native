@@ -5,12 +5,14 @@
   }
 
   /*
-   * The card that opens over the menu: the menu card's own look. It mounts
-   * with its hidden look (data-open=false), is placed with its header over
-   * the trigger row, then transitions to its open look; closing
-   * transitions back. It grows from the trigger row: the component sets
-   * the transform origin. Behind a deeper card (data-nested-open) it steps
-   * back like the menu does.
+   * The card that opens over the menu: the menu card's own look and its
+   * entrance. It mounts with its hidden look (data-open=false), is placed
+   * with its header over the trigger row, then fades in and grows to its
+   * open look; closing transitions back. It grows downward from the
+   * trigger row: the component sets the transform origin, and only the
+   * height scales, so the header stays on the trigger row it covers. Every
+   * state declares both axes. Behind a deeper card (data-nested-open) it
+   * steps back like the menu does.
    */
 
   .sub-menu__content {
@@ -23,16 +25,35 @@
 
   .sub-menu__content[data-open='false'] {
     opacity: 0;
-    @apply scale-90;
+    @apply scale-x-100 scale-y-90;
   }
 
   .sub-menu__content[data-open='true'] {
     opacity: 1;
-    @apply scale-100;
+    @apply scale-x-100 scale-y-100;
   }
 
   .sub-menu__content[data-open='true'][data-nested-open='true'] {
-    @apply scale-95;
+    @apply scale-x-95 scale-y-95;
+  }
+
+  /*
+   * The card's rows below its first row. The card turns solid fast and
+   * these fade in on it: fading the whole card slowly would show its rows
+   * over the rows of the menu behind. They stay shown while the card
+   * closes; the card's own fade takes them along.
+   */
+
+  .sub-menu__rows {
+    flex-shrink: 1;
+  }
+
+  .sub-menu__rows[data-open='false'] {
+    opacity: 0;
+  }
+
+  .sub-menu__rows[data-open='true'] {
+    opacity: 1;
   }
 
   .sub-menu__background {

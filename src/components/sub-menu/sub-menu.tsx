@@ -47,8 +47,11 @@ import { MenuScrollArea } from '../menu/menu';
 import { DEFAULT_INSETS } from '../menu/menu.constants';
 import {
   CARD_HEADER_OFFSET,
+  CONTENT_ENTER,
+  CONTENT_EXIT,
   DEFAULT_INDICATOR_ICON_SIZE,
   DISPLAY_NAME,
+  ROWS_MOTION,
   TRIGGER_INDICATOR_MOTION,
   TRIGGER_MOTION,
 } from './sub-menu.constants';
@@ -344,17 +347,31 @@ function SubMenuTriggerIndicator({
  */
 function SubMenuHeader({ children }: { children: ReactNode }) {
   const store = PopupPrimitives.usePopupStore();
+  const phase = useSignal(store.phase);
+
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
   const { isPressed, handlePressIn, handlePressOut } = usePressState({});
 
+  // The row starts as the trigger row looked (closed) and opens with the
+  // card, so its chevron turns as the card grows out of the row
+  const isOpen = phase === 'open';
   const dataAttributes = useMemo(
-    () => toDataAttributes({ open: true, pressed: isPressed, disabled: false }),
-    [isPressed]
+    () =>
+      toDataAttributes({ open: isOpen, pressed: isPressed, disabled: false }),
+    [isOpen, isPressed]
   );
 
+  const transition = useMotionTransition({
+    animation: undefined,
+    defaults: TRIGGER_MOTION,
+    isAllAnimationsDisabled,
+  });
+
   const motionLayer = useMemo<MotionLayer>(
-    () => ({ base: subMenuStyleSheet.borderCurve }),
-    []
+    () => ({ base: subMenuStyleSheet.borderCurve, transition }),
+    [transition]
   );
 
   return (
@@ -377,10 +394,55 @@ function SubMenuHeader({ children }: { children: ReactNode }) {
 
 // --------------------------------------------------
 
+const MotionRows = createMotionComponent(View);
+
+/**
+ * The card's rows below its first row. They fade in as the card opens, on
+ * the surface the card has by then, and stay shown while it closes: the
+ * card's own fade takes them along.
+ */
+function SubMenuRows({
+  isAnimated,
+  children,
+}: {
+  isAnimated: boolean;
+  children: ReactNode;
+}) {
+  const store = PopupPrimitives.usePopupStore();
+  const phase = useSignal(store.phase);
+
+  const isAllAnimationsDisabled =
+    useAnimationSettings()?.isAllAnimationsDisabled ?? false;
+
+  const transition = useMotionTransition({
+    animation: isAnimated ? undefined : false,
+    defaults: ROWS_MOTION,
+    isAllAnimationsDisabled,
+  });
+
+  const motionLayer = useMemo<MotionLayer>(
+    () => ({ transition }),
+    [transition]
+  );
+
+  return (
+    <MotionRows
+      className={subMenuClassNames.rows()}
+      motionLayer={motionLayer}
+      {...toDataAttributes({ open: phase === 'open' || phase === 'closing' })}
+    >
+      {children}
+    </MotionRows>
+  );
+}
+
+// --------------------------------------------------
+
 function SubMenuContent({
   ref,
   children,
   className,
+  animation,
   background,
   header: headerProp,
   isScrollable = true,
@@ -428,7 +490,10 @@ function SubMenuContent({
         width={parentRect?.width ?? 'content-fit'}
         insets={insets}
         className={contentClassName}
+        animation={animation}
         base={subMenuStyleSheet.borderCurve}
+        enterDefaults={CONTENT_ENTER}
+        exitDefaults={CONTENT_EXIT}
         dimWhenNested
         {...props}
       >
@@ -436,7 +501,11 @@ function SubMenuContent({
         {headerContent === null ? null : (
           <SubMenuHeader>{headerContent}</SubMenuHeader>
         )}
-        <MenuScrollArea isScrollable={isScrollable}>{children}</MenuScrollArea>
+        <SubMenuRows isAnimated={animation !== false}>
+          <MenuScrollArea isScrollable={isScrollable}>
+            {children}
+          </MenuScrollArea>
+        </SubMenuRows>
       </PopupAnchoredContent>
     </PopupPortal>
   );

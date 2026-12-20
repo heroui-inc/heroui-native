@@ -366,7 +366,7 @@ Control where the menu appears relative to the trigger. `placement` is the prefe
 
 ### Scrollable Content
 
-When the content is limited to the room on screen, its items scroll inside it. Set `isScrollable={false}` when the content brings its own list.
+When the content is limited to the room on screen, its items scroll inside it. The list clips only at its top and bottom, so a full-width row, such as a separator with a negative margin, still reaches the card's edges (on the web it clips on every side). Set `isScrollable={false}` when the content brings its own list.
 
 ```tsx
 <Menu.Content width={240} isScrollable={false}>
@@ -1037,22 +1037,26 @@ The first row is a pressable row with the trigger's look, shown as open. A custo
 
 ##### SubMenuContentAnimation
 
-How the card enters and exits, and scales behind a deeper card. The entrance and the exit are transitions between the card's `data-[open=false]:` look (transparent, at 0.9) and its `data-[open=true]:` look, so classes set the looks and `animation` times the change.
+How the card enters and exits, and scales behind a deeper card. The entrance and the exit are transitions between the card's `data-[open=false]:` look (hidden, 0.9 of its height) and its `data-[open=true]:` look, so classes set the looks and `animation` times the change.
 
 - `undefined`: default motion
 - `false`: the card appears and disappears at once
 - `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the entrance and the exit, plus the keys below
 
-| property    | animates                                                        | default                                                                                    |
-| ----------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `opacity`   | The fade                                                        | `{ duration: 150, easing: 'ease-out' }`                                                    |
-| `transform` | The growth from the trigger row; the scale behind a deeper card | `{ duration: 300, bounce: 0.1 }` entering, `{ duration: 150, easing: 'ease-out' }` exiting |
-| `entering`  | A timing for the entrance only                                  | -                                                                                          |
-| `exiting`   | A timing for the exit only                                      | -                                                                                          |
+The card opens over the rows of the menu behind, and a card that fades in slowly shows its rows and the menu's at once. So it enters in two steps: the card and its first row, which lies over the trigger row, turn solid in 60 ms, then its other rows fade in on it (150 ms, after 40 ms). Meanwhile it grows downward from the trigger row: its height scales from 0.9, its width stays, so the first row never moves off the trigger row. It leaves with one 50 ms fade.
+
+`animation={false}` turns off the fade of the rows too; other values of `animation` time the card and leave the rows' fade as it is.
+
+| property    | animates                                                        | default                                                                                         |
+| ----------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `opacity`   | The fade of the card                                            | `{ duration: 60, easing: 'ease-out' }` entering, `{ duration: 50, easing: 'ease-out' }` exiting |
+| `transform` | The growth from the trigger row; the scale behind a deeper card | `{ duration: 300, bounce: 0.1 }` entering, `{ duration: 150, easing: 'ease-out' }` exiting      |
+| `entering`  | A timing for the entrance only                                  | -                                                                                               |
+| `exiting`   | A timing for the exit only                                      | -                                                                                               |
 
 ```tsx
 <SubMenu.Content
-  className="data-[open=false]:scale-95"
+  className="data-[open=false]:scale-y-75"
   animation={{ entering: { duration: 250, bounce: 0 } }}
 >
   ...

@@ -428,7 +428,7 @@ const SubMenuExampleContent = () => {
               </Menu.Item>
               <Separator
                 variant="thick"
-                className="-mx-[6px] mt-1 opacity-25"
+                className="-mx-[6px] my-1 opacity-25"
               />
               <SubMenu>
                 <SubMenu.Trigger textValue={t`Focus`}>
@@ -454,7 +454,7 @@ const SubMenuExampleContent = () => {
               </SubMenu>
               <Separator
                 variant="thick"
-                className="-mx-[6px] mb-1 opacity-25"
+                className="-mx-[6px] my-1 opacity-25"
               />
               <Menu.Item>
                 <PencilIcon size={16} colorClassName="accent-muted" />
@@ -495,8 +495,8 @@ const SubMenuTitle = ({ children }: { children: string }) => (
 );
 
 /**
- * Three sub-menus, one inside the other: Share, then Export, then Image.
- * Each opens as a card over the one it came from.
+ * Three levels: the menu, then Share, then Export inside it. Each sub-menu
+ * opens as a card over the one it came from.
  */
 const NestedSubMenusContent = () => {
   const { t } = useLingui();
@@ -547,35 +547,10 @@ const NestedSubMenusContent = () => {
                         <LockIcon size={16} colorClassName="accent-muted" />
                         <Menu.ItemTitle>{t`Protected PDF`}</Menu.ItemTitle>
                       </Menu.Item>
-                      <SubMenu>
-                        <SubMenu.Trigger textValue={t`Image`}>
-                          <SubMenu.TriggerIndicator />
-                          <SubMenuTitle>{t`Image`}</SubMenuTitle>
-                        </SubMenu.Trigger>
-                        <SubMenu.Content>
-                          <Menu.Item>
-                            <PaletteIcon
-                              size={16}
-                              colorClassName="accent-muted"
-                            />
-                            <Menu.ItemTitle>{t`PNG`}</Menu.ItemTitle>
-                          </Menu.Item>
-                          <Menu.Item>
-                            <PaletteIcon
-                              size={16}
-                              colorClassName="accent-muted"
-                            />
-                            <Menu.ItemTitle>{t`JPEG`}</Menu.ItemTitle>
-                          </Menu.Item>
-                          <Menu.Item>
-                            <PaletteIcon
-                              size={16}
-                              colorClassName="accent-muted"
-                            />
-                            <Menu.ItemTitle>{t`WebP`}</Menu.ItemTitle>
-                          </Menu.Item>
-                        </SubMenu.Content>
-                      </SubMenu>
+                      <Menu.Item>
+                        <PaletteIcon size={16} colorClassName="accent-muted" />
+                        <Menu.ItemTitle>{t`Image`}</Menu.ItemTitle>
+                      </Menu.Item>
                     </SubMenu.Content>
                   </SubMenu>
                 </SubMenu.Content>
@@ -624,7 +599,7 @@ const SubMenuGroupsContent = () => {
               </Menu.Item>
               <Separator
                 variant="thick"
-                className="-mx-[6px] mt-1 opacity-25"
+                className="-mx-[6px] my-1 opacity-25"
               />
               <SubMenu>
                 <SubMenu.Trigger textValue={t`Notifications`}>
@@ -681,7 +656,7 @@ const SubMenuGroupsContent = () => {
               </SubMenu>
               <Separator
                 variant="thick"
-                className="-mx-[6px] mb-1 opacity-25"
+                className="-mx-[6px] my-1 opacity-25"
               />
               <Menu.Item>
                 <LockIcon size={16} colorClassName="accent-muted" />
@@ -724,7 +699,7 @@ const TwoSubMenusContent = () => {
               </Menu.Item>
               <Separator
                 variant="thick"
-                className="-mx-[6px] mt-1 opacity-25"
+                className="-mx-[6px] my-1 opacity-25"
               />
               <SubMenu>
                 <SubMenu.Trigger textValue={t`Share`}>
@@ -774,7 +749,7 @@ const TwoSubMenusContent = () => {
               </SubMenu>
               <Separator
                 variant="thick"
-                className="-mx-[6px] mb-1 opacity-25"
+                className="-mx-[6px] my-1 opacity-25"
               />
               <Menu.Item variant="danger">
                 <TrashIcon size={16} colorClassName="accent-danger" />

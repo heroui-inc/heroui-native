@@ -57,6 +57,14 @@ const header = tv({
   base: 'sub-menu__trigger sub-menu__header',
 });
 
+/**
+ * The card's rows below its first row. They fade in once, as the card
+ * opens (`data-open`), on the card's solid surface.
+ */
+const rows = tv({
+  base: 'sub-menu__rows',
+});
+
 export const subMenuClassNames = combineStyles({
   portal,
   background,
@@ -65,6 +73,7 @@ export const subMenuClassNames = combineStyles({
   triggerIndicatorIcon,
   content,
   header,
+  rows,
 });
 
 export const subMenuStyleSheet = StyleSheet.create({

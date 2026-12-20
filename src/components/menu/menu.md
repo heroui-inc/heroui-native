@@ -1043,16 +1043,16 @@ How the card enters and exits, and scales behind a deeper card. The entrance and
 - `false`: the card appears and disappears at once
 - `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for the entrance and the exit, plus the keys below
 
-The card opens over the rows of the menu behind, and a card that fades in slowly shows its rows and the menu's at once. So it enters in two steps: the card and its first row, which lies over the trigger row, turn solid in 60 ms, then its other rows fade in on it (150 ms, after 40 ms). Meanwhile it grows downward from the trigger row: its height scales from 0.9, its width stays, so the first row never moves off the trigger row. It leaves with one 50 ms fade.
+The card opens over the rows of the menu behind, and a card that fades in slowly shows its rows and the menu's at once. So it enters in two steps: the card and its first row, which lies over the trigger row, turn solid in 60 ms, then its other rows fade in on it (150 ms, after 40 ms). Meanwhile it grows downward from the trigger row: its height scales from 0.9, its width stays, so the first row never moves off the trigger row. It leaves in 200 ms: it shrinks back toward the trigger row for 150 ms, stays solid for the first 100 ms and fades out over the next 100 ms.
 
 `animation={false}` turns off the fade of the rows too; other values of `animation` time the card and leave the rows' fade as it is.
 
-| property    | animates                                                        | default                                                                                         |
-| ----------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `opacity`   | The fade of the card                                            | `{ duration: 60, easing: 'ease-out' }` entering, `{ duration: 50, easing: 'ease-out' }` exiting |
-| `transform` | The growth from the trigger row; the scale behind a deeper card | `{ duration: 300, bounce: 0.1 }` entering, `{ duration: 150, easing: 'ease-out' }` exiting      |
-| `entering`  | A timing for the entrance only                                  | -                                                                                               |
-| `exiting`   | A timing for the exit only                                      | -                                                                                               |
+| property    | animates                                                        | default                                                                                                      |
+| ----------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `opacity`   | The fade of the card                                            | `{ duration: 60, easing: 'ease-out' }` entering, `{ duration: 100, easing: 'ease-out', delay: 100 }` exiting |
+| `transform` | The growth from the trigger row; the scale behind a deeper card | `{ duration: 300, bounce: 0.1 }` entering, `{ duration: 150, easing: 'ease-out' }` exiting                   |
+| `entering`  | A timing for the entrance only                                  | -                                                                                                            |
+| `exiting`   | A timing for the exit only                                      | -                                                                                                            |
 
 ```tsx
 <SubMenu.Content

@@ -52,12 +52,13 @@ export const CONTENT_ENTER: MotionDefaults<PopupPresenceChannel> = {
 };
 
 /**
- * The card's exit: back toward the trigger row with a short fade. The rows
- * of the menu behind are faded by then, so one fade of the whole card is
- * enough.
+ * The card's exit: it shrinks back toward the trigger row and stays solid
+ * for the first 100 ms of that, then fades out in another 100 ms, so it is
+ * gone 200 ms after it started to close. One fade of the whole card is
+ * enough here: the rows of the menu behind are faded while the card is up.
  */
 export const CONTENT_EXIT: MotionDefaults<PopupPresenceChannel> = {
-  opacity: { duration: 50, easing: 'ease-out' },
+  opacity: { duration: 100, easing: 'ease-out', delay: 100 },
   transform: { duration: 150, easing: 'ease-out' },
 };
 

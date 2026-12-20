@@ -32,6 +32,7 @@ import type {
   DialogOverlayProps,
   DialogPortalProps,
   DialogRootProps,
+  DialogRootRef,
   DialogTitleProps,
   DialogTriggerProps,
 } from './dialog.types';
@@ -55,7 +56,7 @@ function DialogRoot({
   children,
   animation,
   ...props
-}: DialogRootProps & { ref?: Ref<ViewRef> }) {
+}: DialogRootProps & { ref?: Ref<DialogRootRef> }) {
   return (
     <PopupRootProviders animation={animation}>
       <PopupPrimitives.Root ref={ref} presentation="dialog" {...props}>

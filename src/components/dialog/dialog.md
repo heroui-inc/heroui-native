@@ -130,6 +130,28 @@ A dialog that only its own buttons close. `isDismissable={false}` turns off the 
 </Dialog>
 ```
 
+### Programmatic Control
+
+The ref of `Dialog` is its view with four methods: `open()`, `close()`, `toggle()` and `isOpen()`. Use it to control the dialog from outside its tree without holding its open state. In controlled mode (`isOpen`) the methods ask through `onOpenChange`.
+
+```tsx
+const dialogRef = useRef<DialogRootRef>(null);
+
+<Button onPress={() => dialogRef.current?.open()}>Open</Button>
+
+<Dialog ref={dialogRef}>
+  <Dialog.Trigger>...</Dialog.Trigger>
+  <Dialog.Portal>
+    <Dialog.Overlay />
+    <Dialog.Content>
+      ...
+    </Dialog.Content>
+  </Dialog.Portal>
+</Dialog>;
+```
+
+Inside the dialog, [`useDialog`](#usedialog) gives the same methods.
+
 ## Example
 
 ```tsx
@@ -217,6 +239,7 @@ On `Dialog.Content`:
 | `isDisabled`    | `boolean`                                          | `false` | Whether the dialog's triggers are disabled                                                                         |
 | `animation`     | `MotionDisableAllAnimation`                        | -       | Animation configuration                                                                                            |
 | `render`        | `ReactElement \| ((props, state) => ReactElement)` | -       | Replaces the element this part renders; its children stay on the part                                              |
+| `ref`           | `Ref<DialogRootRef>`                               | -       | The root's view, with `open()`, `close()`, `toggle()` and `isOpen()` to control the dialog from outside            |
 | `...ViewProps`  | `ViewProps`                                        | -       | All standard React Native View props are supported                                                                 |
 
 With `isDismissable={false}` the dialog closes only through `Dialog.Close`, `onOpenChange` or the methods of `useDialog`.
@@ -237,7 +260,7 @@ With `isDismissable={false}` the dialog closes only through `Dialog.Close`, `onO
 | `animation`         | `DialogTriggerAnimation`                           | -       | Motion of the trigger's own state changes. Not used with `render`                   |
 | `...PressableProps` | `PressableProps`                                   | -       | All standard React Native Pressable props are supported, except `disabled`          |
 
-The trigger reports `aria-expanded`. Its ref also has `open()` and `close()`.
+The trigger reports `aria-expanded`. Its ref still has `open()` and `close()`; they are deprecated in favor of the root's ref.
 
 #### DialogTriggerAnimation
 

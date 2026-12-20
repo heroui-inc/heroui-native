@@ -6,7 +6,12 @@ import {
   type GestureResponderEvent,
 } from 'react-native';
 import { useControllableState } from '../../helpers/internal/hooks';
-import { PopupProvider, usePopupRoot, usePopupStore } from '../popup';
+import {
+  PopupProvider,
+  usePopupRoot,
+  usePopupRootRef,
+  usePopupStore,
+} from '../popup';
 import * as Render from '../render';
 import type {
   GroupLabelProps,
@@ -79,11 +84,13 @@ function Root<M extends SelectionMode = 'single'>({
     [value, onValueChange, selectionMode]
   );
 
+  const nodeRef = usePopupRootRef(ref, store);
+
   const Component = viewProps.render ? Render.View : View;
   return (
     <PopupProvider value={store}>
       <RootContext.Provider value={contextValue}>
-        <Component ref={ref} {...viewProps} />
+        <Component ref={nodeRef} {...viewProps} />
       </RootContext.Provider>
     </PopupProvider>
   );

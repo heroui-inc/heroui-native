@@ -35,6 +35,7 @@ export type {
   MenuPortalProps,
   MenuPresentation,
   MenuRootProps,
+  MenuRootRef,
   MenuTriggerAnimation,
   MenuTriggerProps,
   MenuTriggerRef,

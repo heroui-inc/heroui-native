@@ -16,6 +16,7 @@ export type {
   PopoverPortalProps,
   PopoverPresentation,
   PopoverRootProps,
+  PopoverRootRef,
   PopoverTitleProps,
   PopoverTriggerAnimation,
   PopoverTriggerProps,

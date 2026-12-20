@@ -17,6 +17,7 @@ import type { BaseBottomSheetContentProps } from '../../helpers/internal/types';
 import type {
   PopupPresentation,
   PopupRootProps,
+  PopupRootRef,
   PopupTriggerRef,
 } from '../../primitives/popup';
 import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
@@ -41,6 +42,12 @@ export type PopoverPlacement = 'top' | 'bottom' | 'left' | 'right';
  * Popover alignment options
  */
 export type PopoverAlign = 'start' | 'center' | 'end';
+
+/**
+ * Ref of `Popover`: its view, with `open()`, `close()`, `toggle()` and
+ * `isOpen()` to control the popover from outside its tree
+ */
+export type PopoverRootRef = PopupRootRef;
 
 /**
  * Popover Root component props

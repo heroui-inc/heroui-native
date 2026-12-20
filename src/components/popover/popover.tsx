@@ -44,6 +44,7 @@ import type {
   PopoverOverlayProps,
   PopoverPortalProps,
   PopoverRootProps,
+  PopoverRootRef,
   PopoverTitleProps,
   PopoverTriggerProps,
 } from './popover.types';
@@ -86,7 +87,7 @@ function PopoverRoot({
   children,
   animation,
   ...props
-}: PopoverRootProps & { ref?: Ref<ViewRef> }) {
+}: PopoverRootProps & { ref?: Ref<PopoverRootRef> }) {
   return (
     <PopupRootProviders animation={animation}>
       <PopupPrimitives.Root ref={ref} {...props}>

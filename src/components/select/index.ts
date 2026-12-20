@@ -29,6 +29,7 @@ export type {
   SelectPortalProps,
   SelectPresentation,
   SelectRootProps,
+  SelectRootRef,
   SelectTriggerAnimation,
   SelectTriggerBackgroundProps,
   SelectTriggerIndicatorAnimation,

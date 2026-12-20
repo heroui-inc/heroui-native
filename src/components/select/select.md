@@ -520,6 +520,28 @@ Use the `unstyled` variant when composing a custom trigger with other components
 </Select>
 ```
 
+### Programmatic Control
+
+The ref of `Select` is its view with four methods: `open()`, `close()`, `toggle()` and `isOpen()`. Use it to control the select from outside its tree without holding its open state. In controlled mode (`isOpen`) the methods ask through `onOpenChange`.
+
+```tsx
+const selectRef = useRef<SelectRootRef>(null);
+
+<Button onPress={() => selectRef.current?.open()}>Open</Button>
+
+<Select ref={selectRef}>
+  <Select.Trigger>...</Select.Trigger>
+  <Select.Portal>
+    <Select.Overlay />
+    <Select.Content>
+      ...
+    </Select.Content>
+  </Select.Portal>
+</Select>;
+```
+
+Inside the select, [`useSelect`](#useselect) gives the same methods.
+
 ### Controlled Mode
 
 Control the select state programmatically.
@@ -657,6 +679,7 @@ With `render`, the rendered element receives the trigger's attributes (`data-ope
 | `animation`     | `SelectRootAnimation`                              | -           | Animation configuration                                                                                                                                                                                                               |
 | `className`     | `string`                                           | -           | Additional CSS classes for the root                                                                                                                                                                                                   |
 | `render`        | `ReactElement \| ((props, state) => ReactElement)` | -           | Replaces the element this part renders; its children stay on the part                                                                                                                                                                 |
+| `ref`           | `Ref<SelectRootRef>`                               | -           | The root's view, with `open()`, `close()`, `toggle()` and `isOpen()` to control the select from outside                                                                                                                               |
 | `...ViewProps`  | `ViewProps`                                        | -           | All standard React Native View props are supported                                                                                                                                                                                    |
 
 #### SelectRootAnimation
@@ -678,7 +701,7 @@ With `render`, the rendered element receives the trigger's attributes (`data-ope
 | `isDisabled`        | `boolean`                                          | -           | Whether the trigger is disabled. The root's `isDisabled` disables it too                                                                                       |
 | `...PressableProps` | `PressableProps`                                   | -           | All standard React Native Pressable props are supported, except `disabled` (use `isDisabled`)                                                                  |
 
-While the select is open, the default variant's border takes the focus color (`data-[open=true]:` classes change the look). The trigger does not scale. It reports `aria-expanded`, and its ref (`SelectTriggerRef`) adds `open()` and `close()` to the pressable's ref.
+While the select is open, the default variant's border takes the focus color (`data-[open=true]:` classes change the look). The trigger does not scale. It reports `aria-expanded`. Its ref still has `open()` and `close()`; they are deprecated in favor of the root's ref.
 
 #### SelectTriggerAnimation
 

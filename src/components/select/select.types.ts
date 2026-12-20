@@ -71,6 +71,12 @@ export type SelectPlacement = 'top' | 'bottom' | 'left' | 'right';
 export type SelectAlign = 'start' | 'center' | 'end';
 
 /**
+ * Ref of `Select`: its view, with `open()`, `close()`, `toggle()` and
+ * `isOpen()` to control the select from outside its tree
+ */
+export type SelectRootRef = SelectPrimitivesTypes.RootRef;
+
+/**
  * Select Root component props
  */
 export type SelectRootProps<

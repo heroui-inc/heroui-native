@@ -23,6 +23,7 @@ import type * as MenuPrimitivesTypes from '../../primitives/menu/menu.types';
 import type {
   PopupPresentation,
   PopupRootProps,
+  PopupRootRef,
   PopupTriggerRef,
 } from '../../primitives/popup';
 import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
@@ -63,6 +64,12 @@ export type MenuPlacement = 'top' | 'bottom' | 'left' | 'right';
  * Menu alignment options
  */
 export type MenuAlign = 'start' | 'center' | 'end';
+
+/**
+ * Ref of `Menu`: its view, with `open()`, `close()`, `toggle()` and
+ * `isOpen()` to control the menu from outside its tree
+ */
+export type MenuRootRef = PopupRootRef;
 
 /**
  * Menu Root component props

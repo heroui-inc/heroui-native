@@ -1,7 +1,9 @@
+import type { DialogRootRef } from '../components/dialog/dialog.types';
 import type {
   MenuContentBottomSheetProps,
   MenuContentDialogProps,
   MenuContentProps,
+  MenuRootRef,
 } from '../components/menu/menu.types';
 import type { PopoverContentProps } from '../components/popover/popover.types';
 import type {
@@ -73,5 +75,24 @@ describe('popup content props', () => {
     };
 
     expect([dialog, sheet, selectDialog]).toHaveLength(3);
+  });
+});
+
+/** Never called: only type-checked. */
+function controlFromRoot(menu: MenuRootRef, dialog: DialogRootRef) {
+  menu.open();
+  menu.close();
+  menu.toggle();
+  const isOpen: boolean = dialog.isOpen();
+  // The ref is still the native view
+  menu.measure(() => {});
+  // @ts-expect-error measurements are not part of the ref
+  menu.position;
+  return isOpen;
+}
+
+describe('popup root ref', () => {
+  it('has the popup methods next to the view', () => {
+    expect(typeof controlFromRoot).toBe('function');
   });
 });

@@ -3,7 +3,7 @@ import {
   Button,
   Popover,
   useThemeColor,
-  type PopoverTriggerRef,
+  type PopoverRootRef,
 } from 'heroui-native';
 import { type FC, type RefObject } from 'react';
 import { withUniwind } from 'uniwind';
@@ -16,15 +16,22 @@ const StyledAntDesign = withUniwind(AntDesign);
 
 type Props = {
   isOnboardingDone: boolean;
-  triggerRef: RefObject<PopoverTriggerRef | null>;
+  popoverRef: RefObject<PopoverRootRef | null>;
+  /** Called when the popover closes, by an outside press or from code */
+  onClose?: () => void;
 };
 
-export const Cook: FC<Props> = ({ isOnboardingDone, triggerRef }) => {
+export const Cook: FC<Props> = ({ isOnboardingDone, popoverRef, onClose }) => {
   const themeColorForeground = useThemeColor('foreground');
 
   return (
-    <Popover>
-      <Popover.Trigger ref={triggerRef}>
+    <Popover
+      ref={popoverRef}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose?.();
+      }}
+    >
+      <Popover.Trigger>
         <Button
           feedbackVariant="scale"
           className="h-12 px-4 rounded-[14px] flex-row items-center gap-1 bg-orange-300"

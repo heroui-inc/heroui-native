@@ -5,7 +5,7 @@ import {
   Separator,
   useSelect,
   useThemeColor,
-  type SelectTriggerRef,
+  type SelectRootRef,
 } from 'heroui-native';
 import React, { useRef, useState, type FC } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
@@ -53,10 +53,11 @@ export function SearchableSelect() {
 
   const themeColorMuted = useThemeColor('muted');
 
-  const triggerRef = useRef<SelectTriggerRef>(null);
+  const selectRef = useRef<SelectRootRef>(null);
 
   return (
     <Select
+      ref={selectRef}
       value={value}
       onValueChange={(newValue) => {
         setValue(newValue);
@@ -64,7 +65,7 @@ export function SearchableSelect() {
       }}
       defaultValue={US_STATES[1]}
     >
-      <Select.Trigger ref={triggerRef}>
+      <Select.Trigger>
         <TextInputBorder />
         <TextInput
           value={isFocused ? searchQuery : searchQuery || value?.label}
@@ -78,11 +79,11 @@ export function SearchableSelect() {
           className="w-[256px] h-12 px-3 rounded-2xl flex-row items-center bg-surface text-foreground text-base/5 shadow-md shadow-black/5 rtl:text-right"
           onFocus={() => {
             setIsFocused(true);
-            triggerRef.current?.open();
+            selectRef.current?.open();
           }}
           onBlur={() => {
             setIsFocused(false);
-            triggerRef.current?.close();
+            selectRef.current?.close();
           }}
           selectionColor={isFocused ? themeColorMuted : 'transparent'}
         />

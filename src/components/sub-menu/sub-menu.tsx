@@ -57,6 +57,7 @@ import type {
   SubMenuBackgroundProps,
   SubMenuContentProps,
   SubMenuRootProps,
+  SubMenuRootRef,
   SubMenuTriggerIndicatorProps,
   SubMenuTriggerProps,
 } from './sub-menu.types';
@@ -116,7 +117,7 @@ function SubMenuRoot({
   children,
   animation,
   ...props
-}: SubMenuRootProps & { ref?: Ref<ViewRef> }) {
+}: SubMenuRootProps & { ref?: Ref<SubMenuRootRef> }) {
   // The menu (or the sub-menu card) this sub-menu sits in
   const parent = PopupPrimitives.usePopupStore();
 

@@ -499,6 +499,28 @@ Use `variant="dot"` on `Menu.ItemIndicator` to show a filled circle instead of a
 </Menu>
 ```
 
+### Programmatic Control
+
+The ref of `Menu` is its view with four methods: `open()`, `close()`, `toggle()` and `isOpen()`. Use it to control the menu from outside its tree without holding its open state. In controlled mode (`isOpen`) the methods ask through `onOpenChange`.
+
+```tsx
+const menuRef = useRef<MenuRootRef>(null);
+
+<Button onPress={() => menuRef.current?.open()}>Open</Button>
+
+<Menu ref={menuRef}>
+  <Menu.Trigger>...</Menu.Trigger>
+  <Menu.Portal>
+    <Menu.Overlay />
+    <Menu.Content>
+      ...
+    </Menu.Content>
+  </Menu.Portal>
+</Menu>;
+```
+
+Inside the menu, [`useMenu`](#usemenu) gives the same methods.
+
 ## Example
 
 ```tsx
@@ -618,6 +640,7 @@ In the popover presentation `Menu.Content` also carries where it ended up: `data
 | `isDismissable` | `boolean`                                 | `true`      | Whether an outside press, the Android back button and the accessibility escape gesture close the menu. In the dialog presentation, also whether the content can be swiped away |
 | `animation`     | `MenuRootAnimation`                       | -           | Animation configuration for menu root                                                                                                                                          |
 | `onOpenChange`  | `(open: boolean) => void`                 | -           | Callback fired when the menu open state changes                                                                                                                                |
+| `ref`           | `Ref<MenuRootRef>`                        | -           | The root's view, with `open()`, `close()`, `toggle()` and `isOpen()` to control the menu from outside                                                                          |
 | `...ViewProps`  | `ViewProps`                               | -           | All standard React Native View props are supported                                                                                                                             |
 
 #### MenuRootAnimation
@@ -637,7 +660,7 @@ In the popover presentation `Menu.Content` also carries where it ended up: `data
 | `render`            | `ReactElement \| ((props, state) => ReactElement)` | -       | Replaces the element this part renders; its children stay on the part                                                                                               |
 | `...PressableProps` | `PressableProps`                                   | -       | All standard React Native Pressable props are supported                                                                                                             |
 
-The trigger scales to 0.95 while the menu is open; `data-[open=true]:scale-100` keeps it still. With `render`, the classes and data attributes go to the rendered element, which animates itself. The trigger reports `aria-expanded`, and its ref adds `open()` and `close()` to the pressable's ref.
+The trigger scales to 0.95 while the menu is open; `data-[open=true]:scale-100` keeps it still. With `render`, the classes and data attributes go to the rendered element, which animates itself. The trigger reports `aria-expanded`. Its ref still has `open()` and `close()`; they are deprecated in favor of the root's ref.
 
 ```tsx
 <Menu.Trigger className="data-[open=true]:scale-100">...</Menu.Trigger>
@@ -893,15 +916,16 @@ A sub-menu is a popup of its own: its content opens as a card on top of the menu
 
 `SubMenu` works in the popover presentation only. Inside a menu with `presentation="dialog"` or `presentation="bottom-sheet"` it throws in development.
 
-| prop            | type                      | default | description                                                                |
-| --------------- | ------------------------- | ------- | -------------------------------------------------------------------------- |
-| `children`      | `React.ReactNode`         | -       | The sub-menu's trigger and content                                         |
-| `isOpen`        | `boolean`                 | -       | Controlled open state of the sub-menu                                      |
-| `isDefaultOpen` | `boolean`                 | -       | Open state when initially rendered (uncontrolled)                          |
-| `isDisabled`    | `boolean`                 | `false` | Whether the sub-menu is disabled                                           |
-| `animation`     | `"disable-all"`           | -       | `"disable-all"` turns motion off for the sub-menu and every part inside it |
-| `onOpenChange`  | `(open: boolean) => void` | -       | Callback fired when the sub-menu open state changes                        |
-| `...ViewProps`  | `ViewProps`               | -       | All standard React Native View props are supported                         |
+| prop            | type                      | default | description                                                                                                      |
+| --------------- | ------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `children`      | `React.ReactNode`         | -       | The sub-menu's trigger and content                                                                               |
+| `isOpen`        | `boolean`                 | -       | Controlled open state of the sub-menu                                                                            |
+| `isDefaultOpen` | `boolean`                 | -       | Open state when initially rendered (uncontrolled)                                                                |
+| `isDisabled`    | `boolean`                 | `false` | Whether the sub-menu is disabled                                                                                 |
+| `animation`     | `"disable-all"`           | -       | `"disable-all"` turns motion off for the sub-menu and every part inside it                                       |
+| `onOpenChange`  | `(open: boolean) => void` | -       | Callback fired when the sub-menu open state changes                                                              |
+| `...ViewProps`  | `ViewProps`               | -       | All standard React Native View props are supported                                                               |
+| `ref`           | `Ref<SubMenuRootRef>`     | -       | The root's view, with `open()`, `close()`, `toggle()` and `isOpen()` to control the sub-menu's card from outside |
 
 The root is a plain view around the trigger row. The card is styled on `SubMenu.Content`.
 

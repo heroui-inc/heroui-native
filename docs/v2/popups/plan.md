@@ -13,6 +13,7 @@ What changed for apps is in [../popups.md](../popups.md).
 - Tests: 26 for the positioner, 23 for the primitive (phases, reversal, dismissal, back button order, nesting, outside press in a stack), run in default and Strict Mode. The whole suite, `yarn lint`, `yarn typecheck` and `yarn prepare` pass.
 - The example app is updated to the new API, with a "Nested Sub Menus" case (three sub-menus, one inside the other) in the Menu screen.
 - Docs (2026-12-19): the API references next to the components (`dialog.md`, `popover.md`, `menu.md` with SubMenu, `select.md`), the five pages in `docs/v2/components`, and the popup rows of `docs/v2/data-attributes.md` and `docs/v2/render-prop.md` describe the current API.
+- Root ref (2026-12-20): the ref of each root is its view with `open()`, `close()`, `toggle()` and `isOpen()`. The trigger's `open()` / `close()` are deprecated. No `subscribe` (there is `onOpenChange`) and no measurements on the ref. An `updatePosition()` for triggers that move while a popup is open was considered and left out.
 - Found while writing the docs and fixed: a menu with `isDismissable={false}` closed on a press beside its cards while a sub-menu was open; internal props (`enterDefaults`, `exitDefaults`, `dimWhenNested`, `outsideClosesRoot`) were visible in public prop types; the animation and hook return types had no exported names (`PopoverOverlayAnimation`, `MenuTriggerAnimation`, `UseSelectReturn`…).
 
 ### Checked on the iOS simulator (iPhone 17, iOS 26.5)

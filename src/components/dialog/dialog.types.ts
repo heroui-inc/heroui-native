@@ -16,7 +16,11 @@ import type {
   PopupOverlayBlurViewProps,
   PopupOverlayVariant,
 } from '../../helpers/internal/types';
-import type { PopupRootProps, PopupTriggerRef } from '../../primitives/popup';
+import type {
+  PopupRootProps,
+  PopupRootRef,
+  PopupTriggerRef,
+} from '../../primitives/popup';
 import type { CloseButtonProps } from '../close-button/close-button.types';
 
 /**
@@ -39,6 +43,12 @@ export type DialogTriggerRef = PopupTriggerRef;
  * {@link PopupSwipeValues}
  */
 export type DialogAnimationContextValue = PopupSwipeValues;
+
+/**
+ * Ref of `Dialog`: its view, with `open()`, `close()`, `toggle()` and
+ * `isOpen()` to control the dialog from outside its tree
+ */
+export type DialogRootRef = PopupRootRef;
 
 /**
  * Dialog Root component props

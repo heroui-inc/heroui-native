@@ -8,7 +8,7 @@ import type {
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
-import type { PopupRootOptions } from '../popup';
+import type { PopupRootOptions, PopupRootRef } from '../popup';
 
 /**
  * Select option type
@@ -124,7 +124,7 @@ type GroupLabelProps = PlainTextProps;
 /**
  * Ref type for the Select Root component
  */
-type RootRef = ViewRef;
+type RootRef = PopupRootRef;
 
 /**
  * Ref type for the Select Trigger Indicator component

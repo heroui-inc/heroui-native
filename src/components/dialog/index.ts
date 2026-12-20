@@ -13,6 +13,7 @@ export type {
   DialogOverlayVariant,
   DialogPortalProps,
   DialogRootProps,
+  DialogRootRef,
   DialogTitleProps,
   DialogTriggerAnimation,
   DialogTriggerProps,

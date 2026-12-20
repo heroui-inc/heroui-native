@@ -317,32 +317,27 @@ The hidden look is a class, so you change it with `data-[open=false]:` classes:
 
 The dialog presentation works the same way: `data-[open=false]:` classes for the hidden look, and `animation` for the timing.
 
-### Programmatic control
+### Programmatic Control
+
+The ref of `Popover` is its view with four methods: `open()`, `close()`, `toggle()` and `isOpen()`. Use it to control the popover from outside its tree without holding its open state. In controlled mode (`isOpen`) the methods ask through `onOpenChange`.
 
 ```tsx
-// Open or close popover programmatically using ref
-const popoverRef = useRef<PopoverTriggerRef>(null);
+const popoverRef = useRef<PopoverRootRef>(null);
 
-// Open programmatically
-popoverRef.current?.open();
+<Button onPress={() => popoverRef.current?.open()}>Open</Button>
 
-// Close programmatically
-popoverRef.current?.close();
-
-// Full example
-<Popover>
-  <Popover.Trigger ref={popoverRef} render={<Button />}>
-    Trigger
-  </Popover.Trigger>
+<Popover ref={popoverRef}>
+  <Popover.Trigger>...</Popover.Trigger>
   <Popover.Portal>
     <Popover.Overlay />
     <Popover.Content>
-      <Text>Content</Text>
       <Button onPress={() => popoverRef.current?.close()}>Close</Button>
     </Popover.Content>
   </Popover.Portal>
 </Popover>;
 ```
+
+Inside the popover, [`usePopover`](#usepopover) gives the same methods.
 
 ## Example
 
@@ -427,6 +422,7 @@ With `render`, the rendered element receives the part's attributes, and a render
 | `presentation`  | `'popover' \| 'dialog' \| 'bottom-sheet'`          | `'popover'` | How the content is shown: a card anchored to the trigger, a card centered on the screen, or a native sheet                                                                                  |
 | `animation`     | `MotionDisableAllAnimation`                        | -           | `"disable-all"` turns motion off for the popover and its parts                                                                                                                              |
 | `render`        | `ReactElement \| ((props, state) => ReactElement)` | -           | Replaces the element this part renders; its children stay on the part                                                                                                                       |
+| `ref`           | `Ref<PopoverRootRef>`                              | -           | The root's view, with `open()`, `close()`, `toggle()` and `isOpen()` to control the popover from outside                                                                                    |
 | `...ViewProps`  | `ViewProps`                                        | -           | All standard React Native View props are supported                                                                                                                                          |
 
 #### MotionDisableAllAnimation
@@ -445,7 +441,7 @@ With `render`, the rendered element receives the part's attributes, and a render
 | `render`            | `ReactElement \| ((props, state) => ReactElement)` | -       | Replaces the element this part renders; its children stay on the part                                              |
 | `...PressableProps` | `PressableProps`                                   | -       | All standard React Native Pressable props are supported, except `disabled` (use `isDisabled`)                      |
 
-The trigger reports `aria-expanded`. Its ref (`PopoverTriggerRef`) adds `open()` and `close()` to the pressable's ref.
+The trigger reports `aria-expanded`. Its ref still has `open()` and `close()`; they are deprecated in favor of the root's ref.
 
 #### PopoverTriggerAnimation
 

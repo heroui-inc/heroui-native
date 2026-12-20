@@ -75,6 +75,7 @@ import type {
   MenuOverlayProps,
   MenuPortalProps,
   MenuRootProps,
+  MenuRootRef,
   MenuTriggerProps,
 } from './menu.types';
 
@@ -155,7 +156,7 @@ function MenuRoot({
   children,
   animation,
   ...props
-}: MenuRootProps & { ref?: Ref<ViewRef> }) {
+}: MenuRootProps & { ref?: Ref<MenuRootRef> }) {
   return (
     <PopupRootProviders animation={animation}>
       <PopupPrimitives.Root ref={ref} {...props}>

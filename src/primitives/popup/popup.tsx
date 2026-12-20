@@ -48,6 +48,7 @@ import type {
   PopupConfig,
   PopupContentProps,
   PopupLayerProps,
+  PopupMethods,
   PopupNode,
   PopupPhase,
   PopupPoint,
@@ -55,6 +56,7 @@ import type {
   PopupPositionerOptions,
   PopupRootOptions,
   PopupRootProps,
+  PopupRootRef,
   PopupStore,
   PopupTriggerProps,
   PopupTriggerRef,
@@ -439,6 +441,31 @@ export function usePopupRoot(options: PopupRootOptions): PopupStore {
   return store;
 }
 
+/**
+ * Adds the popup's methods (`open`, `close`, `toggle`, `isOpen`) to the
+ * root's ref. They go onto the native view itself, so `measure` and the
+ * rest of the view keep working. Returns the ref to attach to the view.
+ */
+export function usePopupRootRef(
+  ref: React.Ref<PopupRootRef> | undefined,
+  store: PopupStore
+) {
+  const nodeRef = useRef<ViewRef | null>(null);
+
+  useImperativeHandle(ref, () => {
+    const methods: PopupMethods = {
+      open: store.open,
+      close: store.close,
+      toggle: store.toggle,
+      isOpen: () => store.isOpen.get(),
+    };
+    const node = nodeRef.current;
+    return (node ? Object.assign(node, methods) : methods) as PopupRootRef;
+  }, [store]);
+
+  return nodeRef;
+}
+
 function Root({
   ref,
   isOpen,
@@ -449,7 +476,7 @@ function Root({
   presentation,
   outsideClosesRoot,
   ...viewProps
-}: PopupRootProps & { ref?: React.Ref<ViewRef> }) {
+}: PopupRootProps & { ref?: React.Ref<PopupRootRef> }) {
   const store = usePopupRoot({
     isOpen,
     isDefaultOpen,
@@ -460,11 +487,13 @@ function Root({
     outsideClosesRoot,
   });
 
+  const nodeRef = usePopupRootRef(ref, store);
+
   const Component = viewProps.render ? Render.View : View;
 
   return (
     <PopupContext.Provider value={store}>
-      <Component ref={ref} {...viewProps} />
+      <Component ref={nodeRef} {...viewProps} />
     </PopupContext.Provider>
   );
 }

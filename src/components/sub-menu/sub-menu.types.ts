@@ -15,7 +15,11 @@ import type {
   RenderablePressableProps,
   ViewRef,
 } from '../../helpers/internal/types';
-import type { PopupRootProps, PopupTriggerRef } from '../../primitives/popup';
+import type {
+  PopupRootProps,
+  PopupRootRef,
+  PopupTriggerRef,
+} from '../../primitives/popup';
 
 /**
  * SubMenu Background component props
@@ -176,6 +180,10 @@ export interface SubMenuContentProps extends Omit<ViewProps, 'style'> {
  */
 export type UseSubMenuReturn = PopupState;
 
-export type SubMenuRootRef = ViewRef;
+/**
+ * Ref of `SubMenu`: its view, with `open()`, `close()`, `toggle()` and
+ * `isOpen()` to control the sub-menu's card from outside its tree
+ */
+export type SubMenuRootRef = PopupRootRef;
 export type SubMenuTriggerRef = PopupTriggerRef;
 export type SubMenuContentRef = ViewRef;

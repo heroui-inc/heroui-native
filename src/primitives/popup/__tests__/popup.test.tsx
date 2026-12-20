@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { useEffect, type ReactNode } from 'react';
+import { createRef, useEffect, type ReactNode, type Ref } from 'react';
 import { BackHandler, Text } from 'react-native';
 import { renderModes } from 'test-utils';
 import { PortalHost } from '../../portal';
@@ -14,7 +14,7 @@ import {
   usePopupStore,
 } from '../popup';
 import { getPopupLayerCount } from '../popup.layers';
-import type { PopupRootProps, PopupStore } from '../popup.types';
+import type { PopupRootProps, PopupRootRef, PopupStore } from '../popup.types';
 
 /**
  * What the styled content does: it tells the popup how long its exit runs
@@ -56,6 +56,7 @@ function Popup({
   nested,
   ...props
 }: PopupRootProps & {
+  ref?: Ref<PopupRootRef>;
   exitDuration?: number;
   onStore?: (store: PopupStore) => void;
   nested?: ReactNode;
@@ -333,6 +334,62 @@ describe.each(renderModes)('Popup primitive (%s)', (_mode, renderWith) => {
 
     await view.unmount();
     expect(getPopupLayerCount()).toBe(0);
+  });
+});
+
+describe.each(renderModes)('Popup root ref (%s)', (_mode, renderWith) => {
+  it('opens, closes and toggles the popup', async () => {
+    const ref = createRef<PopupRootRef>();
+    await renderWith(
+      <App>
+        <Popup ref={ref} />
+      </App>
+    );
+    expect(ref.current?.isOpen()).toBe(false);
+
+    await act(async () => ref.current?.open());
+    expect(ref.current?.isOpen()).toBe(true);
+    expect(screen.getByTestId('content')).toBeTruthy();
+
+    await act(async () => ref.current?.toggle());
+    expect(ref.current?.isOpen()).toBe(false);
+    expect(screen.queryByTestId('content')).toBeNull();
+
+    await act(async () => ref.current?.toggle());
+    await act(async () => ref.current?.close());
+    expect(ref.current?.isOpen()).toBe(false);
+  });
+
+  it('stays the native view', async () => {
+    const ref = createRef<PopupRootRef>();
+    await renderWith(
+      <App>
+        <Popup ref={ref} />
+      </App>
+    );
+    expect(typeof ref.current?.measure).toBe('function');
+  });
+
+  it('asks a controlled parent and reports what it accepted', async () => {
+    const ref = createRef<PopupRootRef>();
+    const onOpenChange = jest.fn();
+    const view = await renderWith(
+      <App>
+        <Popup ref={ref} isOpen={false} onOpenChange={onOpenChange} />
+      </App>
+    );
+
+    await act(async () => ref.current?.open());
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+    // Not accepted yet
+    expect(ref.current?.isOpen()).toBe(false);
+
+    await view.rerender(
+      <App>
+        <Popup ref={ref} isOpen onOpenChange={onOpenChange} />
+      </App>
+    );
+    expect(ref.current?.isOpen()).toBe(true);
   });
 });
 

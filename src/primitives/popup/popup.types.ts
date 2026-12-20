@@ -137,8 +137,34 @@ export type PopupTriggerProps = Omit<RenderablePressableProps, 'disabled'> & {
   ref?: React.Ref<PopupTriggerRef>;
 };
 
-export type PopupTriggerRef = PressableRef & {
+/**
+ * What a popup's root adds to its ref: control of the popup from outside
+ * its tree, without holding its open state.
+ */
+export interface PopupMethods {
+  /** Opens the popup */
   open: () => void;
+  /** Closes the popup */
+  close: () => void;
+  /** Opens the popup when it is closed, closes it when it is open */
+  toggle: () => void;
+  /** Whether the popup is open now. It reads the state; it does not subscribe */
+  isOpen: () => boolean;
+}
+
+/** Ref of a popup's root: its view, with {@link PopupMethods} */
+export type PopupRootRef = ViewRef & PopupMethods;
+
+export type PopupTriggerRef = PressableRef & {
+  /**
+   * @deprecated Use the root's ref: `ref.current?.open()` on `Popover`,
+   * `Menu`, `Select` or `Dialog`.
+   */
+  open: () => void;
+  /**
+   * @deprecated Use the root's ref: `ref.current?.close()` on `Popover`,
+   * `Menu`, `Select` or `Dialog`.
+   */
   close: () => void;
 };
 

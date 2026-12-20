@@ -1,0 +1,6 @@
+{
+  "extends": "../../packages/react-native/tsconfig",
+  "compilerOptions": {
+    // Avoid expo-cli auto-generating a tsconfig
+  }
+}

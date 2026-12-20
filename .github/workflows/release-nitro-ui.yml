@@ -1,0 +1,121 @@
+name: Release NitroUI
+
+# Publishes packages/nitro-ui as `heroui-nitro` on npm. heroui-native keeps its
+# own release.yml (tags `v<version>`); this package is tagged
+# `heroui-nitro@<version>`.
+#
+# Bump `version` in packages/nitro-ui/package.json in a pull request first, then
+# run this from main. A dry run only packs the package and prints the notes.
+#
+# Not publishable yet: the package is still `private` and depends on a vendored
+# uniwind build (packages/nitro-ui/vendor/), so a real run stops at the "Check the package can be
+# published" step until both are resolved.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (skip actual publish)'
+        required: true
+        type: boolean
+        default: true
+      npm_tag:
+        description: 'npm tag (e.g. latest, alpha, next)'
+        required: true
+        type: string
+        default: 'alpha'
+
+env:
+  PACKAGE_DIR: packages/nitro-ui
+  TAG_PREFIX: heroui-nitro@
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm-publish
+    permissions:
+      contents: write
+      id-token: write
+
+    steps:
+      - name: Release only from main
+        if: ${{ !inputs.dry_run && github.ref != 'refs/heads/main' }}
+        run: |
+          echo "::error::Run a release from main (got ${{ github.ref }})"
+          exit 1
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Typecheck
+        run: bun run typecheck:nitro-ui
+
+      - name: Read package
+        id: package
+        run: |
+          echo "name=$(node -p "require('./$PACKAGE_DIR/package.json').name")" >> "$GITHUB_OUTPUT"
+          echo "version=$(node -p "require('./$PACKAGE_DIR/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Check the package can be published
+        if: ${{ !inputs.dry_run }}
+        run: |
+          node -e "
+            const pkg = require('./$PACKAGE_DIR/package.json')
+            const local = Object.entries({ ...pkg.dependencies, ...pkg.peerDependencies })
+              .filter(([, range]) => /^(file|workspace|link):/.test(range))
+            if (pkg.private) throw new Error(pkg.name + ' is private')
+            if (local.length) throw new Error('local dependencies: ' + local.map(([name]) => name).join(', '))
+          "
+          if npm view "${{ steps.package.outputs.name }}@${{ steps.package.outputs.version }}" version 2>/dev/null | grep -q .; then
+            echo "::error::${{ steps.package.outputs.name }}@${{ steps.package.outputs.version }} is already on npm, bump the version first"
+            exit 1
+          fi
+
+      - name: Generate release notes
+        run: |
+          PREV_TAG=$(git describe --tags --abbrev=0 --match "${TAG_PREFIX}*" 2>/dev/null || echo "")
+          RANGE=${PREV_TAG:+$PREV_TAG..HEAD}
+          {
+            echo "## What's Changed"
+            echo ""
+            # Only the commits that changed this package
+            git log $RANGE --pretty=format:"- %s (%h)" --no-merges -- "$PACKAGE_DIR"
+            echo ""
+          } > release_notes.md
+          cat release_notes.md
+
+      - name: Pack (dry run)
+        if: ${{ inputs.dry_run }}
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: npm pack --dry-run
+
+      - name: Ensure npm supports trusted publishing
+        if: ${{ !inputs.dry_run }}
+        run: npm install -g npm@11
+
+      - name: Publish to npm
+        if: ${{ !inputs.dry_run }}
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: npm publish --tag ${{ inputs.npm_tag }} --provenance --access public
+
+      - name: Create GitHub Release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${TAG_PREFIX}${{ steps.package.outputs.version }}"
+          git tag -a "$TAG" -m "Release $TAG"
+          git push origin "$TAG"
+          # --latest=false: the repository's latest release stays heroui-native's
+          gh release create "$TAG" \
+            --title "HeroUI for NitroUI ${{ steps.package.outputs.version }}" \
+            --notes-file release_notes.md \
+            --verify-tag \
+            --latest=false \
+            --prerelease

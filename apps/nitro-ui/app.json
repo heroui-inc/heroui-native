@@ -1,0 +1,29 @@
+{
+  "name": "HeroUINitroExample",
+  "modules": [
+    "Modules/*",
+    "node_modules/nitro-ui-glass",
+    "node_modules/heroui-nitro-sheet",
+    "node_modules/heroui-nitro-teleport",
+    "node_modules/heroui-nitro-toast"
+  ],
+  "bundler": {
+    "plugins": [
+      [
+        "uniwind/nitro-ui",
+        {
+          "cssEntryFile": "./src/global.css",
+          "dtsFile": "./src/uniwind-types.d.ts",
+          "extraThemes": [
+            "lavender-light",
+            "lavender-dark",
+            "mint-light",
+            "mint-dark",
+            "sky-light",
+            "sky-dark"
+          ]
+        }
+      ]
+    ]
+  }
+}

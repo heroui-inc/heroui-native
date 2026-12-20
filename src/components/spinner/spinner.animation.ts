@@ -117,11 +117,13 @@ export function useSpinnerIndicatorAnimation(options: {
       if (isAnimationDisabledValue) {
         rotation.set(0);
       } else {
+        // `withRepeat` starts every turn from the value it was started at, so
+        // finish the current turn first and repeat from zero
         rotation.set(
-          withRepeat(
-            withSequence(withTiming(360, rotationTimingConfig)),
-            -1,
-            false
+          withSequence(
+            withTiming(360, rotationTimingConfig),
+            withTiming(0, { duration: 0 }),
+            withRepeat(withTiming(360, rotationTimingConfig), -1, false)
           )
         );
       }

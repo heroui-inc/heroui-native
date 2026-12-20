@@ -622,6 +622,8 @@ const SelectContentDialog = forwardRef<
     const wrapperClassName = wrapper({ className: classNames?.wrapper });
     const contentClassName = content({ className: classNames?.content });
 
+    const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+
     const dragContainerRef = useRef<ViewRef>(null);
 
     const {
@@ -648,8 +650,7 @@ const SelectContentDialog = forwardRef<
           contentHeight.set(height);
         }
       );
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [windowWidth, windowHeight, contentY, contentHeight]);
 
     /**
      * Background layer rendered behind the select content. `undefined`

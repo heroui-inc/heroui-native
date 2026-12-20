@@ -1,5 +1,9 @@
 import { forwardRef, useLayoutEffect, useMemo, useRef } from 'react';
-import { StyleSheet, type GestureResponderEvent } from 'react-native';
+import {
+  StyleSheet,
+  useWindowDimensions,
+  type GestureResponderEvent,
+} from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 import {
@@ -274,6 +278,8 @@ const DialogContent = forwardRef<
 
     const contentClassName = dialogClassNames.content({ className });
 
+    const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+
     const dragContainerRef = useRef<ViewRef>(null);
 
     const {
@@ -300,8 +306,7 @@ const DialogContent = forwardRef<
           contentHeight.set(height);
         }
       );
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [windowWidth, windowHeight, contentY, contentHeight]);
 
     /**
      * Background layer rendered behind the dialog content. `undefined`

@@ -24,6 +24,12 @@ export const DEFAULT_PULSE_DURATION = 1000;
 export const DEFAULT_EASING = Easing.linear;
 
 /**
+ * Default easing function for pulse animation. Defined once because the
+ * animation restarts when its easing function changes
+ */
+export const DEFAULT_PULSE_EASING = Easing.inOut(Easing.ease);
+
+/**
  * Default minimum opacity for pulse animation
  */
 export const DEFAULT_PULSE_MIN_OPACITY = 0.5;

@@ -160,8 +160,8 @@ function SelectRoot<M extends SelectPrimitivesTypes.SelectionMode = 'single'>({
 // --------------------------------------------------
 
 /**
- * Generic absolute-fill background container rendered behind the default
- * variant's trigger surface. With no `children`, the active library theme
+ * Generic absolute-fill background container rendered behind the trigger's
+ * form field surface. With no `children`, the active library theme
  * decides the default content: `glass` renders a `GlassView` blur layer;
  * other themes render nothing. Pass `children` to host arbitrary content
  * (gradients, images) with the container's positioning and clipping applied.
@@ -187,7 +187,6 @@ const SelectTriggerBackground = forwardRef<
 // --------------------------------------------------
 
 function SelectTrigger({
-  variant = 'default',
   className,
   children,
   background,
@@ -195,24 +194,28 @@ function SelectTrigger({
 }: SelectTriggerProps) {
   const hasDefaultThemeBackground = useHasDefaultThemeBackground();
 
+  // The trigger looks like a form field on its own element. An element
+  // given to `render` (a Button, a plain Pressable) brings its own look
+  const isField = props.render == null;
+
   const triggerClassName = selectClassNames.trigger({
-    variant,
+    isField,
     className,
   });
 
   /**
    * Background layer rendered behind the trigger surface.
-   * - `undefined`: theme-aware default for the default variant when the
+   * - `undefined`: theme-aware default for the form field look, when the
    *   active theme registers default background content
    * - custom node: replaces the default layer
    * - `null`: removes the layer
-   * With `render` the layer stays: it is part of the children the
-   * rendered element receives.
+   * With `render` there is no default layer: the rendered element brings
+   * its own look. A custom node still goes to it, as part of its children.
    */
   const backgroundElement =
     background !== undefined ? (
       background
-    ) : hasDefaultThemeBackground && variant === 'default' ? (
+    ) : hasDefaultThemeBackground && isField ? (
       <SelectTriggerBackground />
     ) : null;
 
@@ -823,7 +826,7 @@ SelectListLabel.displayName = DISPLAY_NAME.LIST_LABEL;
  * `data-disabled` and `data-pressed`.
  *
  * @component Select.TriggerBackground - Absolute-fill background container
- * behind the default variant's trigger surface. With no children, the active
+ * behind the trigger's form field surface. With no children, the active
  * library theme decides the content (glass theme renders a blur layer with a
  * surface-matched fallback). Accepts children to host custom content such as
  * gradients with the container's positioning and clipping applied. Replaceable

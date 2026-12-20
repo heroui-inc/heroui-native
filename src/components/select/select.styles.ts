@@ -9,19 +9,19 @@ import { combineStyles } from '../../helpers/internal/utils';
 const trigger = tv({
   base: 'select__trigger',
   variants: {
-    variant: {
-      default: 'select__trigger--variant-default',
-      unstyled: '',
+    /**
+     * The form field look. The trigger has it on its own element; an
+     * element given to `render` brings its own look.
+     */
+    isField: {
+      true: 'select__trigger--variant-default',
     },
-  },
-  defaultVariants: {
-    variant: 'default',
   },
 });
 
 /**
  * Trigger background style definition — absolute-fill container behind the
- * default variant's trigger surface, hosting theme-specific layers (e.g.
+ * trigger's form field surface, hosting theme-specific layers (e.g.
  * glass blur) or custom content (gradients, images).
  */
 const triggerBackground = tv({

@@ -158,7 +158,7 @@ export function SearchableDialogSelect() {
       }}
       className="flex-1"
     >
-      <Select.Trigger variant="unstyled" render={<Button variant="tertiary" />}>
+      <Select.Trigger render={<Button variant="tertiary" />}>
         {value ? (
           <View className="flex-row items-center gap-2">
             <AppText className="text-base" maxFontSizeMultiplier={1}>

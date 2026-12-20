@@ -1,15 +1,16 @@
 import { selectClassNames } from '../components/select/select.styles';
 
 describe('selectClassNames.trigger', () => {
-  it('applies the default variant when no variant is passed', () => {
-    expect(selectClassNames.trigger()).toBe(
+  it('adds the form field look when asked', () => {
+    expect(selectClassNames.trigger({ isField: true })).toBe(
       'select__trigger select__trigger--variant-default'
     );
   });
 
-  it('omits the default variant styles when unstyled is requested', () => {
-    expect(selectClassNames.trigger({ variant: 'unstyled' })).toBe(
+  it('is the base class alone without the form field look', () => {
+    expect(selectClassNames.trigger({ isField: false })).toBe(
       'select__trigger'
     );
+    expect(selectClassNames.trigger()).toBe('select__trigger');
   });
 });

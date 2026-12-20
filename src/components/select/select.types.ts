@@ -99,7 +99,7 @@ export type SelectRootProps<
 
 /**
  * Props for the Select.TriggerBackground sub-component.
- * Generic absolute-fill container behind the default variant's trigger
+ * Generic absolute-fill container behind the trigger's form field
  * surface. When no `children` are given, the active library theme decides
  * the default content (e.g. a frosted-glass blur layer when the theme is
  * `glass`).
@@ -111,21 +111,18 @@ export type SelectTriggerBackgroundProps = ViewProps & {
 
 /**
  * Select Trigger component props. The trigger carries `data-open`,
- * `data-pressed` and `data-disabled`. While the select is open it is
- * highlighted (`data-[open=true]:` classes change the look); it does not
- * scale, as a form field stays in line with the fields around it.
+ * `data-pressed` and `data-disabled`. On its own element it looks like a
+ * form field: while the select is open it is highlighted
+ * (`data-[open=true]:` classes change the look) and it does not scale, as a
+ * form field stays in line with the fields around it. An element given to
+ * `render` brings its own look instead, so a trigger that is not a form
+ * field is `render={<Button />}` or `render={<Pressable />}`.
  */
 export interface SelectTriggerProps extends PopupStyledTriggerProps {
   /**
-   * Visual variant of the trigger
-   * - `default`: styled like a form field
-   * - `unstyled`: no styles, for a custom trigger
-   * @default 'default'
-   */
-  variant?: 'default' | 'unstyled';
-  /**
    * Background layer rendered behind the trigger surface. Defaults to the
-   * library theme's layer for the default variant; `null` removes it.
+   * library theme's layer while the trigger has its form field look (no
+   * `render`); `null` removes it.
    */
   background?: ReactNode;
 }

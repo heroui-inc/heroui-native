@@ -32,8 +32,8 @@ import { Select } from 'heroui-native';
 ```
 
 - **Select**: Main container that manages open/close state, value selection and provides context to child components. Sets the `presentation` (popover, bottom sheet or dialog) and whether the select can be dismissed.
-- **Select.Trigger**: Pressable element that toggles the select visibility. Highlighted while the select is open. Supports `variant` prop (`'default'` or `'unstyled'`).
-- **Select.TriggerBackground**: Optional theme-aware background container rendered behind the default variant's trigger surface. Mounted automatically when the active theme registers default background content (e.g. `glass`). Replace or remove it via the `background` prop on `Select.Trigger`.
+- **Select.Trigger**: Pressable element that toggles the select visibility. Looks like a form field and is highlighted while the select is open. With `render` it has no look of its own: the element you render brings it.
+- **Select.TriggerBackground**: Optional theme-aware background container rendered behind the trigger's form field surface. Mounted automatically when the active theme registers default background content (e.g. `glass`) and the trigger has no `render`. Replace or remove it via the `background` prop on `Select.Trigger`.
 - **Select.Value**: Displays the selected value or placeholder text. Automatically updates when selection changes. Styling changes based on selection state.
 - **Select.TriggerIndicator**: Optional visual indicator showing open/close state. Renders an animated chevron icon by default that rotates when the select opens/closes.
 - **Select.Portal**: Renders select content in a portal layer above other content. Its layer closes the select on an outside press.
@@ -425,7 +425,7 @@ While the select is open, the default trigger is highlighted: its border takes t
 <Select.Trigger animation={false}>...</Select.Trigger>
 ```
 
-The `unstyled` variant has no open look of its own. With `render`, the rendered element receives the classes and the data attributes and animates itself, so `animation` is not used.
+With `render`, the rendered element receives the classes and the data attributes and animates itself, so `animation` is not used, and the trigger has no open look of its own.
 
 ### Pressed Items
 
@@ -500,13 +500,13 @@ The dialog presentation works the same way, with the same `className` and `anima
 </Select>
 ```
 
-### Custom Trigger with Unstyled Variant
+### Custom Trigger
 
-Use the `unstyled` variant when composing a custom trigger with other components like Button.
+Render the trigger as another component, a Button for example, with `render`. The element you render brings its own look, so the trigger drops the form field look.
 
 ```tsx
 <Select>
-  <Select.Trigger variant="unstyled" render={<Button variant="secondary" />}>
+  <Select.Trigger render={<Button variant="secondary" />}>
     <Select.Value placeholder="Select..." />
     <Select.TriggerIndicator />
   </Select.Trigger>
@@ -651,7 +651,7 @@ The item parts are `Select.Item`, `Select.ItemLabel`, `Select.ItemDescription`, 
 
 The default looks behind these attributes:
 
-- `Select.Trigger` (default variant): its border takes the focus color while open. Both variants are dimmed and take no presses while disabled.
+- `Select.Trigger`: with its form field look, its border takes the focus color while open. With or without `render`, it is dimmed and takes no presses while disabled.
 - `Select.TriggerIndicator`: turned over (`-rotate-180`) while open.
 - `Select.Value`: `text-field-placeholder` while the placeholder shows, `text-foreground` otherwise.
 - `Select.Content`: `opacity-0` and `scale-90` while `data-open` is `false` (`scale-96` in the dialog presentation).
@@ -689,19 +689,18 @@ With `render`, the rendered element receives the trigger's attributes (`data-ope
 
 ### Select.Trigger
 
-| prop                | type                                               | default     | description                                                                                                                                                    |
-| ------------------- | -------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `variant`           | `'default' \| 'unstyled'`                          | `'default'` | The variant of the trigger. `'default'` is styled like a form field, `'unstyled'` removes default styling                                                      |
-| `children`          | `ReactNode`                                        | -           | The trigger element content                                                                                                                                    |
-| `className`         | `string`                                           | -           | Classes for the trigger. It carries `data-open`, `data-disabled` and `data-pressed`                                                                            |
-| `style`             | `ViewStyle \| ((state) => ViewStyle)`              | -           | Raw override: wins over className and the trigger's own motion                                                                                                 |
-| `animation`         | `SelectTriggerAnimation`                           | -           | How the trigger moves between states, see below. Not used with `render`: the rendered element animates itself                                                  |
-| `background`        | `ReactNode`                                        | -           | Background layer behind the trigger surface. `undefined` renders the theme-aware default for the default variant; a custom node replaces it; `null` removes it |
-| `render`            | `ReactElement \| ((props, state) => ReactElement)` | -           | Replaces the element this part renders; its children stay on the part                                                                                          |
-| `isDisabled`        | `boolean`                                          | -           | Whether the trigger is disabled. The root's `isDisabled` disables it too                                                                                       |
-| `...PressableProps` | `PressableProps`                                   | -           | All standard React Native Pressable props are supported, except `disabled` (use `isDisabled`)                                                                  |
+| prop                | type                                               | default | description                                                                                                                                                                                    |
+| ------------------- | -------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`          | `ReactNode`                                        | -       | The trigger element content                                                                                                                                                                    |
+| `className`         | `string`                                           | -       | Classes for the trigger. It carries `data-open`, `data-disabled` and `data-pressed`                                                                                                            |
+| `style`             | `ViewStyle \| ((state) => ViewStyle)`              | -       | Raw override: wins over className and the trigger's own motion                                                                                                                                 |
+| `animation`         | `SelectTriggerAnimation`                           | -       | How the trigger moves between states, see below. Not used with `render`: the rendered element animates itself                                                                                  |
+| `background`        | `ReactNode`                                        | -       | Background layer behind the trigger surface. `undefined` renders the theme-aware default while the trigger has its form field look (no `render`); a custom node replaces it; `null` removes it |
+| `render`            | `ReactElement \| ((props, state) => ReactElement)` | -       | Replaces the element this part renders; its children stay on the part                                                                                                                          |
+| `isDisabled`        | `boolean`                                          | -       | Whether the trigger is disabled. The root's `isDisabled` disables it too                                                                                                                       |
+| `...PressableProps` | `PressableProps`                                   | -       | All standard React Native Pressable props are supported, except `disabled` (use `isDisabled`)                                                                                                  |
 
-While the select is open, the default variant's border takes the focus color (`data-[open=true]:` classes change the look). The trigger does not scale. It reports `aria-expanded`. Its ref still has `open()` and `close()`; they are deprecated in favor of the root's ref.
+While the select is open, the form field's border takes the focus color (`data-[open=true]:` classes change the look). With `render` the rendered element has its own look and no field styles. The trigger does not scale. It reports `aria-expanded`. Its ref still has `open()` and `close()`; they are deprecated in favor of the root's ref.
 
 #### SelectTriggerAnimation
 

@@ -19,7 +19,7 @@ In v2, `asChild` is gone. The parts whose element you might replace take `render
 - Text parts and decoration no longer take either prop: they always render their own element.
 - `render` takes an element or a function.
 - The children are written on the part, not inside the element given to `render`.
-- A part keeps its own layers. `Surface` and `Select.Trigger` keep their background layer, `Button` keeps its background, highlight and ripple, and `Avatar.Image` keeps `data-loaded` and its fade with an image of your own.
+- A part keeps its own layers. `Surface` keeps its background layer, `Select.Trigger` keeps a `background` you give it (with `render` it has no form field look and so no default layer), `Button` keeps its background, highlight and ripple, and `Avatar.Image` keeps `data-loaded` and its fade with an image of your own.
 - `mergeProps` and the types `RenderProp`, `RenderFunction` and `RenderState` are exported from `heroui-native`.
 
 ## Why

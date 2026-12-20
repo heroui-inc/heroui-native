@@ -654,3 +654,18 @@ describe.each(OWN_ELEMENT_PARTS)('%s', (_name, ui) => {
     ).toBeNull();
   });
 });
+
+describe('Select.Trigger', () => {
+  it('leaves the form field look to an element given to render', async () => {
+    await renderInProvider(
+      <Select>
+        <Select.Trigger render={<View testID="trigger" />} />
+      </Select>
+    );
+
+    // The rendered element receives the trigger's class names as a prop
+    const className = String(screen.getByTestId('trigger').props.className);
+    expect(className).toContain('select__trigger');
+    expect(className).not.toContain('select__trigger--variant-default');
+  });
+});

@@ -117,10 +117,7 @@ const PresentationContent = () => {
           }}
           className="flex-1"
         >
-          <Select.Trigger
-            variant="unstyled"
-            render={<Button variant="secondary" />}
-          >
+          <Select.Trigger render={<Button variant="secondary" />}>
             {popoverValue ? (
               <View className="flex-row items-center gap-2">
                 <AppText className="text-base" maxFontSizeMultiplier={1}>
@@ -191,10 +188,7 @@ const PresentationContent = () => {
           }}
           className="flex-1"
         >
-          <Select.Trigger
-            variant="unstyled"
-            render={<Button variant="secondary" />}
-          >
+          <Select.Trigger render={<Button variant="secondary" />}>
             {bottomSheetValue ? (
               <View className="flex-row items-center gap-2">
                 <AppText className="text-base" maxFontSizeMultiplier={1}>
@@ -315,10 +309,7 @@ const AlignmentOptionsContent = () => {
     <View className="flex-1 px-5 items-center justify-center">
       <View className="flex-row gap-4">
         <Select className="flex-1">
-          <Select.Trigger
-            variant="unstyled"
-            render={<Button variant="secondary" />}
-          >
+          <Select.Trigger render={<Button variant="secondary" />}>
             <Select.Value
               placeholder={t`Start`}
               numberOfLines={1}
@@ -341,10 +332,7 @@ const AlignmentOptionsContent = () => {
         </Select>
 
         <Select className="flex-1">
-          <Select.Trigger
-            variant="unstyled"
-            render={<Button variant="secondary" />}
-          >
+          <Select.Trigger render={<Button variant="secondary" />}>
             <Select.Value
               placeholder={t`Center`}
               numberOfLines={1}
@@ -367,10 +355,7 @@ const AlignmentOptionsContent = () => {
         </Select>
 
         <Select className="flex-1">
-          <Select.Trigger
-            variant="unstyled"
-            render={<Button variant="secondary" />}
-          >
+          <Select.Trigger render={<Button variant="secondary" />}>
             <Select.Value
               placeholder={t`End`}
               numberOfLines={1}

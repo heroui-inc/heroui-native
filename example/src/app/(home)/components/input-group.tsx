@@ -216,7 +216,7 @@ const WithSelectPrefixContent = () => {
                 }}
               >
                 <Select.Trigger
-                  variant="unstyled"
+                  render={<Pressable />}
                   className="flex-row items-center gap-1"
                 >
                   <AppText className="text-base">{dialCode.flag}</AppText>

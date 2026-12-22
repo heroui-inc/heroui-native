@@ -138,6 +138,7 @@ export interface PopoverContentProps
     | 'enterDefaults'
     | 'exitDefaults'
     | 'dimWhenNested'
+    | 'hasOverflowingParts'
   > {
   /**
    * Background layer rendered behind the content. Defaults to
@@ -239,7 +240,8 @@ export interface PopoverArrowProps {
    */
   fill?: string;
   /**
-   * Stroke (border) color of the arrow. Wins over `strokeClassName`
+   * Stroke (border) color of the arrow. Wins over `strokeClassName`. With
+   * no color from either, the arrow has no stroke
    */
   stroke?: string;
   /**
@@ -249,12 +251,13 @@ export interface PopoverArrowProps {
   fillClassName?: string;
   /**
    * Class that sets the arrow's stroke: an `accent-*` class becomes the
-   * color
-   * @default 'accent-border'
+   * color. The arrow has no stroke by default; when the content has a
+   * border, give the arrow its color (`accent-border`)
    */
   strokeClassName?: string;
   /**
-   * Stroke width of the arrow border
+   * Stroke width of the arrow border, drawn when the arrow has a stroke
+   * color
    * @default 1
    */
   strokeWidth?: number;

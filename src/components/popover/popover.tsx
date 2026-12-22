@@ -204,6 +204,8 @@ function PopoverContentPopover({
       insets={insets}
       className={contentClassName}
       base={popoverStyleSheet.contentContainer}
+      // The arrow reaches out of the content
+      hasOverflowingParts
       {...props}
     >
       {backgroundElement}
@@ -419,7 +421,8 @@ function PopoverArrow({
           width={width}
           height={height}
           placement={placement}
-          // An empty color falls back to the class, as before
+          // An empty color falls back to the class, as before. With no
+          // stroke color from either, the arrow has no stroke
           fill={fill || undefined}
           stroke={stroke || undefined}
           fillClassName={popoverClassNames.arrowFill({

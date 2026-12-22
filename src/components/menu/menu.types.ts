@@ -154,6 +154,7 @@ export interface MenuContentProps
     | 'enterDefaults'
     | 'exitDefaults'
     | 'dimWhenNested'
+    | 'hasOverflowingParts'
   > {
   /**
    * Background layer rendered behind the content. Defaults to

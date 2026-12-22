@@ -87,9 +87,13 @@ const arrowFill = tv({
   base: 'accent-overlay',
 });
 
-/** The arrow's stroke: an `accent-*` class becomes its color (the border color) */
+/**
+ * The arrow's stroke: an `accent-*` class becomes its color. There is none
+ * by default, like the content, which has no border; a content with a
+ * border gives the arrow its border color.
+ */
 const arrowStroke = tv({
-  base: 'accent-border',
+  base: '',
 });
 
 export const popoverClassNames = combineStyles({

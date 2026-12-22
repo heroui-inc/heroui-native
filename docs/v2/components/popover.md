@@ -12,7 +12,8 @@ API reference: [Popover](../../../src/components/popover/popover.md). Shared rul
 - `Popover.Overlay` is visual only: the popover closes on an outside press with or without it, and it no longer takes `onPress`, `closeOnPress` or `render`. Its strength is its color class; `animation` times its fade (`entering` / `exiting` as timings). Classes and `style` on it are never overridden.
 - The root takes `'disable-all'`.
 - `Popover.Trigger` carries `data-open` and `data-disabled` (the trigger's `isDisabled` or the root's) and reports `aria-expanded`. It scales down while the popover is open (`data-[open=true]:scale-100` keeps it still). With `render` the rendered element gets the class and the attributes and animates itself (see [The `render` prop](../render-prop.md)).
-- `Popover.Arrow` takes its colors from classes: `fillClassName` (default `accent-overlay`) and `strokeClassName` (default `accent-border`). `fill` and `stroke` still win.
+- `Popover.Arrow` takes its colors from classes: `fillClassName` (default `accent-overlay`) and `strokeClassName` (no default). `fill` and `stroke` still win. The arrow has no stroke unless it is given a stroke color: the content has no border by default, and the 1 px stroke the arrow used to have did not match it. An arrow on a content with a border takes `strokeClassName="accent-border"`.
+- The arrow has the content's color on a content with no border too. On iOS React Native paints a view's shadow over child views that reach out of it when the view has no border, which tinted the arrow; the content now keeps its shadow below the arrow, so a border is no longer needed for that.
 - Removed: `isAnimatedStyleActive` (overlay), v1's `state` key, the overlay's `opacity.value`, layout presets in `animation`, `data-ready`, `forceMount` on the overlay and the content (it is on `Popover.Portal`). `usePopover` no longer returns the trigger and content measurements.
 
 ## Migration

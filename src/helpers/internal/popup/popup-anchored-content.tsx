@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, type ReactNode, type Ref } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { Platform, View, type ViewStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import type {
   PopupContentProps,
@@ -54,6 +54,11 @@ export interface PopupAnchoredContentProps
    * over its content, so the card stays opaque.
    */
   dimWhenNested?: boolean;
+  /**
+   * Keeps the content's shadow below parts that reach out of the content
+   * (the Popover's arrow), see {@link SHADOW_BELOW_CHILDREN}
+   */
+  hasOverflowingParts?: boolean;
   children?: ReactNode;
 }
 
@@ -140,6 +145,50 @@ const resolveDimSurface: NonNullable<MotionLayer['resolve']> = (
   };
 };
 
+/**
+ * On iOS React Native paints a view's outer box shadow above its child
+ * views, unless the view has a border layer of its own
+ * (`RCTViewComponentView.mm`: the shadow layer takes the border layer's z
+ * position, and there is no such layer while the border is uniform, solid
+ * and 0 wide). A part that reaches out of the content, the Popover's arrow,
+ * is then tinted by the shadow, and no longer has the content's color.
+ *
+ * A border style other than solid makes React Native create that layer,
+ * and with no border width nothing is drawn. It is applied only while the
+ * content has no visible border, so a border from the app keeps its own
+ * style.
+ *
+ * Check again when React Native is upgraded: once the shadow stays below
+ * child views without this, remove it.
+ */
+const SHADOW_BELOW_CHILDREN: ViewStyle | null =
+  Platform.OS === 'ios' ? { borderStyle: 'dashed' } : null;
+
+const BORDER_WIDTH_KEYS = [
+  'borderWidth',
+  'borderTopWidth',
+  'borderBottomWidth',
+  'borderLeftWidth',
+  'borderRightWidth',
+  'borderStartWidth',
+  'borderEndWidth',
+] as const satisfies readonly (keyof ViewStyle)[];
+
+/**
+ * Whether the content has a border React Native draws on a layer of its
+ * own: one with a width and a color that shows. A transparent border is
+ * drawn like no border.
+ */
+function hasVisibleBorder(style: ViewStyle) {
+  if (
+    typeof style.borderColor === 'string' &&
+    isTransparent(style.borderColor)
+  ) {
+    return false;
+  }
+  return BORDER_WIDTH_KEYS.some((key) => Number(style[key]) > 0);
+}
+
 const CONTENT_BASE: ViewStyle = {
   // The wrapper limits the height to the room on screen: the content
   // shrinks with it, so a scroll view inside can scroll
@@ -176,6 +225,7 @@ export function PopupAnchoredContent({
   enterDefaults = POPUP_CONTENT_ENTER,
   exitDefaults = POPUP_CONTENT_EXIT,
   dimWhenNested = false,
+  hasOverflowingParts = false,
   children,
   ...props
 }: PopupAnchoredContentProps) {
@@ -236,11 +286,15 @@ export function PopupAnchoredContent({
     () => ({
       base: base ? { ...CONTENT_BASE, ...base } : CONTENT_BASE,
       transition,
-      resolve: () => ({
-        style:
-          originX === undefined || originY === undefined
-            ? undefined
-            : { transformOrigin: [originX, originY, 0] },
+      resolve: (current) => ({
+        style: {
+          ...(originX === undefined || originY === undefined
+            ? null
+            : { transformOrigin: [originX, originY, 0] }),
+          ...(hasOverflowingParts && !hasVisibleBorder(current)
+            ? SHADOW_BELOW_CHILDREN
+            : null),
+        },
         // Before the className transform, which keeps its shape per state
         transform: [{ scale: depthScale }],
       }),
@@ -248,7 +302,15 @@ export function PopupAnchoredContent({
       // and corners, whatever classes gave them
       share: dimWhenNested ? shareSurface : undefined,
     }),
-    [base, transition, originX, originY, depthScale, dimWhenNested]
+    [
+      base,
+      transition,
+      originX,
+      originY,
+      depthScale,
+      dimWhenNested,
+      hasOverflowingParts,
+    ]
   );
 
   const isAllAnimationsDisabled =

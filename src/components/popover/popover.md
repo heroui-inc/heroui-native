@@ -91,9 +91,7 @@ Add an arrow pointing to the trigger element for better visual connection.
 
 The arrow points at the center of the trigger. It sits on the side the content ended on: when the content flips to the other side of the trigger, the arrow follows. The `placement` prop of `Popover.Arrow` overrides that.
 
-> **Note:** When using `<Popover.Arrow />`, you need to apply a border to `Popover.Content`, for instance using the `border border-border` class. This ensures the arrow visually connects properly with the content border.
-
-The arrow's colors are classes. If you change the content's background or border, match them with `fillClassName` and `strokeClassName`:
+By default the arrow has the content's default color and no stroke, like the content, which has no border. The arrow's colors are classes. If you change the content's background, match it with `fillClassName`; if you give the content a border, give the arrow its color with `strokeClassName` (and its width with `strokeWidth`):
 
 ```tsx
 <Popover.Content className="bg-surface border border-accent">
@@ -603,20 +601,20 @@ The layer behind the content. `Popover.Content` renders it by default; the libra
 
 ### Popover.Arrow
 
-| prop                  | type                                     | default                       | description                                                                                                         |
-| --------------------- | ---------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `className`           | `string`                                 | -                             | Additional CSS classes for the arrow                                                                                |
-| `height`              | `number`                                 | `12`                          | Height of the arrow in pixels                                                                                       |
-| `width`               | `number`                                 | `20`                          | Width of the arrow in pixels                                                                                        |
-| `fill`                | `string`                                 | -                             | Fill color of the arrow; wins over `fillClassName`                                                                  |
-| `stroke`              | `string`                                 | -                             | Stroke (border) color of the arrow; wins over `strokeClassName`                                                     |
-| `fillClassName`       | `string`                                 | `'accent-overlay'`            | Classes for the fill: an `accent-*` class becomes its color. Match it to the content's background                   |
-| `strokeClassName`     | `string`                                 | `'accent-border'`             | Classes for the stroke: an `accent-*` class becomes its color. Match it to the content's border                     |
-| `strokeWidth`         | `number`                                 | `1`                           | Stroke width of the arrow border in pixels                                                                          |
-| `strokeBaselineInset` | `number`                                 | `1`                           | Baseline inset in pixels for stroke alignment                                                                       |
-| `placement`           | `'top' \| 'bottom' \| 'left' \| 'right'` | The side the content ended on | Side of the trigger the arrow points from. By default it follows the content, after a flip; set it to override that |
-| `children`            | `ReactNode`                              | -                             | Custom arrow content (replaces default SVG arrow)                                                                   |
-| `style`               | `StyleProp<ViewStyle>`                   | -                             | Additional styles for the arrow container                                                                           |
+| prop                  | type                                     | default                       | description                                                                                                                                               |
+| --------------------- | ---------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `className`           | `string`                                 | -                             | Additional CSS classes for the arrow                                                                                                                      |
+| `height`              | `number`                                 | `12`                          | Height of the arrow in pixels                                                                                                                             |
+| `width`               | `number`                                 | `20`                          | Width of the arrow in pixels                                                                                                                              |
+| `fill`                | `string`                                 | -                             | Fill color of the arrow; wins over `fillClassName`                                                                                                        |
+| `stroke`              | `string`                                 | -                             | Stroke (border) color of the arrow; wins over `strokeClassName`. With no color from either, the arrow has no stroke                                       |
+| `fillClassName`       | `string`                                 | `'accent-overlay'`            | Classes for the fill: an `accent-*` class becomes its color. Match it to the content's background                                                         |
+| `strokeClassName`     | `string`                                 | -                             | Classes for the stroke: an `accent-*` class becomes its color. None by default; when the content has a border, give the arrow its color (`accent-border`) |
+| `strokeWidth`         | `number`                                 | `1`                           | Stroke width of the arrow border in pixels, drawn when the arrow has a stroke color                                                                       |
+| `strokeBaselineInset` | `number`                                 | `1`                           | Baseline inset in pixels for stroke alignment                                                                                                             |
+| `placement`           | `'top' \| 'bottom' \| 'left' \| 'right'` | The side the content ended on | Side of the trigger the arrow points from. By default it follows the content, after a flip; set it to override that                                       |
+| `children`            | `ReactNode`                              | -                             | Custom arrow content (replaces default SVG arrow)                                                                                                         |
+| `style`               | `StyleProp<ViewStyle>`                   | -                             | Additional styles for the arrow container                                                                                                                 |
 
 The arrow renders in the popover presentation, once the content is placed. It points at the center of the trigger and stays `12` away from the content's corners.
 

@@ -3,6 +3,7 @@ import { Image, View } from 'nitro-ui-renderer';
 import { useCSSVariable } from 'uniwind';
 import person from '../../assets/person.svg';
 import { HeroText } from '../../helpers/internal/components';
+import { Render } from '../../primitives';
 import { AVATAR_DEFAULT_ICON_SIZE, AVATAR_DISPLAY_NAME } from './avatar.constants';
 import { avatarClassNames } from './avatar.styles';
 import type {
@@ -44,6 +45,7 @@ function AvatarRoot({
   variant = 'default',
   color = 'accent',
   background,
+  render,
   className,
   style,
   children,
@@ -51,22 +53,25 @@ function AvatarRoot({
 }: AvatarRootProps) {
   return (
     <AvatarContext.Provider value={{ size, color }}>
-      <View
+      <Render.View
+        render={render}
         className={avatarClassNames.root({ variant, size, color, className })}
         style={{ cornerCurve: 'continuous', ...style }}
         {...rest}
       >
         {background}
         {fallbacksFirst(children)}
-      </View>
+      </Render.View>
     </AvatarContext.Provider>
   );
 }
 
 // --------------------------------------------------
 
-function AvatarImage({ className, resizeMode = 'cover', ...rest }: AvatarImageProps) {
-  return <Image className={avatarClassNames.image({ className })} resizeMode={resizeMode} {...rest} />;
+function AvatarImage({ render, className, resizeMode = 'cover', ...rest }: AvatarImageProps) {
+  return (
+    <Render.Image render={render} className={avatarClassNames.image({ className })} resizeMode={resizeMode} {...rest} />
+  );
 }
 
 // --------------------------------------------------
@@ -92,6 +97,7 @@ function AvatarFallback({
   textProps,
   iconProps,
   classNames,
+  render,
   className,
   style,
   children,
@@ -102,7 +108,8 @@ function AvatarFallback({
   const { container, text } = avatarClassNames.fallback({ size, color });
   const isText = typeof children === 'string' || typeof children === 'number';
   return (
-    <View
+    <Render.View
+      render={render}
       // Absolute so a loaded image, drawn after it, covers it (see fallbacksFirst).
       className={container({ className: ['absolute inset-0', className, classNames?.container] })}
       style={{ cornerCurve: 'continuous', ...style }}
@@ -117,7 +124,7 @@ function AvatarFallback({
       ) : (
         children
       )}
-    </View>
+    </Render.View>
   );
 }
 

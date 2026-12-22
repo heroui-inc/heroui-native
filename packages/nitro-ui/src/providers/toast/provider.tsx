@@ -15,7 +15,6 @@ import {
 } from 'react';
 import {
   RendererContext,
-  RootLayoutContext,
   ViewControllerContext,
   useRootContext,
   useSafeAreaInsets,
@@ -208,11 +207,9 @@ function ToastItemHost({
   );
 
   return renderer.createPortal(
-    <RootLayoutContext.Provider value={requestLayout}>
-      <ViewControllerContext.Provider value={controller}>
-        <ToastItemContext.Provider value={view}>{contentWrapper ? contentWrapper(content) : content}</ToastItemContext.Provider>
-      </ViewControllerContext.Provider>
-    </RootLayoutContext.Provider>,
+    <ViewControllerContext.Provider value={controller}>
+      <ToastItemContext.Provider value={view}>{contentWrapper ? contentWrapper(content) : content}</ToastItemContext.Provider>
+    </ViewControllerContext.Provider>,
     root,
     portalKey
   );

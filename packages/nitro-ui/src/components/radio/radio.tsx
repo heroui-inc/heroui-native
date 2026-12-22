@@ -1,11 +1,9 @@
 import { createContext, useContext, useLayoutEffect, useRef } from 'react';
 import { AnimationCurve, View, type ViewRef } from 'nitro-ui-renderer';
-import { useUniwind } from 'uniwind';
-import { useMergedRef } from '../../helpers/internal/hooks';
-import { usePress } from '../../primitives';
+import { useThemeShadow, useMergedRef } from '../../helpers/internal/hooks';
+import { Render } from '../../primitives';
 import { RadioGroupContext, useRadioGroupItem } from '../radio-group/radio-group.context';
 import { useIsOnSurface } from '../surface/surface';
-import { LIGHT_SURFACE_SHADOW } from '../surface/surface.styles';
 import { DISPLAY_NAME, THUMB_SCALE, THUMB_SCALE_DURATION } from './radio.constants';
 import { radioClassNames } from './radio.styles';
 import type {
@@ -26,11 +24,11 @@ export function useRadio() {
   return context;
 }
 
-/** heroui's `shadow-field` (light themes only); Uniwind's NitroUI bridge drops box-shadow. */
+/** The theme's `--field-shadow`, applied natively: Uniwind's NitroUI bridge drops box-shadow. */
 function useFieldShadow(isActive: boolean) {
-  const { theme } = useUniwind();
-  const isDark = theme === 'dark' || theme.endsWith('-dark');
-  return isActive && !isDark ? LIGHT_SURFACE_SHADOW : undefined;
+  const shadow = useThemeShadow('field');
+
+  return isActive ? shadow : undefined;
 }
 
 // --------------------------------------------------
@@ -49,6 +47,7 @@ function RadioRoot({
   variant: variantProp,
   className,
   animation,
+  render,
   ...rest
 }: RadioProps) {
   const item = useRadioGroupItem();
@@ -62,21 +61,23 @@ function RadioRoot({
   const variant = variantProp ?? item?.variant ?? (isOnSurface ? 'secondary' : 'primary');
   const isAllAnimationsDisabled = animation === 'disable-all' || (group?.isAllAnimationsDisabled ?? false);
 
-  const gestureRecognizers = usePress({
-    onPress: () => onSelectedChange?.(!isSelected),
-    // Inside an item, the item takes the press.
-    isDisabled: isDisabled || item !== undefined,
-    scale: false,
-  });
-
   const renderProps: RadioRenderProps = { isSelected, isDisabled, isInvalid };
   const content = typeof children === 'function' ? children(renderProps) : (children ?? <RadioIndicator />);
 
   return (
     <RadioContext.Provider value={{ ...renderProps, variant, isAllAnimationsDisabled }}>
-      <View className={radioClassNames.root({ className })} gestureRecognizers={gestureRecognizers} {...rest}>
+      <Render.Pressable
+        render={render}
+        renderState={{ isSelected, isDisabled, isInvalid }}
+        className={radioClassNames.root({ className })}
+        pressScale={false}
+        // Inside an item, the item takes the press.
+        isDisabled={isDisabled || item !== undefined}
+        onPress={() => onSelectedChange?.(!isSelected)}
+        {...rest}
+      >
         {content}
-      </View>
+      </Render.Pressable>
     </RadioContext.Provider>
   );
 }

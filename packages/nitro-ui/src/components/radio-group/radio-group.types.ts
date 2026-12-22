@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import type { ViewRef } from 'nitro-ui-renderer';
 import type { ViewProps } from '../../helpers/internal/types';
+import type { PressableProps, RenderProp, RenderViewProps } from '../../primitives';
 import type { RadioVariant } from '../radio/radio.types';
 
 /** Root animation: `'disable-all'` turns off the animations of every radio inside. */
@@ -19,6 +20,8 @@ export interface RadioGroupProps extends ViewProps {
   /** The radios' variant; by default `secondary` on a Surface and `primary` elsewhere. */
   variant?: RadioVariant;
   animation?: RadioGroupRootAnimation;
+  /** Replaces the root View. */
+  render?: RenderProp<RenderViewProps>;
 }
 
 export interface RadioGroupItemRenderProps {
@@ -38,6 +41,8 @@ export interface RadioGroupItemProps extends Omit<ViewProps, 'children'> {
   isDisabled?: boolean;
   isInvalid?: boolean;
   variant?: RadioVariant;
+  /** Replaces the item's pressable View. */
+  render?: RenderProp<PressableProps>;
 }
 
 export interface RadioGroupContextValue {

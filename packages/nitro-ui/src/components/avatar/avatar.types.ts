@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ColorValue, ImageProps } from 'nitro-ui-renderer';
 import type { TextProps, ViewProps } from '../../helpers/internal/types';
+import type { RenderImageProps, RenderProp, RenderViewProps } from '../../primitives';
 
 export type AvatarSize = 'sm' | 'md' | 'lg';
 export type AvatarVariant = 'default' | 'soft';
@@ -12,6 +13,8 @@ export interface AvatarRootProps extends ViewProps {
   color?: AvatarColor;
   /** Custom content rendered behind the avatar (gradients, images). */
   background?: ReactNode;
+  /** Replaces the root View with your element; it gets the root's props. */
+  render?: RenderProp<RenderViewProps>;
 }
 
 /**
@@ -21,6 +24,8 @@ export interface AvatarRootProps extends ViewProps {
 export type AvatarImageProps = Omit<ImageProps, 'resizeMode'> & {
   className?: string;
   resizeMode?: ImageProps['resizeMode'];
+  /** Replaces the Image with your element; it gets the image's props. */
+  render?: RenderProp<RenderImageProps>;
 };
 
 export interface AvatarIconProps {
@@ -36,6 +41,8 @@ export interface AvatarFallbackProps extends ViewProps {
   /** Size and color of the default person icon, when there are no children. */
   iconProps?: AvatarIconProps;
   classNames?: { container?: string; text?: string };
+  /** Replaces the fallback View with your element; it gets the fallback's props. */
+  render?: RenderProp<RenderViewProps>;
 }
 
 export type AvatarBackgroundProps = ViewProps;

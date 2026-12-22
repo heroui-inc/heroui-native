@@ -1,8 +1,8 @@
 // Mirrors example/src/app/(home)/components/dialog.tsx from the React Native example.
+import { Button, Dialog, FieldError, Input, Label, Text, TextField, cn } from 'heroui-nitro'
 import { useRef, useState } from 'react'
 import { Platform } from 'nitro-ui-core'
 import { ScrollView, ScrollViewContent, View, useRootContext, useSafeAreaInsets, type TextInputRef } from 'nitro-ui-renderer'
-import { Button, Dialog, FieldError, Input, Label, Text, TextField, cn } from 'heroui-nitro'
 import { DialogBlurBackdrop } from '../components/dialog-blur-backdrop'
 import { Icon } from '../components/icon'
 import { UsageVariantList, type UsageVariant } from '../components/usage-variants'
@@ -17,13 +17,10 @@ const BasicDialogContent = () => {
     <View className="flex-1">
       <View className="flex-1 items-center justify-center">
         <Dialog isOpen={basicDialogOpen} onOpenChange={setBasicDialogOpen}>
-          <Dialog.Trigger asChild>
-            <Button variant="secondary">Basic dialog</Button>
-          </Dialog.Trigger>
+          <Dialog.Trigger render={<Button variant="secondary" />}>Basic dialog</Dialog.Trigger>
           <Dialog.Portal>
             <Dialog.Overlay />
             <Dialog.Content>
-              <Dialog.Close variant="ghost" className="absolute top-3 right-2.5 z-50" />
               <View className="size-9 items-center justify-center rounded-full bg-overlay-foreground/5 mb-4">
                 <Icon name="floppy-disc" size={16} color="warning" />
               </View>
@@ -34,10 +31,16 @@ const BasicDialogContent = () => {
                 </Dialog.Description>
               </View>
               <View className="flex-row justify-end gap-3">
-                <Button variant="tertiary" className="bg-overlay-foreground/5" onPress={() => setBasicDialogOpen(false)}>
+                <Button
+                  variant="tertiary"
+                  className="bg-overlay-foreground/5"
+                  onPress={() => setBasicDialogOpen(false)}
+                >
                   Confirm
                 </Button>
               </View>
+              {/* Last child: NitroUI has no zIndex, so later siblings draw on top. */}
+              <Dialog.Close variant="ghost" className="absolute top-3 right-2.5" />
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog>
@@ -52,9 +55,7 @@ const BlurBackdropDialogContent = () => {
     <View className="flex-1">
       <View className="flex-1 items-center justify-center">
         <Dialog isOpen={blurBackdropDialogOpen} onOpenChange={setBlurBackdropDialogOpen}>
-          <Dialog.Trigger asChild>
-            <Button variant="secondary">Dialog with blur backdrop</Button>
-          </Dialog.Trigger>
+          <Dialog.Trigger render={<Button variant="secondary" />}>Dialog with blur backdrop</Dialog.Trigger>
           <Dialog.Portal>
             <DialogBlurBackdrop />
             <Dialog.Content className="max-w-sm mx-auto">
@@ -71,7 +72,11 @@ const BlurBackdropDialogContent = () => {
                 <Button variant="danger" onPress={simulatePress}>
                   Delete
                 </Button>
-                <Button variant="tertiary" className="bg-overlay-foreground/5" onPress={() => setBlurBackdropDialogOpen(false)}>
+                <Button
+                  variant="tertiary"
+                  className="bg-overlay-foreground/5"
+                  onPress={() => setBlurBackdropDialogOpen(false)}
+                >
                   Cancel
                 </Button>
               </View>
@@ -207,9 +212,7 @@ const TextInputDialogContent = () => {
     <View className="flex-1">
       <View className="flex-1 items-center justify-center">
         <Dialog isOpen={textInputDialogOpen} onOpenChange={setTextInputDialogOpen}>
-          <Dialog.Trigger asChild>
-            <Button variant="secondary">Dialog with text input</Button>
-          </Dialog.Trigger>
+          <Dialog.Trigger render={<Button variant="secondary" />}>Dialog with text input</Dialog.Trigger>
           <Dialog.Portal className="justify-start">
             <DialogBlurBackdrop />
             <UpdateProfileDialogForm onClose={() => setTextInputDialogOpen(false)} />
@@ -236,9 +239,7 @@ const LongContentDialogContent = () => {
     <View className="flex-1">
       <View className="flex-1 items-center justify-center">
         <Dialog isOpen={scrollDialogOpen} onOpenChange={setScrollDialogOpen}>
-          <Dialog.Trigger asChild>
-            <Button variant="secondary">Dialog with long content</Button>
-          </Dialog.Trigger>
+          <Dialog.Trigger render={<Button variant="secondary" />}>Dialog with long content</Dialog.Trigger>
           <Dialog.Portal>
             <Dialog.Overlay className={cn('bg-stone-100', isDark && 'bg-stone-950')} />
             <Dialog.Content className="rounded-2xl px-0">

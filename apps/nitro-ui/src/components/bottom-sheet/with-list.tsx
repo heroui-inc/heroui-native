@@ -1,7 +1,7 @@
 // Mirrors example/src/components/bottom-sheet/with-legend-list.tsx from the React Native example,
 // with NitroUI's native List in place of LegendList.
 import { useMemo, useRef } from 'react'
-import { List, View, createListDataSource, type ListRenderers, type ViewRef } from 'nitro-ui-renderer'
+import { List, ListDataSource, View, type ListRenderers, type ViewRef } from 'nitro-ui-renderer'
 import { Avatar, BottomSheet, Button, Text, type BottomSheetRef } from 'heroui-nitro'
 
 type Person = { id: string; name: string; email: string }
@@ -43,7 +43,7 @@ export const WithListContent = () => {
   const sheetRef = useRef<BottomSheetRef>(null)
   const listRef = useRef<ViewRef>(null)
   const dataSource = useMemo(() => {
-    const source = createListDataSource<PeopleTypes>()
+    const source = new ListDataSource<PeopleTypes>()
     source.replaceData(PEOPLE.map((person) => ({ key: person.id, type: 'person', data: person })))
     return source
   }, [])

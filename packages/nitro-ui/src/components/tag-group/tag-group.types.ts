@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import type { ColorValue, ViewRef } from 'nitro-ui-renderer';
 import type { TextProps, ViewProps } from '../../helpers/internal/types';
+import type { PressableProps, RenderProp, RenderTextProps, RenderViewProps } from '../../primitives';
 
 export type TagKey = string | number;
 export type TagGroupSelectionMode = 'none' | 'single' | 'multiple';
@@ -35,6 +36,8 @@ export interface TagGroupProps extends ViewProps {
   /** @default false */
   isRequired?: boolean;
   animation?: TagGroupRootAnimation;
+  /** Replaces the root View. */
+  render?: RenderProp<RenderViewProps>;
 }
 
 export interface TagGroupListProps extends ViewProps {
@@ -42,6 +45,8 @@ export interface TagGroupListProps extends ViewProps {
   children?: ReactNode;
   /** Shown when the list has no tags. */
   renderEmptyState?: () => ReactNode;
+  /** Replaces the list View. */
+  render?: RenderProp<RenderViewProps>;
 }
 
 export interface TagRenderProps {
@@ -59,13 +64,18 @@ export interface TagGroupItemProps extends Omit<ViewProps, 'children' | 'id'> {
   /** A layer behind the tag content; `null` removes it. */
   background?: ReactNode;
   onPress?: () => void;
+  /** Replaces the tag's pressable View. */
+  render?: RenderProp<PressableProps>;
 }
 
 export interface TagGroupItemBackgroundProps extends ViewProps {
   ref?: Ref<ViewRef>;
 }
 
-export interface TagGroupItemLabelProps extends TextProps {}
+export interface TagGroupItemLabelProps extends TextProps {
+  /** Replaces the label Text. */
+  render?: RenderProp<RenderTextProps>;
+}
 
 export interface TagGroupItemRemoveButtonIconProps {
   /** @default 12 */
@@ -80,6 +90,8 @@ export interface TagGroupItemRemoveButtonProps extends ViewProps {
   children?: ReactNode;
   iconProps?: TagGroupItemRemoveButtonIconProps;
   onPress?: () => void;
+  /** Replaces the button's pressable View. */
+  render?: RenderProp<PressableProps>;
 }
 
 /** The group's state, from `useTagGroup()`. */

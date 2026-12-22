@@ -1,8 +1,8 @@
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 4f57d30cf4068244b6e737486e198e021a1b5325..049994a114fef3ef44d00c05263c8123fec638c9 100644
+index 0684dbd74c31ea6d8dd448f5fbba73f0eb8d6783..08c52b1a757b27effc210cf99140d0618d425eb8 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-@@ -49,6 +49,31 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -50,6 +50,31 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      didSet { needsHeaderTintUpdate = true }
    }
  
@@ -34,7 +34,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..049994a114fef3ef44d00c05263c8123
    /// The tint shown while this screen is on top of a stack, or `nil` for the system color.
    private(set) var headerTint: UIColor?
    private var needsHeaderTintUpdate = false
-@@ -107,24 +132,79 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -108,21 +133,77 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
        needsTabBarIconUpdate = false
        try updateTabBarIcon()
      }
@@ -88,10 +88,7 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..049994a114fef3ef44d00c05263c8123
 +    var titleAttributes: [NSAttributedString.Key: Any] = [:]
 +    var largeTitleAttributes: [NSAttributedString.Key: Any] = [:]
      if let headerTintColor {
-       guard let rgba = UInt32(exactly: headerTintColor) else {
-         throw RuntimeError("Invalid header tint color.")
-       }
-       let color = UIColor(rgba: rgba)
+       let color = try UIColor(rgba: headerTintColor)
 -      let appearance = UINavigationBarAppearance()
 -      appearance.titleTextAttributes = [.foregroundColor: color]
 -      appearance.largeTitleTextAttributes = [.foregroundColor: color]
@@ -104,7 +101,8 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..049994a114fef3ef44d00c05263c8123
 +    }
 +    if let headerTitleFont {
 +      // 17 points is the size of UINavigationBar's standard title.
-+      titleAttributes[.font] = try AssetFonts.load(name: headerTitleFont, size: 17)
++      // nil while a downloaded font is still on its way: the system font shows until the next update.
++      if let font = try AssetFonts.load(name: headerTitleFont, size: 17) { titleAttributes[.font] = font }
 +    }
 +    if titleAttributes.isEmpty {
        controller.navigationItem.standardAppearance = nil
@@ -119,18 +117,19 @@ index 4f57d30cf4068244b6e737486e198e021a1b5325..049994a114fef3ef44d00c05263c8123
      (parentReference as? HybridNavigationStack)?.headerTintChanged(in: controller)
      (parentReference as? HybridNavigationSplit)?.headerTintChanged(in: controller)
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..ba990cd2fab50ec2fd98ef24fa65b4182228cdb9 100644
+index 28091f536a592f6a3219adb94a2e9a5ca08823f4..00e59017eae09f71ed0502028bdfe07b88a2aa1d 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationScreen.kt
-@@ -8,6 +8,7 @@ import androidx.fragment.app.FragmentActivity
+@@ -8,6 +8,8 @@ import androidx.fragment.app.FragmentActivity
  import androidx.fragment.app.FragmentContainerView
  import com.google.android.material.color.MaterialColors
  import com.margelo.nitro.core.Callback
 +import com.margelo.nitro.core.callOnUI
- import com.margelo.nitro.core.ErrorSource
- import com.margelo.nitro.core.GlobalErrorHandler
++import com.margelo.nitro.core.ErrorSource
+ import com.margelo.nitro.core.UncaughtErrorReporter
  import com.margelo.nitro.core.RuntimeResources
-@@ -54,6 +55,37 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+ import com.margelo.nitro.core.createMainHandler
+@@ -53,6 +55,37 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
    internal var headerTintArgb: Int? = null
      private set
  
@@ -168,7 +167,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..ba990cd2fab50ec2fd98ef24fa65b418
    override var headerShown: Boolean = true
      set(value) {
        field = value
-@@ -64,6 +96,20 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -63,6 +96,20 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
  
    internal var onOptionsChanged: (() -> Unit)? = null
  
@@ -189,7 +188,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..ba990cd2fab50ec2fd98ef24fa65b418
    override var tabBarImage: TabBarImage? = null
      set(value) {
        field = value
-@@ -159,11 +205,43 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
+@@ -158,11 +205,43 @@ class HybridNavigationScreen private constructor(private val controller: HybridV
        checkSheetOptions()
        onOptionsChanged?.invoke()
      }
@@ -215,7 +214,7 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..ba990cd2fab50ec2fd98ef24fa65b418
 +            if (current is TabBarImage.Second && current.value === loader) setHeaderRight(loaded)
 +          }
 +        }
-+        result.catch { error -> onMain { GlobalErrorHandler.reportError(ErrorSource.UI_CALLBACK, error) } }
++        result.catch { error -> onMain { UncaughtErrorReporter.report(ErrorSource.UI_CALLBACK, error) } }
 +      }
 +      null -> setHeaderRight(null)
 +    }
@@ -234,15 +233,15 @@ index 2a0023b4dd77ffa14bec59ab2cd2d76bc5f9a027..ba990cd2fab50ec2fd98ef24fa65b418
      when (val image = tabBarImage) {
        is TabBarImage.First -> setTabBarIcon(image.value)
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 55b13fcb840b4628175df882ef69dc7fa9d548c5..30c82b7dacbcdbc04196011256da0ecd449072ff 100644
+index 2416276c830cd3ce814298512e18e1af3bb6133f..2e248517a70664f732c981dd450974e42208c683 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-@@ -398,7 +398,13 @@ private constructor(
+@@ -397,7 +397,13 @@ private constructor(
      val action = if (canGoBack && active) onToolbarBack else null
      val visibilityChanged = surface.updateHeader(
        screen.title, screen.headerTintArgb, screen.headerShown, canGoBack, action,
 +      screen.headerTitleAlign == HeaderTitleAlign.CENTER,
-+      screen.headerTitleFont?.let(com.margelo.nitro.renderer.AssetFonts::load),
++      screen.headerTitleFont?.let(com.margelo.nitro.renderer.AssetFonts::loadFont),
 +      screen.headerBackgroundArgb,
 +      screen.headerRightDrawable,
 +      screen::pressHeaderRight,
@@ -251,7 +250,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..30c82b7dacbcdbc04196011256da0ecd
      val gesture = backGesture
      if (visibilityChanged && gesture?.phase == BackGesturePhase.TRACKING &&
        (gesture.outgoing === screen || gesture.incoming === screen)) {
-@@ -407,6 +413,17 @@ private constructor(
+@@ -406,6 +412,17 @@ private constructor(
      }
    }
  
@@ -269,7 +268,7 @@ index 55b13fcb840b4628175df882ef69dc7fa9d548c5..30c82b7dacbcdbc04196011256da0ecd
    private fun updateBackEnabled(cards: List<HybridNavigationScreen>) {
      val screen = cards.lastOrNull()
      val resumed = boundFragment?.lifecycle?.currentState == Lifecycle.State.RESUMED
-@@ -453,8 +470,30 @@ private constructor(
+@@ -452,8 +469,30 @@ private constructor(
        } else {
          null
        }
@@ -2009,7 +2008,7 @@ index af85a3259746e4daf4203f4604b1dd98328448df..80f111767fd96cda47bbf5e314aded5e
          sharedElementId={descriptor.options.sharedElementId}
          sheetAllowedDetents={sheetAllowedDetents}
 diff --git a/src/index.ts b/src/index.ts
-index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..11e9561cd8a5d820013bc3f1ccc1f05e130b37c6 100644
+index 29878cb0957063b8807fe0954c8b2d79fd3c5e45..7645309dbdf387618bf618302ddbf8cf2d9dab23 100644
 --- a/src/index.ts
 +++ b/src/index.ts
 @@ -13,9 +13,9 @@ export {
@@ -2023,7 +2022,7 @@ index 7172c64a884fa4a2a4fc9e09fa18da6716f00a50..11e9561cd8a5d820013bc3f1ccc1f05e
 +export type { HeaderTitleAlign, ScreenPresentation, StackAnimation, StatusBarStyle, TabBarImage } from './specs/NavigationScreen.nitro'
  export type { SplitBehavior, SplitDisplayMode } from './specs/NavigationSplit.nitro'
  export type { TabBarIcon, TabBarSymbol, TabNavigationOptions } from './TabNavigationOptions'
- export type { TabNavigationProp } from './TabNavigationProp'
+ export type { TabNavigationEventMap, TabNavigationProp } from './TabNavigationProp'
 diff --git a/src/specs/NavigationScreen.nitro.ts b/src/specs/NavigationScreen.nitro.ts
 index a159b886476e7025df44a3a4501dd12d22fc0fbb..ecb741e018dd92ccdf8bb6015e960d1cdb15bac5 100644
 --- a/src/specs/NavigationScreen.nitro.ts

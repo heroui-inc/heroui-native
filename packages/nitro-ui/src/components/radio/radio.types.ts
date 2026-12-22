@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import type { ViewRef } from 'nitro-ui-renderer';
 import type { ViewProps } from '../../helpers/internal/types';
+import type { PressableProps, RenderProp } from '../../primitives';
 
 export type RadioVariant = 'primary' | 'secondary';
 
@@ -33,6 +34,8 @@ export interface RadioProps extends Omit<ViewProps, 'children'> {
   /** Defaults to the group's, then `secondary` on a Surface and `primary` elsewhere. */
   variant?: RadioVariant;
   animation?: RadioRootAnimation;
+  /** Replaces the radio's element; a function also gets `{ isSelected, isDisabled, isInvalid }`. */
+  render?: RenderProp<PressableProps>;
 }
 
 export interface RadioIndicatorProps extends ViewProps {

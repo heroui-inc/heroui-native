@@ -1,8 +1,7 @@
 import { createContext, useContext } from 'react';
-import { View } from 'nitro-ui-renderer';
 import { HeroText } from '../../helpers/internal/components';
 import type { TextProps } from '../../helpers/internal/types';
-import { usePress } from '../../primitives/use-press';
+import { Render } from '../../primitives/render';
 import { DISPLAY_NAME } from './button.constants';
 import { buttonClassNames } from './button.styles';
 import type { ButtonContextValue, ButtonRootProps } from './button.types';
@@ -24,18 +23,24 @@ function ButtonRoot({
   onPressIn,
   onPressOut,
   pressScale,
+  render,
   className,
   style,
   children,
   ...rest
 }: ButtonRootProps) {
-  const gestureRecognizers = usePress({ onPress, onPressIn, onPressOut, isDisabled, scale: pressScale });
   return (
     <ButtonContext.Provider value={{ variant, size, isDisabled }}>
-      <View
+      <Render.Pressable
+        render={render}
+        renderState={{ isDisabled }}
         className={buttonClassNames.root({ variant, size, isIconOnly, isDisabled, className })}
         style={{ cornerCurve: 'continuous', ...style }}
-        gestureRecognizers={gestureRecognizers}
+        onPress={onPress}
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
+        isDisabled={isDisabled}
+        pressScale={pressScale}
         {...rest}
       >
         {typeof children === 'string' || typeof children === 'number' ? (
@@ -43,7 +48,7 @@ function ButtonRoot({
         ) : (
           children
         )}
-      </View>
+      </Render.Pressable>
     </ButtonContext.Provider>
   );
 }

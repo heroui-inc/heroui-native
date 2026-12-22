@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import { View } from 'nitro-ui-renderer';
 import { HeroText } from '../../helpers/internal/components';
+import { Render } from '../../primitives';
 import { useFormField } from '../../helpers/internal/contexts';
 import { useControlField } from '../control-field/control-field.context';
 import { DISPLAY_NAME } from './label.constants';
@@ -18,6 +19,7 @@ function LabelRoot({
   isDisabled: localIsDisabled,
   isRequired: localIsRequired,
   isInvalid: localIsInvalid,
+  render,
   className,
   ...rest
 }: LabelProps) {
@@ -32,7 +34,9 @@ function LabelRoot({
 
   return (
     <LabelContext.Provider value={{ isDisabled, isRequired, isInvalid }}>
-      <View
+      <Render.View
+        render={render}
+        renderState={{ isDisabled, isInvalid }}
         className={labelClassNames.root({
           isDisabled,
           isInsideField: formField?.hasFieldPadding ?? false,
@@ -42,7 +46,7 @@ function LabelRoot({
         {...rest}
       >
         {content}
-      </View>
+      </Render.View>
     </LabelContext.Provider>
   );
 }

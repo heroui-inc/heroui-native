@@ -1,8 +1,7 @@
 import { createContext, useContext } from 'react';
-import { View } from 'nitro-ui-renderer';
 import { HeroText } from '../../helpers/internal/components';
 import type { TextProps } from '../../helpers/internal/types';
-import { usePress } from '../../primitives/use-press';
+import { Render } from '../../primitives';
 import { DISPLAY_NAME } from './chip.constants';
 import { chipClassNames } from './chip.styles';
 import type { ChipContextValue, ChipRootProps } from './chip.types';
@@ -20,18 +19,21 @@ function ChipRoot({
   size = 'md',
   color = 'accent',
   onPress,
+  render,
   className,
   style,
   children,
   ...rest
 }: ChipRootProps) {
-  const gestureRecognizers = usePress({ onPress, isDisabled: onPress === undefined, scale: 0.97 });
   return (
     <ChipContext.Provider value={{ variant, size, color }}>
-      <View
+      <Render.Pressable
+        render={render}
         className={chipClassNames.root({ variant, size, color, className })}
         style={{ cornerCurve: 'continuous', ...style }}
-        gestureRecognizers={gestureRecognizers}
+        onPress={onPress}
+        isDisabled={onPress === undefined}
+        pressScale={0.97}
         {...rest}
       >
         {typeof children === 'string' || typeof children === 'number' ? (
@@ -39,7 +41,7 @@ function ChipRoot({
         ) : (
           children
         )}
-      </View>
+      </Render.Pressable>
     </ChipContext.Provider>
   );
 }

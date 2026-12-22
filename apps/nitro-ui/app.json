@@ -2,7 +2,6 @@
   "name": "HeroUINitroExample",
   "modules": [
     "Modules/*",
-    "node_modules/nitro-ui-glass",
     "node_modules/heroui-nitro-sheet",
     "node_modules/heroui-nitro-teleport",
     "node_modules/heroui-nitro-toast"

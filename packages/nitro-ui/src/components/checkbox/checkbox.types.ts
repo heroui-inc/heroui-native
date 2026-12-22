@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import type { ColorValue, ViewRef } from 'nitro-ui-renderer';
 import type { ViewProps } from '../../helpers/internal/types';
+import type { PressableProps, RenderProp } from '../../primitives';
 
 export type CheckboxVariant = 'primary' | 'secondary';
 
@@ -57,6 +58,8 @@ export interface CheckboxProps extends Omit<ViewProps, 'children'> {
   isAnimatedStyleActive?: boolean;
   onPressIn?: () => void;
   onPressOut?: () => void;
+  /** Replaces the box's element; a function also gets `{ isSelected, isInvalid, isDisabled }`. */
+  render?: RenderProp<PressableProps>;
 }
 
 export interface CheckboxIconProps {

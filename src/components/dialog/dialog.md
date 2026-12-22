@@ -331,6 +331,8 @@ The overlay's strength is its color: `className="bg-black/40"`. Its fade runs on
 | `render`        | `ReactElement \| ((props, state) => ReactElement)` | -                              | Replaces the element this part renders; its children stay on the part                                      |
 | `...ViewProps`  | `ViewProps`                                        | -                              | All standard React Native View props are supported                                                         |
 
+The portal lays the card out: classes on `Dialog.Portal` move it (`justify-end` for the bottom edge, `p-0` to reach the screen edges). The card takes its height from its content. To fill the screen give it a height, `h-screen`; `flex-1` does not stretch it.
+
 #### DialogContentAnimation
 
 The content mounts with its hidden look (`data-[open=false]:`, by default opacity 0 and `scale-96`), transitions to its open look (`data-[open=true]:`), and back as it closes. Classes decide the two looks; `animation` times the transition between them. Reopening the dialog while it closes reverses the exit.

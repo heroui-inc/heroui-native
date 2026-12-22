@@ -98,6 +98,48 @@ const NESTED_DIM_MOTION: MotionDefaults<'opacity'> = {
   opacity: { duration: 200, easing: 'ease-out' },
 };
 
+/** A color that shows nothing: a card whose surface is a layer of its own */
+function isTransparent(color: string) {
+  return (
+    color === 'transparent' ||
+    /^#[0-9a-f]{6}00$/i.test(color) ||
+    /,\s*0(\.0+)?\s*\)$/.test(color)
+  );
+}
+
+/** What the card tells the layer that fades its rows: its color and corners */
+const shareSurface: NonNullable<MotionLayer['share']> = (current) => ({
+  surfaceColor:
+    typeof current.backgroundColor === 'string'
+      ? current.backgroundColor
+      : undefined,
+  surfaceRadius:
+    typeof current.borderRadius === 'number' ? current.borderRadius : undefined,
+});
+
+/**
+ * The layer that fades a card's rows is the card's own color over them. A
+ * card restyled with classes keeps that: the layer follows the color and
+ * the corners the card ended up with. A card with no color of its own (a
+ * gradient or a blur behind it) keeps the layer's default color.
+ */
+const resolveDimSurface: NonNullable<MotionLayer['resolve']> = (
+  _current,
+  shared
+) => {
+  const { surfaceColor, surfaceRadius } = shared;
+  const hasColor =
+    typeof surfaceColor === 'string' && !isTransparent(surfaceColor);
+  return {
+    style: {
+      ...(hasColor ? { backgroundColor: surfaceColor } : null),
+      ...(typeof surfaceRadius === 'number'
+        ? { borderRadius: surfaceRadius }
+        : null),
+    },
+  };
+};
+
 const CONTENT_BASE: ViewStyle = {
   // The wrapper limits the height to the room on screen: the content
   // shrinks with it, so a scroll view inside can scroll
@@ -158,12 +200,23 @@ export function PopupAnchoredContent({
   const isEntering = phase === 'opening' || phase === 'open';
   const isShown = phase === 'open';
 
-  const { transition, exitDuration } = usePopupPresenceMotion({
-    animation,
-    enterDefaults,
-    exitDefaults,
-    isEntering,
-  });
+  const { transition: presenceTransition, exitDuration } =
+    usePopupPresenceMotion({
+      animation,
+      enterDefaults,
+      exitDefaults,
+      isEntering,
+    });
+
+  /**
+   * Nothing transitions while the content is measured and placed: it is
+   * hidden then, and what changes is where it ends up (`data-side` after a
+   * flip, the transform origin), not a look to animate. A class that
+   * follows the side would otherwise animate away from the side the
+   * content never showed on. The entrance starts in the commit that shows
+   * the content, with its transition.
+   */
+  const transition = phase === 'opening' ? NO_TRANSITION : presenceTransition;
 
   // The popup stays mounted for the longest exit of its parts
   useLayoutEffect(
@@ -191,8 +244,11 @@ export function PopupAnchoredContent({
         // Before the className transform, which keeps its shape per state
         transform: [{ scale: depthScale }],
       }),
+      // The layer that fades the card's rows takes the card's own color
+      // and corners, whatever classes gave them
+      share: dimWhenNested ? shareSurface : undefined,
     }),
-    [base, transition, originX, originY, depthScale]
+    [base, transition, originX, originY, depthScale, dimWhenNested]
   );
 
   const isAllAnimationsDisabled =
@@ -203,7 +259,7 @@ export function PopupAnchoredContent({
     isAllAnimationsDisabled,
   });
   const dimMotionLayer = useMemo<MotionLayer>(
-    () => ({ transition: dimTransition }),
+    () => ({ transition: dimTransition, resolve: resolveDimSurface }),
     [dimTransition]
   );
 

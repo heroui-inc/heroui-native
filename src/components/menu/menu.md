@@ -337,7 +337,7 @@ The content mounts with its hidden look while it is measured and placed, then mo
 </Menu.Content>
 ```
 
-While a sub-menu card is open on top of it, the content carries `data-nested-open`: it scales to 0.95 and its rows fade. A `data-[nested-open=true]:` class replaces the scale:
+While a sub-menu card is open on top of it, the content carries `data-nested-open`: it scales to 0.95 and its rows fade. The fade is a layer of the content's own background color over its rows, so it follows a content restyled with classes. A `data-[nested-open=true]:` class replaces the scale:
 
 ```tsx
 <Menu.Content className="data-[nested-open=true]:scale-90">...</Menu.Content>

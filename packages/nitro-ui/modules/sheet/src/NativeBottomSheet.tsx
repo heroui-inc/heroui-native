@@ -19,7 +19,6 @@ import {
 } from 'react'
 import {
   RendererContext,
-  RootLayoutContext,
   View,
   ViewControllerContext,
   useRootContext,
@@ -213,24 +212,22 @@ function SheetView(props: SheetViewProps) {
   const footerElement = renderSlot(footer)
 
   const portal = renderer.createPortal(
-    <RootLayoutContext.Provider value={requestLayout}>
-      <ViewControllerContext.Provider value={content.viewController}>
-        {isRendered && (
-          <>
-            {headerElement && <View style={headerStyle}>{headerElement}</View>}
-            {/* Fixed detents: the content fills the sheet between header and footer. */}
-            <View className={className} style={style} layout={isAuto ? layout : { flex: 1, ...layout }}>
-              {children}
-            </View>
-            {footerElement && (
-              <SheetFooter style={footerStyle} isAuto={isAuto} background={backgroundColor} bottomInset={pageInsets.bottom}>
-                {footerElement}
-              </SheetFooter>
-            )}
-          </>
-        )}
-      </ViewControllerContext.Provider>
-    </RootLayoutContext.Provider>,
+    <ViewControllerContext.Provider value={content.viewController}>
+      {isRendered && (
+        <>
+          {headerElement && <View style={headerStyle}>{headerElement}</View>}
+          {/* Fixed detents: the content fills the sheet between header and footer. */}
+          <View className={className} style={style} layout={isAuto ? layout : { flex: 1, ...layout }}>
+            {children}
+          </View>
+          {footerElement && (
+            <SheetFooter style={footerStyle} isAuto={isAuto} background={backgroundColor} bottomInset={pageInsets.bottom}>
+              {footerElement}
+            </SheetFooter>
+          )}
+        </>
+      )}
+    </ViewControllerContext.Provider>,
     root,
     portalKey
   )

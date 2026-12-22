@@ -10,10 +10,9 @@ import {
 } from 'react';
 import { TextInput, View, type TextInputEdit, type TextInputRef, type ViewRef } from 'nitro-ui-renderer';
 import { Platform } from 'nitro-ui-core';
-import { useUniwind } from 'uniwind';
 import { cn } from '../../helpers/external/utils';
 import { HeroText } from '../../helpers/internal/components';
-import { FIELD_SHADOW } from '../input/input.constants';
+import { Render } from '../../primitives';
 import { useIsOnSurface } from '../surface';
 import { useInputOTPCaretBlink, useInputOTPValuePresence } from './input-otp.animation';
 import { CARET_HEIGHT, DISPLAY_NAME } from './input-otp.constants';
@@ -37,6 +36,7 @@ import {
   REGEXP_ONLY_DIGITS_AND_CHARS,
   defaultPasteTransformer,
 } from './input-otp.utils';
+import { useThemeShadow } from '../../helpers/internal/hooks';
 
 const InputOTPContext = createContext<InputOTPContextValue | null>(null);
 const InputOTPSlotContext = createContext<InputOTPSlotContextValue | null>(null);
@@ -118,6 +118,7 @@ function InputOTPRoot({
 
   const latest = useRef({ value, onChange, onComplete, maxLength, isControlled: valueProp !== undefined });
   latest.current = { value, onChange, onComplete, maxLength, isControlled: valueProp !== undefined };
+
   const commit = useCallback((next: string) => {
     const { value: previous, onChange: change, onComplete: complete, maxLength: length, isControlled } = latest.current;
     if (next === previous) return;
@@ -136,6 +137,7 @@ function InputOTPRoot({
   const focus = useCallback(() => {
     inputRef.current?.focus();
   }, []);
+  
   const clear = useCallback(() => {
     inputRef.current?.setText('');
     commit('');
@@ -244,14 +246,19 @@ function InputOTPRoot({
 
 // --------------------------------------------------
 
-function InputOTPGroup({ className, children, ...rest }: InputOTPGroupProps) {
+function InputOTPGroup({ render, className, children, ...rest }: InputOTPGroupProps) {
   const { slots, maxLength, value, isFocused, isDisabled, isInvalid } = useInputOTP();
   const content =
     typeof children === 'function' ? children({ slots, maxLength, value, isFocused, isDisabled, isInvalid }) : children;
   return (
-    <View className={inputOTPClassNames.group({ className })} {...rest}>
+    <Render.View
+      render={render}
+      renderState={{ isFocused, isDisabled, isInvalid }}
+      className={inputOTPClassNames.group({ className })}
+      {...rest}
+    >
       {content}
-    </View>
+    </Render.View>
   );
 }
 
@@ -264,7 +271,7 @@ function InputOTPSlotBackground({ className, ...rest }: InputOTPSlotBackgroundPr
 
 // --------------------------------------------------
 
-function InputOTPSlot({ index, variant, background, className, style, children, ...rest }: InputOTPSlotProps) {
+function InputOTPSlot({ index, variant, background, render, className, style, children, ...rest }: InputOTPSlotProps) {
   const { slots, isDisabled, isInvalid, variant: rootVariant } = useInputOTP();
   if (index < 0 || index >= slots.length) {
     throw new Error(`InputOTP.Slot index ${index} is out of range. Must be between 0 and ${slots.length - 1}.`);
@@ -274,8 +281,8 @@ function InputOTPSlot({ index, variant, background, className, style, children, 
   const isCaretVisible = slot?.isCaretVisible ?? false;
   const isOnSurface = useIsOnSurface();
   const finalVariant = variant ?? rootVariant ?? (isOnSurface ? 'secondary' : 'primary');
-  const { theme } = useUniwind();
-  const isDark = theme === 'dark' || theme.endsWith('-dark');
+
+  const fieldShadow = useThemeShadow('field');
 
   const slotContextValue = useMemo<InputOTPSlotContextValue>(
     () => ({ slot, isActive, isCaretVisible, variant: finalVariant }),
@@ -284,11 +291,13 @@ function InputOTPSlot({ index, variant, background, className, style, children, 
 
   return (
     <InputOTPSlotContext.Provider value={slotContextValue}>
-      <View
+      <Render.View
+        render={render}
+        renderState={{ isActive, isDisabled, isInvalid }}
         className={inputOTPClassNames.slot({ variant: finalVariant, isActive, isInvalid, isDisabled, className })}
         style={{
           cornerCurve: 'continuous',
-          boxShadow: finalVariant === 'primary' && !isDark ? FIELD_SHADOW : undefined,
+          boxShadow: finalVariant === 'primary' ? fieldShadow : undefined,
           ...style,
         }}
         {...rest}
@@ -303,7 +312,7 @@ function InputOTPSlot({ index, variant, background, className, style, children, 
             <InputOTPSlotCaret />
           </>
         )}
-      </View>
+      </Render.View>
     </InputOTPSlotContext.Provider>
   );
 }

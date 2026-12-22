@@ -1,5 +1,5 @@
 import { useContext, useId, useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react'
-import { RendererContext, RootLayoutContext, View, ViewControllerContext, type ViewProps } from 'nitro-ui-renderer'
+import { RendererContext, View, ViewControllerContext, type ViewProps } from 'nitro-ui-renderer'
 import { PortalContext } from './PortalRegistry'
 
 export interface PortalProps extends Pick<ViewProps, 'className' | 'style' | 'layout'> {
@@ -52,13 +52,11 @@ export function Portal({ hostName, name, children, className, style, layout }: P
   if (!isActive) return null
 
   return renderer.createPortal(
-    <RootLayoutContext.Provider value={host.requestLayout}>
-      <ViewControllerContext.Provider value={host.controller}>
-        <View className={className} style={style} layout={{ ...FILL, ...layout }}>
-          {children}
-        </View>
-      </ViewControllerContext.Provider>
-    </RootLayoutContext.Provider>,
+    <ViewControllerContext.Provider value={host.controller}>
+      <View className={className} style={style} layout={{ ...FILL, ...layout }}>
+        {children}
+      </View>
+    </ViewControllerContext.Provider>,
     host.root,
     key
   )

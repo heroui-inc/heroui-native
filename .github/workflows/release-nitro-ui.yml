@@ -7,9 +7,8 @@ name: Release NitroUI
 # Bump `version` in packages/nitro-ui/package.json in a pull request first, then
 # run this from main. A dry run only packs the package and prints the notes.
 #
-# Not publishable yet: the package is still `private` and depends on a vendored
-# uniwind build (packages/nitro-ui/vendor/), so a real run stops at the "Check the package can be
-# published" step until both are resolved.
+# Not publishable yet: the package is still `private`, so a real run stops at the
+# "Check the package can be published" step.
 
 on:
   workflow_dispatch:

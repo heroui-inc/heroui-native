@@ -1,7 +1,5 @@
 import {
-  cloneElement,
   createContext,
-  isValidElement,
   useCallback,
   useContext,
   useEffect,
@@ -15,14 +13,12 @@ import {
   GestureRecognizerState,
   Keyboard,
   PanGestureRecognizer,
-  View,
   useRootContext,
   type ViewRef,
 } from 'nitro-ui-renderer';
 import { Portal, usePortalBackHandler } from 'heroui-nitro-teleport';
-import { useUniwind } from 'uniwind';
 import { HeroText } from '../../helpers/internal/components';
-import { usePress } from '../../primitives';
+import { Render } from '../../primitives';
 import { CloseButton } from '../close-button';
 import {
   CONTENT_HIDDEN_SCALE,
@@ -30,7 +26,6 @@ import {
   DISPLAY_NAME,
   ENTER_DURATION,
   EXIT_DURATION,
-  OVERLAY_SHADOW,
 } from './dialog.constants';
 import { dialogClassNames } from './dialog.styles';
 import type {
@@ -43,9 +38,9 @@ import type {
   DialogProgress,
   DialogRootProps,
   DialogTitleProps,
-  DialogTriggerChild,
   DialogTriggerProps,
 } from './dialog.types';
+import { useThemeShadow } from '../../helpers/internal/hooks';
 
 const DialogContext = createContext<DialogContextValue | undefined>(undefined);
 
@@ -109,23 +104,16 @@ function DialogRoot({ children, isOpen: controlledIsOpen, isDefaultOpen = false,
 
 // --------------------------------------------------
 
-function DialogTrigger({ asChild = false, children, ...rest }: DialogTriggerProps) {
-  const { onOpenChange } = useDialog();
-  const open = useCallback(() => onOpenChange(true), [onOpenChange]);
-  const gestureRecognizers = usePress({ onPress: open, scale: false });
-  if (asChild && isValidElement(children)) {
-    const child = children as DialogTriggerChild;
-    return cloneElement(child, {
-      onPress: () => {
-        child.props.onPress?.();
-        open();
-      },
-    });
-  }
+function DialogTrigger({ render, ...rest }: DialogTriggerProps) {
+  const { isOpen, onOpenChange } = useDialog();
   return (
-    <View gestureRecognizers={gestureRecognizers} {...rest}>
-      {children}
-    </View>
+    <Render.Pressable
+      render={render}
+      renderState={{ isOpen }}
+      pressScale={false}
+      {...rest}
+      onPress={() => onOpenChange(true)}
+    />
   );
 }
 
@@ -158,7 +146,7 @@ function DialogBackHandler() {
 
 // --------------------------------------------------
 
-function DialogOverlay({ className, variant, closeOnPress = true, ...rest }: DialogOverlayProps) {
+function DialogOverlay({ render, className, variant, closeOnPress = true, ...rest }: DialogOverlayProps) {
   const { isOpen, onOpenChange, progress } = useDialog();
   const ref = useRef<ViewRef>(null);
 
@@ -183,12 +171,15 @@ function DialogOverlay({ className, variant, closeOnPress = true, ...rest }: Dia
     [progress]
   );
 
-  const gestureRecognizers = usePress({ onPress: () => onOpenChange(false), scale: false });
   return (
-    <View
+    <Render.Pressable
       ref={ref}
+      render={render}
+      renderState={{ isOpen }}
       className={dialogClassNames.overlay({ variant, className })}
-      gestureRecognizers={closeOnPress ? gestureRecognizers : undefined}
+      pressScale={false}
+      isDisabled={!closeOnPress}
+      onPress={() => onOpenChange(false)}
       {...rest}
     />
   );
@@ -196,13 +187,13 @@ function DialogOverlay({ className, variant, closeOnPress = true, ...rest }: Dia
 
 // --------------------------------------------------
 
-function DialogContent({ className, style, children, isSwipeable = true, ...rest }: DialogContentProps) {
+function DialogContent({ render, className, style, children, isSwipeable = true, ...rest }: DialogContentProps) {
   const { isOpen, onOpenChange, onExitComplete, progress } = useDialog();
   const controller = useRootContext();
   const ref = useRef<ViewRef>(null);
   const isSwipedAway = useRef(false);
-  const { theme } = useUniwind();
-  const isDark = theme === 'dark' || theme.endsWith('-dark');
+
+  const overlayShadow = useThemeShadow('overlay');
 
   useLayoutEffect(() => {
     const view = ref.current;
@@ -294,15 +285,17 @@ function DialogContent({ className, style, children, isSwipeable = true, ...rest
   useEffect(() => () => pan?.dispose(), [pan]);
 
   return (
-    <View
+    <Render.View
       ref={ref}
+      render={render}
+      renderState={{ isOpen }}
       className={dialogClassNames.content({ className })}
-      style={{ cornerCurve: 'continuous', boxShadow: isDark ? undefined : OVERLAY_SHADOW, ...style }}
+      style={{ cornerCurve: 'continuous', boxShadow: overlayShadow, ...style }}
       gestureRecognizers={pan ? [pan] : undefined}
       {...rest}
     >
       {children}
-    </View>
+    </Render.View>
   );
 }
 
@@ -346,7 +339,7 @@ DialogDescription.displayName = DISPLAY_NAME.DESCRIPTION;
  * Compound Dialog component, heroui-native's Dialog on a native full-window overlay.
  *
  * @component Dialog - Open state (`isOpen` / `isDefaultOpen` / `onOpenChange`).
- * @component Dialog.Trigger - Opens the dialog; `asChild` uses its child (e.g. a Button).
+ * @component Dialog.Trigger - Opens the dialog; `render` puts the press on your element (e.g. a Button).
  * @component Dialog.Portal - The full-window layer above the app, sheets and native modals.
  * @component Dialog.Overlay - The backdrop; closes the dialog when pressed.
  * @component Dialog.Content - The panel; swipe it down to dismiss.

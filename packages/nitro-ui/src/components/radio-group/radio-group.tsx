@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
-import { View } from 'nitro-ui-renderer';
 import { FormFieldContext } from '../../helpers/internal/contexts';
-import { usePress } from '../../primitives';
+import { Render } from '../../primitives';
 import Label from '../label/label';
 import Radio from '../radio/radio';
 import { useIsOnSurface } from '../surface/surface';
@@ -26,6 +25,7 @@ function RadioGroupRoot({
   isInvalid = false,
   variant,
   animation,
+  render,
   children,
   ...rest
 }: RadioGroupProps) {
@@ -42,9 +42,14 @@ function RadioGroupRoot({
   return (
     <RadioGroupContext.Provider value={contextValue}>
       <FormFieldContext.Provider value={formField}>
-        <View className={radioGroupClassNames.root({ className })} {...rest}>
+        <Render.View
+          render={render}
+          renderState={{ isDisabled, isInvalid }}
+          className={radioGroupClassNames.root({ className })}
+          {...rest}
+        >
           {children}
-        </View>
+        </Render.View>
       </FormFieldContext.Provider>
     </RadioGroupContext.Provider>
   );
@@ -53,7 +58,16 @@ function RadioGroupRoot({
 // --------------------------------------------------
 
 /** One option: pressing anywhere on it selects it. A string child renders a Label and a Radio. */
-function RadioGroupItem({ children, value, isDisabled, isInvalid, variant, className, ...rest }: RadioGroupItemProps) {
+function RadioGroupItem({
+  children,
+  value,
+  isDisabled,
+  isInvalid,
+  variant,
+  render,
+  className,
+  ...rest
+}: RadioGroupItemProps) {
   const group = useRadioGroup();
   const isOnSurface = useIsOnSurface();
 
@@ -62,12 +76,6 @@ function RadioGroupItem({ children, value, isDisabled, isInvalid, variant, class
   const isItemInvalid = isInvalid ?? group.isInvalid;
   const finalVariant = variant ?? group.variant ?? (isOnSurface ? 'secondary' : 'primary');
   const onValueChange = group.onValueChange;
-
-  const gestureRecognizers = usePress({
-    onPress: () => onValueChange(value),
-    isDisabled: isItemDisabled,
-    scale: false,
-  });
 
   const itemValue = useMemo<RadioGroupItemContextValue>(
     () => ({
@@ -100,9 +108,17 @@ function RadioGroupItem({ children, value, isDisabled, isInvalid, variant, class
   return (
     <FormFieldContext.Provider value={formField}>
       <RadioGroupItemContext.Provider value={itemValue}>
-        <View className={radioGroupClassNames.item({ className })} gestureRecognizers={gestureRecognizers} {...rest}>
+        <Render.Pressable
+          render={render}
+          renderState={renderProps}
+          className={radioGroupClassNames.item({ className })}
+          pressScale={false}
+          isDisabled={isItemDisabled}
+          onPress={() => onValueChange(value)}
+          {...rest}
+        >
           {content}
-        </View>
+        </Render.Pressable>
       </RadioGroupItemContext.Provider>
     </FormFieldContext.Provider>
   );

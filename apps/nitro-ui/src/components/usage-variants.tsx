@@ -5,13 +5,14 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentType } from 'react'
 import {
   List,
+  ListDataSource,
   ScrollView,
   ScrollViewContent,
   View,
-  createListDataSource,
   useRootContext,
   useSafeAreaInsets,
   type ListRenderers,
+  type ScrollEvent,
   type ViewRef,
 } from 'nitro-ui-renderer'
 import type { View as NativeView } from 'nitro-ui-renderer/hybrids'
@@ -347,8 +348,8 @@ function VariantPicker({
 
 /**
  * Counterpart of RN's `UsageVariantFlatList` on NitroUI's recycling `List`
- * (UICollectionView on iOS, RecyclerView on Android), with the `pagingEnabled` and
- * `onScroll` props added by packages/nitro-ui/patches/nitro-ui-renderer@0.3.0.patch.
+ * (UICollectionView on iOS, RecyclerView on Android), with the `pagingEnabled`
+ * prop added by packages/nitro-ui/patches/nitro-ui-renderer@0.7.0.patch.
  */
 export function UsageVariantList({ data }: { data: UsageVariant[] }) {
   const { ref, height } = useViewHeight()
@@ -368,7 +369,7 @@ export function UsageVariantList({ data }: { data: UsageVariant[] }) {
   const [anchor, setAnchor] = useState<{ key: string; alignment: number }>()
 
   const dataSource = useMemo(() => {
-    const source = createListDataSource<VariantTypes>()
+    const source = new ListDataSource<VariantTypes>()
     if (height > 0) {
       source.replaceData(data.map((variant) => ({ key: variant.value, type: 'variant', data: variant, height })))
     }
@@ -376,9 +377,9 @@ export function UsageVariantList({ data }: { data: UsageVariant[] }) {
   }, [data, height])
 
   const onScroll = useCallback(
-    (offset: number) => {
+    (event: ScrollEvent) => {
       if (height <= 0) return
-      const progress = offset / height
+      const progress = event.contentOffset.y / height
       store.set(progress)
       // RN updates the selected variant from onViewableItemsChanged (50% visible).
       setCurrentIndex(Math.min(data.length - 1, Math.max(0, Math.round(progress))))

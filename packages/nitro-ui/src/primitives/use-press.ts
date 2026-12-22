@@ -3,6 +3,8 @@ import {
   AnimationCurve,
   GestureRecognizerState,
   LongPressGestureRecognizer,
+  PanGestureRecognizer,
+  TapGestureRecognizer,
   type ViewProps,
   type ViewRef,
 } from 'nitro-ui-renderer';
@@ -35,7 +37,7 @@ export function usePress(options: UsePressOptions): GestureRecognizers | undefin
   });
 
   const recognizers = useMemo((): GestureRecognizers => {
-    // NitroUI 0.3.0 on iOS corrupts memory when a gesture callback throws (margelo/nitro-ui#925),
+    // NitroUI on iOS corrupts memory when a gesture callback throws (margelo/nitro-ui#925, still open in 0.7.0),
     // so app errors are reported to the dev error screen instead of crashing the app.
     const run = (callback: (() => void) | undefined) => {
       try {
@@ -46,6 +48,16 @@ export function usePress(options: UsePressOptions): GestureRecognizers | undefin
     };
     const press = new LongPressGestureRecognizer();
     press.minimumPressDuration = 0;
+    // NitroUI 0.7 makes gestures exclusive, so the press (which begins on touch down) would keep a
+    // drag from scrolling. Run beside scroll pans, which reach JS as plain `GestureRecognizer`s (a
+    // List's too); the press cancels itself once the finger moves past `allowableMovement`.
+    // Other presses, taps and pans stay exclusive, so nested pressables don't both fire.
+    press.shouldRecognizeSimultaneouslyWith = (_, other) =>
+      !(
+        other instanceof LongPressGestureRecognizer ||
+        other instanceof TapGestureRecognizer ||
+        other instanceof PanGestureRecognizer
+      );
     // The press-in scale, stopped where it is when the press ends: a press cancelled right away (a
     // scroll taking the touch) would otherwise finish it after the release and stay scaled down.
     let pressIn: ReturnType<ViewRef['animate']> | undefined;

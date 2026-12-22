@@ -1,4 +1,4 @@
-import { Text as NitroText } from 'nitro-ui-renderer';
+import { Text as NitroText, type TextProps as NitroTextProps } from 'nitro-ui-renderer';
 import { useResolveClassNames } from 'uniwind';
 import { cn, getRegisteredFont } from '../../external/utils';
 import type { TextProps } from '../types';
@@ -17,7 +17,8 @@ export function HeroText({ children, className, font, ...rest }: TextProps) {
   const classNames = cn('hero-text', className) ?? 'hero-text';
   const { fontFamily } = useResolveClassNames(classNames) as { fontFamily?: unknown };
   return (
-    <NitroText className={classNames} font={font ?? getRegisteredFont(fontFamily)} {...rest}>
+    // `rest` is still one branch of NitroUI's `iosRenderer` union; TypeScript loses which one in the spread.
+    <NitroText {...(rest as NitroTextProps)} className={classNames} font={font ?? getRegisteredFont(fontFamily)}>
       {toText(children)}
     </NitroText>
   );

@@ -21,21 +21,21 @@
     "tailwind-variants": "^3.2.2"
   },
   "peerDependencies": {
-    "nitro-ui-renderer": "0.3.0",
+    "nitro-ui-renderer": "0.7.0",
     "react": "19.3.0",
     "uniwind": "*",
     "heroui-nitro-sheet": "*",
     "heroui-nitro-teleport": "*",
     "heroui-nitro-toast": "*",
-    "nitro-ui-core": "0.3.0"
+    "nitro-ui-core": "0.7.0"
   },
   "devDependencies": {
     "@types/react": "19.3.0",
-    "nitro-ui-cli": "0.3.0",
-    "nitro-ui-renderer": "0.3.0",
+    "nitro-ui-cli": "0.7.0",
+    "nitro-ui-renderer": "0.7.0",
     "react": "19.3.0",
     "typescript": "7.0.2",
-    "uniwind": "file:./vendor/uniwind-1.14.0-nitro-ui.7afb2b52.tgz",
+    "uniwind": "1.15.0-alpha.0",
     "heroui-nitro-sheet": "workspace:*",
     "heroui-nitro-teleport": "workspace:*",
     "heroui-nitro-toast": "workspace:*"

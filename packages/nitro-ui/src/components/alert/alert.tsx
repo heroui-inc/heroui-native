@@ -1,8 +1,6 @@
 import { createContext, useContext } from 'react';
 import { View } from 'nitro-ui-renderer';
-import { useUniwind } from 'uniwind';
-import { HeroText } from '../../helpers/internal/components';
-import { LIGHT_SURFACE_SHADOW } from '../surface/surface.styles';
+import { Render } from '../../primitives';
 import { DEFAULT_ICON_SIZE, DISPLAY_NAME } from './alert.constants';
 import { useStatusColor } from './alert.hooks';
 import { alertClassNames } from './alert.styles';
@@ -16,6 +14,7 @@ import type {
   AlertTitleProps,
 } from './alert.types';
 import { getStatusIcon } from './alert.utils';
+import { useThemeShadow } from '../../helpers/internal/hooks';
 
 const AlertContext = createContext<AlertContextValue>({ status: 'default' });
 
@@ -29,20 +28,21 @@ function AlertBackground({ className, ...rest }: AlertBackgroundProps) {
 
 // --------------------------------------------------
 
-function AlertRoot({ status = 'default', background, className, style, children, ...rest }: AlertRootProps) {
-  const { theme } = useUniwind();
-  // `--shadow-surface` is light-only and Uniwind's NitroUI bridge drops box-shadow, so it is applied natively.
-  const isDark = theme === 'dark' || theme.endsWith('-dark');
+function AlertRoot({ status = 'default', background, render, className, style, children, ...rest }: AlertRootProps) {
+  // Uniwind's NitroUI bridge drops box-shadow, so the theme's `--surface-shadow` is applied natively.
+  const surfaceShadow = useThemeShadow('surface');
+
   return (
     <AlertContext.Provider value={{ status }}>
-      <View
+      <Render.View
+        render={render}
         className={alertClassNames.root({ className })}
-        style={{ cornerCurve: 'continuous', boxShadow: isDark ? undefined : LIGHT_SURFACE_SHADOW, ...style }}
+        style={{ cornerCurve: 'continuous', boxShadow: surfaceShadow, ...style }}
         {...rest}
       >
         {background}
         {children}
-      </View>
+      </Render.View>
     </AlertContext.Provider>
   );
 }
@@ -65,17 +65,17 @@ function AlertIndicator({ iconProps, className, children, ...rest }: AlertIndica
 
 // --------------------------------------------------
 
-function AlertContent({ className, ...rest }: AlertContentProps) {
-  return <View className={alertClassNames.content({ className })} {...rest} />;
+function AlertContent({ render, className, ...rest }: AlertContentProps) {
+  return <Render.View render={render} className={alertClassNames.content({ className })} {...rest} />;
 }
 
-function AlertTitle({ className, ...rest }: AlertTitleProps) {
+function AlertTitle({ render, className, ...rest }: AlertTitleProps) {
   const { status } = useAlert();
-  return <HeroText className={alertClassNames.title({ status, className })} {...rest} />;
+  return <Render.Text render={render} className={alertClassNames.title({ status, className })} {...rest} />;
 }
 
-function AlertDescription({ className, ...rest }: AlertDescriptionProps) {
-  return <HeroText className={alertClassNames.description({ className })} {...rest} />;
+function AlertDescription({ render, className, ...rest }: AlertDescriptionProps) {
+  return <Render.Text render={render} className={alertClassNames.description({ className })} {...rest} />;
 }
 
 // --------------------------------------------------

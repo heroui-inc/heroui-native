@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { TextInput, View } from 'nitro-ui-renderer';
-import { useResolveClassNames, useUniwind } from 'uniwind';
+import { useResolveClassNames } from 'uniwind';
 import { getRegisteredFont } from '../../helpers/external/utils';
 import { useFormField } from '../../helpers/internal/contexts';
 import { useIsOnSurface } from '../surface';
-import { DEFAULT_FONT_SIZE, DISPLAY_NAME, FIELD_SHADOW } from './input.constants';
+import { DEFAULT_FONT_SIZE, DISPLAY_NAME } from './input.constants';
 import { inputClassNames } from './input.styles';
 import type { InputProps } from './input.types';
+import { useThemeShadow } from '../../helpers/internal/hooks';
 
 const MULTILINE_LAYOUT = { flex: 1, height: undefined } as const;
 
@@ -47,15 +48,15 @@ function Input({
   const selectionColor = useResolveClassNames(
     inputClassNames.inputSelectionColor({ isInvalid, className: selectionColorClassName })
   ) as { accentColor?: string };
-  const { theme } = useUniwind();
-  const isDark = theme === 'dark' || theme.endsWith('-dark');
+
+  const fieldShadow = useThemeShadow('field');
 
   return (
     <View
       className={fieldClassName}
       style={{
         cornerCurve: 'continuous',
-        boxShadow: finalVariant === 'primary' && !isDark ? FIELD_SHADOW : undefined,
+        boxShadow: finalVariant === 'primary' ? fieldShadow : undefined,
         ...style,
       }}
       layout={layout}

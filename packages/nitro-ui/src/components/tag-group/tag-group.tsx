@@ -1,9 +1,9 @@
 import { Children, createContext, useContext, useMemo, useState } from 'react';
 import { View } from 'nitro-ui-renderer';
 import { useCSSVariable } from 'uniwind';
-import { CloseIcon, HeroText } from '../../helpers/internal/components';
+import { CloseIcon } from '../../helpers/internal/components';
 import { FormFieldContext } from '../../helpers/internal/contexts';
-import { usePress } from '../../primitives';
+import { Render } from '../../primitives';
 import { DISPLAY_NAME } from './tag-group.constants';
 import { tagGroupClassNames } from './tag-group.styles';
 import type {
@@ -52,6 +52,7 @@ function TagGroupRoot({
   isInvalid = false,
   isRequired = false,
   animation: _animation,
+  render,
   className,
   ...rest
 }: TagGroupProps) {
@@ -89,9 +90,14 @@ function TagGroupRoot({
   return (
     <TagGroupContext.Provider value={contextValue}>
       <FormFieldContext.Provider value={formField}>
-        <View className={tagGroupClassNames.root({ className })} {...rest}>
+        <Render.View
+          render={render}
+          renderState={{ isDisabled, isInvalid }}
+          className={tagGroupClassNames.root({ className })}
+          {...rest}
+        >
           {children}
-        </View>
+        </Render.View>
       </FormFieldContext.Provider>
     </TagGroupContext.Provider>
   );
@@ -99,12 +105,12 @@ function TagGroupRoot({
 
 // --------------------------------------------------
 
-function TagGroupList({ children, className, renderEmptyState, ...rest }: TagGroupListProps) {
+function TagGroupList({ children, render, className, renderEmptyState, ...rest }: TagGroupListProps) {
   const hasChildren = Children.count(children) > 0;
   return (
-    <View className={tagGroupClassNames.list({ className })} {...rest}>
+    <Render.View render={render} className={tagGroupClassNames.list({ className })} {...rest}>
       {hasChildren ? children : renderEmptyState?.()}
-    </View>
+    </Render.View>
   );
 }
 
@@ -122,26 +128,32 @@ function TagGroupItemBackground({ className, ...rest }: TagGroupItemBackgroundPr
 // --------------------------------------------------
 
 /** One tag. Pressing it toggles its selection in `single` and `multiple` selection modes. */
-function TagGroupItem({ children, className, style, id, isDisabled: isDisabledProp, background, onPress, ...rest }: TagGroupItemProps) {
+function TagGroupItem({
+  children,
+  render,
+  className,
+  style,
+  id,
+  isDisabled: isDisabledProp,
+  background,
+  onPress,
+  ...rest
+}: TagGroupItemProps) {
   const group = useTagGroup();
   const isSelected = group.selectedKeys.has(id);
   const isDisabled = group.isDisabled || group.disabledKeys.has(id) || (isDisabledProp ?? false);
 
-  const gestureRecognizers = usePress({
-    onPress: () => {
-      if (group.selectionMode === 'single') {
-        group.onSelectionChange(isSelected ? new Set() : new Set([id]));
-      } else if (group.selectionMode === 'multiple') {
-        const keys = new Set(group.selectedKeys);
-        if (isSelected) keys.delete(id);
-        else keys.add(id);
-        group.onSelectionChange(keys);
-      }
-      onPress?.();
-    },
-    isDisabled,
-    scale: false,
-  });
+  const handlePress = () => {
+    if (group.selectionMode === 'single') {
+      group.onSelectionChange(isSelected ? new Set() : new Set([id]));
+    } else if (group.selectionMode === 'multiple') {
+      const keys = new Set(group.selectedKeys);
+      if (isSelected) keys.delete(id);
+      else keys.add(id);
+      group.onSelectionChange(keys);
+    }
+    onPress?.();
+  };
 
   const itemValue = useMemo<TagGroupItemContextValue>(
     () => ({ id, isSelected, isDisabled, allowsRemoving: group.onRemove !== undefined }),
@@ -160,35 +172,51 @@ function TagGroupItem({ children, className, style, id, isDisabled: isDisabledPr
 
   return (
     <TagGroupItemContext.Provider value={itemValue}>
-      <View
+      <Render.Pressable
+        render={render}
+        renderState={renderProps}
         className={tagGroupClassNames.tag({ variant: group.variant, size: group.size, isSelected, isDisabled, className })}
         style={{ cornerCurve: 'continuous', ...style }}
-        gestureRecognizers={gestureRecognizers}
+        pressScale={false}
+        isDisabled={isDisabled}
+        onPress={handlePress}
         {...rest}
       >
         {background ?? null}
         {content}
-      </View>
+      </Render.Pressable>
     </TagGroupItemContext.Provider>
   );
 }
 
 // --------------------------------------------------
 
-function TagGroupItemLabel({ children, className, ...rest }: TagGroupItemLabelProps) {
-  const { isSelected } = useTagGroupItem();
+function TagGroupItemLabel({ children, render, className, ...rest }: TagGroupItemLabelProps) {
+  const { isSelected, isDisabled } = useTagGroupItem();
   const { size } = useTagGroup();
   return (
-    <HeroText className={tagGroupClassNames.tagLabel({ size, isSelected, className })} {...rest}>
+    <Render.Text
+      render={render}
+      renderState={{ isSelected, isDisabled }}
+      className={tagGroupClassNames.tagLabel({ size, isSelected, className })}
+      {...rest}
+    >
       {children}
-    </HeroText>
+    </Render.Text>
   );
 }
 
 // --------------------------------------------------
 
 /** Removes its tag: calls the group's `onRemove` with the tag's key. */
-function TagGroupItemRemoveButton({ children, className, iconProps, onPress, ...rest }: TagGroupItemRemoveButtonProps) {
+function TagGroupItemRemoveButton({
+  children,
+  render,
+  className,
+  iconProps,
+  onPress,
+  ...rest
+}: TagGroupItemRemoveButtonProps) {
   const { onRemove } = useTagGroup();
   const { id, isSelected, isDisabled } = useTagGroupItem();
   const fieldForeground = useCSSVariable('--color-field-foreground');
@@ -196,24 +224,26 @@ function TagGroupItemRemoveButton({ children, className, iconProps, onPress, ...
   const defaultColor = isSelected ? accentSoftForeground : fieldForeground;
 
   // Its own press, so removing doesn't also toggle the tag.
-  const gestureRecognizers = usePress({
-    onPress: () => {
-      onRemove?.(new Set([id]));
-      onPress?.();
-    },
-    isDisabled,
-    scale: false,
-  });
-
   return (
-    <View className={tagGroupClassNames.removeButton({ className })} gestureRecognizers={gestureRecognizers} {...rest}>
+    <Render.Pressable
+      render={render}
+      renderState={{ isDisabled }}
+      className={tagGroupClassNames.removeButton({ className })}
+      pressScale={false}
+      isDisabled={isDisabled}
+      onPress={() => {
+        onRemove?.(new Set([id]));
+        onPress?.();
+      }}
+      {...rest}
+    >
       {children ?? (
         <CloseIcon
           size={iconProps?.size ?? 12}
           color={iconProps?.color ?? (typeof defaultColor === 'string' ? defaultColor : undefined)}
         />
       )}
-    </View>
+    </Render.Pressable>
   );
 }
 

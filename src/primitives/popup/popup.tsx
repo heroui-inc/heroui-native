@@ -32,7 +32,11 @@ import {
 } from '../../helpers/internal/store';
 import type { PressableRef, ViewRef } from '../../helpers/internal/types';
 import { Portal as PrimitivePortal } from '../portal';
-import { OverlayContextReset } from '../portal/portal';
+import {
+  getPortalHostNode,
+  OverlayContextReset,
+  usePortalTargetName,
+} from '../portal/portal';
 import * as Render from '../render';
 import { popupKeyboardFrame, retainPopupKeyboard } from './popup.keyboard';
 import { pushPopupLayer, type PopupDismissReason } from './popup.layers';
@@ -73,6 +77,12 @@ const PopupContext = createContext<PopupStore | null>(null);
  * there (a Select in a Dialog, a sub-menu card) is nested in it.
  */
 const PopupParentContext = createContext<PopupStore | null>(null);
+
+/**
+ * The name of the host the popup's layer is teleported into, or `null`
+ * when the layer renders where it is written (a full-window overlay)
+ */
+const PopupHostContext = createContext<string | null>(null);
 
 export const PopupProvider = PopupContext.Provider;
 
@@ -664,6 +674,7 @@ function Portal({ forceMount, hostName, inPlace, children }: PopupPortalProps) {
   const store = usePopupStore();
   const phase = useSignal(store.phase);
   const presentation = useSignal(store.config, (config) => config.presentation);
+  const targetName = usePortalTargetName(hostName);
 
   // A bottom sheet presents natively above everything and already has this
   // component's context, so it needs no portal: render it in place, without
@@ -682,7 +693,9 @@ function Portal({ forceMount, hostName, inPlace, children }: PopupPortalProps) {
       inPlace={inPlace}
       name={`${store.nativeID}_portal`}
     >
-      {children}
+      <PopupHostContext.Provider value={inPlace ? null : targetName}>
+        {children}
+      </PopupHostContext.Provider>
     </PrimitivePortal>
   );
 }
@@ -782,6 +795,7 @@ export function usePopupPositioner({
   disablePositioningStyle = false,
 }: PopupPositionerOptions) {
   const store = usePopupStore();
+  const hostName = useContext(PopupHostContext);
   const isRTL = useIsRTL();
   const windowDimensions = useWindowDimensions();
   const keyboard = useSignal(popupKeyboardFrame);
@@ -841,11 +855,30 @@ export function usePopupPositioner({
       return;
     }
 
-    const layer = readRect(store.layerRef.current);
+    /**
+     * The layer fills the host it is teleported into, so the host's
+     * rectangle is the layer's. The host is measured, not the layer: what a
+     * portal teleports is measured where it was written until the native
+     * side reports the move, which comes after this first layout. Inside a
+     * native modal the layer would measure at the portal's call site, and
+     * the content would open away from its trigger by that much.
+     */
+    const host = hostName === null ? null : getPortalHostNode(hostName);
+    /**
+     * The layer's own rectangle, in the same space as the wrapper's: both
+     * are measured at the call site, or both in the host. It is `null` on
+     * the first pass, which runs before the layer's ref is set (a parent's
+     * ref comes after its children's layout effects): the wrapper's origin
+     * cannot be told yet, and a place worked out without it would be
+     * corrected one pass later, as a visible slide. `onLayout` runs the
+     * next pass.
+     */
+    const ownLayer = readRect(store.layerRef.current);
+    const layer = readRect(host as PopupNode | null) ?? ownLayer;
     const wrapper = wrapperRef.current as PopupNode | null;
     const wrapperRect = readRect(wrapper);
     const measured = readSize(wrapper);
-    if (!layer || !wrapperRect || !measured) {
+    if (!layer || !ownLayer || !wrapperRect || !measured) {
       return;
     }
 
@@ -975,8 +1008,8 @@ export function usePopupPositioner({
       wrapperOriginRef.current = layoutOrigin;
     } else if (!applied || !wrapperOriginRef.current) {
       wrapperOriginRef.current = {
-        x: wrapperRect.x - layer.x - (applied?.translateX ?? 0),
-        y: wrapperRect.y - layer.y - (applied?.translateY ?? 0),
+        x: wrapperRect.x - ownLayer.x - (applied?.translateX ?? 0),
+        y: wrapperRect.y - ownLayer.y - (applied?.translateY ?? 0),
       };
     }
     const translateX = next.x - wrapperOriginRef.current.x;
@@ -990,6 +1023,7 @@ export function usePopupPositioner({
     }
   }, [
     store,
+    hostName,
     isMounted,
     disablePositioningStyle,
     placement,

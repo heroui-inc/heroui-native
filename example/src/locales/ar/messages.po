@@ -3141,6 +3141,10 @@ msgstr "متغير Surface"
 msgid "Swimming pool"
 msgstr "مسبح"
 
+#: src/app/(home)/components/tabs.tsx
+msgid "Swipeable tabs"
+msgstr "علامات تبويب قابلة للتمرير"
+
 #: src/app/(home)/components/control-field.tsx
 #: src/app/(home)/components/switch.tsx
 msgid "Switch between light and dark theme"

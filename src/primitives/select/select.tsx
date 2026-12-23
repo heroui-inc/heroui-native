@@ -1,24 +1,26 @@
-import React, { createContext, forwardRef, useContext, useMemo } from 'react';
+import React, { forwardRef } from 'react';
 import {
   Pressable,
   Text,
   View,
   type GestureResponderEvent,
 } from 'react-native';
-import { useControllableState } from '../../helpers/internal/hooks';
-import {
-  PopupProvider,
-  usePopupRoot,
-  usePopupRootRef,
-  usePopupStore,
-} from '../popup';
+import { PopupProvider } from '../popup';
 import * as Render from '../render';
+import {
+  ItemContext,
+  StoreContext,
+  useItemContext,
+  useItemState,
+  useRoot,
+  useStore,
+  useValueLabel,
+} from './select.hooks';
 import type {
   GroupLabelProps,
   GroupLabelRef,
   GroupProps,
   GroupRef,
-  IRootContext,
   ItemIndicatorProps,
   ItemIndicatorRef,
   ItemLabelProps,
@@ -26,72 +28,26 @@ import type {
   ItemProps,
   ItemRef,
   RootProps,
-  RootRef,
   SelectionMode,
-  SelectValue,
   TriggerIndicatorProps,
   TriggerIndicatorRef,
   ValueProps,
   ValueRef,
 } from './select.types';
-import { formatSelectedLabels, isItemSelected } from './select.utils';
 
-/** The select's value, next to the popup store that holds its open state */
-const RootContext = createContext<IRootContext | null>(null);
-
-const useRootContext = () => {
-  const context = useContext(RootContext);
-  if (!context) {
-    throw new Error(
-      'Select compound components cannot be rendered outside the Select component'
-    );
-  }
-  return context;
-};
-
-function Root<M extends SelectionMode = 'single'>({
-  ref,
-  value: valueProp,
-  defaultValue,
-  onValueChange: onValueChangeProp,
-  isOpen,
-  isDefaultOpen,
-  onOpenChange,
-  isDisabled,
-  isDismissable,
-  selectionMode = 'single' as M,
-  presentation = 'popover',
-  ...viewProps
-}: RootProps<M> & { ref?: React.Ref<RootRef> }) {
-  // Widen to SelectValue internally so the context can serve both modes.
-  const [value, onValueChange] = useControllableState<SelectValue>({
-    prop: valueProp as SelectValue,
-    defaultProp: defaultValue as SelectValue,
-    onChange: onValueChangeProp as ((value: SelectValue) => void) | undefined,
-  });
-
-  const store = usePopupRoot({
-    isOpen,
-    isDefaultOpen,
-    onOpenChange,
-    isDisabled,
-    isDismissable,
-    presentation,
-  });
-
-  const contextValue = useMemo<IRootContext>(
-    () => ({ value, onValueChange, selectionMode }),
-    [value, onValueChange, selectionMode]
-  );
-
-  const nodeRef = usePopupRootRef(ref, store);
-
+/**
+ * The select's value store, next to the popup store that holds its open
+ * state.
+ */
+function Root<M extends SelectionMode = 'single'>(props: RootProps<M>) {
+  const { store, popup, viewRef, viewProps } = useRoot(props);
   const Component = viewProps.render ? Render.View : View;
+
   return (
-    <PopupProvider value={store}>
-      <RootContext.Provider value={contextValue}>
-        <Component ref={nodeRef} {...viewProps} />
-      </RootContext.Provider>
+    <PopupProvider value={popup}>
+      <StoreContext.Provider value={store}>
+        <Component ref={viewRef} {...viewProps} />
+      </StoreContext.Provider>
     </PopupProvider>
   );
 }
@@ -100,30 +56,10 @@ function Root<M extends SelectionMode = 'single'>({
 
 const Value = React.forwardRef<ValueRef, ValueProps>(
   ({ placeholder, ...props }, ref) => {
-    const { value, selectionMode } = useRootContext();
-
-    /** Resolves the display text based on selection mode and current value */
-    const displayText = useMemo(() => {
-      if (selectionMode === 'multiple') {
-        const values = Array.isArray(value) ? value : value ? [value] : [];
-        const labels = values
-          .map((v) => v?.label)
-          .filter((label): label is string => typeof label === 'string');
-
-        return formatSelectedLabels(labels) ?? placeholder;
-      }
-
-      // Single mode — preserve backward-compatible behavior
-      if (Array.isArray(value)) {
-        return value[0]?.label ?? placeholder;
-      }
-
-      return value?.label ?? placeholder;
-    }, [value, selectionMode, placeholder]);
-
+    const label = useValueLabel();
     return (
       <Text ref={ref} {...props}>
-        {displayText}
+        {label ?? placeholder}
       </Text>
     );
   }
@@ -139,89 +75,54 @@ const TriggerIndicator = forwardRef<TriggerIndicatorRef, TriggerIndicatorProps>(
 
 // --------------------------------------------------
 
-const ItemContext = createContext<{
-  itemValue: string;
-  label: string;
-} | null>(null);
+type ItemViewProps = Omit<ItemProps, 'value' | 'label' | 'disabled'> & {
+  state: ReturnType<typeof useItemState>;
+  ref?: React.Ref<ItemRef>;
+};
 
-function useItemContext() {
-  const context = useContext(ItemContext);
-  if (!context) {
-    throw new Error(
-      'Item compound components cannot be rendered outside of an Item component'
-    );
+function ItemView({
+  state,
+  onPress: onPressProp,
+  closeOnPress,
+  ...props
+}: ItemViewProps) {
+  const { select } = useStore();
+  const { itemValue, label, isDisabled, isSelected } = state;
+
+  function onPress(event: GestureResponderEvent) {
+    if (isDisabled) return;
+
+    select({ value: itemValue, label }, closeOnPress);
+    onPressProp?.(event);
   }
-  return context;
+
+  const Component = props.render ? Render.Pressable : Pressable;
+
+  return (
+    <ItemContext.Provider value={state}>
+      <Component
+        role="option"
+        onPress={onPress}
+        disabled={isDisabled}
+        aria-checked={isSelected}
+        aria-valuetext={label}
+        aria-disabled={isDisabled}
+        accessibilityState={{ disabled: isDisabled, checked: isSelected }}
+        {...props}
+      />
+    </ItemContext.Provider>
+  );
 }
 
-// --------------------------------------------------
-
-const Item = React.forwardRef<ItemRef, ItemProps>(
-  (
-    {
-      value: itemValue,
-      label,
-      onPress: onPressProp,
-      disabled = false,
-      closeOnPress: closeOnPressProp,
-      ...props
-    },
-    ref
-  ) => {
-    const store = usePopupStore();
-    const { value, onValueChange, selectionMode } = useRootContext();
-
-    /** Default closeOnPress to `true` for single mode, `false` for multiple mode */
-    const closeOnPress = closeOnPressProp ?? selectionMode === 'single';
-    const checked = isItemSelected(value, itemValue);
-
-    function onPress(ev: GestureResponderEvent) {
-      if (selectionMode === 'multiple') {
-        // Toggle item in the selected values array
-        const currentValues = Array.isArray(value)
-          ? value
-          : value
-            ? [value]
-            : [];
-
-        const nextValues = checked
-          ? currentValues.filter((v) => v?.value !== itemValue)
-          : [...currentValues, { value: itemValue, label }];
-
-        onValueChange(nextValues);
-      } else {
-        onValueChange({ value: itemValue, label });
-      }
-
-      if (closeOnPress) {
-        store.close();
-      }
-
-      onPressProp?.(ev);
-    }
-
-    const Component = props.render ? Render.Pressable : Pressable;
-
-    return (
-      <ItemContext.Provider value={{ itemValue, label }}>
-        <Component
-          ref={ref}
-          role="option"
-          onPress={onPress}
-          disabled={disabled}
-          aria-checked={checked}
-          aria-valuetext={label}
-          aria-disabled={!!disabled}
-          accessibilityState={{
-            disabled: !!disabled,
-            checked,
-          }}
-          {...props}
-        />
-      </ItemContext.Provider>
-    );
-  }
-);
+function Item({
+  value,
+  label,
+  disabled,
+  ...props
+}: ItemProps & { ref?: React.Ref<ItemRef> }) {
+  const state = useItemState({ value, label, disabled });
+  return <ItemView state={state} {...props} />;
+}
 
 // --------------------------------------------------
 
@@ -240,15 +141,10 @@ const ItemLabel = React.forwardRef<ItemLabelRef, ItemLabelProps>(
 // --------------------------------------------------
 
 const ItemIndicator = React.forwardRef<ItemIndicatorRef, ItemIndicatorProps>(
-  ({ forceMount, ...props }, ref) => {
-    const { itemValue } = useItemContext();
-    const { value } = useRootContext();
+  (props, ref) => {
+    const { isSelected } = useItemContext();
 
-    if (!forceMount) {
-      if (!isItemSelected(value, itemValue)) {
-        return null;
-      }
-    }
+    if (!isSelected) return null;
 
     return <View ref={ref} role="presentation" {...props} />;
   }
@@ -287,9 +183,8 @@ export {
   Item,
   ItemIndicator,
   ItemLabel,
+  ItemView,
   Root,
   TriggerIndicator,
-  useItemContext,
-  useRootContext,
   Value,
 };

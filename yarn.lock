@@ -3624,18 +3624,37 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@heroui-native/store-core@portal:./packages/store-core::locator=heroui-native%40workspace%3A.":
+"@heroui-native/forms@portal:./packages/forms::locator=heroui-native%40workspace%3A.":
   version: 0.0.0-use.local
-  resolution: "@heroui-native/store-core@portal:./packages/store-core::locator=heroui-native%40workspace%3A."
+  resolution: "@heroui-native/forms@portal:./packages/forms::locator=heroui-native%40workspace%3A."
+  dependencies:
+    "@standard-schema/spec": ^1.1.0
+  peerDependencies:
+    "@heroui-native/signals": 0.0.0
+    "@heroui-native/store": 0.0.0
   languageName: node
   linkType: soft
 
-"@heroui-native/store-react@portal:./packages/store-react::locator=heroui-native%40workspace%3A.":
+"@heroui-native/react-store@portal:./packages/react-store::locator=heroui-native%40workspace%3A.":
   version: 0.0.0-use.local
-  resolution: "@heroui-native/store-react@portal:./packages/store-react::locator=heroui-native%40workspace%3A."
+  resolution: "@heroui-native/react-store@portal:./packages/react-store::locator=heroui-native%40workspace%3A."
   peerDependencies:
-    "@heroui-native/store-core": 0.0.0
+    "@heroui-native/signals": 0.0.0
     react: ">=19.0.0"
+  languageName: node
+  linkType: soft
+
+"@heroui-native/signals@portal:./packages/signals::locator=heroui-native%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@heroui-native/signals@portal:./packages/signals::locator=heroui-native%40workspace%3A."
+  languageName: node
+  linkType: soft
+
+"@heroui-native/store@portal:./packages/store::locator=heroui-native%40workspace%3A.":
+  version: 0.0.0-use.local
+  resolution: "@heroui-native/store@portal:./packages/store::locator=heroui-native%40workspace%3A."
+  peerDependencies:
+    "@heroui-native/signals": 0.0.0
   languageName: node
   linkType: soft
 
@@ -5465,6 +5484,13 @@ __metadata:
   dependencies:
     "@sinonjs/commons": ^3.0.0
   checksum: 614d30cb4d5201550c940945d44c9e0b6d64a888ff2cd5b357f95ad6721070d6b8839cd10e15b76bf5e14af0bcc1d8f9ec00d49a46318f1f669a4bec1d7f3148
+  languageName: node
+  linkType: hard
+
+"@standard-schema/spec@npm:^1.1.0":
+  version: 1.1.0
+  resolution: "@standard-schema/spec@npm:1.1.0"
+  checksum: 6245ebef5e698bb04752a22e996a7cc40406a404d9f68a9d4e1a7a10f2422da287247508e7b495a2f32bb38f3d57b4daf2c9ab4bf22d9bca13e20a3dc5ec575e
   languageName: node
   linkType: hard
 
@@ -10497,6 +10523,7 @@ __metadata:
     react-native-gesture-handler: ~3.3.0
     react-native-keyboard-controller: 1.22.7
     react-native-monorepo-config: ^0.4.0
+    react-native-pager-view: 9.0.7
     react-native-reanimated: 4.8.1
     react-native-safe-area-context: ~5.10.1
     react-native-screens: ~4.30.0
@@ -10520,8 +10547,11 @@ __metadata:
     "@eslint/eslintrc": ^3.3.0
     "@eslint/js": ^9.22.0
     "@evilmartians/lefthook": ^1.5.0
-    "@heroui-native/store-core": "portal:./packages/store-core"
-    "@heroui-native/store-react": "portal:./packages/store-react"
+    "@heroui-native/forms": "portal:./packages/forms"
+    "@heroui-native/react-store": "portal:./packages/react-store"
+    "@heroui-native/signals": "portal:./packages/signals"
+    "@heroui-native/store": "portal:./packages/store"
+    "@legendapp/list": ^3.7.0
     "@lodev09/react-native-true-sheet": ^4.1.0
     "@react-native-community/cli": latest
     "@react-native/babel-preset": 0.88.0
@@ -10550,6 +10580,7 @@ __metadata:
     react-native: 0.88.0
     react-native-builder-bob: ^0.43.2
     react-native-gesture-handler: ~3.3.0
+    react-native-pager-view: 9.0.7
     react-native-reanimated: 4.8.1
     react-native-safe-area-context: ~5.10.1
     react-native-screens: ~4.30.0
@@ -10562,12 +10593,16 @@ __metadata:
     test-renderer: 1.3.1
     typescript: ^5.8.3
     uniwind: 1.13.0
+    valibot: 1.6.0
+    zod: 4.6.7
   peerDependencies:
+    "@legendapp/list": ">=3.7.0"
     "@lodev09/react-native-true-sheet": ^4.1.0
     expo-blur: ">=14.0.0"
     react: ">=19.0.0"
     react-native: ">=0.82.0"
     react-native-gesture-handler: ^2.28.0 || ^3.0.0
+    react-native-pager-view: ^9.0.7
     react-native-reanimated: ^4.1.1
     react-native-safe-area-context: ^5.6.0
     react-native-screens: ">=4"
@@ -10577,9 +10612,13 @@ __metadata:
     tailwind-merge: ^3.4.0
     tailwind-variants: ^3.2.2 || ^4.0.2
   peerDependenciesMeta:
+    "@legendapp/list":
+      optional: true
     "@lodev09/react-native-true-sheet":
       optional: true
     expo-blur:
+      optional: true
+    react-native-pager-view:
       optional: true
     react-native-screens:
       optional: true
@@ -14504,6 +14543,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"react-native-pager-view@npm:9.0.7":
+  version: 9.0.7
+  resolution: "react-native-pager-view@npm:9.0.7"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  checksum: 87632d03a0a3f12233153b92f2289aaf29c403f55f54284b23012f062fbe62a225af4155958d997b3e6621e221cce5e77a8df58273c4a440a7fbf2618e6e3cb8
+  languageName: node
+  linkType: hard
+
 "react-native-reanimated@npm:4.8.1":
   version: 4.8.1
   resolution: "react-native-reanimated@npm:4.8.1"
@@ -16678,6 +16727,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"valibot@npm:1.6.0":
+  version: 1.6.0
+  resolution: "valibot@npm:1.6.0"
+  peerDependencies:
+    typescript: ">=5"
+  peerDependenciesMeta:
+    typescript:
+      optional: true
+  checksum: 83a3d929ef84bbc81ba851325db9e17dec34c1b22331e6df1f1b7f5b9bd703e9eca3a30c9d37d9554f62f8f965cad13dcb93708a7e0dd0bf84ad7d50ceb5a164
+  languageName: node
+  linkType: hard
+
 "validate-npm-package-license@npm:^3.0.4":
   version: 3.0.4
   resolution: "validate-npm-package-license@npm:3.0.4"
@@ -17164,6 +17225,13 @@ __metadata:
   version: 2.1.2
   resolution: "yoctocolors@npm:2.1.2"
   checksum: 6ee42d665a4cc161c7de3f015b2a65d6c65d2808bfe3b99e228bd2b1b784ef1e54d1907415c025fc12b400f26f372bfc1b71966c6c738d998325ca422eb39363
+  languageName: node
+  linkType: hard
+
+"zod@npm:4.6.7":
+  version: 4.6.7
+  resolution: "zod@npm:4.6.7"
+  checksum: 6801f5067dd43204d5ed2b4f2f0d09f891365ecfdd385877901e42f6f6ebf67e8943b385c71eaba53081029dd21f4740f16c91497a06f95195e209bffef92056
   languageName: node
   linkType: hard
 

@@ -128,6 +128,9 @@ export const tabsClassNames = combineStyles({
 });
 
 export const tabsStyleSheet = StyleSheet.create({
+  pagerRoot: { flexGrow: 1, flexShrink: 1 },
+  pager: { flex: 1 },
+  page: { width: '100%', height: '100%' },
   listRoot: {
     borderCurve: 'continuous',
   },

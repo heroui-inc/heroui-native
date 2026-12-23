@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { GestureResponderEvent } from 'react-native';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { withUniwind } from 'uniwind';
 import {
   CheckIcon,
@@ -65,6 +65,7 @@ import {
   ITEM_MOTION,
   TRIGGER_INDICATOR_MOTION,
 } from './select.constants';
+import { useSelectItem } from './select.hooks';
 import { selectClassNames, selectStyleSheet } from './select.styles';
 import type {
   SelectCloseProps,
@@ -76,7 +77,6 @@ import type {
   SelectItemIndicatorProps,
   SelectItemLabelProps,
   SelectItemProps,
-  SelectItemRenderProps,
   SelectListLabelProps,
   SelectOverlayProps,
   SelectPortalProps,
@@ -85,7 +85,6 @@ import type {
   SelectTriggerIndicatorProps,
   SelectTriggerProps,
   SelectValueProps,
-  UseSelectReturn,
 } from './select.types';
 
 /**
@@ -97,26 +96,13 @@ const MotionTriggerIndicator = createMotionComponent(
   SelectPrimitives.TriggerIndicator
 );
 
-const MotionItem = createMotionComponent(SelectPrimitives.Item);
-
-/**
- * The state of the select this component is in: its value
- * (`value`, `onValueChange`, `selectionMode`) and its popup (`isOpen`,
- * `open()`, `close()`, `toggle()`).
- */
-function useSelect(): UseSelectReturn {
-  const popup = usePopupState();
-  const selection = SelectPrimitives.useRootContext();
-  return useMemo(() => ({ ...popup, ...selection }), [popup, selection]);
-}
+const MotionItem = createMotionComponent(SelectPrimitives.ItemView);
 
 /**
  * The swipe of the select's content in the dialog presentation, as shared
  * values (`progress`, `isDragging`)
  */
 const useSelectAnimation = usePopupSwipeValues;
-
-const useSelectItem = SelectPrimitives.useItemContext;
 
 /** The content's own props, without the groups of the other presentations */
 type SelectContentCardProps = Omit<
@@ -142,18 +128,12 @@ const StyledCheckIcon = withUniwind(CheckIcon);
 // --------------------------------------------------
 
 function SelectRoot<M extends SelectPrimitivesTypes.SelectionMode = 'single'>({
-  children,
-  ref,
   animation,
   ...props
-}: SelectRootProps<M> & {
-  ref?: React.Ref<SelectPrimitivesTypes.RootRef>;
-}) {
+}: SelectRootProps<M>) {
   return (
     <PopupRootProviders animation={animation}>
-      <SelectPrimitives.Root ref={ref} {...props}>
-        {children}
-      </SelectPrimitives.Root>
+      <SelectPrimitives.Root {...props} />
     </PopupRootProviders>
   );
 }
@@ -241,23 +221,20 @@ function SelectTrigger({
 const SelectValue = forwardRef<
   SelectPrimitivesTypes.ValueRef,
   SelectValueProps
->(({ className, ...props }, ref) => {
-  const { value } = useSelect();
-
-  // The placeholder shows while no value is selected
-  const hasValue = Array.isArray(value)
-    ? value.length > 0
-    : Boolean(value?.value);
-
+>(({ className, placeholder, ...props }, ref) => {
+  const label = SelectPrimitives.useValueLabel();
   const valueClassName = selectClassNames.value({ className });
 
+  // The placeholder shows while no value is selected
   return (
-    <SelectPrimitives.Value
+    <Text
       ref={ref}
       className={valueClassName}
       {...props}
-      {...toDataAttributes({ placeholder: !hasValue })}
-    />
+      {...toDataAttributes({ placeholder: label === undefined })}
+    >
+      {label ?? placeholder}
+    </Text>
   );
 });
 
@@ -268,7 +245,7 @@ const SelectTriggerIndicator = forwardRef<ViewRef, SelectTriggerIndicatorProps>(
     const { children, className, iconProps, animation, style, ...restProps } =
       props;
 
-    const { isOpen } = useSelect();
+    const { isOpen } = usePopupState();
 
     const isAllAnimationsDisabled =
       useAnimationSettings()?.isAllAnimationsDisabled ?? false;
@@ -606,7 +583,7 @@ const SelectItem = forwardRef<SelectPrimitivesTypes.ItemRef, SelectItemProps>(
       children,
       className,
       style,
-      disabled = false,
+      disabled,
       value: itemValue,
       label,
       animation,
@@ -616,7 +593,6 @@ const SelectItem = forwardRef<SelectPrimitivesTypes.ItemRef, SelectItemProps>(
     },
     ref
   ) => {
-    const { value } = SelectPrimitives.useRootContext();
     const scroll = useSelectScroll();
 
     const isAllAnimationsDisabled =
@@ -627,10 +603,11 @@ const SelectItem = forwardRef<SelectPrimitivesTypes.ItemRef, SelectItemProps>(
       onPressOut,
     });
 
-    const isSelected = Array.isArray(value)
-      ? value.some((v) => v?.value === itemValue)
-      : value?.value === itemValue;
-    const isDisabled = disabled ?? false;
+    const state = SelectPrimitives.useItemState(
+      { value: itemValue, label, disabled },
+      isPressed
+    );
+    const { isSelected, isDisabled } = state;
 
     const itemClassName = selectClassNames.item({ className });
 
@@ -655,22 +632,12 @@ const SelectItem = forwardRef<SelectPrimitivesTypes.ItemRef, SelectItemProps>(
       [isSelected, isPressed, isDisabled]
     );
 
-    const renderProps: SelectItemRenderProps = {
-      isSelected,
-      value: itemValue,
-      isDisabled,
-      isPressed,
-    };
-
-    const content =
-      typeof children === 'function'
-        ? children(renderProps)
-        : (children ?? (
-            <>
-              <SelectItemLabel />
-              <SelectItemIndicator />
-            </>
-          ));
+    const content = children ?? (
+      <>
+        <SelectItemLabel />
+        <SelectItemIndicator />
+      </>
+    );
 
     // The list opens with the selected item in view
     const itemRef = useRef<ViewRef | null>(null);
@@ -691,9 +658,7 @@ const SelectItem = forwardRef<SelectPrimitivesTypes.ItemRef, SelectItemProps>(
           className={itemClassName}
           style={resolvePressableStyle(style, isPressed)}
           motionLayer={motionLayer}
-          disabled={disabled}
-          value={itemValue}
-          label={label}
+          state={state}
           onPressIn={handlePressIn}
           onPressOut={handlePressOut}
           {...props}
@@ -906,5 +871,5 @@ const Select = Object.assign(SelectRoot, {
   Close: SelectClose,
 });
 
-export { useSelect, useSelectAnimation, useSelectItem };
+export { useSelectAnimation };
 export default Select;

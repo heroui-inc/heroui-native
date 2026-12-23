@@ -1,4 +1,4 @@
-# Select: chevron, items and content from className, timing from `animation`
+# Select selection and animation
 
 > Work in progress
 
@@ -6,9 +6,14 @@ API reference: [Select](../../../src/components/select/select.md). Shared rules:
 
 ## What changed
 
+- Select keeps `{ value, label }` options. Use `defaultValue` for uncontrolled selection or `value` and `onValueChange` for controlled selection. Multiple selection uses an array.
+- Read the accepted selection with `ref.current?.getValue()`. Use [`useSelectSubscription`](../../../src/components/select/select.md#useselectsubscription) or `ref.current?.subscribe()` for notifications without rerendering the listener.
+- Replace function children and `SelectItemRenderProps` with JSX. Read `isSelected`, `isPressed`, `isDisabled`, `itemValue` and `label` with `useSelectItem()` inside a child. The `render` prop still composes the native element.
+- A disabled root disables its options. Pressing an already selected single option still calls `onPress` and respects `closeOnPress` without publishing a duplicate selection.
+
 - `Select.TriggerIndicator` carries `data-open`; the chevron's turn is a class (`data-[open=true]:-rotate-180` by default). `animation` times `transform` (default spring `{ 395, -0.1 }`). `iconProps.colorClassName` sets the chevron color from an `accent-*` class (default `accent-foreground`; the icon carries `data-open`).
-- `Select.Item` gains `data-pressed`, `data-selected` and `data-disabled`, an `animation` prop and `isPressed` in its render props. It still has no pressed look by default.
-- `Select.ItemIndicator` `iconProps.colorClassName` (default `accent-accent-soft-foreground`).
+- `Select.Item` gains `data-pressed`, `data-selected` and `data-disabled`, an `animation` prop and `isPressed` in `useSelectItem()`. It still has no pressed look by default.
+- `Select.ItemIndicator` mounts only for selected items. Remove `forceMount`. For a custom indicator that stays mounted, use `useSelectItem().isSelected` in a child of `Select.Item`. The default `iconProps.colorClassName` is `accent-accent-soft-foreground`.
 - `Select.Overlay` is visual only: the select closes on an outside press with or without it, and it no longer takes `onPress`, `closeOnPress` or `render`. Its strength is its color class (`bg-black/40`); v1's `opacity.value` triple is gone. `animation` times its fade (`entering` / `exiting` as timings); in the dialog presentation its opacity also follows the swipe. Both run on views around the overlay, so `opacity-*` classes and `style` on it still apply. A bottom sheet dims the screen itself.
 - `Select.Content`, popover presentation: the content carries `data-open`; it mounts with its `data-open=false` look (opacity 0, `scale-90`), is measured and placed, then transitions to its open look, and back on close. It grows from its trigger. `className` restyles both states; `animation` times them (a timing for both directions, property keys, `entering` / `exiting` as a timing for one direction). It stays on screen and above the keyboard, its items scroll inside it when its height is limited, and it opens with the selected item in view (`isScrollable={false}` for content with its own list).
 - `Select.Content`, dialog presentation: the content carries `data-open` and transitions from opacity 0 and `scale-96` (200 ms in, 150 ms out); `entering` / `exiting` take a timing per direction, and a spring works. The swipe's release springs continue the finger's speed. The content stays clear of the keyboard (`dialogProps={{ avoidKeyboard: false }}` turns that off).

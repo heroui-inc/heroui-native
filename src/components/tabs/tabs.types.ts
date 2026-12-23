@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import type { ScrollViewProps, ViewProps } from 'react-native';
 import type { AnimatedProps } from 'react-native-reanimated';
 import type {
@@ -7,7 +8,21 @@ import type {
   MotionPressableStyle,
   MotionStyle,
 } from '../../helpers/internal/motion';
-import type * as TabsPrimitivesTypes from '../../primitives/tabs/tabs.types';
+import type { ScrollViewRef, ViewRef } from '../../helpers/internal/types';
+import type * as TabsPrimitivesTypes from '../../primitives/tabs';
+
+export interface TabsPagerProps extends Pick<ViewProps, 'style' | 'testID'> {
+  /** Direct Tabs.Content children in swipe order. */
+  children: React.ReactNode;
+  className?: string;
+  /** Enable native horizontal gestures. Defaults to true. */
+  isSwipeEnabled?: boolean;
+  /** Mount pages on demand and retain them after visiting. Defaults to true. */
+  isLazy?: boolean;
+  /** Neighbors mounted on each side before dragging. Defaults to zero. */
+  preloadDistance?: number;
+  renderPlaceholder?: (value: string) => React.ReactNode;
+}
 
 /**
  * Props for the Tabs root component
@@ -25,7 +40,7 @@ export interface TabsProps extends TabsPrimitivesTypes.RootProps {
    * Visual variant of the tabs
    * @default 'primary'
    */
-  variant?: 'primary' | 'secondary';
+  variant?: TabsVariant;
   /**
    * Animation configuration for tabs
    * - `"disable-all"`: Disable all animations including children (cascades down to all child components)
@@ -67,12 +82,14 @@ export interface TabsListProps extends TabsPrimitivesTypes.ListProps {
 export type TabsListBackgroundProps = ViewProps & {
   /** Additional CSS classes */
   className?: string;
+  ref?: Ref<ViewRef>;
 };
 
 /**
  * Props for the TabsScrollView component
  */
-export interface TabsScrollViewProps extends ScrollViewProps {
+export interface TabsScrollViewProps
+  extends Omit<ScrollViewProps, 'maintainVisibleContentPosition'> {
   /**
    * Additional CSS classes for the scroll view
    */
@@ -90,7 +107,51 @@ export interface TabsScrollViewProps extends ScrollViewProps {
    * @default 'center'
    */
   scrollAlign?: 'start' | 'center' | 'end' | 'none';
+  /**
+   * Space between the triggers, in points. The triggers are virtualized
+   * list items, so a `gap` class on the content container does not apply.
+   * @default 0
+   */
+  gap?: number;
+  /**
+   * The native scroll view, plus `scrollToTab()` to scroll to any tab
+   * without selecting it
+   */
+  ref?: Ref<TabsScrollViewRef>;
 }
+
+/**
+ * Options of `TabsScrollViewRef.scrollToTab`
+ */
+export type TabsScrollToTabOptions = {
+  /**
+   * Whether the scroll animates
+   * @default true
+   */
+  animated?: boolean;
+  /**
+   * Where the tab ends up: `start`, `center` or `end` of the viewport, or
+   * `nearest` to scroll only when the tab is cut off, and only as far as
+   * needed to show it
+   * @default the scroll view's `scrollAlign`, or 'center' when it is 'none'
+   */
+  align?: 'start' | 'center' | 'end' | 'nearest';
+};
+
+/**
+ * Ref of `Tabs.ScrollView`: the native scroll view, plus `scrollToTab()`
+ */
+export type TabsScrollViewRef = ScrollViewRef & {
+  /**
+   * Scrolls to the tab with `value` without selecting it. Resolves when
+   * the scroll ends, or right away when the tab is already in place or
+   * unknown.
+   */
+  scrollToTab: (
+    value: string,
+    options?: TabsScrollToTabOptions
+  ) => Promise<void>;
+};
 
 /**
  * Render function props for TabsTrigger children
@@ -258,12 +319,10 @@ export type TabsSeparatorAnimation = MotionAnimation<{
  * Props for the TabsSeparator component
  */
 export interface TabsSeparatorProps
-  extends Omit<ViewProps, 'style'>,
+  extends Omit<ViewProps, 'style' | 'ref'>,
     Pick<AnimatedProps<ViewProps>, 'entering' | 'exiting' | 'layout'> {
-  /**
-   * Array of tab values between which the separator should be visible
-   * The separator will be visible when the current tab value is between these values
-   */
+  ref?: Ref<ViewRef>;
+  /** Hide the separator when one of these tabs is selected. */
   betweenValues: string[];
   /**
    * If true, the separator is always visible regardless of the current tab
@@ -295,8 +354,7 @@ export interface TabsContentProps extends TabsPrimitivesTypes.ContentProps {
    */
   value: string;
   /**
-   * Classes for the content. It carries `data-selected`, so content kept
-   * mounted with `forceMount` can be styled while its tab is not selected.
+   * Classes for the content. `data-selected` reflects whether the panel is active.
    */
   className?: string;
   /**
@@ -315,14 +373,58 @@ export type ItemMeasurements = {
 };
 
 /**
- * Context value for tab measurements
+ * Value of the deprecated `useTabsMeasurements` hook
+ * @deprecated Tabs parts read their layout from the Tabs store
  */
 export type MeasurementsContextValue = {
   measurements: Record<string, ItemMeasurements>;
   setMeasurements: (key: string, measurements: ItemMeasurements) => void;
   listWidth: number;
   setListWidth: (width: number) => void;
-  variant: 'primary' | 'secondary';
+  variant: TabsVariant;
   isScrollView: boolean;
   setIsScrollView: (isScrollView: boolean) => void;
+};
+
+/**
+ * Visual variant of the tabs
+ */
+export type TabsVariant = 'primary' | 'secondary';
+
+/**
+ * The selected tab: a tab value, or `undefined` when no tab is selected
+ */
+export type TabsValue = TabsPrimitivesTypes.TabsValue;
+
+/**
+ * Options of `subscribe` on the Tabs ref and of `useTabsSubscription`
+ */
+export type TabsSubscribeOptions = TabsPrimitivesTypes.TabsSubscribeOptions;
+
+/**
+ * Ref of the Tabs root: the native view, plus `getValue()` and
+ * `subscribe()`
+ */
+export type TabsRootRef = TabsPrimitivesTypes.RootRef;
+
+/**
+ * Value of `useTabs`: the selected tab and a setter
+ */
+export type TabsContextValue = TabsPrimitivesTypes.RootContext;
+
+/**
+ * Value of `useTabsTrigger`: the state of the enclosing trigger, as plain
+ * values. The Tabs store stays internal.
+ */
+export type TabsTriggerContextValue = {
+  /** The tab's value */
+  value: string;
+  /** Id of the trigger, also used by its panel's `aria-labelledby` */
+  nativeID: string;
+  /** Whether this tab is selected */
+  isSelected: boolean;
+  /** Whether this trigger is disabled */
+  isDisabled: boolean;
+  /** Visual variant of the enclosing Tabs */
+  variant: TabsVariant;
 };

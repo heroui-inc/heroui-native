@@ -1,0 +1,28 @@
+{
+  "name": "@heroui-native/forms",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "test": "jest --runInBand",
+    "typecheck": "tsc --noEmit"
+  },
+  "jest": {
+    "rootDir": "../..",
+    "roots": [
+      "<rootDir>/packages/forms"
+    ],
+    "testEnvironment": "node"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "@heroui-native/signals": "0.0.0",
+    "@heroui-native/store": "0.0.0"
+  },
+  "dependencies": {
+    "@standard-schema/spec": "^1.1.0"
+  }
+}

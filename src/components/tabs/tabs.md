@@ -36,6 +36,7 @@ import { Tabs } from 'heroui-native';
 - **Tabs.Label**: Text content for tab triggers. Displays the tab title with appropriate styling.
 - **Tabs.Indicator**: Animated visual indicator for active tab. Smoothly transitions between tabs using spring or timing animations.
 - **Tabs.Separator**: Visual separator between tabs. Shows when the current tab value is not in the `betweenValues` array, with animated opacity transitions.
+- **Tabs.Pager** wraps direct content panels for [native swiping](#swipeable-pages-android-and-ios).
 - **Tabs.Content**: Container for tab panel content. Shows content when its value matches the active tab.
 
 ## Usage
@@ -59,6 +60,28 @@ The Tabs component uses compound parts to create navigable content sections.
   <Tabs.Content value="tab2">...</Tabs.Content>
 </Tabs>
 ```
+
+### Uncontrolled
+
+Pass `defaultValue` and let the Tabs keep the selected tab itself. Nothing outside the Tabs re-renders when the user switches tabs.
+
+```tsx
+<Tabs defaultValue="tab1">
+  <Tabs.List>
+    <Tabs.Indicator />
+    <Tabs.Trigger value="tab1">
+      <Tabs.Label>Tab 1</Tabs.Label>
+    </Tabs.Trigger>
+    <Tabs.Trigger value="tab2">
+      <Tabs.Label>Tab 2</Tabs.Label>
+    </Tabs.Trigger>
+  </Tabs.List>
+  <Tabs.Content value="tab1">...</Tabs.Content>
+  <Tabs.Content value="tab2">...</Tabs.Content>
+</Tabs>
+```
+
+Use `value` + `onValueChange` (controlled) when the selected tab must also change from outside the Tabs. Use the ref or `useTabsSubscription` when you only need to know which tab is selected (see [Listening to changes](#listening-to-changes)).
 
 ### Primary Variant
 
@@ -102,12 +125,18 @@ Underline style indicator for a more minimal appearance.
 
 ### Scrollable Tabs
 
-Handle many tabs with horizontal scrolling.
+Handle many tabs with horizontal scrolling. `Tabs.ScrollView` is built on [Legend List](https://legendapp.com/open-source/list/), an optional peer dependency: install it to use scrollable tabs.
+
+```bash
+npm install @legendapp/list
+```
+
+The triggers are virtualized and recycled: only the ones near the viewport are mounted, and the indicator follows the selected tab from the list's own layout, without measuring the triggers. Space the triggers with `gap` (a `gap-*` class on the content container does not apply to list items).
 
 ```tsx
 <Tabs value={activeTab} onValueChange={setActiveTab}>
   <Tabs.List>
-    <Tabs.ScrollView scrollAlign="center">
+    <Tabs.ScrollView scrollAlign="center" gap={4}>
       <Tabs.Indicator />
       <Tabs.Trigger value="tab1">
         <Tabs.Label>First Tab</Tabs.Label>
@@ -133,6 +162,28 @@ Handle many tabs with horizontal scrolling.
   <Tabs.Content value="tab5">...</Tabs.Content>
 </Tabs>
 ```
+
+#### Scrolling to a tab
+
+The selected tab scrolls into view on its own: on a press, when a controlled `value` changes, on mount and after a rotation. `scrollAlign` decides where it lands (`'center'` by default; `'none'` turns it off).
+
+To scroll to a tab without selecting it, call `scrollToTab` on the scroll view's ref. The ref is still the native scroll view, so its own methods (`scrollTo`, ...) keep working.
+
+```tsx
+import { Tabs, type TabsScrollViewRef } from 'heroui-native';
+
+const scrollRef = useRef<TabsScrollViewRef>(null);
+
+// Bring a tab into view, e.g. from a "jump to" button
+scrollRef.current?.scrollToTab('settings');
+
+// Scroll only if the tab is cut off, and only as far as needed
+await scrollRef.current?.scrollToTab('settings', { align: 'nearest' });
+
+<Tabs.ScrollView ref={scrollRef}>...</Tabs.ScrollView>;
+```
+
+`align` is `'start'`, `'center'`, `'end'` or `'nearest'`, and defaults to the scroll view's `scrollAlign`. It follows the layout direction: in RTL, `'start'` is the right edge. The returned promise resolves when the scroll ends. A tab far from the viewport is aimed at from estimated sizes first, then corrected once it is measured, so it lands exactly where asked.
 
 ### Disabled Tabs
 
@@ -254,6 +305,97 @@ The indicator moves and resizes to the selected tab with a 180 ms spring; its fi
   animation={{ duration: 300 }}
 />
 ```
+
+### Swipeable pages (Android and iOS)
+
+Install `react-native-pager-view` version 9.0.7 or a compatible 9.x release
+and rebuild the native app. Give `Tabs.Pager` a bounded height and use direct
+`Tabs.Content` children with unique values in swipe order.
+
+```tsx
+<Tabs defaultValue="photos">
+  <Tabs.List>
+    <Tabs.Indicator />
+    <Tabs.Trigger value="photos">
+      <Tabs.Label>Photos</Tabs.Label>
+    </Tabs.Trigger>
+    <Tabs.Trigger value="saved">
+      <Tabs.Label>Saved</Tabs.Label>
+    </Tabs.Trigger>
+  </Tabs.List>
+  <Tabs.Pager style={{ height: 320 }}>
+    <Tabs.Content value="photos">
+      <Photos />
+    </Tabs.Content>
+    <Tabs.Content value="saved">
+      <Saved />
+    </Tabs.Content>
+  </Tabs.Pager>
+</Tabs>
+```
+
+The root owns selection for both taps and swipes. With `defaultValue`, a
+settled swipe updates the store directly. With `value`, a swipe requests a
+change through `onValueChange`. If the parent keeps the previous value,
+the pager returns to that page.
+
+To observe accepted changes without rendering the parent, attach a ref to
+`Tabs` and call [`useTabsSubscription`](#listening-to-changes). The callback
+runs once per accepted change, including external updates to `value`.
+Dragging, cancellation, disabled destinations and rejected requests do
+not emit a selection.
+
+Pages mount lazily. A drag prepares neighboring pages. Set `preloadDistance={1}`
+to prepare them before dragging, or `isLazy={false}` to mount all pages.
+`renderPlaceholder(value)` fills unloaded pages. Set `isSwipeEnabled={false}`
+to allow only programmatic and trigger navigation.
+
+Visited pages stay mounted with active effects so the native pager can show
+two pages during a swipe. `disableActivity` discards a page when it leaves
+the loaded range. For automatic height or paused effects, use standalone
+`Tabs.Content` without the native peer.
+
+### Vertical lists inside panels
+
+Use React Native's `ScrollView` or `FlatList`, or import `LegendList` from
+`@legendapp/list/react-native`. Each list owns its vertical scrolling and
+keeps its usual props, ref and event handlers. `Tabs.ScrollView` is for the
+horizontal trigger strip.
+
+Give the lists a bounded viewport. For example, inside a full-height screen,
+let the root and panels fill the available space with `flex-1`.
+
+```tsx
+<Tabs defaultValue="about" className="flex-1">
+  <Tabs.List>
+    <Tabs.Indicator />
+    <Tabs.Trigger value="about">
+      <Tabs.Label>About</Tabs.Label>
+    </Tabs.Trigger>
+    <Tabs.Trigger value="posts">
+      <Tabs.Label>Posts</Tabs.Label>
+    </Tabs.Trigger>
+    <Tabs.Trigger value="saved">
+      <Tabs.Label>Saved</Tabs.Label>
+    </Tabs.Trigger>
+  </Tabs.List>
+  <Tabs.Content value="about" className="flex-1">
+    <ScrollView>
+      <Biography />
+    </ScrollView>
+  </Tabs.Content>
+  <Tabs.Content value="posts" className="flex-1">
+    <FlatList data={posts} renderItem={renderPost} />
+  </Tabs.Content>
+  <Tabs.Content value="saved" className="flex-1">
+    <LegendList data={saved} renderItem={renderPost} />
+  </Tabs.Content>
+</Tabs>
+```
+
+To add horizontal swiping, wrap the three `Tabs.Content` panels together in
+`<Tabs.Pager className="flex-1">`. Keep each list directly inside its panel
+so it can measure the viewport and handle vertical gestures.
 
 ## Example
 
@@ -402,11 +544,13 @@ Each part carries its state as `data-*` attributes, always `"true"` or `"false"`
 | prop            | type                         | default     | description                                                                               |
 | --------------- | ---------------------------- | ----------- | ----------------------------------------------------------------------------------------- |
 | `children`      | `React.ReactNode`            | -           | Children elements to be rendered inside tabs                                              |
-| `value`         | `string`                     | -           | Currently active tab value                                                                |
+| `value`         | `string`                     | -           | Selected tab (controlled)                                                                 |
+| `defaultValue`  | `string`                     | -           | Selected tab on mount (uncontrolled)                                                      |
+| `ref`           | `Ref<TabsRootRef>`           | -           | The native view, plus `getValue()` and `subscribe()`                                      |
 | `variant`       | `'primary' \| 'secondary'`   | `'primary'` | Visual variant of the tabs                                                                |
 | `className`     | `string`                     | -           | Additional CSS classes for the container                                                  |
 | `animation`     | `"disable-all" \| undefined` | `undefined` | Animation configuration. Use `"disable-all"` to disable all animations including children |
-| `onValueChange` | `(value: string) => void`    | -           | Callback when the active tab changes                                                      |
+| `onValueChange` | `(value: string) => void`    | -           | Requests a different tab on press or when a swipe settles                                 |
 | `...ViewProps`  | `ViewProps`                  | -           | All standard React Native View props are supported                                        |
 
 ### Tabs.List
@@ -430,13 +574,15 @@ Absolute-fill container rendered behind the primary variant's list surface. With
 
 ### Tabs.ScrollView
 
-| prop                        | type                                     | default    | description                                              |
-| --------------------------- | ---------------------------------------- | ---------- | -------------------------------------------------------- |
-| `children`                  | `React.ReactNode`                        | -          | Children elements to be rendered inside the scroll view  |
-| `scrollAlign`               | `'start' \| 'center' \| 'end' \| 'none'` | `'center'` | Scroll alignment variant for the selected item           |
-| `className`                 | `string`                                 | -          | Additional CSS classes for the scroll view               |
-| `contentContainerClassName` | `string`                                 | -          | Additional CSS classes for the content container         |
-| `...ScrollViewProps`        | `ScrollViewProps`                        | -          | All standard React Native ScrollView props are supported |
+| prop                        | type                                     | default    | description                                                                                         |
+| --------------------------- | ---------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------- |
+| `children`                  | `React.ReactNode`                        | -          | Children elements to be rendered inside the scroll view                                             |
+| `scrollAlign`               | `'start' \| 'center' \| 'end' \| 'none'` | `'center'` | Where the selected trigger is scrolled to; kept on rotation                                         |
+| `gap`                       | `number`                                 | `0`        | Space between the triggers, in points                                                               |
+| `ref`                       | `Ref<TabsScrollViewRef>`                 | -          | The native scroll view, plus `scrollToTab(value, { align?, animated? })`                            |
+| `className`                 | `string`                                 | -          | Additional CSS classes for the scroll view                                                          |
+| `contentContainerClassName` | `string`                                 | -          | Additional CSS classes for the content container                                                    |
+| `...ScrollViewProps`        | `ScrollViewProps`                        | -          | Standard ScrollView props, except `maintainVisibleContentPosition` (a tab strip needs no anchoring) |
 
 ### Tabs.Trigger
 
@@ -457,6 +603,7 @@ When using a render function for `children`, the following props are provided:
 | property     | type      | description                                |
 | ------------ | --------- | ------------------------------------------ |
 | `isSelected` | `boolean` | Whether this trigger is currently selected |
+| `isDisabled` | `boolean` | Whether this trigger is disabled           |
 | `value`      | `string`  | The value of the trigger                   |
 | `isDisabled` | `boolean` | Whether the trigger is disabled            |
 | `isPressed`  | `boolean` | Whether the trigger is pressed             |
@@ -516,14 +663,68 @@ The first placement, and any while the selected tab is not measured yet, is inst
 | --------- | -------- | ------------------- |
 | `opacity` | The fade | `{ duration: 200 }` |
 
+### Tabs.Pager
+
+| Prop                           | Type                                 | Default  | Description                                                                  |
+| ------------------------------ | ------------------------------------ | -------- | ---------------------------------------------------------------------------- |
+| `children`                     | `React.ReactNode`                    | Required | Direct `Tabs.Content` children in swipe order, each with a unique value.     |
+| `isLazy`                       | `boolean`                            | `true`   | Mount pages when selected or within the preload range.                       |
+| `preloadDistance`              | `number`                             | `0`      | Number of neighboring pages to prepare on each side before a gesture starts. |
+| `isSwipeEnabled`               | `boolean`                            | `true`   | Allow horizontal gestures. Trigger presses still work when disabled.         |
+| `renderPlaceholder`            | `(value: string) => React.ReactNode` | —        | Render an unloaded page.                                                     |
+| `className`, `style`, `testID` | Corresponding view props             | —        | Configure the outer viewport.                                                |
+
+Set `defaultValue` or `value` on `Tabs` to a page value. When no page matches, the pager renders nothing. A completed swipe requests a selection once. If the destination trigger is disabled or the controlled parent declines the request, the pager returns to the accepted page.
+
 ### Tabs.Content
 
-| prop           | type              | default | description                                         |
-| -------------- | ----------------- | ------- | --------------------------------------------------- |
-| `children`     | `React.ReactNode` | -       | Children elements to be rendered inside the content |
-| `value`        | `string`          | -       | The value of the tab this content belongs to        |
-| `className`    | `string`          | -       | Additional CSS classes                              |
-| `...ViewProps` | `ViewProps`       | -       | All standard React Native View props are supported  |
+| prop              | type              | default | description                                                                                 |
+| ----------------- | ----------------- | ------- | ------------------------------------------------------------------------------------------- |
+| `children`        | `React.ReactNode` | -       | Children elements to be rendered inside the content                                         |
+| `value`           | `string`          | -       | The value of the tab this content belongs to                                                |
+| `disableActivity` | `boolean`         | `false` | Unmount the panel when its tab is deselected instead of hiding it with React's `<Activity>` |
+| `className`       | `string`          | -       | Additional CSS classes                                                                      |
+| `...ViewProps`    | `ViewProps`       | -       | All standard React Native View props are supported                                          |
+
+## Listening to changes
+
+The Tabs root ref is the native view plus two methods. Neither re-renders anything.
+
+| method                            | description                                                                                                                                                     |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getValue()`                      | The selected tab (`string \| undefined`)                                                                                                                        |
+| `subscribe({ callback, signal })` | Calls `callback(value, previousValue)` on every accepted change, never at subscribe time. Returns the unsubscribe function; aborting `signal` also unsubscribes |
+
+In controlled mode, `subscribe` reports the accepted `value` prop, not requests that the parent rejected.
+
+`useTabsSubscription(ref, { callback, signal })` is the hook form: it subscribes after mount and unsubscribes on unmount. An inline `callback` does not resubscribe.
+
+```tsx
+import { Tabs, useTabsSubscription, type TabsRootRef } from 'heroui-native';
+
+const ref = useRef<TabsRootRef>(null);
+
+useTabsSubscription(ref, {
+  callback: (value) => analytics.track('settings-tab', { value }),
+});
+
+<Tabs ref={ref} defaultValue="general">
+  …
+</Tabs>;
+```
+
+## Performance
+
+Each Tabs keeps its state in one internal store. Every trigger subscribes to its own "is selected" flag, so switching tabs re-renders only the previous and the next trigger and panel, plus the indicator, however many tabs there are. Trigger measurements are stored outside React too, so measuring triggers on mount does not re-render the whole Tabs.
+
+`Tabs.Content` panels mount on their first selection and are wrapped in React's [`<Activity>`](https://react.dev/reference/react/Activity). When their tab is deselected they stay mounted but hidden (`display: none`): their state (inputs, scroll position, local `useState`) survives, their effects are cleaned up while hidden, and updates inside them run at low priority. Pass `disableActivity` to a panel to unmount it instead, for example for a heavy panel that should free memory, or one whose effects must restart from scratch.
+
+```tsx
+<Tabs.Content value="feed">…</Tabs.Content> {/* hidden, state kept */}
+<Tabs.Content value="camera" disableActivity>…</Tabs.Content> {/* unmounted */}
+```
+
+Entering animations (`entering` on a child) run when a panel first mounts, not each time it is shown again.
 
 ## Hooks
 
@@ -544,15 +745,19 @@ const CustomComponent = () => {
 
 | property        | type                      | description                                |
 | --------------- | ------------------------- | ------------------------------------------ |
-| `value`         | `string`                  | Currently active tab value                 |
+| `value`         | `string \| undefined`     | Currently active tab value                 |
 | `onValueChange` | `(value: string) => void` | Callback function to change the active tab |
 | `nativeID`      | `string`                  | Unique identifier for the tabs instance    |
+
+`useTabs()` re-renders on every tab change. Call it only where you need the selected value during render; to react to changes without re-rendering, use [`useTabsSubscription`](#listening-to-changes).
 
 **Note:** This hook must be used within a `Tabs` component. It will throw an error if called outside of the tabs context.
 
 ### useTabsMeasurements
 
-Hook to access tab measurements context values for managing tab trigger positions and dimensions.
+> **Deprecated.** Re-renders on every trigger measurement. Tabs parts no longer use it. It will be removed in the next major version.
+
+Hook to access tab measurements for managing tab trigger positions and dimensions.
 
 ```tsx
 import { useTabsMeasurements } from 'heroui-native';
@@ -594,12 +799,14 @@ const CustomLabel = () => {
 };
 ```
 
-**Returns:** `UseTabsTriggerReturn`
+**Returns:** `TabsTriggerContextValue`
 
-| property     | type      | description                                |
-| ------------ | --------- | ------------------------------------------ |
-| `value`      | `string`  | The value of this trigger                  |
-| `nativeID`   | `string`  | Unique identifier for this trigger         |
-| `isSelected` | `boolean` | Whether this trigger is currently selected |
+| property     | type                       | description                                |
+| ------------ | -------------------------- | ------------------------------------------ |
+| `value`      | `string`                   | The value of this trigger                  |
+| `nativeID`   | `string`                   | Unique identifier for this trigger         |
+| `isSelected` | `boolean`                  | Whether this trigger is currently selected |
+| `isDisabled` | `boolean`                  | Whether this trigger is disabled           |
+| `variant`    | `'primary' \| 'secondary'` | Visual variant of the enclosing Tabs       |
 
 **Note:** This hook must be used within a `Tabs.Trigger` component. It will throw an error if called outside of the trigger context.

@@ -1,24 +1,27 @@
 import {
   createContext,
-  forwardRef,
-  useCallback,
+  memo,
   useContext,
   useMemo,
-  useState,
+  type ReactElement,
 } from 'react';
-import { View, type BlurEvent, type FocusEvent } from 'react-native';
-import { cn } from '../../helpers/external/utils';
+import { View } from 'react-native';
+import { cn } from '../../helpers/external/utils/cn';
 import {
   HeroTextInput,
   ThemeBackground,
   useHasDefaultThemeBackground,
 } from '../../helpers/internal/components';
 import { useFormField } from '../../helpers/internal/contexts';
-import type { TextInputComponent, ViewRef } from '../../helpers/internal/types';
 import { toDataAttributes } from '../../helpers/internal/utils';
 import { DISPLAY_NAME } from './input.constants';
+import { useRoot } from './input.hooks';
 import { inputClassNames, inputStyleSheet } from './input.styles';
-import type { InputBackgroundProps, InputProps, InputRef } from './input.types';
+import type {
+  InputBackgroundProps,
+  InputProps,
+  InputPropsWithNativeRef,
+} from './input.types';
 
 /**
  * The input's state as data attributes, shared with `Input.Background` so
@@ -42,29 +45,30 @@ const InputDataContext = createContext(
  * nothing. Pass `children` to host arbitrary content (gradients, images)
  * with the container's positioning and clipping applied.
  */
-const InputBackground = forwardRef<ViewRef, InputBackgroundProps>(
-  ({ className, fallbackColor = 'field', ...props }, ref) => {
-    const dataAttributes = useContext(InputDataContext);
-    const backgroundClassName = inputClassNames.background({ className });
+function InputBackground({
+  className,
+  fallbackColor = 'field',
+  ...props
+}: InputBackgroundProps) {
+  const dataAttributes = useContext(InputDataContext);
+  const backgroundClassName = inputClassNames.background({ className });
 
-    return (
-      <ThemeBackground
-        ref={ref}
-        className={backgroundClassName}
-        fallbackColor={fallbackColor}
-        {...props}
-        {...dataAttributes}
-      />
-    );
-  }
-);
+  return (
+    <ThemeBackground
+      className={backgroundClassName}
+      fallbackColor={fallbackColor}
+      {...props}
+      {...dataAttributes}
+    />
+  );
+}
 
 // --------------------------------------------------
 
-const InputRoot: TextInputComponent<InputProps> = forwardRef<
-  InputRef,
-  InputProps
->((props, ref) => {
+// Keep ComponentRef<typeof Input> precise while accepting older native refs.
+function InputRoot(props: InputPropsWithNativeRef): ReactElement;
+function InputRoot(props: InputProps): ReactElement;
+function InputRoot(props: InputPropsWithNativeRef) {
   const {
     isInvalid: localIsInvalid,
     isDisabled: localIsDisabled,
@@ -76,6 +80,10 @@ const InputRoot: TextInputComponent<InputProps> = forwardRef<
     selectionColorClassName: selectionColorClassNameProp,
     placeholderColorClassName: placeholderColorClassNameProp,
     editable,
+    ref,
+    value,
+    defaultValue,
+    onChangeText,
     onFocus,
     onBlur,
     ...restProps
@@ -95,27 +103,14 @@ const InputRoot: TextInputComponent<InputProps> = forwardRef<
 
   const finalVariant = variant ?? 'primary';
 
-  /**
-   * Uniwind's TextInput keeps its focus state to itself, so the input tracks
-   * its own to expose it as `data-focused`
-   */
-  const [isFocused, setIsFocused] = useState(false);
-
-  const handleFocus = useCallback(
-    (event: FocusEvent) => {
-      setIsFocused(true);
-      onFocus?.(event);
-    },
-    [onFocus]
-  );
-
-  const handleBlur = useCallback(
-    (event: BlurEvent) => {
-      setIsFocused(false);
-      onBlur?.(event);
-    },
-    [onBlur]
-  );
+  const { isFocused, handlers, inputRef, initialValue } = useRoot({
+    ref,
+    value,
+    defaultValue,
+    onChangeText,
+    onFocus,
+    onBlur,
+  });
 
   /** Not editable while enabled: the app passed `editable={false}` */
   const isReadOnly = !isDisabled && editable === false;
@@ -177,14 +172,15 @@ const InputRoot: TextInputComponent<InputProps> = forwardRef<
 
   const textInput = (
     <HeroTextInput
-      ref={ref}
+      ref={inputRef}
+      value={value}
+      defaultValue={initialValue}
       className={inputClassName}
       style={[inputStyleSheet.borderCurve, style]}
       placeholderTextColorClassName={placeholderColorClassName}
       selectionColorClassName={selectionColorClassName}
       editable={editable ?? !isDisabled}
-      onFocus={handleFocus}
-      onBlur={handleBlur}
+      {...handlers}
       {...restProps}
       {...dataAttributes}
     />
@@ -206,11 +202,12 @@ const InputRoot: TextInputComponent<InputProps> = forwardRef<
       </View>
     </InputDataContext.Provider>
   );
-});
+}
 
 // --------------------------------------------------
 
-InputRoot.displayName = DISPLAY_NAME.INPUT;
+// Skip unchanged fields in controlled forms. Preserve both ref overloads.
+const MemoizedInput = memo(InputRoot) as typeof InputRoot;
 InputBackground.displayName = DISPLAY_NAME.BACKGROUND;
 
 /**
@@ -236,7 +233,8 @@ InputBackground.displayName = DISPLAY_NAME.BACKGROUND;
  *
  * @see Full documentation: https://heroui.com/docs/native/components/input
  */
-const Input = Object.assign(InputRoot, {
+const Input = Object.assign(MemoizedInput, {
+  displayName: DISPLAY_NAME.INPUT,
   /** @optional Theme-aware background container behind the text input */
   Background: InputBackground,
 });

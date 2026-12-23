@@ -214,10 +214,13 @@ export type MenuCloseProps = CloseButtonProps;
 // Group
 // --------------------------------------------------
 
+/** @deprecated Use a string `value` for each menu item. Kept for type compatibility. */
+export type MenuKey = string | number;
+
 /**
  * Menu Group component props
  */
-export interface MenuGroupProps extends MenuPrimitivesTypes.GroupProps {
+export type MenuGroupProps = MenuPrimitivesTypes.GroupProps & {
   /**
    * Additional CSS class for the group container
    */
@@ -226,7 +229,7 @@ export interface MenuGroupProps extends MenuPrimitivesTypes.GroupProps {
    * The group content (Menu.Item elements)
    */
   children?: ReactNode;
-}
+};
 
 // --------------------------------------------------
 // Label
@@ -275,20 +278,6 @@ export type MenuItemAnimation = MotionAnimation<{
 }>;
 
 /**
- * Render function props for MenuItem children
- */
-export interface MenuItemRenderProps {
-  /** Whether this item is currently selected */
-  isSelected: boolean;
-  /** Whether the item is disabled */
-  isDisabled: boolean;
-  /** Whether the item is currently pressed */
-  isPressed: boolean;
-  /** Visual variant of the item */
-  variant: MenuPrimitivesTypes.ItemVariant;
-}
-
-/**
  * Menu Item component props
  */
 export interface MenuItemProps
@@ -296,7 +285,7 @@ export interface MenuItemProps
   /**
    * Classes for the item. It carries `data-pressed`, `data-selected` and
    * `data-disabled` (the effective state: the group's `isDisabled`,
-   * `disabledKeys` and `selectedKeys` count); its title, description and
+   * `disabledValues` and `value` count); its title, description and
    * indicator carry them too. Its pressed background (the `default` color,
    * a 10% `danger` on the danger variant) and press scale (`scale-98`) are
    * `data-pressed` rules, so a `data-[pressed=true]:bg-*` or transform class
@@ -314,9 +303,9 @@ export interface MenuItemProps
   /** How the item moves between states, see {@link MenuItemAnimation} */
   animation?: MenuItemAnimation;
   /**
-   * Child elements to render inside the item, or a render function
+   * Child elements to render inside the item
    */
-  children?: ReactNode | ((props: MenuItemRenderProps) => ReactNode);
+  children?: ReactNode;
 }
 
 /**
@@ -419,7 +408,10 @@ export type UseMenuAnimationReturn = PopupSwipeValues;
 // --------------------------------------------------
 
 export type {
+  GroupContextValue as MenuGroupContextValue,
+  GroupRef as MenuGroupRef,
   GroupSelectionMode as MenuGroupSelectionMode,
+  MenuGroupSubscribeOptions,
+  MenuGroupValue,
   ItemVariant as MenuItemVariant,
-  MenuKey,
 } from '../../primitives/menu/menu.types';

@@ -1,4 +1,4 @@
-import { useMemo, type ComponentProps, type RefObject } from 'react';
+import { useMemo, type ComponentProps } from 'react';
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { withUniwind } from 'uniwind';
@@ -19,7 +19,6 @@ import {
   usePressState,
   type MotionLayer,
 } from '../../helpers/internal/motion';
-import { useSubscription } from '../../helpers/internal/store';
 import { toDataAttributes } from '../../helpers/internal/utils';
 import * as AccordionPrimitive from '../../primitives/accordion';
 import {
@@ -29,6 +28,7 @@ import {
   INDICATOR_MOTION,
   ROOT_PRESENCE,
 } from './accordion.constants';
+import { useAccordionStyleConfig } from './accordion.hooks';
 import { useAccordionList, useIsLastItem } from './accordion.list';
 import { accordionClassNames, accordionStyleSheet } from './accordion.styles';
 import type {
@@ -36,11 +36,8 @@ import type {
   AccordionContentProps,
   AccordionIndicatorProps,
   AccordionItemProps,
-  AccordionItemRenderProps,
   AccordionRootProps,
-  AccordionRootRef,
   AccordionStyleConfig,
-  AccordionSubscribeOptions,
   AccordionTriggerProps,
 } from './accordion.types';
 
@@ -61,25 +58,6 @@ const MotionIndicator = createMotionComponent(AccordionPrimitive.Indicator);
 
 /** The default chevron takes its color from a class (`colorClassName`) */
 const StyledChevronDownIcon = withUniwind(ChevronDownIcon);
-
-// ------------------------------------------------------------------------------
-
-const useAccordion = AccordionPrimitive.useRootContext;
-const useAccordionItem = AccordionPrimitive.useItemContext;
-
-/**
- * The styled settings (variant, layout transition) of the item's Accordion,
- * read from the item context: no extra subscription or context per part.
- */
-function useStyleConfig(): AccordionStyleConfig {
-  return useAccordionItem().config.extra as AccordionStyleConfig;
-}
-
-/** The item's effective disabled state: the item's own or the root's */
-function useIsItemDisabled(): boolean {
-  const { isDisabled, config } = useAccordionItem();
-  return Boolean(isDisabled || config.isDisabled);
-}
 
 // ------------------------------------------------------------------------------
 
@@ -141,8 +119,6 @@ function Root<T = unknown>({ ref, ...props }: AccordionRootProps<T>) {
     isAllAnimationsDisabled,
   });
 
-  // Stored with the root settings in the Accordion store: items read it
-  // through their single subscription.
   const separatorStyle = styles?.separator;
   const styleConfig = useMemo<AccordionStyleConfig>(
     () => ({
@@ -161,8 +137,6 @@ function Root<T = unknown>({ ref, ...props }: AccordionRootProps<T>) {
     ]
   );
 
-  // Shared with every HeroUI component rendered inside (e.g. a Button in
-  // the content), so it stays a context.
   const animationSettingsContextValue = useMemo(
     () => ({
       isAllAnimationsDisabled,
@@ -225,9 +199,6 @@ const Item = ({ ref, ...props }: AccordionItemProps) => {
 
   const itemValue = value as string;
 
-  // The item's ONE subscription (its expanded state + the root settings),
-  // shared with every part through the item context. Other items opening
-  // or closing do not re-render it.
   const state = AccordionPrimitive.useItemState(
     itemValue,
     isDisabledProp as boolean | undefined
@@ -241,22 +212,13 @@ const Item = ({ ref, ...props }: AccordionItemProps) => {
     separatorStyle,
   } = state.config.extra as AccordionStyleConfig;
 
-  // The item draws the separator below itself, inside its own animated
-  // view: it moves with the item's layout transition, with no animated view
-  // of its own.
   const isLast = useIsLastItem();
   const hasSeparator = !hideSeparator && !isLast;
 
-  const renderProps: AccordionItemRenderProps = useMemo(
-    () => ({
-      isExpanded,
-      value: itemValue,
-    }),
-    [isExpanded, itemValue]
-  );
-
   const content =
-    typeof children === 'function' ? children(renderProps) : children;
+    typeof children === 'function'
+      ? children({ isExpanded, value: itemValue })
+      : children;
 
   return (
     <AnimatedItemView
@@ -264,7 +226,6 @@ const Item = ({ ref, ...props }: AccordionItemProps) => {
       layout={layoutProp || layoutTransition}
       state={state}
       className={itemClassName}
-      // `value` and `isDisabled` went into `state`; the rest are view props.
       {...(restProps as Omit<
         ComponentProps<typeof AnimatedItemView>,
         'state' | 'ref'
@@ -291,9 +252,10 @@ const Trigger = ({ ref, ...props }: AccordionTriggerProps) => {
     ...restProps
   } = props;
 
-  const { isExpanded } = useAccordionItem();
-  const { variant } = useStyleConfig();
-  const isItemDisabled = useIsItemDisabled();
+  const { variant } = useAccordionStyleConfig();
+  const { isExpanded, isDisabled, config } =
+    AccordionPrimitive.useItemContext();
+  const isItemDisabled = Boolean(isDisabled || config.isDisabled);
 
   const { isPressed, handlePressIn, handlePressOut } = usePressState({
     onPressIn,
@@ -332,14 +294,16 @@ const Indicator = ({ ref, ...props }: AccordionIndicatorProps) => {
   const { children, className, iconProps, animation, style, ...restProps } =
     props;
 
-  const { isExpanded } = useAccordionItem();
-  const isDisabled = useIsItemDisabled();
+  const {
+    isExpanded,
+    isDisabled: itemDisabled,
+    config,
+  } = AccordionPrimitive.useItemContext();
+  const isDisabled = Boolean(itemDisabled || config.isDisabled);
 
   const isAllAnimationsDisabled =
     useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
-  // Only the default chevron rotates: custom children (an icon that swaps
-  // between states) are left alone, as in v1
   const indicatorClassName = accordionClassNames.indicator({
     hasChevron: !children,
     className,
@@ -391,9 +355,9 @@ const Indicator = ({ ref, ...props }: AccordionIndicatorProps) => {
 const Content = ({ ref, ...props }: AccordionContentProps) => {
   const { children, className, animation, ...restProps } = props;
 
-  const { variant } = useStyleConfig();
+  const { variant } = useAccordionStyleConfig();
 
-  const { isExpanded } = useAccordionItem();
+  const { isExpanded } = AccordionPrimitive.useItemContext();
 
   const contentClassName = accordionClassNames.content({ variant, className });
 
@@ -423,32 +387,6 @@ const Content = ({ ref, ...props }: AccordionContentProps) => {
     </Animated.View>
   );
 };
-
-// ------------------------------------------------------------------------------
-
-/**
- * Listens to the expanded item(s) of an Accordion through its ref, without
- * re-rendering the calling component. Subscribes after mount and
- * unsubscribes on unmount; an inline `callback` does not resubscribe.
- *
- * @example
- * const ref = useRef<AccordionRootRef>(null);
- * useAccordionSubscription(ref, {
- *   callback: (value, previousValue) => analytics.track(value),
- * });
- * return <Accordion ref={ref}>…</Accordion>;
- */
-function useAccordionSubscription(
-  ref: RefObject<AccordionRootRef | null>,
-  options: AccordionSubscribeOptions
-): void {
-  useSubscription(
-    (callback: AccordionSubscribeOptions['callback']) =>
-      ref.current?.subscribe({ callback, signal: options.signal }),
-    options.callback,
-    [ref, options.signal]
-  );
-}
 
 // ------------------------------------------------------------------------------
 
@@ -491,11 +429,6 @@ Content.displayName = DISPLAY_NAME.CONTENT;
  * and out (`entering` / `exiting` layout animations), retimed by its
  * `animation` prop or replaced with your own presets.
  *
- * State lives in one store per Accordion (expanded value + root settings,
- * including variant and layout transition). Each Item subscribes once and
- * passes its state to its parts, so a toggle re-renders only the items that
- * opened or closed.
- *
  * @see Full documentation: https://heroui.com/docs/native/components/accordion
  */
 const CompoundAccordion = Object.assign(Root, {
@@ -512,4 +445,8 @@ const CompoundAccordion = Object.assign(Root, {
 });
 
 export default CompoundAccordion;
-export { useAccordion, useAccordionItem, useAccordionSubscription };
+export {
+  useAccordion,
+  useAccordionItem,
+  useAccordionSubscription,
+} from './accordion.hooks';

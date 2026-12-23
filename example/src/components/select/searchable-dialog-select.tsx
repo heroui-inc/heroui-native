@@ -48,8 +48,13 @@ const SearchableSelectContent = () => {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
+  // In landscape, the title, search field and keyboard can hide all results.
+  const compact = height < 520;
+  const marginHorizontal = compact ? Math.max(insets.left, insets.right) : 0;
   // About half of the screen: the card and the keyboard fit together
-  const dialogHeight = (height - insets.top - 12) / 2;
+  const dialogHeight = compact
+    ? height - insets.top - 12 - insets.bottom - 40
+    : (height - insets.top - 12) / 2;
 
   /**
    * Filters countries based on the search query.
@@ -71,8 +76,12 @@ const SearchableSelectContent = () => {
   // moves up to stay clear of it on its own: no keyboard-avoiding view here.
   return (
     <Select.Content
-      className={cn('gap-2 rounded-3xl', isDark && 'bg-surface')}
-      style={{ height: dialogHeight }}
+      className={cn(
+        'gap-2 rounded-3xl',
+        compact && 'p-3 gap-1',
+        isDark && 'bg-surface'
+      )}
+      style={{ height: dialogHeight, marginHorizontal }}
       animation={{
         entering: { duration: 250, easing: 'ease-out' },
         exiting: { duration: 200, easing: 'ease-in' },
@@ -91,7 +100,9 @@ const SearchableSelectContent = () => {
           placeholder={t`Search country...`}
           placeholderTextColor={themeColorMuted}
           className="p-3 rounded-xl bg-surface-secondary/80 text-foreground rtl:text-right"
-          autoFocus
+          autoFocus={!compact}
+          // eslint-disable-next-line lingui/no-unlocalized-strings -- Native keyboard action, localized by the OS.
+          returnKeyType="done"
           maxFontSizeMultiplier={1}
         />
       </View>

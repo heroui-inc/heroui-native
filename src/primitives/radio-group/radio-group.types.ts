@@ -1,65 +1,71 @@
-import {
-  type ForceMountable,
-  type PressableRef,
-  type RenderablePressableProps,
-  type RenderableViewProps,
-  type ViewRef,
+import type { Ref } from 'react';
+import type {
+  PressableRef,
+  RenderablePressableProps,
+  RenderableViewProps,
+  ViewRef,
 } from '../../helpers/internal/types';
 
-/**
- * Props for the radio group root component.
- *
- * @extends RenderableViewProps Inherits view props except 'disabled'
- */
-type RootProps = Omit<RenderableViewProps, 'disabled'> & {
-  /** The currently selected value of the radio group */
-  value: string | undefined;
-  /** Callback fired when the selected value changes */
-  onValueChange: (val: string) => void;
-  /** Whether the entire radio group is disabled */
-  isDisabled?: boolean;
-  /** Whether the radio group is invalid @default false */
-  isInvalid?: boolean;
-  /** Variant style for the radio group */
+type RadioGroupValue = string | undefined;
+
+type RadioGroupSubscribeOptions = {
+  /** Receives accepted changes only, with no initial call. */
+  callback: (value: RadioGroupValue, previousValue: RadioGroupValue) => void;
+  signal?: AbortSignal;
+};
+
+type RootMethods = {
+  getValue: () => RadioGroupValue;
+  subscribe: (options: RadioGroupSubscribeOptions) => () => void;
+};
+
+type RootRef = ViewRef & RootMethods;
+type ItemRef = PressableRef;
+
+type RadioGroupConfig = {
+  isDisabled: boolean;
+  isInvalid: boolean;
   variant?: 'primary' | 'secondary';
 };
 
-/**
- * Props for the radio group item component.
- *
- * @extends RenderablePressableProps Inherits pressable props except 'disabled'
- */
-type ItemProps = Omit<RenderablePressableProps, 'disabled'> & {
-  /** Whether this specific radio item is disabled */
-  'isDisabled'?: boolean;
-  /** The value associated with this radio item */
-  'value': string;
-  /** ID of the element that labels this radio item */
-  'aria-labelledby'?: string;
+type RootContext = RadioGroupConfig & {
+  value: RadioGroupValue;
+  onValueChange: (value: string) => void;
 };
 
-/**
- * Props for the radio group indicator component.
- *
- * @extends RenderableViewProps Inherits view props
- * @extends ForceMountable Supports forced mounting behavior
- */
-type IndicatorProps = RenderableViewProps & ForceMountable;
+type RootProps = Omit<RenderableViewProps, 'disabled' | 'ref'> &
+  Partial<RadioGroupConfig> & {
+    /** Selected option in controlled mode. */
+    value?: string;
+    /** Initial selection in uncontrolled mode. */
+    defaultValue?: string;
+    /** Called when the user requests a different option. */
+    onValueChange?: (value: string) => void;
+    /** Native view with getValue() and subscribe(). */
+    ref?: Ref<RootRef>;
+  };
 
-/** Reference type for the radio group root component */
-type RootRef = ViewRef;
+type ItemProps = Omit<RenderablePressableProps, 'disabled' | 'ref'> & {
+  'isDisabled'?: boolean;
+  'value': string;
+  'aria-labelledby'?: string;
+  'ref'?: Ref<ItemRef>;
+};
 
-/** Reference type for the radio group item component */
-type ItemRef = PressableRef;
-
-/** Reference type for the radio group indicator component */
-type IndicatorRef = ViewRef;
+type ItemState = RadioGroupConfig & {
+  value: string;
+  isSelected: boolean;
+};
 
 export type {
-  IndicatorProps,
-  IndicatorRef,
   ItemProps,
   ItemRef,
+  ItemState,
+  RadioGroupConfig,
+  RadioGroupSubscribeOptions,
+  RadioGroupValue,
+  RootContext,
+  RootMethods,
   RootProps,
   RootRef,
 };

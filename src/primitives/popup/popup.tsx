@@ -544,9 +544,14 @@ export function usePopupRoot(options: PopupRootOptions): PopupStore {
  * root's ref. They go onto the native view itself, so `measure` and the
  * rest of the view keep working. Returns the ref to attach to the view.
  */
-export function usePopupRootRef(
-  ref: React.Ref<PopupRootRef> | undefined,
-  store: PopupStore
+export function usePopupRootRef<T extends object = object>(
+  ref: React.Ref<PopupRootRef & T> | undefined,
+  store: PopupStore,
+  /**
+   * Methods a component adds to its root's ref (a Select's `getValue` and
+   * `subscribe`). Keep the object stable: a new one sets the ref again.
+   */
+  extraMethods?: T
 ) {
   const nodeRef = useRef<ViewRef | null>(null);
 
@@ -558,8 +563,8 @@ export function usePopupRootRef(
       isOpen: () => store.isOpen.get(),
     };
     const node = nodeRef.current;
-    return (node ? Object.assign(node, methods) : methods) as PopupRootRef;
-  }, [store]);
+    return Object.assign(node ?? {}, methods, extraMethods) as PopupRootRef & T;
+  }, [store, extraMethods]);
 
   return nodeRef;
 }

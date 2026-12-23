@@ -196,7 +196,6 @@ const StartIndicatorAlignmentContent = () => {
 
 const InlineRadioOptionsContent = () => {
   const { t } = useLingui();
-  const [size, setSize] = React.useState('M');
   const sizes = ['XS', 'S', 'M', 'L'];
 
   return (
@@ -211,8 +210,7 @@ const InlineRadioOptionsContent = () => {
           </AppText>
         </View>
         <RadioGroup
-          value={size}
-          onValueChange={setSize}
+          defaultValue="M"
           variant="secondary"
           className="flex-row gap-3"
         >

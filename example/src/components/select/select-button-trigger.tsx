@@ -1,6 +1,6 @@
 import { useLingui } from '@lingui/react/macro';
 import { Select, Separator } from 'heroui-native';
-import React, { useState } from 'react';
+import React from 'react';
 
 type SelectOption = {
   value: string;
@@ -27,19 +27,9 @@ export function SelectButtonTrigger({
   selectionMode = 'single',
 }: Props) {
   const { t } = useLingui();
-  const [basicValue, setBasicValue] = useState<SelectOption | undefined>();
-  const [basicValues, setBasicValues] = useState<SelectOption[]>([]);
 
   return (
-    <Select
-      value={selectionMode === 'single' ? basicValue : basicValues}
-      onValueChange={
-        selectionMode === 'single'
-          ? (value) => setBasicValue(value as SelectOption)
-          : (value) => setBasicValues(value as SelectOption[])
-      }
-      selectionMode={selectionMode}
-    >
+    <Select selectionMode={selectionMode}>
       <Select.Trigger>
         <Select.Value placeholder={t`Select one`} numberOfLines={1} />
         <Select.TriggerIndicator />

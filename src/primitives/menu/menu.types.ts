@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import type {
   ForceMountable,
   PlainTextProps,
@@ -10,77 +11,116 @@ import type {
 } from '../../helpers/internal/types';
 
 // --------------------------------------------------
-// Menu Key
-// --------------------------------------------------
-
-/** Key type for identifying items within a Menu Group */
-type MenuKey = string | number;
-
-/** Selection mode for a Menu Group */
-type GroupSelectionMode = 'none' | 'single' | 'multiple';
-
-// --------------------------------------------------
 // Group
 // --------------------------------------------------
 
+/** Selection mode of a menu group */
+type GroupSelectionMode = 'none' | 'single' | 'multiple';
+
+/** Selected item(s): a string (or none) in single mode, an array in multiple mode */
+type MenuGroupValue = string | string[] | undefined;
+
 /**
- * Props for the Menu Group component.
- * Manages selection state and disabled keys for grouped menu items.
- *
- * @extends RenderableViewProps Inherits view props with the `render` prop
+ * Options of `subscribe` on the Menu.Group ref
  */
-type GroupProps = RenderableViewProps & {
-  /** The type of selection allowed in the group @default "none" */
-  selectionMode?: GroupSelectionMode;
-  /** The currently selected keys (controlled) */
-  selectedKeys?: Iterable<MenuKey>;
-  /** The initial selected keys (uncontrolled) */
-  defaultSelectedKeys?: Iterable<MenuKey>;
-  /** Handler called when the selection changes */
-  onSelectionChange?: (keys: Set<MenuKey>) => void;
-  /** Keys of items that should be disabled */
-  disabledKeys?: Iterable<MenuKey>;
-  /** Whether the entire group is disabled */
-  isDisabled?: boolean;
+type MenuGroupSubscribeOptions = {
   /**
-   * Whether selecting an item in this group should close the menu.
-   * Applied to all child items unless overridden at the item level.
-   * When `undefined`, falls back to the default behavior based on `selectionMode`
-   * (`false` for `"multiple"`, `true` otherwise).
+   * Called when the selected item(s) change, with the new and the previous
+   * value. Not called at subscribe time. In controlled mode it follows the
+   * accepted `value` prop, not the requests sent through `onValueChange`.
    */
-  shouldCloseOnSelect?: boolean;
-  /**
-   * Whether to prevent deselecting the last selected item in `"single"` selection mode.
-   * When `true`, pressing an already-selected item is a no-op (radio-group behavior).
-   * Has no effect when `selectionMode` is `"multiple"` or `"none"`.
-   * @default false
-   */
-  disallowEmptySelection?: boolean;
+  callback: (value: MenuGroupValue, previousValue: MenuGroupValue) => void;
+  /** Unsubscribes when this signal aborts */
+  signal?: AbortSignal;
 };
 
 /**
- * Internal context value for a Menu Group.
- * Holds resolved selection state and callbacks.
+ * Methods on the Menu.Group ref, on top of the native view
  */
-type GroupContextValue = Required<
-  Pick<GroupProps, 'selectionMode' | 'isDisabled'>
-> & {
-  /** Resolved set of currently selected keys */
-  selectedKeys: Set<MenuKey>;
-  /** Resolved set of disabled keys */
-  disabledKeys: Set<MenuKey>;
-  /** Callback to update the selection */
-  onSelectionChange: NonNullable<GroupProps['onSelectionChange']>;
+type GroupMethods = {
+  /** The currently selected item(s), read without re-rendering */
+  getValue: () => MenuGroupValue;
   /**
-   * Group-level close-on-select preference.
-   * `undefined` means no group-level override (use default behavior).
+   * Listens to selection changes without re-rendering.
+   * @returns The unsubscribe function
    */
-  shouldCloseOnSelect: boolean | undefined;
-  /**
-   * Whether deselecting the last item is prevented in single-selection mode.
-   */
-  disallowEmptySelection: boolean;
+  subscribe: (options: MenuGroupSubscribeOptions) => () => void;
 };
+
+type MenuGroupConfig = {
+  selectionMode: GroupSelectionMode;
+  isDisabled: boolean;
+  shouldCloseOnSelect: boolean;
+};
+
+type GroupContextValue = MenuGroupConfig & {
+  value: MenuGroupValue;
+  disabledValues: readonly string[];
+  disallowEmptySelection: boolean;
+  onValueChange: (value: MenuGroupValue) => void;
+};
+
+/**
+ * Props without selection (`selectionMode="none"`, the default)
+ */
+type NoneGroupProps = {
+  /** No selection: items are not selectable */
+  selectionMode?: 'none';
+  defaultValue?: undefined;
+  value?: undefined;
+  onValueChange?: undefined;
+};
+
+/**
+ * Props for single selection
+ */
+type SingleGroupProps = {
+  /** One item at a time */
+  selectionMode: 'single';
+  /** Selected item in uncontrolled mode */
+  defaultValue?: string;
+  /** Selected item (controlled) */
+  value?: string;
+  /** Called when the selected item changes */
+  onValueChange?: (value: string | undefined) => void;
+};
+
+/**
+ * Props for multiple selection
+ */
+type MultipleGroupProps = {
+  /** Any number of items */
+  selectionMode: 'multiple';
+  /** Selected items in uncontrolled mode */
+  defaultValue?: string[];
+  /** Selected items (controlled) */
+  value?: string[];
+  /** Called when the selected items change */
+  onValueChange?: (value: string[]) => void;
+};
+
+type GroupProps = (NoneGroupProps | SingleGroupProps | MultipleGroupProps) &
+  Omit<RenderableViewProps, 'ref'> & {
+    ref?: Ref<GroupRef>;
+    /** Disable individual items by value. */
+    disabledValues?: readonly string[];
+    /** Whether the entire group is disabled */
+    isDisabled?: boolean;
+    /**
+     * Whether selecting an item in this group should close the menu.
+     * Applied to all child items unless overridden at the item level.
+     * When `undefined`, falls back to the default behavior based on `selectionMode`
+     * (`false` for `"multiple"`, `true` otherwise).
+     */
+    shouldCloseOnSelect?: boolean;
+    /**
+     * Whether to prevent deselecting the last selected item in `"single"` selection mode.
+     * When `true`, pressing an already-selected item is a no-op (radio-group behavior).
+     * Has no effect when `selectionMode` is `"multiple"` or `"none"`.
+     * @default false
+     */
+    disallowEmptySelection?: boolean;
+  };
 
 // --------------------------------------------------
 // Item
@@ -98,8 +138,8 @@ type ItemVariant = 'default' | 'danger';
  * (ItemTitle, ItemDescription, ItemIndicator).
  */
 interface IItemContext {
-  /** Item identifier (undefined for standalone items without id) */
-  id: MenuKey | undefined;
+  /** Item identifier (undefined for standalone items without a value) */
+  value: string | undefined;
   /** Whether the item is currently selected */
   isSelected: boolean;
   /** Whether the item is disabled */
@@ -118,17 +158,21 @@ interface IItemContext {
  *
  * @extends RenderablePressableProps Inherits pressable props except 'disabled'
  */
-type ItemProps = Omit<RenderablePressableProps, 'disabled'> & {
+type ItemProps = Omit<
+  RenderablePressableProps,
+  'disabled' | 'id' | 'ref' | 'children'
+> & {
+  ref?: Ref<ItemRef>;
+  children?: React.ReactNode;
   /**
    * Unique identifier for this item. Required when inside a Menu Group.
    */
-  id?: MenuKey;
+  value?: string;
   /** Whether this item is disabled */
   isDisabled?: boolean;
   /**
    * Whether pressing this item should close the menu.
-   * Defaults to `true`. Forced to `false` when inside a Group with
-   * `selectionMode="multiple"`.
+   * Overrides the group setting. Multiple selection defaults to staying open.
    * @default true
    */
   shouldCloseOnSelect?: boolean;
@@ -194,7 +238,7 @@ type ItemIndicatorProps = PlainViewProps & ForceMountable;
 // --------------------------------------------------
 
 /** Ref type for the Menu Group component */
-type GroupRef = ViewRef;
+type GroupRef = ViewRef & GroupMethods;
 
 /** Ref type for the Menu Label component */
 type LabelRef = TextRef;
@@ -213,6 +257,7 @@ type ItemIndicatorRef = ViewRef;
 
 export type {
   GroupContextValue,
+  GroupMethods,
   GroupProps,
   GroupRef,
   GroupSelectionMode,
@@ -228,5 +273,7 @@ export type {
   ItemVariant,
   LabelProps,
   LabelRef,
-  MenuKey,
+  MenuGroupConfig,
+  MenuGroupSubscribeOptions,
+  MenuGroupValue,
 };

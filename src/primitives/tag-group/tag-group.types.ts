@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import type {
   PressableRef,
   RenderablePressableProps,
@@ -7,102 +8,197 @@ import type {
   ViewRef,
 } from '../../helpers/internal/types';
 
-/** Key type for identifying tags within a TagGroup */
-type TagKey = string | number;
-
-/** Selection mode for the TagGroup */
+/** Selection mode of a TagGroup */
 type SelectionMode = 'none' | 'single' | 'multiple';
 
+/** Selected tag(s): a string (or none) in single mode, an array in multiple mode */
+type TagGroupValue = string | string[] | undefined;
+
 /**
- * Props for the TagGroup root component.
- * Manages selection state, disabled keys, and remove functionality.
- *
- * @extends RenderableViewProps Inherits view props with the `render` prop
+ * Options of `subscribe` on the TagGroup root ref
  */
-type RootProps = RenderableViewProps & {
-  /** The type of selection allowed in the tag group @default "none" */
-  selectionMode?: SelectionMode;
-  /** The currently selected keys (controlled) */
-  selectedKeys?: Iterable<TagKey>;
-  /** The initial selected keys (uncontrolled) */
-  defaultSelectedKeys?: Iterable<TagKey>;
-  /** Handler called when the selection changes */
-  onSelectionChange?: (keys: Set<TagKey>) => void;
-  /** Keys of tags that should be disabled */
-  disabledKeys?: Iterable<TagKey>;
-  /** Whether the entire tag group is disabled */
+type TagGroupSubscribeOptions = {
+  /**
+   * Called when the selected tag(s) change, with the new and the previous
+   * value. Not called at subscribe time. In controlled mode it follows the
+   * accepted `value` prop, not the requests sent through `onValueChange`.
+   */
+  callback: (value: TagGroupValue, previousValue: TagGroupValue) => void;
+  /** Unsubscribes when this signal aborts */
+  signal?: AbortSignal;
+};
+
+/**
+ * Methods on the TagGroup root ref, on top of the native view
+ */
+type RootMethods = {
+  /** The currently selected tag(s), read without re-rendering */
+  getValue: () => TagGroupValue;
+  /**
+   * Listens to selection changes without re-rendering.
+   * @returns The unsubscribe function
+   */
+  subscribe: (options: TagGroupSubscribeOptions) => () => void;
+};
+
+/**
+ * Root settings held in the TagGroup store. Replaced as a whole when one of
+ * them changes; tags re-render once with the new object.
+ */
+type TagGroupConfig = {
+  selectionMode: SelectionMode;
+  isDisabled: boolean;
+  isInvalid: boolean;
+  isRequired: boolean;
+  /** Whether `onRemove` is set (the handler itself is read at press time) */
+  allowsRemoving: boolean;
+  /**
+   * Settings of the styled layer (size, variant), kept in the same store so
+   * tags read every setting through their single subscription. Opaque to
+   * the primitive.
+   */
+  extra: unknown;
+};
+
+/**
+ * Root state for app code (`useTagGroup`)
+ */
+type RootContext = {
+  /** The type of selection allowed in the tag group */
+  selectionMode: SelectionMode;
+  /** Selected tag(s): a string for single, an array for multiple */
+  value: TagGroupValue;
+  /** Requests a new selection */
+  onValueChange: (value: TagGroupValue) => void;
+  /** Values of the tags that are disabled */
+  disabledValues: readonly string[];
+  /** Whether the whole tag group is disabled */
+  isDisabled: boolean;
+  /** Whether the tag group is invalid (form validation) */
+  isInvalid: boolean;
+  /** Whether the tag group is required (form validation) */
+  isRequired: boolean;
+};
+
+/**
+ * Props without selection (`selectionMode="none"`, the default)
+ */
+type NoneRootProps = {
+  /** No selection: tags are not selectable */
+  selectionMode?: 'none';
+  defaultValue?: undefined;
+  value?: undefined;
+  onValueChange?: undefined;
+};
+
+/**
+ * Props for single selection
+ */
+type SingleRootProps = {
+  /** One tag at a time; pressing the selected tag deselects it */
+  selectionMode: 'single';
+  /** Selected tag in uncontrolled mode */
+  defaultValue?: string;
+  /** Selected tag (controlled) */
+  value?: string;
+  /** Called when the selected tag changes */
+  onValueChange?: (value: string | undefined) => void;
+};
+
+/**
+ * Props for multiple selection
+ */
+type MultipleRootProps = {
+  /** Any number of tags */
+  selectionMode: 'multiple';
+  /** Selected tags in uncontrolled mode */
+  defaultValue?: string[];
+  /** Selected tags (controlled) */
+  value?: string[];
+  /** Called when the selected tags change */
+  onValueChange?: (value: string[]) => void;
+};
+
+/**
+ * Props for the TagGroup root component
+ */
+type RootProps = (NoneRootProps | SingleRootProps | MultipleRootProps) & {
+  /** Values of the tags that are disabled */
+  disabledValues?: readonly string[];
+  /** Whether the whole tag group is disabled @default false */
   isDisabled?: boolean;
-  /** Whether the tag group is in an invalid state (e.g. form validation) */
+  /** Whether the tag group is invalid (form validation) @default false */
   isInvalid?: boolean;
-  /** Whether the tag group is required (e.g. form validation) */
+  /** Whether the tag group is required (form validation) @default false */
   isRequired?: boolean;
-  /** Handler called when tags are removed */
-  onRemove?: (keys: Set<TagKey>) => void;
-};
+  /**
+   * Called with a tag's value when its remove button is pressed. Read at
+   * press time, so an inline handler does not re-render the tags.
+   */
+  onRemove?: (value: string) => void;
+  /**
+   * @internal Settings of the styled layer stored with the root settings.
+   * Pass a memoized object: a new identity re-renders every tag.
+   */
+  extra?: unknown;
+  /** The native view, plus `getValue()` and `subscribe()` */
+  ref?: Ref<RootRef>;
+} & Omit<RenderableViewProps, 'ref'>;
+
+type RootRef = ViewRef & RootMethods;
 
 /**
- * Root context value for TagGroup.
- * Derived from RootProps with internal Set representation for key collections.
+ * Props for the TagGroup list container
  */
-type RootContextValue = Required<
-  Pick<RootProps, 'selectionMode' | 'isDisabled' | 'isInvalid' | 'isRequired'>
-> &
-  Pick<RootProps, 'onRemove'> & {
-    selectedKeys: Set<TagKey>;
-    disabledKeys: Set<TagKey>;
-    onSelectionChange: NonNullable<RootProps['onSelectionChange']>;
-  };
+type ListProps = Omit<RenderableViewProps, 'ref'> & { ref?: Ref<ListRef> };
 
-/**
- * Props for the TagGroup list container component.
- *
- * @extends RenderableViewProps Inherits view props with the `render` prop
- */
-type ListProps = RenderableViewProps;
-
-/**
- * Props for an individual tag item component.
- *
- * @extends RenderablePressableProps Inherits pressable props with the `render` prop
- */
-type ItemProps = Omit<RenderablePressableProps, 'id'> & {
-  /** Unique identifier for this tag */
-  id: TagKey;
-  /** Whether this specific tag is disabled */
-  isDisabled?: boolean;
-};
-
-/**
- * Props for the tag item label component.
- * Renders the text content of a tag and provides accessibility labeling.
- *
- * @extends RenderableTextProps Inherits text props with the `render` prop
- */
-type ItemLabelProps = RenderableTextProps;
-
-/**
- * Props for the tag remove button component.
- *
- * @extends RenderablePressableProps Inherits pressable props with the `render` prop
- */
-type RemoveButtonProps = RenderablePressableProps;
-
-/** Reference type for the TagGroup root component */
-type RootRef = ViewRef;
-
-/** Reference type for the TagGroup list component */
 type ListRef = ViewRef;
 
-/** Reference type for the tag item component */
+/**
+ * Props for one tag
+ */
+type ItemProps = Omit<RenderablePressableProps, 'ref' | 'disabled'> & {
+  /** Unique value of this tag */
+  value: string;
+  /** Whether this tag is disabled */
+  isDisabled?: boolean;
+  ref?: Ref<ItemRef>;
+};
+
 type ItemRef = PressableRef;
 
-/** Reference type for the tag item label component */
+/**
+ * State of one tag, shared with its parts
+ */
+type ItemContextValue = {
+  /** The tag's value */
+  value: string;
+  /** Id of the tag view */
+  nativeID: string;
+  /** Whether the tag is selected */
+  isSelected: boolean;
+  /** Whether the tag is disabled (root, `disabledValues` or its own prop) */
+  isDisabled: boolean;
+  /** Root settings, read through the tag's subscription */
+  config: TagGroupConfig;
+};
+
+/** Props for the tag label */
+type ItemLabelProps = Omit<RenderableTextProps, 'ref'> & {
+  ref?: Ref<ItemLabelRef>;
+};
+
 type ItemLabelRef = TextRef;
 
-/** Reference type for the tag remove button component */
+/** Props for the tag remove button */
+type RemoveButtonProps = Omit<RenderablePressableProps, 'ref'> & {
+  ref?: Ref<RemoveButtonRef>;
+};
+
 type RemoveButtonRef = PressableRef;
 
 export type {
+  ItemContextValue,
   ItemLabelProps,
   ItemLabelRef,
   ItemProps,
@@ -111,9 +207,12 @@ export type {
   ListRef,
   RemoveButtonProps,
   RemoveButtonRef,
-  RootContextValue,
+  RootContext,
+  RootMethods,
   RootProps,
   RootRef,
   SelectionMode,
-  TagKey,
+  TagGroupConfig,
+  TagGroupSubscribeOptions,
+  TagGroupValue,
 };

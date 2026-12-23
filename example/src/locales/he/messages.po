@@ -3141,6 +3141,10 @@ msgstr "וריאנט משטח"
 msgid "Swimming pool"
 msgstr "בריכת שחייה"
 
+#: src/app/(home)/components/tabs.tsx
+msgid "Swipeable tabs"
+msgstr "לשוניות בהחלקה"
+
 #: src/app/(home)/components/control-field.tsx
 #: src/app/(home)/components/switch.tsx
 msgid "Switch between light and dark theme"

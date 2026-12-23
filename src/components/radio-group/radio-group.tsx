@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import {
   AnimationSettingsProvider,
@@ -29,20 +29,15 @@ import type {
   RadioGroupProps,
 } from './radio-group.types';
 
-const useRadioGroup = RadioGroupPrimitives.useRadioGroupContext;
-
 /**
  * The item resolves `className` before Reanimated sees the style, so a state
  * class (`data-[selected=true]:bg-*`) runs as a CSS transition.
  */
-const MotionItem = createMotionComponent(RadioGroupPrimitives.Item);
+const MotionItem = createMotionComponent(RadioGroupPrimitives.ItemView);
 
 // --------------------------------------------------
 
-const RadioGroupRoot = forwardRef<
-  RadioGroupPrimitives.RootRef,
-  RadioGroupProps
->((props, ref) => {
+const RadioGroupRoot = (props: RadioGroupProps) => {
   const {
     className,
     isDisabled = false,
@@ -78,7 +73,6 @@ const RadioGroupRoot = forwardRef<
     <AnimationSettingsProvider value={animationSettingsContextValue}>
       <FormFieldProvider value={formFieldContextValue}>
         <RadioGroupPrimitives.Root
-          ref={ref}
           className={rootClassName}
           isDisabled={isDisabled}
           isInvalid={isInvalid}
@@ -87,14 +81,11 @@ const RadioGroupRoot = forwardRef<
       </FormFieldProvider>
     </AnimationSettingsProvider>
   );
-});
+};
 
 // --------------------------------------------------
 
-const RadioGroupItem = forwardRef<
-  RadioGroupPrimitives.ItemRef,
-  RadioGroupItemProps
->((props, ref) => {
+const RadioGroupItem = (props: RadioGroupItemProps) => {
   const {
     children,
     value,
@@ -122,24 +113,16 @@ const RadioGroupItem = forwardRef<
       ? null
       : childrenToString(children as React.ReactNode);
 
-  const {
-    value: groupValue,
-    onValueChange: groupOnValueChange,
-    isInvalid: groupIsInvalid,
-    isDisabled: groupIsDisabled,
-    variant: groupVariant,
-  } = useRadioGroup();
+  const { setValue } = RadioGroupPrimitives.useStore();
+  const state = RadioGroupPrimitives.useItemState(value, isDisabled);
+  const { isSelected, isDisabled: isDisabledValue } = state;
 
-  const isSelected = groupValue === value;
-  const isDisabledValue = isDisabled ?? groupIsDisabled ?? false;
-  const isInvalidValue = isInvalid ?? groupIsInvalid ?? false;
+  const isInvalidValue = isInvalid ?? state.isInvalid;
+  const finalVariant = variant ?? state.variant ?? 'primary';
 
-  /** Selects this item in the group (radio behavior: always selects, never deselects) */
   const handleSelectedChange = useCallback(() => {
-    groupOnValueChange(value);
-  }, [groupOnValueChange, value]);
-
-  const finalVariant = variant ?? groupVariant ?? 'primary';
+    if (!isDisabledValue) setValue(value);
+  }, [isDisabledValue, setValue, value]);
 
   const itemClassName = radioGroupClassNames.item({
     className,
@@ -207,12 +190,10 @@ const RadioGroupItem = forwardRef<
     <FormFieldProvider value={formFieldContextValue}>
       <RadioGroupItemProvider value={contextValue}>
         <MotionItem
-          ref={ref}
-          value={value}
+          state={state}
           className={itemClassName}
           style={resolvePressableStyle(style, isPressed)}
           motionLayer={motionLayer}
-          isDisabled={isDisabledValue}
           onPressIn={handlePressIn}
           onPressOut={handlePressOut}
           {...restProps}
@@ -228,7 +209,7 @@ const RadioGroupItem = forwardRef<
       </RadioGroupItemProvider>
     </FormFieldProvider>
   );
-});
+};
 
 RadioGroupRoot.displayName = DISPLAY_NAME.RADIO_GROUP_ROOT;
 RadioGroupItem.displayName = DISPLAY_NAME.RADIO_GROUP_ITEM;
@@ -258,4 +239,3 @@ const CompoundRadioGroup = Object.assign(RadioGroupRoot, {
 });
 
 export default CompoundRadioGroup;
-export { useRadioGroup };

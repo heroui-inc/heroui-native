@@ -20,3 +20,10 @@ API reference: [InputOTP](../../../src/components/input-otp/input-otp.md). Share
 | SlotValue `wrapper.*`                           | Removed                                       |
 | SlotCaret `opacity.duration`, `height.duration` | SlotCaret `animation={{ duration }}`          |
 | SlotCaret `opacity.value`, `height.value`       | Removed (fixed design)                        |
+
+## Migrating to the signal store
+
+- Replace function children on `InputOTP.Group` and the `InputOTPGroupRenderProps` type with JSX. Map your slot indices directly. Style the active slot with `data-[active=true]` or read `useInputOTPSlot()` from a custom child. The `render` prop still supports composition.
+- Keep `value` and `onChange` for controlled input or initialize once with `defaultValue`. An empty string is a controlled value. Removing `value` clears the field.
+- `onChange` requests an edit and `onComplete` handles a full entry. For accepted values use `ref.current.getValue()`, `ref.current.subscribe({ callback, signal })` or `useInputOTPSubscription(ref, { callback, signal })`. Listeners receive the next and previous strings without an initial call. Never send the strings to analytics.
+- Reserve `useInputOTP()` for views that need the whole snapshot. Each slot subscribes independently, so a keystroke updates the character and moving caret without restarting motion in unaffected slots.

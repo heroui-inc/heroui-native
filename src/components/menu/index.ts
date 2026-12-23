@@ -4,6 +4,7 @@ export {
   useMenuAnimation,
   useMenuItem,
 } from './menu';
+export { useMenuGroup, useMenuGroupSubscription } from './menu.hooks';
 export { menuClassNames } from './menu.styles';
 export type {
   MenuAlign,
@@ -15,8 +16,12 @@ export type {
   MenuContentDialogProps,
   MenuContentPopoverProps,
   MenuContentProps,
+  MenuGroupContextValue,
   MenuGroupProps,
+  MenuGroupRef,
   MenuGroupSelectionMode,
+  MenuGroupSubscribeOptions,
+  MenuGroupValue,
   MenuItemAnimation,
   MenuItemChannel,
   MenuItemDescriptionProps,
@@ -24,7 +29,6 @@ export type {
   MenuItemIndicatorProps,
   MenuItemIndicatorVariant,
   MenuItemProps,
-  MenuItemRenderProps,
   MenuItemTitleProps,
   MenuItemVariant,
   MenuKey,

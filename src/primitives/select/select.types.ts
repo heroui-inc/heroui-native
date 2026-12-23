@@ -1,5 +1,5 @@
+import type { Ref } from 'react';
 import type {
-  ForceMountable,
   PlainTextProps,
   PlainViewProps,
   PressableRef,
@@ -55,8 +55,12 @@ interface IRootContext {
  * Select Root props: the value and its selection mode, and the popup's
  * open state, `presentation`, `isDisabled` and `isDismissable`.
  */
-type RootProps<M extends SelectionMode = 'single'> = RenderableViewProps &
+type RootProps<M extends SelectionMode = 'single'> = Omit<
+  RenderableViewProps,
+  'ref'
+> &
   Omit<PopupRootOptions, 'outsideClosesRoot'> & {
+    ref?: Ref<RootRef>;
     /**
      * Whether one option or several can be selected
      * @default 'single'
@@ -109,7 +113,7 @@ type ItemLabelProps = Omit<PlainTextProps, 'children'>;
 /**
  * Props for the Select Item Indicator component
  */
-type ItemIndicatorProps = PlainViewProps & ForceMountable;
+type ItemIndicatorProps = PlainViewProps;
 
 /**
  * Props for the Select Group component
@@ -122,9 +126,30 @@ type GroupProps = RenderableViewProps;
 type GroupLabelProps = PlainTextProps;
 
 /**
- * Ref type for the Select Root component
+ * Ref type for the Select Root component: its view, the popup's methods
+ * (`open()`, `close()`, `toggle()`, `isOpen()`) and the value's
+ * (`getValue()`, `subscribe()`)
  */
-type RootRef = PopupRootRef;
+type RootRef = PopupRootRef & SelectMethods;
+
+type SelectSubscribeOptions = {
+  /** Receives accepted values only, with no initial notification. */
+  callback: (next: SelectValue, previous: SelectValue) => void;
+  signal?: AbortSignal;
+};
+
+type SelectMethods = {
+  getValue: () => SelectValue;
+  subscribe: (options: SelectSubscribeOptions) => () => void;
+};
+
+type ItemState = {
+  itemValue: string;
+  label: string;
+  isSelected: boolean;
+  isDisabled: boolean;
+  isPressed: boolean;
+};
 
 /**
  * Ref type for the Select Trigger Indicator component
@@ -173,10 +198,13 @@ export type {
   ItemLabelRef,
   ItemProps,
   ItemRef,
+  ItemState,
   RootProps,
   RootRef,
   SelectionMode,
+  SelectMethods,
   SelectOption,
+  SelectSubscribeOptions,
   SelectValue,
   SelectValueType,
   TriggerIndicatorProps,

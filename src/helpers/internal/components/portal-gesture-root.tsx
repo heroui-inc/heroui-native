@@ -12,6 +12,10 @@ const styles = StyleSheet.create({
    */
   root: {
     alignSelf: 'stretch',
+    // It wraps the content's height, and gives way with it when the
+    // portal has less room than the content asks for (a long list, the
+    // space above the keyboard): React Native's default is not to shrink
+    flexShrink: 1,
   },
 });
 

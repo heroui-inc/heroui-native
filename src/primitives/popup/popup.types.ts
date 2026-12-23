@@ -44,6 +44,10 @@ export interface PopupNode {
   };
   offsetWidth?: number;
   offsetHeight?: number;
+  /** Where the node is laid out in `offsetParent`, without transforms */
+  offsetLeft?: number;
+  offsetTop?: number;
+  offsetParent?: PopupNode | null;
   measureInWindow?: (
     callback: (x: number, y: number, width: number, height: number) => void
   ) => void;
@@ -82,7 +86,11 @@ export interface PopupStore {
   config: Signal<PopupConfig>;
   /** The popup this one was opened from, when it sits in another's content */
   parent: PopupStore | null;
-  /** The outermost popup of the stack this one belongs to */
+  /**
+   * The popup a stack of cards was opened from: for a sub-menu card its
+   * menu, for any other popup the popup itself, also when it sits inside
+   * the content of another popup (a menu in a dialog)
+   */
   root: PopupStore;
   anchorRef: { current: PopupNode | null };
   layerRef: { current: PopupNode | null };

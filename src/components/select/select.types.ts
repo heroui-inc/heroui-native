@@ -77,6 +77,12 @@ export type SelectAlign = 'start' | 'center' | 'end';
 export type SelectRootRef = SelectPrimitivesTypes.RootRef;
 
 /**
+ * A selected option: the item's `value` and `label`, or `undefined` while
+ * nothing is selected
+ */
+export type SelectOption = SelectPrimitivesTypes.SelectOption;
+
+/**
  * Select Root component props
  */
 export type SelectRootProps<

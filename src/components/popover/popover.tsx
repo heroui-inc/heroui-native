@@ -1,7 +1,10 @@
-import { useMemo, type ReactNode, type Ref } from 'react';
-import type { GestureResponderEvent, StyleProp, ViewStyle } from 'react-native';
+import { type ReactNode, type Ref } from 'react';
+import {
+  I18nManager,
+  type GestureResponderEvent,
+  type ViewStyle,
+} from 'react-native';
 import Animated from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
 import { HeroText, ThemeBackground } from '../../helpers/internal/components';
 import { PopupSheetContent } from '../../helpers/internal/components/popup-sheet-content';
@@ -13,6 +16,7 @@ import {
   PopupPortal,
   PopupRootProviders,
   PopupTrigger,
+  usePopupInsets,
   usePopupState,
   usePopupSwipeValues,
 } from '../../helpers/internal/popup';
@@ -171,18 +175,7 @@ function PopoverContentPopover({
   background,
   ...props
 }: PopoverContentCardProps) {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  const insets = useMemo(
-    () =>
-      insetsProp ?? {
-        top: DEFAULT_INSETS.top + safeAreaInsets.top,
-        bottom: DEFAULT_INSETS.bottom + safeAreaInsets.bottom,
-        left: DEFAULT_INSETS.left + safeAreaInsets.left,
-        right: DEFAULT_INSETS.right + safeAreaInsets.right,
-      },
-    [insetsProp, safeAreaInsets]
-  );
+  const insets = usePopupInsets(insetsProp, DEFAULT_INSETS);
 
   const contentClassName = popoverClassNames.content({ className });
 
@@ -391,21 +384,22 @@ function PopoverArrow({
   );
   const outside = -height + strokeBaselineInset;
 
-  const arrowPositionStyle: StyleProp<ViewStyle> = { position: 'absolute' };
-  switch (placement) {
-    case 'top':
-      Object.assign(arrowPositionStyle, { bottom: outside, left: along });
-      break;
-    case 'bottom':
-      Object.assign(arrowPositionStyle, { top: outside, left: along });
-      break;
-    case 'left':
-      Object.assign(arrowPositionStyle, { right: outside, top: along });
-      break;
-    case 'right':
-      Object.assign(arrowPositionStyle, { left: outside, top: along });
-      break;
-  }
+  // The offsets are physical. With app-wide RTL (`I18nManager.forceRTL`)
+  // React Native swaps the `left` and `right` style keys, so the other key
+  // is the physical one there. A soft direction (`HeroUINativeProvider`
+  // `isRTL`, a `direction` style) does not swap them
+  const swapsSides = I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL;
+  const physicalLeft = swapsSides ? 'right' : 'left';
+  const physicalRight = swapsSides ? 'left' : 'right';
+
+  const arrowPositionStyle: ViewStyle =
+    placement === 'top'
+      ? { position: 'absolute', bottom: outside, [physicalLeft]: along }
+      : placement === 'bottom'
+        ? { position: 'absolute', top: outside, [physicalLeft]: along }
+        : placement === 'left'
+          ? { position: 'absolute', [physicalRight]: outside, top: along }
+          : { position: 'absolute', [physicalLeft]: outside, top: along };
 
   return (
     <Animated.View

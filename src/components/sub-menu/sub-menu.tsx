@@ -6,7 +6,6 @@ import {
   type Ref,
 } from 'react';
 import { Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
 import {
   ChevronRightIcon,
@@ -28,6 +27,7 @@ import {
 import {
   PopupAnchoredContent,
   PopupPortal,
+  usePopupInsets,
   usePopupState,
 } from '../../helpers/internal/popup';
 import { useSignal } from '../../helpers/internal/store';
@@ -452,18 +452,9 @@ function SubMenuContent({
   const store = PopupPrimitives.usePopupStore();
   const parent = store.parent ?? store;
   const parentRect = useSignal(parent.contentRect);
-  const safeAreaInsets = useSafeAreaInsets();
   const { header } = useSubMenuHeader();
 
-  const insets = useMemo(
-    () => ({
-      top: DEFAULT_INSETS.top + safeAreaInsets.top,
-      bottom: DEFAULT_INSETS.bottom + safeAreaInsets.bottom,
-      left: DEFAULT_INSETS.left + safeAreaInsets.left,
-      right: DEFAULT_INSETS.right + safeAreaInsets.right,
-    }),
-    [safeAreaInsets]
-  );
+  const insets = usePopupInsets(undefined, DEFAULT_INSETS);
 
   const portalClassName = subMenuClassNames.portal();
   const contentClassName = subMenuClassNames.content({ className });

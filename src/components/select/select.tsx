@@ -9,7 +9,6 @@ import {
 } from 'react';
 import type { GestureResponderEvent } from 'react-native';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
 import {
   CheckIcon,
@@ -36,6 +35,7 @@ import {
   PopupRootProviders,
   PopupScrollArea,
   PopupTrigger,
+  usePopupInsets,
   usePopupState,
   usePopupSwipeValues,
   type PopupScrollAreaRef,
@@ -126,7 +126,8 @@ type SelectContentCardProps = Omit<
 
 /** Where the selected item is, so the list opens with it in view */
 const [SelectScrollProvider, useSelectScroll] = createInternalContext<{
-  showSelected: (item: ViewRef | null) => void;
+  /** The first selected item tells the list where it is */
+  registerSelected: (item: ViewRef | null) => void;
 }>({ name: 'SelectScrollContext', strict: false });
 
 /** An item's state as data attributes, carried by its label, description and indicator */
@@ -372,32 +373,50 @@ function SelectScrollArea({
   isScrollable: boolean;
   children: ReactNode;
 }) {
+  const store = PopupPrimitives.usePopupStore();
+  // Anchored content is limited to the room on screen once it is placed
+  const position = useSignal(store.position);
+
   const scrollRef = useRef<PopupScrollAreaRef>(null);
+  const selectedRef = useRef<ViewRef | null>(null);
   const hasShownSelected = useRef(false);
 
   const context = useMemo(
     () => ({
-      showSelected: (item: ViewRef | null) => {
-        const scrollView = scrollRef.current;
-        if (!item || !scrollView || hasShownSelected.current) {
-          return;
-        }
-        hasShownSelected.current = true;
-        item.measureLayout(
-          scrollView.getInnerViewRef() as never,
-          (_x, y, _width, height) => {
-            // A row of context above the selected item
-            scrollView.scrollTo({
-              y: Math.max(0, y - height),
-              animated: false,
-            });
-          },
-          () => {}
-        );
+      registerSelected: (item: ViewRef | null) => {
+        // The first selected item, in the list's order
+        selectedRef.current ??= item;
       },
     }),
     []
   );
+
+  /**
+   * Scrolls the selected item into view, once. Not from the item's own
+   * effect: it runs before this list has its ref. And for anchored content
+   * not before it is placed: until then nothing limits the card's height,
+   * so there is nothing to scroll.
+   */
+  useLayoutEffect(() => {
+    const scrollView = scrollRef.current;
+    const item = selectedRef.current;
+    if (hasShownSelected.current || !scrollView || !item) {
+      return;
+    }
+    const isAnchored = store.config.get().presentation === 'popover';
+    if (isAnchored && !position) {
+      return;
+    }
+    hasShownSelected.current = true;
+    item.measureLayout(
+      scrollView.getInnerViewRef() as never,
+      (_x, y, _width, height) => {
+        // A row of context above the selected item
+        scrollView.scrollTo({ y: Math.max(0, y - height), animated: false });
+      },
+      () => {}
+    );
+  }, [store, position]);
 
   if (!isScrollable) {
     return <>{children}</>;
@@ -425,18 +444,7 @@ function SelectContentPopover({
   isScrollable = true,
   ...props
 }: SelectContentCardProps) {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  const insets = useMemo(
-    () =>
-      insetsProp ?? {
-        top: DEFAULT_INSETS.top + safeAreaInsets.top,
-        bottom: DEFAULT_INSETS.bottom + safeAreaInsets.bottom,
-        left: DEFAULT_INSETS.left + safeAreaInsets.left,
-        right: DEFAULT_INSETS.right + safeAreaInsets.right,
-      },
-    [insetsProp, safeAreaInsets]
-  );
+  const insets = usePopupInsets(insetsProp, DEFAULT_INSETS);
 
   const contentClassName = selectClassNames.content({ className });
 
@@ -667,10 +675,10 @@ const SelectItem = forwardRef<SelectPrimitivesTypes.ItemRef, SelectItemProps>(
     // The list opens with the selected item in view
     const itemRef = useRef<ViewRef | null>(null);
     const setItemRef = useMemo(() => composeRefs(ref, itemRef), [ref]);
-    const showSelected = scroll?.showSelected;
+    const registerSelected = scroll?.registerSelected;
     useLayoutEffect(() => {
       if (isSelected) {
-        showSelected?.(itemRef.current);
+        registerSelected?.(itemRef.current);
       }
       // Once, as the item mounts with the list
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -818,8 +826,9 @@ SelectListLabel.displayName = DISPLAY_NAME.LIST_LABEL;
 /**
  * Compound Select component with sub-components
  *
- * @component Select - Main container that manages open/close state, positioning,
- * value selection and provides context to child components. Handles placement, alignment, and collision detection.
+ * @component Select - Main container that manages open/close state and
+ * value selection, sets the `presentation` and provides context to child
+ * components. Placement and collision handling are on `Select.Content`.
  *
  * @component Select.Trigger - Clickable element that toggles the select visibility.
  * Wraps any child element with press handlers. Carries `data-open`,

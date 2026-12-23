@@ -13,6 +13,7 @@ import type {
 } from '../../helpers/internal/popup';
 import type {
   RenderablePressableProps,
+  RenderableViewProps,
   ViewRef,
 } from '../../helpers/internal/types';
 import type {
@@ -138,7 +139,8 @@ export type SubMenuContentAnimation = PopupPresenceAnimation;
 /**
  * SubMenu Content component props: the card that opens over the menu.
  */
-export interface SubMenuContentProps extends Omit<ViewProps, 'style'> {
+export interface SubMenuContentProps
+  extends Omit<RenderableViewProps, 'style'> {
   ref?: React.Ref<ViewRef>;
   /** Additional CSS classes for the card */
   className?: string;

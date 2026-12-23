@@ -4,6 +4,16 @@
     inset: 0;
     justify-content: center;
     padding: calc(var(--spacing) * 5);
+    /*
+     * At least the safe area above and below, by the same amount, so the
+     * content stays centered on the screen and a tall one stays clear of
+     * the status bar and the home indicator. A padding class replaces it.
+     */
+    padding-block: max(
+      calc(var(--spacing) * 5),
+      env(safe-area-inset-top),
+      env(safe-area-inset-bottom)
+    );
   }
 
   .dialog__overlay {

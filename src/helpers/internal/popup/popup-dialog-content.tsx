@@ -172,7 +172,12 @@ export function PopupDialogContent({
   }, [measure]);
 
   const motionLayer = useMemo<MotionLayer>(
-    () => ({ base, transition }),
+    () => ({
+      // The content shrinks with the room it is given: the space above
+      // the keyboard, the safe area, its portal
+      base: base ? { ...STYLES.shrink, ...base } : STYLES.shrink,
+      transition,
+    }),
     [base, transition]
   );
 
@@ -187,7 +192,10 @@ export function PopupDialogContent({
     [keyboardShift, keyboard.duration]
   );
 
-  // The space above the keyboard, for content that would not fit in it
+  // The space above the keyboard, for content that would not fit in it.
+  // With the keyboard down the content is limited by its portal alone (it
+  // shrinks into it), so classes on the portal decide how far it may
+  // reach, up to the whole screen
   const maxHeight =
     keyboardTop !== undefined && keyboardTop < windowHeight
       ? keyboardTop - safeAreaInsets.top - KEYBOARD_GAP * 2
@@ -202,6 +210,7 @@ export function PopupDialogContent({
           pointerEvents="box-none"
           collapsable={false}
           style={[
+            STYLES.shrink,
             keyboardStyle,
             exitDuration > 0 ? undefined : NO_TRANSITION,
             maxHeight === undefined ? undefined : { maxHeight },
@@ -231,6 +240,7 @@ export function PopupDialogContent({
 }
 
 const STYLES = {
-  // The content shrinks with the space above the keyboard
+  // Every view from the portal down to the content shrinks with the room
+  // there is; React Native's default is not to
   shrink: { flexShrink: 1 } as ViewStyle,
 };

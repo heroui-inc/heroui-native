@@ -331,7 +331,7 @@ The overlay's strength is its color: `className="bg-black/40"`. Its fade runs on
 | `render`        | `ReactElement \| ((props, state) => ReactElement)` | -                              | Replaces the element this part renders; its children stay on the part                                      |
 | `...ViewProps`  | `ViewProps`                                        | -                              | All standard React Native View props are supported                                                         |
 
-The portal lays the card out: classes on `Dialog.Portal` move it (`justify-end` for the bottom edge, `p-0` to reach the screen edges). The card takes its height from its content. To fill the screen give it a height, `h-screen`; `flex-1` does not stretch it.
+The portal lays the card out: classes on `Dialog.Portal` move it (`justify-end` for the bottom edge, `p-0` to reach the screen edges). By default the portal keeps 20 px around the card, and above and below at least the safe area. The card takes its height from its content and shrinks into the portal when the content is taller, so put a scroll view inside for long content. To fill the screen give the card a height, `h-screen`, and the portal `p-0`; `flex-1` does not stretch it.
 
 #### DialogContentAnimation
 

@@ -1,5 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { createRef, useEffect, type ReactNode, type Ref } from 'react';
+import {
+  Activity,
+  createRef,
+  useEffect,
+  useState,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { BackHandler, Text } from 'react-native';
 import { renderModes } from 'test-utils';
 import { PortalHost } from '../../portal';
@@ -7,6 +14,7 @@ import {
   Close,
   Content,
   Layer,
+  POPUP_CLOSE_ANSWER_TIME,
   Portal,
   registerPopupExit,
   Root,
@@ -81,6 +89,25 @@ function Popup({
   );
 }
 
+/**
+ * Holds a value the test changes from outside, so a change is an update of
+ * the same tree in both render modes (a `rerender` of a Strict Mode render
+ * replaces the tree)
+ */
+function Stateful<T>({
+  initial,
+  onSetter,
+  children,
+}: {
+  initial: T;
+  onSetter: (set: (value: T) => void) => void;
+  children: (value: T) => ReactNode;
+}) {
+  const [value, setValue] = useState(initial);
+  onSetter(setValue);
+  return <>{children(value)}</>;
+}
+
 function App({ children }: { children: ReactNode }) {
   return (
     <>
@@ -150,7 +177,11 @@ describe.each(renderModes)('Popup primitive (%s)', (_mode, renderWith) => {
 
     await act(async () => store?.close());
     expect(store?.phase.get()).toBe('closing');
-    expect(screen.getByTestId('content')).toBeTruthy();
+    // Still mounted for its exit, and already gone for screen readers
+    expect(screen.queryByTestId('content')).toBeNull();
+    expect(
+      screen.getByTestId('content', { includeHiddenElements: true })
+    ).toBeTruthy();
 
     await act(async () => {
       jest.advanceTimersByTime(150);
@@ -194,7 +225,155 @@ describe.each(renderModes)('Popup primitive (%s)', (_mode, renderWith) => {
     expect(screen.getByTestId('layer').props.pointerEvents).toBe('box-none');
 
     await act(async () => store?.close());
-    expect(screen.getByTestId('layer').props.pointerEvents).toBe('none');
+    expect(
+      screen.getByTestId('layer', { includeHiddenElements: true }).props
+        .pointerEvents
+    ).toBe('none');
+  });
+
+  it('finishes an exit that React interrupted by hiding the tree', async () => {
+    jest.useFakeTimers();
+    let store: PopupStore | undefined;
+    let setMode: (mode: 'visible' | 'hidden') => void = () => {};
+    await renderWith(
+      <App>
+        <Stateful<'visible' | 'hidden'>
+          initial="visible"
+          onSetter={(set) => (setMode = set)}
+        >
+          {(mode) => (
+            <Activity mode={mode}>
+              <Popup
+                isDefaultOpen
+                exitDuration={150}
+                onStore={(s) => (store = s)}
+              />
+            </Activity>
+          )}
+        </Stateful>
+      </App>
+    );
+    await act(async () => store?.close());
+    expect(store?.phase.get()).toBe('closing');
+
+    // Hiding destroys the popup's effects, and with them the exit's timer
+    await act(async () => setMode('hidden'));
+    await act(async () => setMode('visible'));
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(store?.phase.get()).toBe('closed');
+  });
+
+  it('stays open, without a second entrance, when React hides and shows the tree', async () => {
+    let store: PopupStore | undefined;
+    let setMode: (mode: 'visible' | 'hidden') => void = () => {};
+    await renderWith(
+      <App>
+        <Stateful<'visible' | 'hidden'>
+          initial="visible"
+          onSetter={(set) => (setMode = set)}
+        >
+          {(mode) => (
+            <Activity mode={mode}>
+              <Popup isDefaultOpen onStore={(s) => (store = s)} />
+            </Activity>
+          )}
+        </Stateful>
+      </App>
+    );
+    expect(store?.phase.get()).toBe('open');
+
+    const phases: string[] = [];
+    const unsubscribe = store!.phase.subscribe(() =>
+      phases.push(store!.phase.get())
+    );
+    await act(async () => setMode('hidden'));
+    await act(async () => setMode('visible'));
+    unsubscribe();
+
+    expect(store?.phase.get()).toBe('open');
+    expect(phases).not.toContain('opening');
+  });
+
+  it('keeps its exit for the close after an immediate close the parent refused', async () => {
+    jest.useFakeTimers();
+    let store: PopupStore | undefined;
+    let setOpen: (isOpen: boolean) => void = () => {};
+    await renderWith(
+      <App>
+        <Stateful<boolean> initial onSetter={(set) => (setOpen = set)}>
+          {(isOpen) => (
+            // The parent owns the state and ignores what the popup asks
+            <Popup
+              isOpen={isOpen}
+              exitDuration={150}
+              onStore={(s) => (store = s)}
+            />
+          )}
+        </Stateful>
+      </App>
+    );
+
+    // A swipe took the content off screen and asks to close without an exit
+    await act(async () => store?.closeImmediately());
+    await act(async () => {
+      jest.advanceTimersByTime(POPUP_CLOSE_ANSWER_TIME);
+    });
+    expect(store?.phase.get()).toBe('open');
+
+    // Later the parent closes it: with its exit
+    await act(async () => setOpen(false));
+    expect(store?.phase.get()).toBe('closing');
+  });
+
+  it('is out of the accessibility tree while it is closed but kept mounted', async () => {
+    let store: PopupStore | undefined;
+    await renderWith(
+      <App>
+        <Root presentation="dialog">
+          <StoreProbe onStore={(s) => (store = s)} />
+          <Portal forceMount>
+            <Layer testID="layer">
+              <ContentProbe />
+            </Layer>
+          </Portal>
+        </Root>
+      </App>
+    );
+    expect(store?.phase.get()).toBe('closed');
+    // Nothing to dismiss and nothing modal for a screen reader
+    expect(queryOutside()?.props.accessible).not.toBe(true);
+    expect(
+      screen.getByTestId('content', { includeHiddenElements: true }).props[
+        'aria-modal'
+      ]
+    ).toBe(false);
+    expect(screen.queryByTestId('content')).toBeNull();
+
+    await act(async () => store?.open());
+    expect(screen.getByTestId('content').props['aria-modal']).toBe(true);
+    expect(queryOutside()?.props.accessible).toBe(true);
+  });
+
+  it('takes a layer when its presentation changes from a sheet while it is open', async () => {
+    const before = getPopupLayerCount();
+    let setPresentation: (value: 'bottom-sheet' | 'dialog') => void = () => {};
+    await renderWith(
+      <App>
+        <Stateful<'bottom-sheet' | 'dialog'>
+          initial="bottom-sheet"
+          onSetter={(set) => (setPresentation = set)}
+        >
+          {(presentation) => <Popup isOpen presentation={presentation} />}
+        </Stateful>
+      </App>
+    );
+    // A sheet is dismissed natively: no layer, no back handler of ours
+    expect(getPopupLayerCount()).toBe(before);
+
+    await act(async () => setPresentation('dialog'));
+    expect(getPopupLayerCount()).toBe(before + 1);
   });
 
   it('closes on an outside press, unless it is not dismissable', async () => {
@@ -394,6 +573,75 @@ describe.each(renderModes)('Popup root ref (%s)', (_mode, renderWith) => {
 });
 
 describe('Popup outside press in a stack', () => {
+  it('ends the stack at the popup its cards were opened from', async () => {
+    let dialog: PopupStore | undefined;
+    let menu: PopupStore | undefined;
+    let card: PopupStore | undefined;
+    await render(
+      <App>
+        <Popup
+          isDefaultOpen
+          onStore={(s) => (dialog = s)}
+          nested={
+            <Popup
+              isDefaultOpen
+              onStore={(s) => (menu = s)}
+              nested={
+                <Popup
+                  isDefaultOpen
+                  outsideClosesRoot
+                  onStore={(s) => (card = s)}
+                />
+              }
+            />
+          }
+        />
+      </App>
+    );
+    // A menu inside a dialog is its own root; its card belongs to the menu
+    expect(dialog?.root).toBe(dialog);
+    expect(menu?.root).toBe(menu);
+    expect(card?.root).toBe(menu);
+
+    // Beside every card: the menu and its card close, the dialog stays
+    await act(async () => card?.dismiss('outside', { x: 10, y: 10 }));
+    expect(card?.isOpen.get()).toBe(false);
+    expect(menu?.isOpen.get()).toBe(false);
+    expect(dialog?.isOpen.get()).toBe(true);
+  });
+
+  it('closes a menu on a press beside its cards when only the dialog around it is not dismissable', async () => {
+    let dialog: PopupStore | undefined;
+    let menu: PopupStore | undefined;
+    let card: PopupStore | undefined;
+    await render(
+      <App>
+        <Popup
+          isDefaultOpen
+          isDismissable={false}
+          onStore={(s) => (dialog = s)}
+          nested={
+            <Popup
+              isDefaultOpen
+              onStore={(s) => (menu = s)}
+              nested={
+                <Popup
+                  isDefaultOpen
+                  outsideClosesRoot
+                  onStore={(s) => (card = s)}
+                />
+              }
+            />
+          }
+        />
+      </App>
+    );
+
+    await act(async () => card?.dismiss('outside', { x: 10, y: 10 }));
+    expect(menu?.isOpen.get()).toBe(false);
+    expect(dialog?.isOpen.get()).toBe(true);
+  });
+
   it('goes back to the card that was pressed, or closes the whole stack', async () => {
     let menu: PopupStore | undefined;
     let card: PopupStore | undefined;

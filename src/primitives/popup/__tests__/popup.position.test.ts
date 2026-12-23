@@ -168,6 +168,18 @@ describe('computePopupPosition', () => {
       expect(result.maxHeight).toBe(84);
     });
 
+    it('never gives the content more room than the boundary has, with the anchor outside it', () => {
+      // A trigger scrolled 500 px above the screen, content taller than it
+      const result = position({
+        boundary: { x: 12, y: 59, width: 376, height: 700 },
+        anchor: { x: 150, y: -500, width: 100, height: 40 },
+        content: { width: 200, height: 900 },
+      });
+      expect(result.maxHeight).toBeLessThanOrEqual(700);
+      expect(result.y).toBeGreaterThanOrEqual(59);
+      expect(result.y + (result.maxHeight ?? 0)).toBeLessThanOrEqual(759);
+    });
+
     it('leaves content that fits the rest of the room, so it can grow while open', () => {
       const below = position({ content: { width: 200, height: 120 } });
       expect(below.side).toBe('bottom');

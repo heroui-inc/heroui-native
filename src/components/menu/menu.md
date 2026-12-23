@@ -638,12 +638,12 @@ In the popover presentation `Menu.Content` also carries where it ended up: `data
 | `isDefaultOpen` | `boolean`                                 | -           | Open state when initially rendered (uncontrolled)                                                                                                                              |
 | `isDisabled`    | `boolean`                                 | `false`     | Whether the menu is disabled                                                                                                                                                   |
 | `isDismissable` | `boolean`                                 | `true`      | Whether an outside press, the Android back button and the accessibility escape gesture close the menu. In the dialog presentation, also whether the content can be swiped away |
-| `animation`     | `MenuRootAnimation`                       | -           | Animation configuration for menu root                                                                                                                                          |
+| `animation`     | `MotionDisableAllAnimation`               | -           | Animation configuration for menu root                                                                                                                                          |
 | `onOpenChange`  | `(open: boolean) => void`                 | -           | Callback fired when the menu open state changes                                                                                                                                |
 | `ref`           | `Ref<MenuRootRef>`                        | -           | The root's view, with `open()`, `close()`, `toggle()` and `isOpen()` to control the menu from outside                                                                          |
 | `...ViewProps`  | `ViewProps`                               | -           | All standard React Native View props are supported                                                                                                                             |
 
-#### MenuRootAnimation
+#### MotionDisableAllAnimation
 
 - `"disable-all"`: no motion for the menu and every part inside it
 - `undefined`: default motion
@@ -716,7 +716,7 @@ The menu card. The `presentation` of `Menu` decides how it is shown: a card anch
 | `avoidCollisions`         | `boolean`                                          | `true`                       | Whether the content flips to the other side when there is no room, shifts along the edge and limits its height to the room on screen. Popover presentation only                                                                              |
 | `offset`                  | `number`                                           | `9`                          | Distance from the trigger element in pixels. Popover presentation only                                                                                                                                                                       |
 | `alignOffset`             | `number`                                           | `0`                          | Offset along the alignment axis in pixels. Popover presentation only                                                                                                                                                                         |
-| `insets`                  | `{ top?, bottom?, left?, right? }`                 | `12` plus the safe area      | Space kept between the content and the screen edges. Popover presentation only                                                                                                                                                               |
+| `insets`                  | `{ top?, bottom?, left?, right? }`                 | `12` plus the safe area      | Space kept between the content and the screen edges. A side you leave out keeps its default. Popover presentation only                                                                                                                       |
 | `width`                   | `'content-fit' \| 'trigger' \| 'full' \| number`   | `'content-fit'`              | Content width sizing strategy. Popover presentation only                                                                                                                                                                                     |
 | `minMainSize`             | `number`                                           | `132`                        | The least room worth shrinking into. With less on both sides, the content covers its trigger. Popover presentation only                                                                                                                      |
 | `disablePositioningStyle` | `boolean`                                          | `false`                      | Leaves the placement to your own `style`. Popover presentation only                                                                                                                                                                          |
@@ -890,7 +890,7 @@ Props passed to the render function when `children` is a function.
 | `children`     | `React.ReactNode`            | -             | Custom indicator content, defaults to checkmark or dot                                                    |
 | `variant`      | `'checkmark' \| 'dot'`       | `'checkmark'` | Visual variant of the indicator                                                                           |
 | `iconProps`    | `MenuItemIndicatorIconProps` | -             | Configuration for the default icon (check or dot)                                                         |
-| `forceMount`   | `boolean`                    | `true`        | Force mount the indicator regardless of selected state                                                    |
+| `forceMount`   | `true`                       | -             | Keeps the indicator mounted when the item is not selected                                                 |
 | `className`    | `string`                     | -             | Classes for the item indicator. It carries its item's `data-pressed`, `data-selected` and `data-disabled` |
 | `...ViewProps` | `ViewProps`                  | -             | All standard React Native View props are supported                                                        |
 

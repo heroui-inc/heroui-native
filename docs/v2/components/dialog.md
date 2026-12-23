@@ -13,7 +13,7 @@ API reference: [Dialog](../../../src/components/dialog/dialog.md). Shared rules:
 - The swipe runs on a view around the content, so every class on the content applies.
 - `Dialog.Overlay` is visual only: the dialog closes on an outside press with or without it, and it no longer takes `onPress`, `isCloseOnPress` or `render`. Its strength is its color class (`bg-black/40`); v1's `opacity.value` triple is gone. `animation` times its fade (`entering` / `exiting` as timings); during a swipe its opacity follows the content. Both run on views around the overlay, so `opacity-*` classes and `style` on it still apply. With `variant="blur"` the blur fades with the overlay and thins as the content is swiped away.
 - The root takes `'disable-all'`.
-- `Dialog.Trigger` carries `data-open` and `data-disabled` and reports `aria-expanded`; it takes `isDisabled` (`disabled` before). With `render` the rendered element gets the attributes (see [The `render` prop](../render-prop.md)).
+- `Dialog.Trigger` carries `data-open`, `data-disabled` and, when it renders itself, `data-pressed`, and reports `aria-expanded`; it takes `isDisabled` (`disabled` before). With `render` the rendered element gets the attributes (see [The `render` prop](../render-prop.md)).
 - `animation={false}` on the content and Reduce Motion also turn off swipe-to-dismiss (open decision; Toast keeps its gesture).
 - Removed: `isAnimatedStyleActive` (overlay), layout presets in `animation` (`entering: FadeInDown`, a `Keyframe`), `forceMount` on the overlay and the content (it is on `Dialog.Portal`).
 

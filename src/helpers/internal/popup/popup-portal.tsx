@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import type { PopupPortalProps } from '../../../primitives/popup';
 import * as PopupPrimitives from '../../../primitives/popup';
@@ -31,6 +31,17 @@ export interface PopupStyledPortalProps
 }
 
 /**
+ * Where the popup a popup was opened from is rendered. A popup opened from
+ * inside another one (a sub-menu card, a select in a dialog) goes to the
+ * same place unless it says otherwise: above the same native modal, and in
+ * the same coordinate space.
+ */
+const PopupPortalTargetContext = createContext<{
+  hostName: string | undefined;
+  fullWindow: FullWindowProp;
+} | null>(null);
+
+/**
  * The portal of every popup: the overlay layer (full window, portal scope
  * or above native sheets) and the popup's own layer, which closes it on an
  * outside press. In the bottom-sheet presentation the sheet presents
@@ -40,12 +51,19 @@ export function PopupPortal({
   className,
   style,
   children,
-  hostName,
-  fullWindow = false,
+  hostName: hostNameProp,
+  fullWindow: fullWindowProp,
   dismissLabel,
   ...props
 }: PopupStyledPortalProps) {
   const store = PopupPrimitives.usePopupStore();
+  const parentTarget = useContext(PopupPortalTargetContext);
+  const hostName = hostNameProp ?? parentTarget?.hostName;
+  const fullWindow = fullWindowProp ?? parentTarget?.fullWindow ?? false;
+  const target = useMemo(
+    () => ({ hostName, fullWindow }),
+    [hostName, fullWindow]
+  );
   const isInPortalScope = useIsInPortalScope() && hostName === undefined;
 
   const presentation = useSignal(store.config, (config) => config.presentation);
@@ -70,7 +88,9 @@ export function PopupPortal({
           style={style}
           dismissLabel={dismissLabel}
         >
-          {children}
+          <PopupPortalTargetContext.Provider value={target}>
+            {children}
+          </PopupPortalTargetContext.Provider>
         </PopupPrimitives.Layer>
       </OverlayLayer>
     </PopupPrimitives.Portal>

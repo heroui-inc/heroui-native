@@ -13,7 +13,7 @@ import { Select } from 'heroui-native';
 ```tsx
 <Select>
   <Select.Trigger>
-    <Select.Value />
+    <Select.Value placeholder="..." />
     <Select.TriggerIndicator />
   </Select.Trigger>
   <Select.Portal>
@@ -547,7 +547,7 @@ Inside the select, [`useSelect`](#useselect) gives the same methods.
 Control the select state programmatically.
 
 ```tsx
-const [value, setValue] = useState();
+const [value, setValue] = useState<SelectOption>();
 const [isOpen, setIsOpen] = useState(false);
 
 <Select
@@ -676,13 +676,13 @@ With `render`, the rendered element receives the trigger's attributes (`data-ope
 | `isDisabled`    | `boolean`                                          | `false`     | Whether the select is disabled                                                                                                                                                                                                        |
 | `isDismissable` | `boolean`                                          | `true`      | Whether an outside press, the Android back button and the accessibility escape gesture close the select. In the dialog presentation it also decides whether the content can be swiped away. Not used in the bottom-sheet presentation |
 | `presentation`  | `'popover' \| 'dialog' \| 'bottom-sheet'`          | `'popover'` | How the content is presented: a card anchored to the trigger, a card centered on the screen, or a native sheet                                                                                                                        |
-| `animation`     | `SelectRootAnimation`                              | -           | Animation configuration                                                                                                                                                                                                               |
+| `animation`     | `MotionDisableAllAnimation`                        | -           | Animation configuration                                                                                                                                                                                                               |
 | `className`     | `string`                                           | -           | Additional CSS classes for the root                                                                                                                                                                                                   |
 | `render`        | `ReactElement \| ((props, state) => ReactElement)` | -           | Replaces the element this part renders; its children stay on the part                                                                                                                                                                 |
 | `ref`           | `Ref<SelectRootRef>`                               | -           | The root's view, with `open()`, `close()`, `toggle()` and `isOpen()` to control the select from outside                                                                                                                               |
 | `...ViewProps`  | `ViewProps`                                        | -           | All standard React Native View props are supported                                                                                                                                                                                    |
 
-#### SelectRootAnimation
+#### MotionDisableAllAnimation
 
 - `"disable-all"`: no motion for the select and every part inside it
 - `undefined`: default motion
@@ -819,7 +819,7 @@ The content is shown in the presentation set on `Select`. The props below are se
 | `avoidCollisions`         | `boolean`                                          | `true`                                                        | Whether the content flips to the other side when there is no room, shifts along the edge and limits its height to the room on screen. With too little room on both sides it covers its trigger. Popover presentation only                      |
 | `offset`                  | `number`                                           | `8`                                                           | Distance from trigger element in pixels. Popover presentation only                                                                                                                                                                             |
 | `alignOffset`             | `number`                                           | `0`                                                           | Offset along the alignment axis in pixels. Popover presentation only                                                                                                                                                                           |
-| `insets`                  | `Insets`                                           | `12` on each side, plus the safe area                         | Screen edge insets to respect when positioning. Popover presentation only                                                                                                                                                                      |
+| `insets`                  | `Insets`                                           | `12` on each side, plus the safe area                         | Screen edge insets to respect when positioning. A side you leave out keeps its default. Popover presentation only                                                                                                                              |
 | `disablePositioningStyle` | `boolean`                                          | `false`                                                       | Leaves the placement to your own `style`. Popover presentation only                                                                                                                                                                            |
 | `minMainSize`             | `number`                                           | `132`                                                         | The least room worth shrinking into. With less on both sides, the content covers its trigger. Popover presentation only                                                                                                                        |
 | `isScrollable`            | `boolean`                                          | `true` in the popover presentation, `false` in the dialog one | Whether the items scroll inside the content when its height is limited, opening with the selected item in view. Set `false` when the content brings its own list. Popover and dialog presentations                                             |

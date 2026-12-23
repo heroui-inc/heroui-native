@@ -13,12 +13,6 @@ const portal = tv({
 });
 
 /**
- * Overlay. Its strength is its color (`bg-black/40`). In the dialog and
- * bottom-sheet presentations its opacity follows the content and the swipe
- * on a view around the overlay, so `opacity-*` classes and `style` here
- * still apply; `animation={false}` keeps it fully shown while open.
- */
-/**
  * Trigger. It carries `data-open`: by default it scales down while the
  * popover is open (`popover.css`). With `render`, the class goes to the
  * rendered element, which keeps its own resting transform.
@@ -50,12 +44,6 @@ const overlay = tv({
 const content = tv({
   base: 'popover__content',
 });
-
-/**
- * @note In the bottom-sheet presentation Popover.Content uses `bottomSheetClassNames`
- * from `../bottom-sheet/bottom-sheet.styles` instead of `popoverClassNames.content`.
- * See `popover.tsx` PopoverContentBottomSheet component for usage.
- */
 
 /**
  * Content background style definition — absolute-fill container behind the

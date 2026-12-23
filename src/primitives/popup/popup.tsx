@@ -187,6 +187,44 @@ function readAnchorRect(node: PopupNode | null): PopupRect | null {
   };
 }
 
+/**
+ * Where a node is laid out inside `ancestor`, without any transform: the
+ * sum of the layout offsets on the way up. `null` when the platform does
+ * not report them or `ancestor` is not on that way.
+ */
+function readLayoutOrigin(
+  node: PopupNode | null,
+  ancestor: PopupNode | null
+): { x: number; y: number } | null {
+  let x = 0;
+  let y = 0;
+  let current: PopupNode | null | undefined = node;
+  // A popup's wrapper is a few views below its layer at most
+  for (let depth = 0; current && depth < 16; depth++) {
+    if (current === ancestor) {
+      return { x, y };
+    }
+    if (
+      typeof current.offsetLeft !== 'number' ||
+      typeof current.offsetTop !== 'number'
+    ) {
+      return null;
+    }
+    x += current.offsetLeft;
+    y += current.offsetTop;
+    current = current.offsetParent;
+  }
+  return null;
+}
+
+let hasWarnedAboutAnchor = false;
+
+/**
+ * How long a controlled parent has to answer a close request before the
+ * popup counts as still open, in milliseconds
+ */
+export const POPUP_CLOSE_ANSWER_TIME = 100;
+
 function isClose(a: number | undefined, b: number | undefined) {
   if (a === undefined || b === undefined) {
     return a === b;
@@ -301,7 +339,7 @@ export function usePopupRoot(options: PopupRootOptions): PopupStore {
       nestedDepth: signal(0),
       config: configSignal,
       parent,
-      root: parent ? parent.root : (undefined as unknown as PopupStore),
+      root: undefined as unknown as PopupStore,
       anchorRef: { current: null },
       layerRef: { current: null },
       exitDuration: { current: 0 },
@@ -313,6 +351,14 @@ export function usePopupRoot(options: PopupRootOptions): PopupStore {
       closeImmediately: () => {
         self.skipExit = true;
         setValue(false);
+        // A controlled parent may refuse the close. The popup is then
+        // still open after the time React takes to answer, and its next
+        // close has its exit again
+        setTimeout(() => {
+          if (self.isOpen.get()) {
+            self.skipExit = false;
+          }
+        }, POPUP_CLOSE_ANSWER_TIME);
       },
       dismiss: (reason: PopupDismissReason, point?: PopupPoint) => {
         const current = configSignal.get();
@@ -321,7 +367,8 @@ export function usePopupRoot(options: PopupRootOptions): PopupStore {
         }
         if (reason === 'outside' && current.outsideClosesRoot) {
           // A press on a card further down the stack goes back to that
-          // card; a press beside every card closes the whole stack
+          // card; a press beside every card closes the whole stack, which
+          // ends at its root (the menu the cards were opened from)
           let child: PopupStore = self;
           for (let node = self.parent; node; node = node.parent) {
             if (point && containsPoint(node.contentRect.get(), point)) {
@@ -329,8 +376,11 @@ export function usePopupRoot(options: PopupRootOptions): PopupStore {
               return;
             }
             child = node;
+            if (node === self.root) {
+              break;
+            }
           }
-          // The outermost popup decides whether an outside press closes it
+          // The stack's root decides whether an outside press closes it
           if (self.root.config.get().isDismissable) {
             self.root.close();
           }
@@ -344,9 +394,11 @@ export function usePopupRoot(options: PopupRootOptions): PopupStore {
         }
       },
     };
-    if (!parent) {
-      self.root = self;
-    }
+    // A card of a stack (a sub-menu card) belongs to the popup the stack
+    // was opened from. Any other popup is its own root, also when it sits
+    // inside the content of another popup: a menu in a dialog is not part
+    // of the dialog
+    self.root = parent && outsideClosesRoot ? parent.root : self;
     return self;
   })[0];
 
@@ -357,9 +409,12 @@ export function usePopupRoot(options: PopupRootOptions): PopupStore {
   // The keyboard's frame is known before the popup opens
   useEffect(() => retainPopupKeyboard(), []);
 
-  // Phases, the layer stack and the parents' depth follow `isOpen`
+  // Phases, the layer stack and the parents' depth follow `isOpen`. The
+  // layer also follows the presentation, which can change while open
   useLayoutEffect(() => {
     let exitTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const mode = computed([store.config], (current) => current.presentation);
 
     const toClosed = () => {
       exitTimer = undefined;
@@ -368,16 +423,26 @@ export function usePopupRoot(options: PopupRootOptions): PopupStore {
       store.position.set(null);
       store.anchorRect.set(null);
       store.contentRect.set(null);
+      // Screen readers go back to what opened the popup, once its content
+      // is gone: while it is still there it holds their focus
+      focusForScreenReader(store.anchorRef.current);
     };
 
-    const dispose = effect([store.isOpen], (isOpen) => {
+    const dispose = effect([store.isOpen, mode], (isOpen, currentMode) => {
       if (!isOpen) {
         const phase = store.phase.get();
-        if (phase === 'closed' || phase === 'closing') {
+        if (phase === 'closed') {
           return undefined;
         }
-        // Screen readers go back to what opened the popup
-        focusForScreenReader(store.anchorRef.current);
+        if (phase === 'closing') {
+          // An exit with no timer: React destroyed this effect during the
+          // exit and created it again (a Suspense boundary or an Activity
+          // that hid the tree, Fast Refresh). Nothing would finish it
+          if (exitTimer === undefined) {
+            toClosed();
+          }
+          return undefined;
+        }
         const duration = store.skipExit ? 0 : store.exitDuration.current;
         if (duration > 0) {
           store.phase.set('closing');
@@ -393,15 +458,23 @@ export function usePopupRoot(options: PopupRootOptions): PopupStore {
         exitTimer = undefined;
       }
       store.skipExit = false;
-      const isAnchored = store.config.get().presentation === 'popover';
-      const isPlaced = !isAnchored || store.position.get() !== null;
-      store.phase.set(
-        store.phase.get() === 'closing' && isPlaced ? 'open' : 'opening'
-      );
+      const phase = store.phase.get();
+      if (phase === 'closed') {
+        store.phase.set('opening');
+      } else if (phase === 'closing') {
+        // A reopen during the exit reverses it, when the content is still
+        // where it was placed
+        const isPlaced =
+          currentMode !== 'popover' || store.position.get() !== null;
+        store.phase.set(isPlaced ? 'open' : 'opening');
+      }
+      // `opening` and `open` stand: the effect ran again for a popup that
+      // was already shown (Strict Mode, a boundary that hid and showed the
+      // tree, a presentation that changed while open)
 
       // A sheet is presented and dismissed natively
       const removeLayer =
-        store.config.get().presentation === 'bottom-sheet'
+        currentMode === 'bottom-sheet'
           ? undefined
           : pushPopupLayer({ dismiss: store.dismiss });
 
@@ -654,6 +727,10 @@ function Layer({
       ref={setNode}
       style={[StyleSheet.absoluteFill, style]}
       pointerEvents={isInteractive ? 'box-none' : 'none'}
+      // A popup that is closed or closing (kept mounted by `forceMount`,
+      // or during its exit) is not there for screen readers either
+      accessibilityElementsHidden={!isInteractive}
+      importantForAccessibility={isInteractive ? 'auto' : 'no-hide-descendants'}
       {...viewProps}
     >
       <Pressable
@@ -664,9 +741,9 @@ function Layer({
             y: event.nativeEvent.locationY,
           })
         }
-        accessible={isDismissable}
-        role={isDismissable ? 'button' : undefined}
-        aria-label={isDismissable ? dismissLabel : undefined}
+        accessible={isDismissable && isInteractive}
+        role={isDismissable && isInteractive ? 'button' : undefined}
+        aria-label={isDismissable && isInteractive ? dismissLabel : undefined}
       />
       {children}
     </View>
@@ -765,12 +842,33 @@ export function usePopupPositioner({
     }
 
     const layer = readRect(store.layerRef.current);
-    const anchorInWindow = readAnchorRect(store.anchorRef.current);
     const wrapper = wrapperRef.current as PopupNode | null;
     const wrapperRect = readRect(wrapper);
     const measured = readSize(wrapper);
-    if (!layer || !anchorInWindow || !wrapperRect || !measured) {
+    if (!layer || !wrapperRect || !measured) {
       return;
+    }
+
+    /**
+     * With nothing to measure (no trigger rendered, or an element given to
+     * `render` that does not pass its ref on) the content would never be
+     * placed, and so never shown, under a layer that takes every press.
+     * It opens at the center of its layer instead.
+     */
+    let anchorInWindow = readAnchorRect(store.anchorRef.current);
+    if (!anchorInWindow) {
+      if (__DEV__ && !hasWarnedAboutAnchor) {
+        hasWarnedAboutAnchor = true;
+        console.warn(
+          '[HeroUI Native] A popup in the popover presentation has no trigger to open next to, so it opens at the center of the screen. Render its Trigger, or make sure the element given to `render` passes `ref` on to a native view.'
+        );
+      }
+      anchorInWindow = {
+        x: layer.x + layer.width / 2,
+        y: layer.y + layer.height / 2,
+        width: 0,
+        height: 0,
+      };
     }
 
     const previousAnchor = store.anchorRect.get();
@@ -864,7 +962,18 @@ export function usePopupPositioner({
     }
 
     const applied = stateRef.current;
-    if (!applied || !wrapperOriginRef.current) {
+    /**
+     * Where the wrapper is laid out. Its layout offsets leave transforms
+     * out, so they are read on every pass: in a right-to-left layout the
+     * wrapper is laid out from the right edge, and its origin moves when
+     * its width changes. Where the platform does not report offsets, the
+     * origin is read once from the measured rectangle, before the wrapper
+     * moves (a rectangle measured later follows the transition of the move).
+     */
+    const layoutOrigin = readLayoutOrigin(wrapper, store.layerRef.current);
+    if (layoutOrigin) {
+      wrapperOriginRef.current = layoutOrigin;
+    } else if (!applied || !wrapperOriginRef.current) {
       wrapperOriginRef.current = {
         x: wrapperRect.x - layer.x - (applied?.translateX ?? 0),
         y: wrapperRect.y - layer.y - (applied?.translateY ?? 0),
@@ -1002,7 +1111,8 @@ function Content({ ref, children, ...props }: PopupContentProps) {
       <Component
         ref={setNode}
         nativeID={store.nativeID}
-        aria-modal={true}
+        // Modal for screen readers while it is shown, not during its exit
+        aria-modal={phase === 'opening' || phase === 'open'}
         onAccessibilityEscape={onAccessibilityEscape}
         {...props}
       >

@@ -10,7 +10,9 @@ export type {
   SubMenuTriggerAnimation,
   SubMenuTriggerIndicatorAnimation,
   SubMenuTriggerIndicatorChannel,
+  SubMenuTriggerIndicatorIconProps,
   SubMenuTriggerIndicatorProps,
   SubMenuTriggerProps,
   SubMenuTriggerRef,
+  UseSubMenuReturn,
 } from './sub-menu.types';

@@ -94,10 +94,6 @@ export const COMPONENTS: ComponentItem[] = [
     path: 'popover',
   },
   {
-    title: 'Popover Arrow',
-    path: 'popover-arrow',
-  },
-  {
     title: 'PressableFeedback',
     path: 'pressable-feedback',
   },

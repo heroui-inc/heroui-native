@@ -6,4 +6,5 @@ export * from './popup-scroll-area';
 export * from './popup-swipe';
 export * from './popup-trigger';
 export * from './popup.motion';
+export * from './use-popup-insets';
 export * from './use-popup-state';

@@ -168,6 +168,19 @@ export function usePopupSwipe(options: {
     };
     const closeAfterSwipe = () => {
       store.closeImmediately();
+      // A controlled parent may refuse the close (unsaved changes). The
+      // content is off screen by now: bring it back, or it would be an
+      // invisible popup that still takes every press
+      setTimeout(() => {
+        if (!store.isOpen.get()) {
+          return;
+        }
+        progress.set(
+          withSpring(1, RELEASE_SPRING, () => {
+            isGestureReleaseAnimationRunning.set(false);
+          })
+        );
+      }, PopupPrimitives.POPUP_CLOSE_ANSWER_TIME);
     };
 
     return Gesture.Pan()

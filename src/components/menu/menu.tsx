@@ -8,7 +8,6 @@ import {
 } from 'react';
 import type { GestureResponderEvent, ViewStyle } from 'react-native';
 import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
 import {
   CheckIcon,
@@ -33,6 +32,7 @@ import {
   PopupRootProviders,
   PopupScrollArea,
   PopupTrigger,
+  usePopupInsets,
   usePopupState,
   usePopupSwipeValues,
 } from '../../helpers/internal/popup';
@@ -261,18 +261,7 @@ function MenuContentPopover({
   isScrollable = true,
   ...props
 }: MenuContentCardProps) {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  const insets = useMemo(
-    () =>
-      insetsProp ?? {
-        top: DEFAULT_INSETS.top + safeAreaInsets.top,
-        bottom: DEFAULT_INSETS.bottom + safeAreaInsets.bottom,
-        left: DEFAULT_INSETS.left + safeAreaInsets.left,
-        right: DEFAULT_INSETS.right + safeAreaInsets.right,
-      },
-    [insetsProp, safeAreaInsets]
-  );
+  const insets = usePopupInsets(insetsProp, DEFAULT_INSETS);
 
   const contentClassName = menuClassNames.content({ className });
 
@@ -657,8 +646,9 @@ MenuItemIndicator.displayName = DISPLAY_NAME.ITEM_INDICATOR;
 /**
  * Compound Menu component with sub-components
  *
- * @component Menu - Main container that manages open/close state, positioning,
- * and provides context to child components.
+ * @component Menu - Main container that manages open/close state, sets the
+ * `presentation` and provides context to child components. Placement is on
+ * `Menu.Content`.
  *
  * @component Menu.Trigger - Clickable element that toggles the menu visibility.
  *

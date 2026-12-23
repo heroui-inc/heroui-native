@@ -49,10 +49,11 @@ const portal = tv({
 });
 
 /**
- * Overlay. Its strength is its color (`bg-black/40`). In the dialog and
- * bottom-sheet presentations its opacity follows the content and the swipe
- * on a view around the overlay, so `opacity-*` classes and `style` here
- * still apply; `animation={false}` keeps it fully shown while open.
+ * Overlay. Its strength is its color (`bg-black/40`). Its fade, and in the
+ * dialog presentation its opacity while the content is swiped, run on a
+ * view around the overlay, so `opacity-*` classes and `style` here still
+ * apply. In the bottom-sheet presentation it renders nothing: the sheet
+ * dims the screen natively.
  */
 const overlay = tv({
   base: 'select__overlay',
@@ -84,12 +85,6 @@ const dialogContent = tv({
     content: 'select__dialog-content',
   },
 });
-
-/**
- * @note In the bottom-sheet presentation Select.Content uses `bottomSheetClassNames`
- * from `../bottom-sheet/bottom-sheet.styles` instead of `selectClassNames.content`.
- * See `select.tsx` SelectContentBottomSheet component for usage.
- */
 
 const close = tv({
   base: '',

@@ -23,6 +23,7 @@ export type {
   SelectItemProps,
   SelectItemRenderProps,
   SelectListLabelProps,
+  SelectOption,
   SelectOverlayAnimation,
   SelectOverlayProps,
   SelectPlacement,

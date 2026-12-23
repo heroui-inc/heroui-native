@@ -222,6 +222,11 @@ export function computePopupPosition(input: PopupPositionInput): PopupPosition {
       mainSize = Math.min(contentMain, boundaryMain);
       mainRoom = boundaryMain;
     }
+    // An anchor outside the boundary (a trigger scrolled off screen or
+    // under the keyboard) has more room on its side than there is on
+    // screen: the content is never larger than the boundary
+    mainRoom = Math.min(mainRoom, boundaryMain);
+    mainSize = Math.min(mainSize, mainRoom);
   }
 
   const width = vertical

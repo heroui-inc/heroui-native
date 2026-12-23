@@ -18,7 +18,7 @@ export const DEFAULT_INDICATOR_ICON_SIZE = 16;
 
 /**
  * Space between the card's top edge and its header row: the card's top
- * padding (`menu__content`). The card is placed so that its header lies
+ * padding (`sub-menu__content`). The card is placed so that its header lies
  * over the trigger row.
  */
 export const CARD_HEADER_OFFSET = 12;

@@ -32,36 +32,36 @@ With `asChild`, the child was both the element to render and the content. A part
 
 A part takes `render` when you would replace the element itself, not just restyle it or change its content: pressables, the containers that had `asChild`, and `Avatar.Image`.
 
-| Component           | Parts that take `render`                                                       |
-| ------------------- | ------------------------------------------------------------------------------ |
-| `Accordion`         | root, `Content`, `Item`, `Trigger`                                             |
-| `Alert`             | root, `Content`                                                                |
-| `Avatar`            | root, `Fallback`, `Image`                                                      |
-| `BottomSheet`       | `Close`                                                                        |
-| `Button`            | root                                                                           |
-| `Card`              | root                                                                           |
-| `Checkbox`          | root                                                                           |
-| `Chip`              | root                                                                           |
-| `CloseButton`       | root                                                                           |
-| `Dialog`            | root, `Close`, `Content`, `Trigger`                                            |
-| `InputOTP`          | `Group`, `Slot`                                                                |
-| `Label`             | root                                                                           |
-| `LinkButton`        | root                                                                           |
-| `ListGroup`         | `Item`                                                                         |
-| `Menu`              | root, `Close`, `Content` (popover presentation), `Group`, `Item`, `Trigger`    |
-| `Popover`           | root, `Close`, `Content` (popover presentation), `Trigger`                     |
-| `PressableFeedback` | root                                                                           |
-| `Radio`             | root                                                                           |
-| `RadioGroup`        | root, `Item`                                                                   |
-| `SearchField`       | `ClearButton`                                                                  |
-| `Select`            | root, `Close`, `Content` (popover and dialog presentations), `Item`, `Trigger` |
-| `Slider`            | root                                                                           |
-| `SubMenu`           | root, `Content`, `Trigger`                                                     |
-| `Surface`           | root                                                                           |
-| `Switch`            | root                                                                           |
-| `Tabs`              | root, `Content`, `List`, `Trigger`                                             |
-| `TagGroup`          | root, `Item`, `ItemRemoveButton`                                               |
-| `Toast`             | root, `Action`, `Close`                                                        |
+| Component           | Parts that take `render`                                                                |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| `Accordion`         | root, `Content`, `Item`, `Trigger`                                                      |
+| `Alert`             | root, `Content`                                                                         |
+| `Avatar`            | root, `Fallback`, `Image`                                                               |
+| `BottomSheet`       | `Close`                                                                                 |
+| `Button`            | root                                                                                    |
+| `Card`              | root                                                                                    |
+| `Checkbox`          | root                                                                                    |
+| `Chip`              | root                                                                                    |
+| `CloseButton`       | root                                                                                    |
+| `Dialog`            | root, `Close`, `Content`, `Trigger`                                                     |
+| `InputOTP`          | `Group`, `Slot`                                                                         |
+| `Label`             | root                                                                                    |
+| `LinkButton`        | root                                                                                    |
+| `ListGroup`         | `Item`                                                                                  |
+| `Menu`              | root, `Close`, `Content` (popover and dialog presentations), `Group`, `Item`, `Trigger` |
+| `Popover`           | root, `Close`, `Content` (popover and dialog presentations), `Trigger`                  |
+| `PressableFeedback` | root                                                                                    |
+| `Radio`             | root                                                                                    |
+| `RadioGroup`        | root, `Item`                                                                            |
+| `SearchField`       | `ClearButton`                                                                           |
+| `Select`            | root, `Close`, `Content` (popover and dialog presentations), `Item`, `Trigger`          |
+| `Slider`            | root                                                                                    |
+| `SubMenu`           | root, `Content`, `Trigger`                                                              |
+| `Surface`           | root                                                                                    |
+| `Switch`            | root                                                                                    |
+| `Tabs`              | root, `Content`, `List`, `Trigger`                                                      |
+| `TagGroup`          | root, `Item`, `ItemRemoveButton`                                                        |
+| `Toast`             | root, `Action`, `Close`                                                                 |
 
 What does not take it, and what to use instead:
 

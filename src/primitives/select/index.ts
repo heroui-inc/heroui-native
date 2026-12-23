@@ -1,18 +1,17 @@
 export {
-  DialogContent,
+  Group,
+  GroupLabel,
+  Item,
   ItemIndicator,
+  ItemLabel,
   ItemView,
-  Overlay,
-  PopoverContent,
-  Portal,
   Root,
-  Trigger,
   TriggerIndicator,
+  Value,
 } from './select';
 export {
   useItemContext,
   useItemState,
-  usePopupState,
   useRootState,
   useValueLabel,
 } from './select.hooks';

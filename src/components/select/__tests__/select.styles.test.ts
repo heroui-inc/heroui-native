@@ -1,13 +1,26 @@
 import { selectClassNames as styles } from '../select.styles';
 
-it('keeps trigger state overrides when the default surface is removed', () => {
-  const className = 'px-2 px-4 data-[disabled=true]:opacity-50';
-  const styled = styles.trigger({ className });
-  expect(styled).toBe(styles.trigger({ variant: 'default', className }));
-  expect(styled.split(' ')).toContain('select__trigger--variant-default');
+it('adds the form field look to the trigger when asked', () => {
+  expect(styles.trigger({ isField: true })).toBe(
+    'select__trigger select__trigger--variant-default'
+  );
+});
 
-  const unstyled = styles.trigger({ variant: 'unstyled', className });
-  expect(unstyled.split(' ')).toEqual([
+it('is the base class alone without the form field look', () => {
+  expect(styles.trigger({ isField: false })).toBe('select__trigger');
+  expect(styles.trigger()).toBe('select__trigger');
+});
+
+it('keeps trigger state overrides with and without the form field look', () => {
+  const className = 'px-2 px-4 data-[disabled=true]:opacity-50';
+
+  expect(styles.trigger({ isField: true, className }).split(' ')).toEqual([
+    'select__trigger',
+    'select__trigger--variant-default',
+    'px-4',
+    'data-[disabled=true]:opacity-50',
+  ]);
+  expect(styles.trigger({ className }).split(' ')).toEqual([
     'select__trigger',
     'px-4',
     'data-[disabled=true]:opacity-50',

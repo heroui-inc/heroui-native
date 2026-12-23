@@ -1,65 +1,65 @@
 @layer components {
-  .sub-menu__root {
+  .sub-menu__portal {
     position: absolute;
-    top: 0;
-    inset-inline: 0;
-    background-color: var(--color-overlay);
-    border-radius: var(--radius-3xl);
-    overflow: hidden;
-    /*
-     * The open outline's color at no width: the outline animates with the
-     * root, so without a color here it would fade in from black.
-     */
-    outline-style: solid;
-    outline-width: 0;
-    outline-color: color-mix(in oklab, var(--color-border) 20%, transparent);
+    inset: 0;
   }
 
   /*
-   * Root - its open look: it reaches over the menu's edges and pads around
-   * the content, with an outline and a shadow. The height comes from the
-   * measured trigger and content. Both states declare the margins and
-   * padding, so each one transitions.
+   * The card that opens over the menu: the menu card's own look and its
+   * entrance. It mounts with its hidden look (data-open=false), is placed
+   * with its header over the trigger row, then fades in and grows to its
+   * open look; closing transitions back. It grows downward from the
+   * trigger row: the component sets the transform origin, and only the
+   * height scales, so the header stays on the trigger row it covers. Every
+   * state declares both axes. Behind a deeper card (data-nested-open) it
+   * steps back like the menu does.
    */
 
-  .sub-menu__root[data-open='false'] {
-    margin-top: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    margin-right: 0;
-    padding-left: 0;
-    padding-right: 0;
-    padding-top: 0;
-  }
-
-  .sub-menu__root[data-open='true'] {
-    margin-top: -16px;
-    margin-bottom: -16px;
-    margin-left: -16px;
-    margin-right: -16px;
-    padding-left: 6px;
-    padding-right: 6px;
-    padding-top: 12px;
-    outline-width: 1px;
+  .sub-menu__content {
+    background-color: var(--color-overlay);
+    padding-inline: calc(var(--spacing) * 1.5);
+    padding-block: calc(var(--spacing) * 3);
+    border-radius: var(--radius-3xl);
     box-shadow: var(--shadow-overlay);
   }
 
-  /* The surface coat lives here instead of on the root: this layer is mounted
-     only while the sub-menu is presented, so a translucent --color-overlay
-     (glass theme) never stacks a second coat over the menu surface behind the
-     collapsed trigger row.
+  .sub-menu__content[data-open='false'] {
+    opacity: 0;
+    @apply scale-x-100 scale-y-90;
+  }
 
-     The shadow is repeated from the root because a full-bleed child paints over
-     the root's inset shadow: this copy restores the inner rim that themes with
-     an inset --shadow-overlay (dark mode) draw around the surface. The outset
-     variant of the token falls outside this layer's box and is clipped away by
-     the root, leaving the root's own copy to cast it. */
+  .sub-menu__content[data-open='true'] {
+    opacity: 1;
+    @apply scale-x-100 scale-y-100;
+  }
+
+  .sub-menu__content[data-open='true'][data-nested-open='true'] {
+    @apply scale-x-95 scale-y-95;
+  }
+
+  /*
+   * The card's rows below its first row. The card turns solid fast and
+   * these fade in on it: fading the whole card slowly would show its rows
+   * over the rows of the menu behind. They stay shown while the card
+   * closes; the card's own fade takes them along.
+   */
+
+  .sub-menu__rows {
+    flex-shrink: 1;
+  }
+
+  .sub-menu__rows[data-open='false'] {
+    opacity: 0;
+  }
+
+  .sub-menu__rows[data-open='true'] {
+    opacity: 1;
+  }
+
   .sub-menu__background {
     position: absolute;
     inset: 0;
-    background-color: var(--color-overlay);
     border-radius: var(--radius-3xl);
-    box-shadow: var(--shadow-overlay);
     overflow: hidden;
   }
 
@@ -69,21 +69,20 @@
     gap: calc(var(--spacing) * 2.5);
     padding-inline: calc(var(--spacing) * 2.5);
     padding-block: calc(var(--spacing) * 2);
+    /* A row is never shorter than a comfortable touch target */
+    min-height: 44px;
+    border-radius: var(--radius-2xl);
+    /* The pressed color at no alpha, so the fade doesn't pass through black */
+    background-color: color-mix(in oklab, var(--color-default) 0%, transparent);
+  }
+
+  .sub-menu__trigger[data-pressed='true'] {
+    background-color: var(--color-default);
   }
 
   .sub-menu__trigger[data-disabled='true'] {
     opacity: var(--opacity-disabled);
     pointer-events: none;
-  }
-
-  .sub-menu__trigger--is-other-sub-menu-open {
-    opacity: 0.4;
-    pointer-events: none;
-  }
-
-  /* Dimmed behind another sub-menu wins over disabled, as before */
-  .sub-menu__trigger--is-other-sub-menu-open[data-disabled='true'] {
-    opacity: 0.4;
   }
 
   .sub-menu__trigger-indicator {
@@ -99,22 +98,5 @@
 
   .sub-menu__trigger-indicator--chevron[data-open='true'] {
     @apply rotate-90;
-  }
-
-  .sub-menu__content {
-    position: absolute;
-    inset-inline: 0;
-    padding-inline: calc(var(--spacing) * 1.5);
-    padding-bottom: calc(var(--spacing) * 3);
-  }
-
-  /* Content - fades in as the sub-menu opens */
-
-  .sub-menu__content[data-open='false'] {
-    opacity: 0;
-  }
-
-  .sub-menu__content[data-open='true'] {
-    opacity: 1;
   }
 }

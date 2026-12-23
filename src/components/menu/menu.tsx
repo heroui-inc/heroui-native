@@ -3,32 +3,19 @@ import {
   forwardRef,
   useContext,
   useMemo,
-  useState,
+  type ReactNode,
+  type Ref,
 } from 'react';
 import type { GestureResponderEvent, ViewStyle } from 'react-native';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 import { withUniwind } from 'uniwind';
-import { cn } from '../../helpers/external/utils';
 import {
   CheckIcon,
   HeroText,
-  isFullWindow,
-  OverlayLayer,
   ThemeBackground,
 } from '../../helpers/internal/components';
 import { PopupSheetContent } from '../../helpers/internal/components/popup-sheet-content';
-import {
-  AnimationSettingsProvider,
-  useAnimationSettings,
-} from '../../helpers/internal/contexts';
-import {
-  POPOVER_CONTENT_MOTION,
-  usePopupOverlayAnimation,
-  usePopupPopoverContentMotion,
-  usePopupRootAnimation,
-} from '../../helpers/internal/hooks';
+import { useAnimationSettings } from '../../helpers/internal/contexts';
 import {
   createMotionComponent,
   resolvePressableStyle,
@@ -36,6 +23,20 @@ import {
   usePressState,
   type MotionLayer,
 } from '../../helpers/internal/motion';
+import {
+  omitPositionerProps,
+  PopupAnchoredContent,
+  PopupDialogContent,
+  PopupOverlay,
+  PopupPortal,
+  PopupRootProviders,
+  PopupScrollArea,
+  PopupTrigger,
+  usePopupInsets,
+  usePopupState,
+  usePopupSwipeValues,
+} from '../../helpers/internal/popup';
+import { useSignal } from '../../helpers/internal/store';
 import type {
   PressableRef,
   TextRef,
@@ -49,13 +50,10 @@ import {
 } from '../../helpers/internal/utils';
 import * as MenuPrimitives from '../../primitives/menu';
 import * as MenuPrimitivesTypes from '../../primitives/menu/menu.types';
-import { useIsInPortalScope } from '../../primitives/portal/portal';
-import type { BottomSheetRef } from '../bottom-sheet/bottom-sheet.types';
+import type { PopupPositionerOptions } from '../../primitives/popup';
+import * as PopupPrimitives from '../../primitives/popup';
 import { CloseButton } from '../close-button';
-import { useSubMenu } from '../sub-menu';
-import { MenuAnimationProvider, useMenuAnimation } from './menu.animation';
 import {
-  CONTENT_SUBMENU_MOTION,
   DEFAULT_ALIGN_OFFSET,
   DEFAULT_INSETS,
   DEFAULT_OFFSET,
@@ -67,8 +65,7 @@ import type {
   MenuCloseProps,
   MenuContentBackgroundProps,
   MenuContentBottomSheetProps,
-  MenuContentContextValue,
-  MenuContentPopoverProps,
+  MenuContentDialogProps,
   MenuContentProps,
   MenuGroupProps,
   MenuItemDescriptionProps,
@@ -79,32 +76,35 @@ import type {
   MenuOverlayProps,
   MenuPortalProps,
   MenuRootProps,
+  MenuRootRef,
   MenuTriggerProps,
 } from './menu.types';
 
-const AnimatedOverlay = Animated.createAnimatedComponent(
-  MenuPrimitives.Overlay
-);
-
-const AnimatedContent = Animated.createAnimatedComponent(
-  MenuPrimitives.Content
-);
+/** The content's own props, without the groups of the other presentations */
+type MenuContentCardProps = Omit<
+  MenuContentProps,
+  'dialogProps' | 'bottomSheetProps' | 'presentation'
+> & { ref?: Ref<ViewRef> };
 
 /**
- * These parts resolve `className` before Reanimated sees the style, so a
- * change of class between states (`data-ready`, `data-sub-menu-open`,
- * `data-pressed`) runs as a CSS transition.
+ * Items resolve `className` before Reanimated sees the style, so a change
+ * of class between states (`data-pressed`) runs as a CSS transition.
  */
-const MotionContent = createMotionComponent(MenuPrimitives.Content);
-
 const MotionItem = createMotionComponent(MenuPrimitives.ItemView);
 
-const useMenu = MenuPrimitives.useRootContext;
-const useMenuItem = MenuPrimitives.useItemContext;
+/**
+ * The state of the menu this component is in: `isOpen`, `open()`,
+ * `close()`, `toggle()`, and the side its content ended on.
+ */
+const useMenu = usePopupState;
 
-const MenuContentContext = createContext<MenuContentContextValue>({
-  placement: undefined,
-});
+/**
+ * The swipe of the menu's content in the dialog presentation, as shared
+ * values (`progress`, `isDragging`)
+ */
+const useMenuAnimation = usePopupSwipeValues;
+
+const useMenuItem = MenuPrimitives.useItemContext;
 
 /**
  * An item's state as data attributes, shared with its title, description,
@@ -152,162 +152,53 @@ const StyledIndicatorDot = withUniwind(IndicatorDot);
 
 // --------------------------------------------------
 
-const MenuRoot = forwardRef<MenuPrimitivesTypes.RootRef, MenuRootProps>(
-  (
-    {
-      children,
-      isOpen: isOpenProp,
-      isDefaultOpen,
-      onOpenChange: onOpenChangeProp,
-      presentation = 'popover',
-      animation,
-      ...props
-    },
-    ref
-  ) => {
-    const { isAllAnimationsDisabled, progress, isDragging } =
-      usePopupRootAnimation({
-        animation,
-      });
-
-    const animationContextValue = useMemo(
-      () => ({
-        progress,
-        isDragging,
-      }),
-      [progress, isDragging]
-    );
-
-    const animationSettingsContextValue = useMemo(
-      () => ({
-        isAllAnimationsDisabled,
-      }),
-      [isAllAnimationsDisabled]
-    );
-
-    return (
-      <AnimationSettingsProvider value={animationSettingsContextValue}>
-        <MenuAnimationProvider value={animationContextValue}>
-          <MenuPrimitives.Root
-            ref={ref}
-            presentation={presentation}
-            isOpen={isOpenProp}
-            isDefaultOpen={isDefaultOpen}
-            onOpenChange={onOpenChangeProp}
-            {...props}
-          >
-            {children}
-          </MenuPrimitives.Root>
-        </MenuAnimationProvider>
-      </AnimationSettingsProvider>
-    );
-  }
-);
-
-// --------------------------------------------------
-
-const MenuTrigger = forwardRef<
-  MenuPrimitivesTypes.TriggerRef,
-  MenuTriggerProps
->((props, ref) => {
-  const { isOpen, isDisabled: isRootDisabled } = useMenu();
-
-  // The root disables every trigger, as in the primitive
-  const isDisabled = Boolean(props.isDisabled || isRootDisabled);
-
-  return (
-    <MenuPrimitives.Trigger
-      ref={ref}
-      {...props}
-      {...toDataAttributes({ open: isOpen, disabled: isDisabled })}
-    />
-  );
-});
-
-// --------------------------------------------------
-
-const MenuPortal = ({
-  className,
+function MenuRoot({
+  ref,
   children,
-  hostName,
-  fullWindow = false,
+  animation,
   ...props
-}: MenuPortalProps) => {
-  const { presentation } = useMenu();
-  const isInPortalScope = useIsInPortalScope() && hostName === undefined;
-
-  const portalClassName = menuClassNames.portal({ className });
-
-  /**
-   * The bottom sheet presents natively above everything, so it renders in
-   * place: no portal and no overlay layer.
-   */
-  if (presentation === 'bottom-sheet') {
-    return (
-      <MenuPrimitives.Portal hostName={hostName} {...props}>
-        {children}
-      </MenuPrimitives.Portal>
-    );
-  }
-
+}: MenuRootProps & { ref?: Ref<MenuRootRef> }) {
   return (
-    <MenuPrimitives.Portal
-      hostName={hostName}
-      inPlace={isFullWindow(fullWindow)}
-      {...props}
-    >
-      <OverlayLayer fullWindow={fullWindow} isInPortalScope={isInPortalScope}>
-        <View className={portalClassName} pointerEvents="box-none">
-          {children}
-        </View>
-      </OverlayLayer>
-    </MenuPrimitives.Portal>
+    <PopupRootProviders animation={animation}>
+      <PopupPrimitives.Root ref={ref} {...props}>
+        {children}
+      </PopupPrimitives.Root>
+    </PopupRootProviders>
   );
-};
+}
 
 // --------------------------------------------------
 
-const MenuOverlay = forwardRef<
-  MenuPrimitivesTypes.OverlayRef,
-  MenuOverlayProps
->(({ className, style, animation, ...props }, ref) => {
-  const { isOpen, presentation } = useMenu();
-
-  const overlayClassName = menuClassNames.overlay({ className });
-
-  const { rContainerStyle, entering, exiting } = usePopupOverlayAnimation({
-    animation,
+function MenuTrigger({ className, ...props }: MenuTriggerProps) {
+  const triggerClassName = menuClassNames.trigger({
+    isStandalone: !props.render,
+    className,
   });
 
-  // The opacity worklet runs on a view of its own, so the overlay's
-  // className and `style` (an `opacity-*` class, the app's own worklet)
-  // are never overridden
-  const motionStyle = [StyleSheet.absoluteFill, rContainerStyle];
+  return <PopupTrigger className={triggerClassName} {...props} />;
+}
 
-  // The bottom sheet dims the screen natively.
-  if (presentation === 'bottom-sheet') {
-    return null;
-  }
+// --------------------------------------------------
 
-  return (
-    <Animated.View
-      entering={entering}
-      exiting={exiting}
-      style={StyleSheet.absoluteFill}
-      pointerEvents="box-none"
-    >
-      <Animated.View style={motionStyle} pointerEvents="box-none">
-        <AnimatedOverlay
-          ref={ref}
-          className={overlayClassName}
-          style={style}
-          pointerEvents={isOpen ? 'auto' : 'none'}
-          {...props}
-        />
-      </Animated.View>
-    </Animated.View>
-  );
-});
+function MenuPortal({ className, ...props }: MenuPortalProps) {
+  const store = PopupPrimitives.usePopupStore();
+  const presentation = useSignal(store.config, (config) => config.presentation);
+
+  const portalClassName = menuClassNames.portal({
+    isDialog: presentation === 'dialog',
+    className,
+  });
+
+  return <PopupPortal className={portalClassName} {...props} />;
+}
+
+// --------------------------------------------------
+
+function MenuOverlay({ className, ...props }: MenuOverlayProps) {
+  const overlayClassName = menuClassNames.overlay({ className });
+
+  return <PopupOverlay className={overlayClassName} {...props} />;
+}
 
 // --------------------------------------------------
 
@@ -336,276 +227,176 @@ const MenuContentBackground = forwardRef<ViewRef, MenuContentBackgroundProps>(
 
 // --------------------------------------------------
 
-const MenuContentPopover = forwardRef<
-  MenuPrimitivesTypes.ContentRef,
-  MenuContentPopoverProps
->(
-  (
-    {
-      placement = 'bottom',
-      align = 'center',
-      avoidCollisions = true,
-      offset = DEFAULT_OFFSET,
-      alignOffset = DEFAULT_ALIGN_OFFSET,
-      className,
-      children,
-      background,
-      style,
-      animation,
-      ...props
-    },
-    ref
-  ) => {
-    const { contentLayout, isSubMenuOpen, openSubMenuId, closeSubMenu } =
-      useMenu();
-
-    const safeAreaInsets = useSafeAreaInsets();
-    const { height: screenHeight } = useWindowDimensions();
-
-    const isReady = Boolean(contentLayout?.y && contentLayout.y < screenHeight);
-
-    const insets = {
-      top: DEFAULT_INSETS.top + safeAreaInsets.top,
-      bottom: DEFAULT_INSETS.bottom + safeAreaInsets.bottom,
-      left: DEFAULT_INSETS.left + safeAreaInsets.left,
-      right: DEFAULT_INSETS.right + safeAreaInsets.right,
-    };
-
-    const contentClassName = menuClassNames.content({ className });
-
-    /**
-     * The content's `transform` runs the entrance, then the scale behind a
-     * sub-menu. Like CSS, the timing follows the state it moves into: the
-     * entrance's until a sub-menu has opened, the sub-menu spring after.
-     */
-    const [hasOpenedSubMenu, setHasOpenedSubMenu] = useState(false);
-    if (isSubMenuOpen && !hasOpenedSubMenu) {
-      setHasOpenedSubMenu(true);
-    }
-
-    const { motionLayer, isCustomEntering, entering, exiting, fadeExiting } =
-      usePopupPopoverContentMotion({
-        placement,
-        offset,
-        animation,
-        isReady,
-        defaults: hasOpenedSubMenu
-          ? CONTENT_SUBMENU_MOTION
-          : POPOVER_CONTENT_MOTION,
-        base: menuStyleSheet.borderCurve,
-        isEntrance: !hasOpenedSubMenu,
-      });
-
-    /** Closing with a sub-menu open fades the whole menu out at once */
-    const contentExiting = isSubMenuOpen ? fadeExiting : exiting;
-
-    /**
-     * Background layer rendered behind the menu content. `undefined` falls
-     * back to the theme-aware default; `null` removes the layer. The default
-     * layer is suppressed while a sub-menu is open to avoid a stacked
-     * double-blur seam under the sub-menu's own background layer.
-     */
-    const backgroundElement =
-      background === undefined
-        ? !isSubMenuOpen && <MenuContentBackground />
-        : background;
-
-    const subMenuBackdrop = isSubMenuOpen && (
-      <Pressable
-        className="absolute inset-0 z-40"
-        onPress={() => {
-          if (openSubMenuId !== null) {
-            closeSubMenu(openSubMenuId);
-          }
-        }}
-      />
-    );
-
-    // Single-mount path: the content subtree is rendered once and its CSS
-    // entrance runs once it has been measured and positioned (`data-ready`).
-    if (!isCustomEntering) {
-      return (
-        <MenuContentContext value={{ placement }}>
-          {/* The wrapper must fill the portal: Android only dispatches native
-              touches to children inside their parent's bounds, so a
-              zero-height wrapper breaks native scrolling in the content. */}
-          <Animated.View
-            exiting={contentExiting}
-            collapsable={false}
-            style={menuStyleSheet.contentWrapper}
-            pointerEvents="box-none"
-          >
-            <MotionContent
-              ref={ref}
-              placement={placement}
-              align={align}
-              avoidCollisions={avoidCollisions}
-              offset={offset}
-              alignOffset={alignOffset}
-              insets={insets}
-              collapsable={false}
-              pointerEvents={isReady ? undefined : 'none'}
-              className={contentClassName}
-              style={style}
-              motionLayer={motionLayer}
-              {...props}
-              {...toDataAttributes({
-                ready: isReady,
-                subMenuOpen: isSubMenuOpen,
-              })}
-            >
-              {backgroundElement}
-              {children}
-              {subMenuBackdrop}
-            </MotionContent>
-          </Animated.View>
-        </MenuContentContext>
-      );
-    }
-
-    // Fallback path: a custom entering preset was provided, which must fire
-    // on mount, so a hidden probe measures the content before the visible node
-    // mounts and plays it. The preset lives on the wrapper, so it never shares
-    // the content's transform (the scale behind a sub-menu).
-    return (
-      <MenuContentContext value={{ placement }}>
-        {isReady && (
-          <Animated.View
-            entering={entering}
-            exiting={contentExiting}
-            collapsable={false}
-            style={menuStyleSheet.contentWrapper}
-            pointerEvents="box-none"
-          >
-            <MotionContent
-              ref={ref}
-              placement={placement}
-              align={align}
-              avoidCollisions={avoidCollisions}
-              offset={offset}
-              alignOffset={alignOffset}
-              insets={insets}
-              className={contentClassName}
-              style={style}
-              motionLayer={motionLayer}
-              {...props}
-              {...toDataAttributes({
-                ready: true,
-                subMenuOpen: isSubMenuOpen,
-              })}
-            >
-              {backgroundElement}
-              {children}
-              {subMenuBackdrop}
-            </MotionContent>
-          </Animated.View>
-        )}
-        <AnimatedContent
-          placement={placement}
-          accessible={false}
-          accessibilityElementsHidden={true}
-          importantForAccessibility="no"
-          pointerEvents="none"
-          collapsable={false}
-          align={align}
-          avoidCollisions={avoidCollisions}
-          offset={offset}
-          alignOffset={alignOffset}
-          insets={insets}
-          className={cn(contentClassName, 'absolute opacity-0')}
-          style={[menuStyleSheet.borderCurve, style]}
-          {...props}
-        >
-          {children}
-        </AnimatedContent>
-      </MenuContentContext>
-    );
+/**
+ * The list area of a menu card: the items scroll inside it when the card
+ * is limited to the room on screen. With `isScrollable` off the items are
+ * the card's own children.
+ */
+export function MenuScrollArea({
+  isScrollable,
+  children,
+}: {
+  isScrollable: boolean;
+  children: React.ReactNode;
+}) {
+  if (!isScrollable) {
+    return <>{children}</>;
   }
-);
+
+  return <PopupScrollArea>{children}</PopupScrollArea>;
+}
 
 // --------------------------------------------------
 
-const MenuContentBottomSheet = forwardRef<
-  BottomSheetRef,
-  MenuContentBottomSheetProps
->(
-  (
-    {
-      children,
-      presentation: _presentation,
-      contentContainerClassName: contentContainerClassNameProp,
-      ...props
-    },
-    ref
-  ) => {
-    const { isOpen, onOpenChange } = useMenu();
+function MenuContentPopover({
+  ref,
+  placement = 'bottom',
+  align = 'center',
+  offset = DEFAULT_OFFSET,
+  alignOffset = DEFAULT_ALIGN_OFFSET,
+  insets: insetsProp,
+  className,
+  children,
+  background,
+  isScrollable = true,
+  ...props
+}: MenuContentCardProps) {
+  const insets = usePopupInsets(insetsProp, DEFAULT_INSETS);
 
-    const contentContainerClassName = menuClassNames.contentBottomSheet({
-      className: contentContainerClassNameProp,
-    });
+  const contentClassName = menuClassNames.content({ className });
 
-    return (
-      <PopupSheetContent
-        ref={ref}
-        isOpen={isOpen}
-        onOpenChange={onOpenChange}
-        contentContainerClassName={contentContainerClassName}
-        {...props}
-      >
-        {children}
-      </PopupSheetContent>
-    );
-  }
-);
-
-// --------------------------------------------------
-
-const MenuContent = forwardRef<
-  MenuPrimitivesTypes.ContentRef | BottomSheetRef,
-  MenuContentProps
->((props, ref) => {
-  const { presentation: contextPresentation } = useMenu();
-
-  if (__DEV__) {
-    if (props.presentation !== contextPresentation) {
-      throw new Error(
-        `Menu.Content presentation prop ("${props.presentation}") does not match Menu.Root presentation prop ("${contextPresentation}"). They must be the same.`
-      );
-    }
-  }
-
-  if (props.presentation === 'bottom-sheet') {
-    return (
-      <MenuContentBottomSheet
-        ref={ref as React.Ref<BottomSheetRef>}
-        {...(props as MenuContentBottomSheetProps)}
-      />
-    );
-  }
+  /**
+   * Background layer rendered behind the menu content. `undefined` falls
+   * back to the theme-aware default; `null` removes the layer.
+   */
+  const backgroundElement =
+    background === undefined ? <MenuContentBackground /> : background;
 
   return (
-    <MenuContentPopover
-      ref={ref as React.Ref<MenuPrimitivesTypes.ContentRef>}
-      {...(props as MenuContentPopoverProps)}
-    />
+    <PopupAnchoredContent
+      ref={ref}
+      role="menu"
+      placement={placement}
+      align={align}
+      offset={offset}
+      alignOffset={alignOffset}
+      insets={insets}
+      className={contentClassName}
+      base={menuStyleSheet.borderCurve}
+      dimWhenNested
+      {...props}
+    >
+      {backgroundElement}
+      <MenuScrollArea isScrollable={isScrollable}>{children}</MenuScrollArea>
+    </PopupAnchoredContent>
   );
-});
+}
 
 // --------------------------------------------------
 
-const MenuClose = forwardRef<PressableRef, MenuCloseProps>((props, ref) => {
-  const { onPress: onPressProp, ...restProps } = props;
-  const { onOpenChange } = useMenu();
+function MenuContentDialog({
+  className,
+  children,
+  background,
+  isScrollable = true,
+  ...props
+}: Omit<MenuContentCardProps, keyof PopupPositionerOptions> &
+  MenuContentDialogProps) {
+  const contentClassName = menuClassNames.content({ className });
 
-  const onPress = (ev: GestureResponderEvent) => {
-    onOpenChange(false);
+  const backgroundElement =
+    background === undefined ? <MenuContentBackground /> : background;
+
+  return (
+    <PopupDialogContent
+      role="menu"
+      className={contentClassName}
+      base={menuStyleSheet.borderCurve}
+      {...props}
+    >
+      {backgroundElement}
+      <MenuScrollArea isScrollable={isScrollable}>{children}</MenuScrollArea>
+    </PopupDialogContent>
+  );
+}
+
+// --------------------------------------------------
+
+function MenuContentBottomSheet({
+  children,
+  contentContainerClassName: contentContainerClassNameProp,
+  ...props
+}: MenuContentBottomSheetProps & { children?: ReactNode }) {
+  const { isOpen, onOpenChange } = useMenu();
+
+  const contentContainerClassName = menuClassNames.contentBottomSheet({
+    className: contentContainerClassNameProp,
+  });
+
+  return (
+    <PopupSheetContent
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+      contentContainerClassName={contentContainerClassName}
+      {...props}
+    >
+      {children}
+    </PopupSheetContent>
+  );
+}
+
+// --------------------------------------------------
+
+/**
+ * The content, as the presentation set on `Menu` shows it. Its own props
+ * are those of the popover presentation; `dialogProps` and `bottomSheetProps`
+ * hold what only the other two take.
+ */
+function MenuContent({
+  dialogProps,
+  bottomSheetProps,
+  presentation: _presentation,
+  ...props
+}: MenuContentProps & { ref?: Ref<ViewRef> }) {
+  const store = PopupPrimitives.usePopupStore();
+  const presentation = useSignal(store.config, (config) => config.presentation);
+
+  if (presentation === 'bottom-sheet') {
+    return (
+      <MenuContentBottomSheet {...bottomSheetProps}>
+        {props.children}
+      </MenuContentBottomSheet>
+    );
+  }
+
+  if (presentation === 'dialog') {
+    return (
+      <MenuContentDialog {...omitPositionerProps(props)} {...dialogProps} />
+    );
+  }
+
+  return <MenuContentPopover {...props} />;
+}
+
+// --------------------------------------------------
+
+function MenuClose({
+  ref,
+  onPress: onPressProp,
+  ...props
+}: MenuCloseProps & { ref?: Ref<PressableRef> }) {
+  const store = PopupPrimitives.usePopupStore();
+
+  const onPress = (event: GestureResponderEvent) => {
+    // From a sub-menu card too, the whole menu closes
+    store.root.close();
     if (typeof onPressProp === 'function') {
-      onPressProp(ev);
+      onPressProp(event);
     }
   };
 
-  return <CloseButton ref={ref} onPress={onPress} {...restProps} />;
-});
+  return <CloseButton ref={ref} onPress={onPress} {...props} />;
+}
 
 // --------------------------------------------------
 
@@ -644,12 +435,6 @@ const MenuItemComponent = ({
   onPressOut,
   ...props
 }: MenuItemProps) => {
-  const { isSubMenuOpen } = useMenu();
-  const subMenuContext = useSubMenu();
-  const isInsideSubMenu = subMenuContext !== undefined;
-
-  const isOutsideSubMenuOnOpen = isSubMenuOpen && !isInsideSubMenu;
-
   const isAllAnimationsDisabled =
     useAnimationSettings()?.isAllAnimationsDisabled ?? false;
 
@@ -658,11 +443,8 @@ const MenuItemComponent = ({
     onPressOut,
   });
 
-  // Items inside a sub-menu don't scale: the sub-menu is already lifted
   const itemClassName = menuClassNames.item({
     variant,
-    hasPressScale: !isInsideSubMenu,
-    isOutsideSubMenuOnOpen,
     className,
   });
 
@@ -838,17 +620,19 @@ MenuItemIndicator.displayName = DISPLAY_NAME.ITEM_INDICATOR;
 /**
  * Compound Menu component with sub-components
  *
- * @component Menu - Main container that manages open/close state, positioning,
- * and provides context to child components.
+ * @component Menu - Main container that manages open/close state, sets the
+ * `presentation` and provides context to child components. Placement is on
+ * `Menu.Content`.
  *
  * @component Menu.Trigger - Clickable element that toggles the menu visibility.
  *
  * @component Menu.Portal - Renders menu content in a portal layer above other content.
  *
- * @component Menu.Overlay - Optional background overlay to capture outside clicks.
+ * @component Menu.Overlay - Optional backdrop, visual only: the menu closes on an
+ * outside press with or without it.
  *
- * @component Menu.Content - Container for menu content with two presentation modes:
- * default floating popover with positioning and collision detection, or bottom sheet modal.
+ * @component Menu.Content - The menu card, in one of three presentations: anchored to
+ * the trigger (kept on screen and above the keyboard), a centered dialog, or a bottom sheet.
  *
  * @component Menu.ContentBackground - Absolute-fill background container behind
  * the menu content. With no children, the active library theme decides the content

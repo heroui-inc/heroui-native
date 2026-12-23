@@ -5,6 +5,7 @@ import { colorKit, Select, useThemeColor } from 'heroui-native';
 import {
   FlatList,
   Platform,
+  Pressable,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -76,7 +77,7 @@ export const UsageVariantsSelect = ({
       defaultValue={firstVariant ? toSelectOption(firstVariant) : undefined}
     >
       <Select.Trigger
-        variant="unstyled"
+        render={<Pressable />}
         isDisabled={data.length === 1}
         hitSlop={12}
         onPress={() => {

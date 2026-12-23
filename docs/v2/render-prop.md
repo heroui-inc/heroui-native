@@ -15,11 +15,11 @@ In v2, `asChild` is gone. The parts whose element you might replace take `render
 ## What changed
 
 - `asChild` is removed from every part.
-- `render` is on pressables, containers and `Avatar.Image` (see [Which parts take `render`](#which-parts-take-render)). That includes parts that could not take `asChild` before: `Button`, `Chip`, `ListGroup.Item`, `Dialog.Overlay`, `Dialog.Content`, `Popover.Overlay`, `Menu.Group`, `RadioGroup`, `TagGroup`, `TagGroup.Item`, `TagGroup.ItemRemoveButton`.
+- `render` is on pressables, containers and `Avatar.Image` (see [Which parts take `render`](#which-parts-take-render)). That includes parts that could not take `asChild` before: `Button`, `Chip`, `ListGroup.Item`, `Dialog.Content`, `Menu.Group`, `RadioGroup`, `TagGroup`, `TagGroup.Item`, `TagGroup.ItemRemoveButton`.
 - Text parts and decoration no longer take either prop: they always render their own element.
 - `render` takes an element or a function.
 - The children are written on the part, not inside the element given to `render`.
-- A part keeps its own layers. `Surface` and `Select.Trigger` keep their background layer, `Button` keeps its background, highlight and ripple, and `Avatar.Image` keeps `data-loaded` and its fade with an image of your own.
+- A part keeps its own layers. `Surface` keeps its background layer, `Select.Trigger` keeps a `background` you give it (with `render` it has no form field look and so no default layer), `Button` keeps its background, highlight and ripple, and `Avatar.Image` keeps `data-loaded` and its fade with an image of your own.
 - `mergeProps` and the types `RenderProp`, `RenderFunction` and `RenderState` are exported from `heroui-native`.
 
 ## Why
@@ -32,36 +32,36 @@ With `asChild`, the child was both the element to render and the content. A part
 
 A part takes `render` when you would replace the element itself, not just restyle it or change its content: pressables, the containers that had `asChild`, and `Avatar.Image`.
 
-| Component           | Parts that take `render`                                                                  |
-| ------------------- | ----------------------------------------------------------------------------------------- |
-| `Accordion`         | root, `Content`, `Item`, `Trigger`                                                        |
-| `Alert`             | root, `Content`                                                                           |
-| `Avatar`            | root, `Fallback`, `Image`                                                                 |
-| `BottomSheet`       | `Close`                                                                                   |
-| `Button`            | root                                                                                      |
-| `Card`              | root                                                                                      |
-| `Checkbox`          | root                                                                                      |
-| `Chip`              | root                                                                                      |
-| `CloseButton`       | root                                                                                      |
-| `Dialog`            | root, `Close`, `Content`, `Overlay`, `Trigger`                                            |
-| `InputOTP`          | `Group`, `Slot`                                                                           |
-| `Label`             | root                                                                                      |
-| `LinkButton`        | root                                                                                      |
-| `ListGroup`         | `Item`                                                                                    |
-| `Menu`              | root, `Close`, `Content` (popover presentation), `Group`, `Item`, `Overlay`, `Trigger`    |
-| `Popover`           | root, `Close`, `Content` (popover presentation), `Overlay`, `Trigger`                     |
-| `PressableFeedback` | root                                                                                      |
-| `Radio`             | root                                                                                      |
-| `RadioGroup`        | root, `Item`                                                                              |
-| `SearchField`       | `ClearButton`                                                                             |
-| `Select`            | root, `Close`, `Content` (popover and dialog presentations), `Item`, `Overlay`, `Trigger` |
-| `Slider`            | root                                                                                      |
-| `SubMenu`           | root, `Content`, `Trigger`                                                                |
-| `Surface`           | root                                                                                      |
-| `Switch`            | root                                                                                      |
-| `Tabs`              | root, `Content`, `List`, `Trigger`                                                        |
-| `TagGroup`          | root, `Item`, `ItemRemoveButton`                                                          |
-| `Toast`             | root, `Action`, `Close`                                                                   |
+| Component           | Parts that take `render`                                                                |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| `Accordion`         | root, `Content`, `Item`, `Trigger`                                                      |
+| `Alert`             | root, `Content`                                                                         |
+| `Avatar`            | root, `Fallback`, `Image`                                                               |
+| `BottomSheet`       | `Close`                                                                                 |
+| `Button`            | root                                                                                    |
+| `Card`              | root                                                                                    |
+| `Checkbox`          | root                                                                                    |
+| `Chip`              | root                                                                                    |
+| `CloseButton`       | root                                                                                    |
+| `Dialog`            | root, `Close`, `Content`, `Trigger`                                                     |
+| `InputOTP`          | `Group`, `Slot`                                                                         |
+| `Label`             | root                                                                                    |
+| `LinkButton`        | root                                                                                    |
+| `ListGroup`         | `Item`                                                                                  |
+| `Menu`              | root, `Close`, `Content` (popover and dialog presentations), `Group`, `Item`, `Trigger` |
+| `Popover`           | root, `Close`, `Content` (popover and dialog presentations), `Trigger`                  |
+| `PressableFeedback` | root                                                                                    |
+| `Radio`             | root                                                                                    |
+| `RadioGroup`        | root, `Item`                                                                            |
+| `SearchField`       | `ClearButton`                                                                           |
+| `Select`            | root, `Close`, `Content` (popover and dialog presentations), `Item`, `Trigger`          |
+| `Slider`            | root                                                                                    |
+| `SubMenu`           | root, `Content`, `Trigger`                                                              |
+| `Surface`           | root                                                                                    |
+| `Switch`            | root                                                                                    |
+| `Tabs`              | root, `Content`, `List`, `Trigger`                                                      |
+| `TagGroup`          | root, `Item`, `ItemRemoveButton`                                                        |
+| `Toast`             | root, `Action`, `Close`                                                                 |
 
 What does not take it, and what to use instead:
 
@@ -119,7 +119,7 @@ import { mergeProps } from 'heroui-native';
 
 ## State
 
-The second argument of a render function is the part's state. It is read from the part's [data attributes](./data-attributes.md), so the names match: `data-open` is `isOpen`, `data-sub-menu-open` is `isSubMenuOpen`. A flag the part does not carry is `undefined`; the [table of attributes by component](./data-attributes.md#attributes-by-component) lists what each part has.
+The second argument of a render function is the part's state. It is read from the part's [data attributes](./data-attributes.md), so the names match: `data-open` is `isOpen`, `data-nested-open` is `isNestedOpen`. A flag the part does not carry is `undefined`; the [table of attributes by component](./data-attributes.md#attributes-by-component) lists what each part has.
 
 ```tsx
 <Tabs.Trigger

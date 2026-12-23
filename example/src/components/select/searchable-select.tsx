@@ -1,22 +1,16 @@
 import { useLingui } from '@lingui/react/macro';
 import {
+  cn,
   Select,
   Separator,
-  useSelectAnimation,
+  useSelect,
   useThemeColor,
-  type SelectTriggerRef,
+  type SelectRootRef,
 } from 'heroui-native';
 import React, { useRef, useState, type FC } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { KeyboardController } from 'react-native-keyboard-controller';
-import Animated, {
-  interpolate,
-  useAnimatedStyle,
-} from 'react-native-reanimated';
-import { withUniwind } from 'uniwind';
 import { AppText } from '../app-text';
-
-const StyleAnimatedView = withUniwind(Animated.View);
 
 type SelectOption = {
   value: string;
@@ -34,20 +28,19 @@ const US_STATES: SelectOption[] = [
 ];
 /* eslint-enable lingui/no-unlocalized-strings */
 
-const AnimatedTextInputBorder: FC = () => {
-  const { progress } = useSelectAnimation();
-
-  const rContainerStyle = useAnimatedStyle(() => {
-    const opacity = interpolate(progress.value, [0, 1, 2], [0, 1, 0]);
-    return {
-      opacity,
-    };
-  });
+/**
+ * The ring around the search field while the list is open
+ */
+const TextInputBorder: FC = () => {
+  const { isOpen } = useSelect();
 
   return (
-    <StyleAnimatedView
-      style={[rContainerStyle, styles.focusRing]}
-      className="absolute -inset-1 border-2 border-accent rounded-[19px] pointer-events-none"
+    <View
+      style={styles.focusRing}
+      className={cn(
+        'absolute -inset-1 border-2 border-accent rounded-[19px] pointer-events-none',
+        isOpen ? 'opacity-100' : 'opacity-0'
+      )}
     />
   );
 };
@@ -60,10 +53,11 @@ export function SearchableSelect() {
 
   const themeColorMuted = useThemeColor('muted');
 
-  const triggerRef = useRef<SelectTriggerRef>(null);
+  const selectRef = useRef<SelectRootRef>(null);
 
   return (
     <Select
+      ref={selectRef}
       value={value}
       onValueChange={(newValue) => {
         setValue(newValue);
@@ -71,8 +65,8 @@ export function SearchableSelect() {
       }}
       defaultValue={US_STATES[1]}
     >
-      <Select.Trigger ref={triggerRef}>
-        <AnimatedTextInputBorder />
+      <Select.Trigger>
+        <TextInputBorder />
         <TextInput
           value={isFocused ? searchQuery : searchQuery || value?.label}
           onChangeText={setSearchQuery}
@@ -85,21 +79,18 @@ export function SearchableSelect() {
           className="w-[256px] h-12 px-3 rounded-2xl flex-row items-center bg-surface text-foreground text-base/5 shadow-md shadow-black/5 rtl:text-right"
           onFocus={() => {
             setIsFocused(true);
-            triggerRef.current?.open();
+            selectRef.current?.open();
           }}
           onBlur={() => {
             setIsFocused(false);
-            triggerRef.current?.close();
+            selectRef.current?.close();
           }}
           selectionColor={isFocused ? themeColorMuted : 'transparent'}
         />
       </Select.Trigger>
       <Select.Portal>
-        <Select.Overlay
-          className="bg-transparent"
-          onPress={() => KeyboardController.dismiss()}
-        />
-        <Select.Content presentation="popover" width="trigger">
+        <Select.Overlay className="bg-transparent" />
+        <Select.Content width="trigger">
           {US_STATES.filter((state) =>
             state.label.toLowerCase().includes(searchQuery.toLowerCase())
           ).map((state, index, filteredArray) => (

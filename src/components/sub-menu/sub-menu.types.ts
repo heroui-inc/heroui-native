@@ -3,266 +3,189 @@ import type { ViewProps } from 'react-native';
 import type {
   Motion,
   MotionAnimation,
+  MotionDisableAllAnimation,
   MotionPressableStyle,
-  MotionRootAnimation,
   MotionStyle,
 } from '../../helpers/internal/motion';
-import type * as SubMenuPrimitivesTypes from '../../primitives/sub-menu/sub-menu.types';
+import type {
+  PopupPresenceAnimation,
+  PopupState,
+} from '../../helpers/internal/popup';
+import type {
+  RenderablePressableProps,
+  RenderableViewProps,
+  ViewRef,
+} from '../../helpers/internal/types';
+import type {
+  PopupRootProps,
+  PopupRootRef,
+  PopupTriggerRef,
+} from '../../primitives/popup';
 
 /**
- * Props for the SubMenu.Background sub-component.
- * Absolute-fill container behind the open sub-menu surface. It paints the
- * sub-menu surface coat (`--color-overlay`) and, when no `children` are
- * given, the active library theme decides the layer above it (e.g. a
- * frosted-glass blur layer when the theme is `glass`).
+ * SubMenu Background component props
  */
 export type SubMenuBackgroundProps = ViewProps & {
-  /** Additional CSS classes */
+  /**
+   * Additional CSS classes for the background
+   */
   className?: string;
 };
 
 /**
- * What the root animates with tuned timing as it expands over the menu: its
- * height and the margins and padding it gains while open. Every other
- * visual property (its outline and shadow) animates on the base timing.
+ * SubMenu Root component props. A sub-menu is a popup of its own: its
+ * content opens as a card on top of the menu it belongs to.
  */
-export type SubMenuRootChannel =
-  | 'height'
-  | 'marginTop'
-  | 'marginBottom'
-  | 'marginLeft'
-  | 'marginRight'
-  | 'paddingLeft'
-  | 'paddingRight'
-  | 'paddingTop';
-
-/**
- * Motion of the sub-menu root: its expansion over the menu when it opens
- * and its collapse back to the trigger row.
- * - `undefined`: default motion: a 355 ms spring with a hint of bounce
- * - `false`: it opens and closes at once
- * - `'disable-all'`: no motion for the sub-menu and its parts
- * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
- *   spring) for the expansion and every other animated property, plus
- *   per-property timings
- *
- * The open look (the margins over the menu edges, the padding around the
- * content) is a `data-[open=true]` class on the root, see `className`.
- *
- * @default { height, margins, padding: { duration: 355, bounce: 0.06 } }
- *
- * @example
- * <SubMenu animation={{ duration: 300, bounce: 0.2 }} />
- */
-export type SubMenuRootAnimation = MotionRootAnimation<{
-  /** SubMenu: the expansion to the content height; the margins and paddings around it move with it */
-  height?: Motion | boolean;
-}>;
-
 export interface SubMenuRootProps
-  extends Omit<SubMenuPrimitivesTypes.RootProps, 'style'> {
-  /** The sub-menu content (trigger, content, and other menu items) */
+  extends Omit<
+    PopupRootProps,
+    'presentation' | 'outsideClosesRoot' | 'isDismissable'
+  > {
   children?: ReactNode;
   /**
-   * Classes for the expanding container. It carries `data-open`; its open
-   * look (margins over the menu edges, padding around the content, outline
-   * and shadow) is a `data-open` rule, so `data-[open=true]:*` classes
-   * restyle it and animate.
+   * `'disable-all'` turns motion off for the sub-menu and every part
+   * inside it
    */
-  className?: string;
-  /** Raw override: wins over className and the container's own motion */
-  style?: MotionStyle;
-  /**
-   * Background layer rendered behind the open sub-menu surface. It carries
-   * the sub-menu surface itself, so the collapsed trigger row keeps the menu
-   * surface it sits on.
-   * - `undefined` (default): renders `SubMenu.Background` while the sub-menu
-   *   is open (faded out on close), whose content above the surface coat is
-   *   decided by the active library theme
-   * - custom node: replaces the default layer entirely, mount and exit
-   *   transition included (wrap content in `SubMenu.Background` to keep the
-   *   absolute-fill, surface coat, and clipping)
-   * - `null`: removes the background layer
-   */
-  background?: ReactNode;
-  /** How the sub-menu expands and collapses, see {@link SubMenuRootAnimation} */
-  animation?: SubMenuRootAnimation;
+  animation?: MotionDisableAllAnimation;
 }
 
 /**
- * Motion of the trigger between states.
- * - `undefined`: default motion: its dim while another sub-menu is open,
- *   and any state class you add, animate on the base timing (200 ms,
- *   `ease-out`)
- * - `false`: the trigger changes at once
- * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
- *   spring) for every animated property, plus per-property timings
- *
- * @example
- * <SubMenu.Trigger animation={{ opacity: { duration: 120 } }} />
+ * Motion of the trigger row's own state changes (its pressed look)
  */
 export type SubMenuTriggerAnimation = MotionAnimation;
 
 /**
- * Props for the SubMenu Trigger component.
- * Renders as a styled menu item with a chevron indicator.
+ * SubMenu Trigger component props. The trigger is a menu row that opens
+ * the sub-menu's card; the card repeats it as its header. It carries
+ * `data-open`, `data-pressed` and `data-disabled`.
  */
 export interface SubMenuTriggerProps
-  extends Omit<SubMenuPrimitivesTypes.TriggerProps, 'style'> {
+  extends Omit<RenderablePressableProps, 'disabled' | 'style'> {
   /**
-   * Classes for the trigger. It carries `data-open`, `data-pressed` and
-   * `data-disabled` (its own `isDisabled` or the sub-menu's); its indicator
-   * carries them too. The disabled look is a `data-disabled` rule.
-   *
-   * @example
-   * <SubMenu.Trigger className="rounded-2xl data-[pressed=true]:bg-default" />
+   * Text of the row, for screen readers
    */
+  textValue?: string;
+  /**
+   * Whether the trigger is disabled
+   * @default false
+   */
+  isDisabled?: boolean;
+  /** Ref to the row; it also has `open()` and `close()` */
+  ref?: React.Ref<SubMenuTriggerRef>;
+  /** Additional CSS classes for the row */
   className?: string;
-  /**
-   * Raw override: wins over className and the trigger's own motion. A
-   * function of the pressed state is supported.
-   */
+  /** Style of the row: an object, or a function of the pressed state */
   style?: MotionPressableStyle;
-  /** How the trigger moves between states, see {@link SubMenuTriggerAnimation} */
+  /** Motion of the row's own state changes */
   animation?: SubMenuTriggerAnimation;
-  /** The trigger content (title, icons, etc.) */
   children?: ReactNode;
 }
 
 /**
- * Icon configuration for the SubMenu trigger indicator
+ * Icon props of the trigger indicator's default chevron
  */
 export interface SubMenuTriggerIndicatorIconProps {
   /**
-   * Size of the icon
+   * Size of the icon. Wins over a `size-*` class in `className`
    * @default 16
    */
   size?: number;
   /**
-   * Color of the icon; wins over `colorClassName`
+   * Color of the icon. Wins over `colorClassName`
    */
   color?: string;
   /**
-   * Classes for the icon's color: an `accent-*` class becomes its color
-   * (`accent-foreground`). The icon carries its trigger's `data-open`,
-   * `data-pressed` and `data-disabled`, so a state class works too:
-   * `data-[open=true]:accent-foreground`.
+   * Class that sets the icon's color: an `accent-*` class becomes the
+   * color
    * @default 'accent-muted'
    */
   colorClassName?: string;
   /**
-   * Classes for the icon's size: `size-*` (or `w-*` / `h-*`) sets it, and
-   * `size` wins. Matched against the same data attributes as
-   * `colorClassName` (`data-[pressed=true]:size-5`).
+   * Classes of the icon: `size-*` sizes it
    */
   className?: string;
 }
 
-/**
- * What the trigger indicator animates with tuned timing: the default
- * chevron's turn (`transform`).
- */
+/** What the trigger indicator animates with tuned timing */
 export type SubMenuTriggerIndicatorChannel = 'transform';
 
 /**
- * Motion of the trigger indicator: the default chevron's turn when the
- * sub-menu opens and closes (`data-open`), and every other change you style
- * on it.
- * - `undefined`: default motion: a spring of 395 ms with a little damping
- * - `false`: the indicator changes at once
- * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
- *   spring) for every animated property, plus per-property timings
- *
+ * Motion of the trigger indicator: the chevron's turn.
  * @default { transform: { duration: 395, bounce: -0.1 } }
  */
 export type SubMenuTriggerIndicatorAnimation = MotionAnimation<{
-  /** SubMenu.TriggerIndicator: the chevron turn */
   transform?: Motion | false;
 }>;
 
 /**
- * Props for the SubMenu.TriggerIndicator component.
- * Renders an animated indicator (default: chevron-right icon)
- * that rotates when the submenu opens/closes.
+ * SubMenu TriggerIndicator component props
  */
 export interface SubMenuTriggerIndicatorProps extends Omit<ViewProps, 'style'> {
   /**
-   * Custom indicator content. When provided, replaces the default chevron
-   * icon; it doesn't turn unless a class of its own does.
+   * Custom indicator, in place of the default chevron
    */
   children?: ReactNode;
-  /**
-   * Classes for the indicator. It carries its trigger's `data-open`,
-   * `data-pressed` and `data-disabled`; the default chevron turns with
-   * `data-[open=true]:rotate-90`, so a rotate class replaces it.
-   */
   className?: string;
-  /** Raw override: wins over className and the indicator's own motion */
   style?: MotionStyle;
-  /**
-   * Icon configuration for the default chevron
-   */
   iconProps?: SubMenuTriggerIndicatorIconProps;
-  /** How the indicator moves, see {@link SubMenuTriggerIndicatorAnimation} */
   animation?: SubMenuTriggerIndicatorAnimation;
 }
 
 /**
- * Props for the SubMenu Content component.
- * Renders inline content when the submenu is open.
+ * Motion of the sub-menu card, see {@link PopupPresenceAnimation}
+ */
+export type SubMenuContentAnimation = PopupPresenceAnimation;
+
+/**
+ * SubMenu Content component props: the card that opens over the menu.
  */
 export interface SubMenuContentProps
-  extends Omit<SubMenuPrimitivesTypes.ContentProps, 'forceMount' | 'style'> {
-  /**
-   * Classes for the content. It carries `data-open`; it fades in and out on
-   * it, so a `data-[open=*]:*` class restyles either look.
-   */
+  extends Omit<RenderableViewProps, 'style'> {
+  ref?: React.Ref<ViewRef>;
+  /** Additional CSS classes for the card */
   className?: string;
-  /** Raw override: wins over className and the content's own motion */
-  style?: MotionPressableStyle;
-  /** How the content fades, see {@link SubMenuContentAnimation} */
+  /** Style of the card */
+  style?: MotionStyle;
+  /**
+   * Motion of the card's entrance and exit. The card carries `data-open`:
+   * `data-[open=false]:` classes are its hidden look.
+   */
   animation?: SubMenuContentAnimation;
-  /** The submenu items */
+  /**
+   * Background layer rendered behind the card. Defaults to
+   * `<SubMenu.Background />`, which follows the library theme; `null`
+   * removes it.
+   */
+  background?: ReactNode;
+  /**
+   * The card's first row, which goes back to the menu behind when pressed.
+   * Defaults to the children of `SubMenu.Trigger`; `null` removes it.
+   */
+  header?: ReactNode;
+  /**
+   * Whether the items scroll inside the card when it is limited to the
+   * room on screen
+   * @default true
+   */
+  isScrollable?: boolean;
+  /**
+   * What screen readers call the area around the card that closes the
+   * menu
+   * @default 'Dismiss'
+   */
+  dismissLabel?: string;
   children?: ReactNode;
 }
 
 /**
- * What the content animates with tuned timing: its fade (`opacity`).
+ * Return type for the useSubMenu hook
  */
-export type SubMenuContentChannel = 'opacity';
+export type UseSubMenuReturn = PopupState;
 
 /**
- * Motion of the content: its fade as the sub-menu opens and closes.
- * - `undefined`: default motion: 150 ms
- * - `false`: it shows and hides at once
- * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
- *   spring) for every animated property, plus per-property timings
- *
- * @default { opacity: { duration: 150 } }
+ * Ref of `SubMenu`: its view, with `open()`, `close()`, `toggle()` and
+ * `isOpen()` to control the sub-menu's card from outside its tree
  */
-export type SubMenuContentAnimation = MotionAnimation<{
-  /** SubMenu.Content: the rows fading in and out */
-  opacity?: Motion | false;
-}>;
-
-/**
- * Context value for the sub-menu's measurements: the heights the root
- * expands to.
- */
-export interface SubMenuMeasurementsContextValue {
-  /** Measured height of the trigger element (pixels), `0` until laid out */
-  triggerHeight: number;
-  /** Measured height of the content element (pixels), `0` until laid out */
-  contentHeight: number;
-  /** Stores the trigger's measured height */
-  setTriggerHeight: (height: number) => void;
-  /** Stores the content's measured height */
-  setContentHeight: (height: number) => void;
-}
-
-export type {
-  ISubMenuContext,
-  ContentRef as SubMenuContentRef,
-  RootRef as SubMenuRootRef,
-  TriggerRef as SubMenuTriggerRef,
-} from '../../primitives/sub-menu/sub-menu.types';
+export type SubMenuRootRef = PopupRootRef;
+export type SubMenuTriggerRef = PopupTriggerRef;
+export type SubMenuContentRef = ViewRef;

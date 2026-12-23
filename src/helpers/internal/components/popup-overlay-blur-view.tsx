@@ -29,7 +29,8 @@ const TINT_DARK = 'dark';
 
 export interface PopupOverlayBlurProps {
   /**
-   * Popup animation progress shared value (0=idle, 1=open, 2=close).
+   * The swipe of the dialog presentation: `1` while the content rests
+   * open, toward `2` as it is swiped away, toward `0` as it is dragged up.
    * When omitted, the blur stays at max intensity and the overlay's
    * entering/exiting animations fade the layer instead.
    */
@@ -54,8 +55,8 @@ export interface PopupOverlayBlurProps {
  * gesture release animation is running. Renders nothing when expo-blur is
  * not installed.
  *
- * @note The layer is never hit-testable: the overlay pressable is rendered
- * above it and owns press handling, including its own `pointerEvents` gating.
+ * @note The layer is never hit-testable: the popup's layer owns the
+ * outside press.
  * A hit-testable full-screen blur layer would block the UI behind it.
  */
 export const PopupOverlayBlurView: FC<PopupOverlayBlurProps> = ({

@@ -48,7 +48,6 @@ const BasicUsageContent = () => {
             <Menu.Portal>
               <Menu.Overlay />
               <Menu.Content
-                presentation={isBottomSheet ? 'bottom-sheet' : 'popover'}
                 className={!isBottomSheet && height < 400 ? 'py-1' : undefined}
                 width={isBottomSheet ? undefined : 260}
               >
@@ -141,7 +140,6 @@ const SectionsContent = () => {
             <Menu.Portal>
               <Menu.Overlay />
               <Menu.Content
-                presentation="popover"
                 width={250}
                 className={height < 400 ? 'py-1' : undefined}
               >
@@ -223,7 +221,7 @@ const PlacementsContent = () => {
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
-            <Menu.Content presentation="popover" placement="bottom" width={220}>
+            <Menu.Content placement="bottom" width={220}>
               <View className="flex-row items-center gap-3 px-3 py-2">
                 {/* eslint-disable-next-line lingui/no-unlocalized-strings -- Sample person name. */}
                 <Avatar size="sm" alt="Emily Chen">
@@ -270,11 +268,7 @@ const PlacementsContent = () => {
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Overlay />
-              <Menu.Content
-                presentation="popover"
-                placement="right"
-                width={180}
-              >
+              <Menu.Content placement="right" width={180}>
                 <Menu.Label className="mb-1">{t`Appearance`}</Menu.Label>
                 <Menu.Group
                   selectionMode="single"
@@ -311,12 +305,7 @@ const PlacementsContent = () => {
             </Menu.Trigger>
             <Menu.Portal>
               <Menu.Overlay />
-              <Menu.Content
-                presentation="popover"
-                placement="left"
-                width={300}
-                className="gap-2"
-              >
+              <Menu.Content placement="left" width={300} className="gap-2">
                 <Menu.Label>{t`Browse`}</Menu.Label>
                 <Menu.Item>
                   <AppText className="text-xl">🎵</AppText>
@@ -385,7 +374,7 @@ const PlacementsContent = () => {
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
-            <Menu.Content presentation="popover" placement="top" width={220}>
+            <Menu.Content placement="top" width={220}>
               <Menu.Item className="data-[pressed=true]:bg-transparent">
                 <Menu.ItemTitle>{t`Mark all as read`}</Menu.ItemTitle>
               </Menu.Item>
@@ -443,14 +432,14 @@ const SubMenuExampleContent = () => {
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
-            <Menu.Content presentation="popover" width={240}>
+            <Menu.Content width={240}>
               <Menu.Item>
                 <SquarePlusIcon size={16} colorClassName="accent-muted" />
                 <Menu.ItemTitle>{t`New Space`}</Menu.ItemTitle>
               </Menu.Item>
               <Separator
                 variant="thick"
-                className="-mx-[6px] mt-1 opacity-25"
+                className="-mx-[6px] my-1 opacity-25"
               />
               <SubMenu>
                 <SubMenu.Trigger textValue={t`Focus`}>
@@ -476,7 +465,7 @@ const SubMenuExampleContent = () => {
               </SubMenu>
               <Separator
                 variant="thick"
-                className="-mx-[6px] mb-1 opacity-25"
+                className="-mx-[6px] my-1 opacity-25"
               />
               <Menu.Item>
                 <PencilIcon size={16} colorClassName="accent-muted" />
@@ -509,13 +498,91 @@ const SubMenuExampleContent = () => {
 
 // ------------------------------------------------------------------------------
 
+/** The label of a sub-menu row, next to its chevron */
+const SubMenuTitle = ({ children }: { children: string }) => (
+  <AppText className="flex-1 text-base font-medium text-foreground text-left">
+    {children}
+  </AppText>
+);
+
+/**
+ * Three levels: the menu, then Share, then Export inside it. Each sub-menu
+ * opens as a card over the one it came from.
+ */
+const NestedSubMenusContent = () => {
+  const { t } = useLingui();
+
+  return (
+    <View className="flex-1 px-5">
+      <View className="h-1/2 items-center justify-center ">
+        <Menu>
+          <Menu.Trigger render={<Button variant="secondary" />}>
+            {t`File Menu`}
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Overlay />
+            <Menu.Content width={240}>
+              <Menu.Item>
+                <SquarePlusIcon size={16} colorClassName="accent-muted" />
+                <Menu.ItemTitle>{t`New File`}</Menu.ItemTitle>
+              </Menu.Item>
+              <Menu.Item>
+                <PencilIcon size={16} colorClassName="accent-muted" />
+                <Menu.ItemTitle>{t`Rename`}</Menu.ItemTitle>
+              </Menu.Item>
+              <SubMenu>
+                <SubMenu.Trigger textValue={t`Share`}>
+                  <SubMenu.TriggerIndicator />
+                  <SubMenuTitle>{t`Share`}</SubMenuTitle>
+                </SubMenu.Trigger>
+                <SubMenu.Content>
+                  <Menu.Item>
+                    <CopyIcon size={16} colorClassName="accent-muted" />
+                    <Menu.ItemTitle>{t`Copy Link`}</Menu.ItemTitle>
+                  </Menu.Item>
+                  <Menu.Item>
+                    <PersonIcon size={16} colorClassName="accent-muted" />
+                    <Menu.ItemTitle>{t`Invite People`}</Menu.ItemTitle>
+                  </Menu.Item>
+                  <SubMenu>
+                    <SubMenu.Trigger textValue={t`Export`}>
+                      <SubMenu.TriggerIndicator />
+                      <SubMenuTitle>{t`Export`}</SubMenuTitle>
+                    </SubMenu.Trigger>
+                    <SubMenu.Content>
+                      <Menu.Item>
+                        <GlobeIcon size={16} colorClassName="accent-muted" />
+                        <Menu.ItemTitle>{t`Web Page`}</Menu.ItemTitle>
+                      </Menu.Item>
+                      <Menu.Item>
+                        <LockIcon size={16} colorClassName="accent-muted" />
+                        <Menu.ItemTitle>{t`Protected PDF`}</Menu.ItemTitle>
+                      </Menu.Item>
+                      <Menu.Item>
+                        <PaletteIcon size={16} colorClassName="accent-muted" />
+                        <Menu.ItemTitle>{t`Image`}</Menu.ItemTitle>
+                      </Menu.Item>
+                    </SubMenu.Content>
+                  </SubMenu>
+                </SubMenu.Content>
+              </SubMenu>
+              <Separator className="mx-2 my-1 opacity-75" />
+              <Menu.Item variant="danger">
+                <TrashIcon size={16} colorClassName="accent-danger" />
+                <Menu.ItemTitle>{t`Delete`}</Menu.ItemTitle>
+              </Menu.Item>
+            </Menu.Content>
+          </Menu.Portal>
+        </Menu>
+      </View>
+    </View>
+  );
+};
+
+// ------------------------------------------------------------------------------
+
 const SubMenuGroupsContent = () => {
   const { t } = useLingui();
-  const { width, height } = useWindowDimensions();
-  // The expanded submenu extends below its trigger. On short screens,
-  // put the groups side by side so the last option stays reachable.
-  const sideBySide = height < 520 && width >= 480;
-
   const [notifyChannels, setNotifyChannels] = useState<string[]>([
     'email',
     'push',
@@ -531,11 +598,7 @@ const SubMenuGroupsContent = () => {
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
-            <Menu.Content
-              presentation="popover"
-              placement={sideBySide ? 'top' : 'bottom'}
-              width={sideBySide ? 400 : 260}
-            >
+            <Menu.Content width={260}>
               <Menu.Item>
                 <PersonIcon size={16} colorClassName="accent-muted" />
                 <Menu.ItemTitle>{t`Account`}</Menu.ItemTitle>
@@ -546,7 +609,7 @@ const SubMenuGroupsContent = () => {
               </Menu.Item>
               <Separator
                 variant="thick"
-                className="-mx-[6px] mt-1 opacity-25"
+                className="-mx-[6px] my-1 opacity-25"
               />
               <SubMenu>
                 <SubMenu.Trigger textValue={t`Notifications`}>
@@ -556,15 +619,12 @@ const SubMenuGroupsContent = () => {
                   </AppText>
                   <SubMenu.TriggerIndicator />
                 </SubMenu.Trigger>
-                <SubMenu.Content
-                  className={sideBySide ? 'flex-row' : undefined}
-                >
+                <SubMenu.Content>
                   <Menu.Group
                     selectionMode="multiple"
                     value={notifyChannels}
                     onValueChange={setNotifyChannels}
                     shouldCloseOnSelect={false}
-                    className={sideBySide ? 'flex-1' : undefined}
                   >
                     <Menu.Label className="mb-1">{t`Channels`}</Menu.Label>
                     <Menu.Item value="email">
@@ -580,17 +640,13 @@ const SubMenuGroupsContent = () => {
                       <Menu.ItemTitle>{t`SMS`}</Menu.ItemTitle>
                     </Menu.Item>
                   </Menu.Group>
-                  <Separator
-                    orientation={sideBySide ? 'vertical' : 'horizontal'}
-                    className="mx-2 my-2 opacity-75"
-                  />
+                  <Separator className="mx-2 my-2 opacity-75" />
                   <Menu.Group
                     selectionMode="single"
                     value={privacy}
                     onValueChange={setPrivacy}
                     shouldCloseOnSelect={false}
                     disallowEmptySelection
-                    className={sideBySide ? 'flex-1' : undefined}
                   >
                     <Menu.Label className="mb-1">{t`Visible to`}</Menu.Label>
                     <Menu.Item value="everyone">
@@ -610,7 +666,7 @@ const SubMenuGroupsContent = () => {
               </SubMenu>
               <Separator
                 variant="thick"
-                className="-mx-[6px] mb-1 opacity-25"
+                className="-mx-[6px] my-1 opacity-25"
               />
               <Menu.Item>
                 <LockIcon size={16} colorClassName="accent-muted" />
@@ -632,7 +688,6 @@ const SubMenuGroupsContent = () => {
 
 const TwoSubMenusContent = () => {
   const { t } = useLingui();
-  const { height } = useWindowDimensions();
 
   return (
     <View className="flex-1 px-5">
@@ -643,11 +698,7 @@ const TwoSubMenusContent = () => {
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Overlay />
-            <Menu.Content
-              presentation="popover"
-              placement={height < 520 ? 'top' : 'bottom'}
-              width={250}
-            >
+            <Menu.Content width={250}>
               <Menu.Item>
                 <SquarePlusIcon size={16} colorClassName="accent-muted" />
                 <Menu.ItemTitle>{t`New Project`}</Menu.ItemTitle>
@@ -658,7 +709,7 @@ const TwoSubMenusContent = () => {
               </Menu.Item>
               <Separator
                 variant="thick"
-                className="-mx-[6px] mt-1 opacity-25"
+                className="-mx-[6px] my-1 opacity-25"
               />
               <SubMenu>
                 <SubMenu.Trigger textValue={t`Share`}>
@@ -708,7 +759,7 @@ const TwoSubMenusContent = () => {
               </SubMenu>
               <Separator
                 variant="thick"
-                className="-mx-[6px] mb-1 opacity-25"
+                className="-mx-[6px] my-1 opacity-25"
               />
               <Menu.Item variant="danger">
                 <TrashIcon size={16} colorClassName="accent-danger" />
@@ -744,6 +795,11 @@ const MENU_VARIANTS: UsageVariant[] = [
     value: 'two-sub-menus',
     label: msg`Two Sub Menus`,
     content: <TwoSubMenusContent />,
+  },
+  {
+    value: 'nested-sub-menus',
+    label: msg`Nested Sub Menus`,
+    content: <NestedSubMenusContent />,
   },
   {
     value: 'sub-menu-groups',

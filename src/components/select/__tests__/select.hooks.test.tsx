@@ -1,5 +1,3 @@
-jest.mock('../../../helpers/internal/hooks', () => ({}));
-
 import { render } from '@testing-library/react-native';
 import { createRef, useState } from 'react';
 import { createRenderCounter, pressByTestId, renderModes } from 'test-utils';

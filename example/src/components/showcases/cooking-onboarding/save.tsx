@@ -4,7 +4,7 @@ import {
   cn,
   Popover,
   useThemeColor,
-  type PopoverTriggerRef,
+  type PopoverRootRef,
 } from 'heroui-native';
 import { type FC, type RefObject } from 'react';
 import { withUniwind } from 'uniwind';
@@ -17,15 +17,22 @@ const StyledFeather = withUniwind(Feather);
 
 type Props = {
   isOnboardingDone: boolean;
-  triggerRef: RefObject<PopoverTriggerRef | null>;
+  popoverRef: RefObject<PopoverRootRef | null>;
+  /** Called when the popover closes, by an outside press or from code */
+  onClose?: () => void;
 };
 
-export const Save: FC<Props> = ({ isOnboardingDone, triggerRef }) => {
+export const Save: FC<Props> = ({ isOnboardingDone, popoverRef, onClose }) => {
   const themeColorForeground = useThemeColor('foreground');
 
   return (
-    <Popover>
-      <Popover.Trigger ref={triggerRef}>
+    <Popover
+      ref={popoverRef}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) onClose?.();
+      }}
+    >
+      <Popover.Trigger>
         <Button
           variant="secondary"
           className={cn(
@@ -39,10 +46,7 @@ export const Save: FC<Props> = ({ isOnboardingDone, triggerRef }) => {
         </Button>
       </Popover.Trigger>
       <Popover.Portal hostName={SHOWCASE_PORTAL_HOST}>
-        <Popover.Content
-          presentation="popover"
-          className={className.popoverContent}
-        >
+        <Popover.Content className={className.popoverContent}>
           <Popover.Arrow
             stroke={themeColorForeground}
             fill={themeColorForeground}

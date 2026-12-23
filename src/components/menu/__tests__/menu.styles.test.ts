@@ -1,35 +1,19 @@
 import { menuClassNames as styles } from '../menu.styles';
 
-it('defaults to press scale and a standard title', () => {
-  expect(styles.item()).toBe(
-    styles.item({
-      variant: 'default',
-      hasPressScale: true,
-      isOutsideSubMenuOnOpen: false,
-    })
-  );
+it('defaults to a standard item and title', () => {
+  expect(styles.item()).toBe(styles.item({ variant: 'default' }));
   expect(styles.itemTitle().split(' ')).toContain(
     'menu__item-title--variant-default'
   );
 });
 
 it.each(['default', 'danger'] as const)(
-  'keeps %s title, press scale and submenu state independent',
+  'keeps the %s variant on the item and its title',
   (variant) => {
-    for (const hasPressScale of [true, false]) {
-      for (const isOutsideSubMenuOnOpen of [true, false]) {
-        const tokens = styles
-          .item({ variant, hasPressScale, isOutsideSubMenuOnOpen })
-          .split(' ');
-        expect(tokens.includes('menu__item--press-scale')).toBe(hasPressScale);
-        expect(tokens.includes('menu__item--is-outside-sub-menu-on-open')).toBe(
-          isOutsideSubMenuOnOpen
-        );
-        expect(tokens.includes('menu__item--variant-danger')).toBe(
-          variant === 'danger'
-        );
-      }
-    }
+    const tokens = styles.item({ variant }).split(' ');
+    expect(tokens.includes('menu__item--variant-danger')).toBe(
+      variant === 'danger'
+    );
 
     expect(
       styles

@@ -1,5 +1,3 @@
-jest.mock('../../../helpers/internal/hooks', () => ({}));
-
 import { act, render, screen } from '@testing-library/react-native';
 import { createRef } from 'react';
 import { pressByTestId } from 'test-utils';

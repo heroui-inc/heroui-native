@@ -16,7 +16,6 @@ import {
   View,
   type ScrollViewInstance,
 } from 'react-native';
-import { ScrollView } from 'react-native-gesture-handler';
 import { AppText } from '../../../components/app-text';
 import type { UsageVariant } from '../../../components/component-presentation/types';
 import { UsageVariantFlatList } from '../../../components/component-presentation/usage-variant-flatlist';
@@ -120,10 +119,7 @@ const PresentationContent = () => {
           }}
           className="flex-1"
         >
-          <Select.Trigger
-            variant="unstyled"
-            render={<Button variant="secondary" />}
-          >
+          <Select.Trigger render={<Button variant="secondary" />}>
             {popoverValue ? (
               <View className="flex-row items-center gap-2">
                 <AppText className="text-base" maxFontSizeMultiplier={1}>
@@ -145,41 +141,38 @@ const PresentationContent = () => {
           <Select.Portal>
             <Select.Overlay />
             <Select.Content
-              presentation="popover"
               width={300}
               className="aspect-[1.2]"
               placement="top"
               align="start"
               alignOffset={-20}
             >
-              <ScrollView>
-                {COUNTRIES.map((country) => (
-                  <Select.Item
-                    key={country.value}
-                    value={country.value}
-                    label={country.label}
-                  >
-                    <View className="flex-1 flex-row items-center gap-3">
-                      <AppText className="text-2xl" maxFontSizeMultiplier={1}>
-                        {country.flag}
-                      </AppText>
-                      <AppText
-                        className="text-sm text-muted w-10"
-                        maxFontSizeMultiplier={1}
-                      >
-                        {country.code}
-                      </AppText>
-                      <AppText
-                        className="text-base text-foreground flex-1"
-                        maxFontSizeMultiplier={1}
-                      >
-                        {country.label}
-                      </AppText>
-                    </View>
-                    <Select.ItemIndicator />
-                  </Select.Item>
-                ))}
-              </ScrollView>
+              {COUNTRIES.map((country) => (
+                <Select.Item
+                  key={country.value}
+                  value={country.value}
+                  label={country.label}
+                >
+                  <View className="flex-1 flex-row items-center gap-3">
+                    <AppText className="text-2xl" maxFontSizeMultiplier={1}>
+                      {country.flag}
+                    </AppText>
+                    <AppText
+                      className="text-sm text-muted w-10"
+                      maxFontSizeMultiplier={1}
+                    >
+                      {country.code}
+                    </AppText>
+                    <AppText
+                      className="text-base text-foreground flex-1"
+                      maxFontSizeMultiplier={1}
+                    >
+                      {country.label}
+                    </AppText>
+                  </View>
+                  <Select.ItemIndicator />
+                </Select.Item>
+              ))}
             </Select.Content>
           </Select.Portal>
         </Select>
@@ -197,10 +190,7 @@ const PresentationContent = () => {
           }}
           className="flex-1"
         >
-          <Select.Trigger
-            variant="unstyled"
-            render={<Button variant="secondary" />}
-          >
+          <Select.Trigger render={<Button variant="secondary" />}>
             {bottomSheetValue ? (
               <View className="flex-row items-center gap-2">
                 <AppText className="text-base" maxFontSizeMultiplier={1}>
@@ -222,10 +212,11 @@ const PresentationContent = () => {
           <Select.Portal>
             <Select.Overlay />
             <Select.Content
-              presentation="bottom-sheet"
-              detents={height < 520 ? [0.75, 0.9] : [0.35, 0.5]}
-              scrollableRef={bottomSheetScrollRef}
-              contentContainerClassName="h-full px-0 pb-0"
+              bottomSheetProps={{
+                detents: height < 520 ? [0.75, 0.9] : [0.35, 0.5],
+                scrollableRef: bottomSheetScrollRef,
+                contentContainerClassName: 'h-full px-0 pb-0',
+              }}
             >
               <ScrollShadow color={themeColorOverlay}>
                 <RNScrollView
@@ -320,10 +311,7 @@ const AlignmentOptionsContent = () => {
     <View className="flex-1 px-5 items-center justify-center">
       <View className="flex-row gap-4">
         <Select className="flex-1">
-          <Select.Trigger
-            variant="unstyled"
-            render={<Button variant="secondary" />}
-          >
+          <Select.Trigger render={<Button variant="secondary" />}>
             <Select.Value
               placeholder={t`Start`}
               numberOfLines={1}
@@ -333,12 +321,7 @@ const AlignmentOptionsContent = () => {
           </Select.Trigger>
           <Select.Portal>
             <Select.Overlay />
-            <Select.Content
-              presentation="popover"
-              width={200}
-              placement="top"
-              align="start"
-            >
+            <Select.Content width={200} placement="top" align="start">
               {US_STATES.slice(0, 3).map((state) => (
                 <Select.Item
                   key={state.value}
@@ -351,10 +334,7 @@ const AlignmentOptionsContent = () => {
         </Select>
 
         <Select className="flex-1">
-          <Select.Trigger
-            variant="unstyled"
-            render={<Button variant="secondary" />}
-          >
+          <Select.Trigger render={<Button variant="secondary" />}>
             <Select.Value
               placeholder={t`Center`}
               numberOfLines={1}
@@ -364,12 +344,7 @@ const AlignmentOptionsContent = () => {
           </Select.Trigger>
           <Select.Portal>
             <Select.Overlay />
-            <Select.Content
-              presentation="popover"
-              width={200}
-              placement="top"
-              align="center"
-            >
+            <Select.Content width={200} placement="top" align="center">
               {US_STATES.slice(0, 3).map((state) => (
                 <Select.Item
                   key={state.value}
@@ -382,10 +357,7 @@ const AlignmentOptionsContent = () => {
         </Select>
 
         <Select className="flex-1">
-          <Select.Trigger
-            variant="unstyled"
-            render={<Button variant="secondary" />}
-          >
+          <Select.Trigger render={<Button variant="secondary" />}>
             <Select.Value
               placeholder={t`End`}
               numberOfLines={1}
@@ -395,12 +367,7 @@ const AlignmentOptionsContent = () => {
           </Select.Trigger>
           <Select.Portal>
             <Select.Overlay />
-            <Select.Content
-              presentation="popover"
-              width={200}
-              placement="top"
-              align="end"
-            >
+            <Select.Content width={200} placement="top" align="end">
               {US_STATES.slice(0, 3).map((state) => (
                 <Select.Item
                   key={state.value}

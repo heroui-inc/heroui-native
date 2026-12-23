@@ -2,18 +2,15 @@ import { StyleSheet } from 'react-native';
 import { tv } from '../../helpers/external/utils/cn';
 import { combineStyles } from '../../helpers/internal/utils';
 
-/**
- * Expanding container. It carries `data-open`: its open margins, padding,
- * outline and shadow are `data-open` rules (`sub-menu.css`).
- */
-const root = tv({
-  base: 'sub-menu__root',
+/** The layer the card renders in, above the menu */
+const portal = tv({
+  base: 'sub-menu__portal',
 });
 
 /**
- * Background style definition — absolute-fill container behind the open
- * sub-menu surface, hosting theme-specific layers (e.g. glass blur) or
- * custom content (gradients, images).
+ * Background style definition: absolute-fill container behind the card,
+ * hosting theme-specific layers (e.g. glass blur) or custom content
+ * (gradients, images).
  */
 const background = tv({
   base: 'sub-menu__background',
@@ -25,11 +22,6 @@ const background = tv({
  */
 const trigger = tv({
   base: 'sub-menu__trigger',
-  variants: {
-    isOtherSubMenuOpen: {
-      true: 'sub-menu__trigger--is-other-sub-menu-open',
-    },
-  },
 });
 
 /**
@@ -51,18 +43,37 @@ const triggerIndicatorIcon = tv({
   base: 'accent-muted',
 });
 
-/** SubMenu content positioned absolutely below the trigger. */
+/**
+ * The card that opens over the menu. It carries `data-open` (its hidden
+ * and open looks), `data-side`, `data-align` and `data-nested-open`:
+ * behind a deeper card it steps back like the menu does.
+ */
 const content = tv({
   base: 'sub-menu__content',
 });
 
+/** The card's first row: the trigger row again, which goes back */
+const header = tv({
+  base: 'sub-menu__trigger sub-menu__header',
+});
+
+/**
+ * The card's rows below its first row. They fade in once, as the card
+ * opens (`data-open`), on the card's solid surface.
+ */
+const rows = tv({
+  base: 'sub-menu__rows',
+});
+
 export const subMenuClassNames = combineStyles({
-  root,
+  portal,
   background,
   trigger,
   triggerIndicator,
   triggerIndicatorIcon,
   content,
+  header,
+  rows,
 });
 
 export const subMenuStyleSheet = StyleSheet.create({

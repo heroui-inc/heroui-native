@@ -9,19 +9,19 @@ import { combineStyles } from '../../helpers/internal/utils';
 const trigger = tv({
   base: 'select__trigger',
   variants: {
-    variant: {
-      default: 'select__trigger--variant-default',
-      unstyled: '',
+    /**
+     * The form field look. The trigger has it on its own element; an
+     * element given to `render` brings its own look.
+     */
+    isField: {
+      true: 'select__trigger--variant-default',
     },
-  },
-  defaultVariants: {
-    variant: 'default',
   },
 });
 
 /**
  * Trigger background style definition — absolute-fill container behind the
- * default variant's trigger surface, hosting theme-specific layers (e.g.
+ * trigger's form field surface, hosting theme-specific layers (e.g.
  * glass blur) or custom content (gradients, images).
  */
 const triggerBackground = tv({
@@ -49,10 +49,11 @@ const portal = tv({
 });
 
 /**
- * Overlay. Its strength is its color (`bg-black/40`). In the dialog and
- * bottom-sheet presentations its opacity follows the content and the swipe
- * on a view around the overlay, so `opacity-*` classes and `style` here
- * still apply; `animation={false}` keeps it fully shown while open.
+ * Overlay. Its strength is its color (`bg-black/40`). Its fade, and in the
+ * dialog presentation its opacity while the content is swiped, run on a
+ * view around the overlay, so `opacity-*` classes and `style` here still
+ * apply. In the bottom-sheet presentation it renders nothing: the sheet
+ * dims the screen natively.
  */
 const overlay = tv({
   base: 'select__overlay',
@@ -84,12 +85,6 @@ const dialogContent = tv({
     content: 'select__dialog-content',
   },
 });
-
-/**
- * @note When Select.Content uses `presentation="bottom-sheet"`, it uses `bottomSheetClassNames`
- * from `../bottom-sheet/bottom-sheet.styles` instead of `selectClassNames.content`.
- * See `select.tsx` SelectContentBottomSheet component for usage.
- */
 
 const close = tv({
   base: '',
@@ -151,16 +146,6 @@ export const selectClassNames = combineStyles({
 });
 
 export const selectStyleSheet = StyleSheet.create({
-  contentWrapper: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    // Pivot custom scale/rotate Keyframes at the top edge, where the wrapper's
-    // centre was before it filled the portal.
-    transformOrigin: 'top',
-  },
   contentContainer: {
     borderCurve: 'continuous',
   },

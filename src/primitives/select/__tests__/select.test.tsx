@@ -1,9 +1,8 @@
-jest.mock('../../../helpers/internal/hooks', () => ({}));
-
 import { countSubscribers } from '@heroui-native/signals/testing';
 import { act, render, screen } from '@testing-library/react-native';
 import { Fragment, StrictMode, createRef, memo } from 'react';
 import { Committed, createCommitCounter, pressByTestId } from 'test-utils';
+import { usePopupStore, type PopupStore } from '../../popup';
 import { Item, ItemIndicator, ItemLabel, Root, Value } from '../select';
 import { useStore } from '../select.hooks';
 import type { RootRef } from '../select.types';
@@ -157,10 +156,10 @@ it('updates a multi-value label in order, including empty keys and duplicate row
   expect(screen.getByText('Choose')).toBeOnTheScreen();
 });
 
-it('does not update any rows on popup layout changes', async () => {
-  let store!: ReturnType<typeof useStore>;
+it('does not update any rows when the popup opens and is placed', async () => {
+  let popup!: PopupStore;
   function Probe() {
-    store = useStore();
+    popup = usePopupStore();
     return null;
   }
   await render(
@@ -171,10 +170,19 @@ it('does not update any rows on popup layout changes', async () => {
   );
   commits.clear();
   await act(() => {
-    store.popup.peek().onOpenChange(true);
-    store.popup
-      .peek()
-      .setContentLayout({ x: 0, y: 0, width: 300, height: 200 });
+    popup.open();
+    popup.position.set({
+      x: 0,
+      y: 0,
+      side: 'bottom',
+      align: 'center',
+      maxWidth: undefined,
+      maxHeight: undefined,
+      originX: 0,
+      originY: 0,
+      arrowOffset: 0,
+    });
   });
+  expect(popup.isOpen.get()).toBe(true);
   expect(commits.size).toBe(0);
 });

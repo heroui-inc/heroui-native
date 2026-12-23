@@ -1,29 +1,21 @@
 import { usePropStore, useTracked } from '@heroui-native/react-store';
 import {
   batch,
-  computed,
   keyedMembership,
   signal,
   type Source,
 } from '@heroui-native/signals';
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useId,
-  useImperativeHandle,
-  useRef,
-} from 'react';
+import { createContext, useCallback, useContext, useMemo } from 'react';
 import type {
   RenderableViewProps,
   ViewRef,
 } from '../../helpers/internal/types';
+import { usePopupRoot, usePopupRootRef, type PopupStore } from '../popup';
 import type {
   IRootContext,
   ItemProps,
   ItemState,
   RootProps,
-  RootRef,
   SelectionMode,
   SelectMethods,
   SelectOption,
@@ -37,12 +29,14 @@ import {
   normalizeValue,
 } from './select.utils';
 
-type PopupState = Omit<IRootContext, 'value' | 'onValueChange'>;
-
+/**
+ * The select's value. Its open state, placement and dismissal live in the
+ * popup store next to it.
+ */
 type SelectStore = {
-  popup: Source<PopupState>;
   value: Source<SelectValue>;
   selected: ReturnType<typeof keyedMembership>['members'];
+  selectionMode: Source<SelectionMode>;
   isDisabled: Source<boolean | undefined>;
   setValue: (
     next: SelectValue | ((current: SelectValue) => SelectValue)
@@ -63,14 +57,23 @@ function useRoot<M extends SelectionMode>({
   isDefaultOpen,
   onOpenChange,
   isDisabled,
+  isDismissable,
   presentation = 'popover',
   ...viewProps
 }: RootProps<M>): {
   store: SelectStore;
+  popup: PopupStore;
   viewRef: React.RefObject<ViewRef | null>;
   viewProps: RenderableViewProps;
 } {
-  const nativeID = useId();
+  const popup = usePopupRoot({
+    isOpen,
+    isDefaultOpen,
+    onOpenChange,
+    isDisabled,
+    isDismissable,
+    presentation,
+  });
 
   const store = usePropStore(
     {
@@ -78,10 +81,6 @@ function useRoot<M extends SelectionMode>({
       selectionMode,
       onValueChange: onValueChange as IRootContext['onValueChange'] | undefined,
       isDisabled,
-      isOpen,
-      isDefaultOpen,
-      onOpenChange,
-      presentation,
     },
     (initial) => {
       const props = {
@@ -89,10 +88,6 @@ function useRoot<M extends SelectionMode>({
         selectionMode: signal(initial.selectionMode),
         onValueChange: signal(initial.onValueChange),
         isDisabled: signal(initial.isDisabled),
-        isOpen: signal(initial.isOpen),
-        isDefaultOpen: signal(initial.isDefaultOpen),
-        onOpenChange: signal(initial.onOpenChange),
-        presentation: signal(initial.presentation),
       };
 
       // Keep the full options for labels and listeners. Rows only need their keys.
@@ -123,40 +118,11 @@ function useRoot<M extends SelectionMode>({
         accept(props.value.peek() ?? accepted.peek())
       );
 
-      const open = signal(initial.isOpen ?? initial.isDefaultOpen ?? false);
-      const triggerPosition = signal<PopupState['triggerPosition']>(null);
-      const contentLayout = signal<PopupState['contentLayout']>(null);
-
-      props.isOpen.subscribe((next) => open.set(next ?? false));
-
-      function changeOpen(next: boolean) {
-        if (next === open.peek()) return;
-        if (props.isOpen.peek() === undefined) open.set(next);
-        props.onOpenChange.peek()?.(next);
-      }
-
-      const setTriggerPosition: PopupState['setTriggerPosition'] = (next) =>
-        triggerPosition.set(next);
-      const setContentLayout: PopupState['setContentLayout'] = (next) =>
-        contentLayout.set(next);
-
       const root: SelectStore = {
         value: accepted,
         selected: selection.members,
+        selectionMode: props.selectionMode,
         isDisabled: props.isDisabled,
-        popup: computed(() => ({
-          nativeID,
-          isOpen: open.get(),
-          onOpenChange: changeOpen,
-          isDefaultOpen: props.isDefaultOpen.get(),
-          isDisabled: props.isDisabled.get(),
-          presentation: props.presentation.get(),
-          selectionMode: props.selectionMode.get(),
-          contentLayout: contentLayout.get(),
-          triggerPosition: triggerPosition.get(),
-          setContentLayout,
-          setTriggerPosition,
-        })),
 
         setValue(next) {
           if (props.isDisabled.peek()) return;
@@ -185,11 +151,7 @@ function useRoot<M extends SelectionMode>({
           root.setValue((current) => getNextValue(current, option, mode));
 
           if (closeOnPress ?? mode === 'single') {
-            batch(() => {
-              changeOpen(false);
-              setTriggerPosition(null);
-              setContentLayout(null);
-            });
+            popup.close();
           }
         },
       };
@@ -200,10 +162,8 @@ function useRoot<M extends SelectionMode>({
     { value: isSameValue }
   );
 
-  const viewRef = useRef<ViewRef>(null);
-
-  useImperativeHandle(ref, () => {
-    const methods: SelectMethods = {
+  const methods = useMemo<SelectMethods>(
+    () => ({
       getValue: () => store.value.peek(),
 
       subscribe({ callback, signal: abortSignal }) {
@@ -226,13 +186,14 @@ function useRoot<M extends SelectionMode>({
 
         return stop;
       },
-    };
+    }),
+    [store]
+  );
 
-    const node = viewRef.current;
-    return (node ? Object.assign(node, methods) : methods) as RootRef;
-  }, [store]);
+  // The root's ref: its view, the popup's methods and the value's
+  const viewRef = usePopupRootRef(ref, popup, methods);
 
-  return { store, viewRef, viewProps };
+  return { store, popup, viewRef, viewProps };
 }
 
 function useStore() {
@@ -243,11 +204,6 @@ function useStore() {
     );
   }
   return store;
-}
-
-function usePopupState() {
-  const store = useStore();
-  return useTracked(() => store.popup.get());
 }
 
 function useValueLabel() {
@@ -266,7 +222,7 @@ function useRootState(): IRootContext {
   const store = useStore();
   const read = useCallback(
     () => ({
-      ...store.popup.get(),
+      selectionMode: store.selectionMode.get(),
       value: store.value.get(),
       onValueChange: store.setValue,
     }),
@@ -308,7 +264,6 @@ export {
   StoreContext,
   useItemContext,
   useItemState,
-  usePopupState,
   useRoot,
   useRootState,
   useStore,

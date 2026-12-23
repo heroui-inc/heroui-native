@@ -1,7 +1,3 @@
-jest.mock('../../../helpers/internal/hooks', () =>
-  jest.requireActual('../../../helpers/internal/hooks/use-controllable-state')
-);
-
 import { countSubscribers } from '@heroui-native/signals/testing';
 import { act, render, screen } from '@testing-library/react-native';
 import { createRef, memo, useState } from 'react';
@@ -11,7 +7,8 @@ import {
   pressByTestId,
   renderModes,
 } from 'test-utils';
-import { Group, Item, Root } from '../menu';
+import { Root } from '../../popup';
+import { Group, Item, Label } from '../menu';
 import { useRootState, useStore } from '../menu.hooks';
 import type { GroupRef } from '../menu.types';
 
@@ -274,4 +271,13 @@ it('requires a value only inside a group', async () => {
       </Root>
     )
   ).rejects.toThrow('requires a `value`');
+});
+
+// A label holds a string, which React Native only accepts inside text
+it('renders its label as text with the header role', async () => {
+  await render(<Label>Actions</Label>);
+
+  const label = screen.getByText('Actions');
+  expect(label.props.accessibilityRole).toBe('header');
+  expect(screen.getByRole('header', { name: 'Actions' })).toBe(label);
 });

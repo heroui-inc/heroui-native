@@ -6,7 +6,7 @@ import {
   colorKit,
   Separator,
   useThemeColor,
-  type PopoverTriggerRef,
+  type PopoverRootRef,
 } from 'heroui-native';
 import {
   useCallback,
@@ -38,7 +38,7 @@ const StyledFeather = withUniwind(Feather);
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 type OnboardingStep = {
-  ref: RefObject<PopoverTriggerRef | null>;
+  ref: RefObject<PopoverRootRef | null>;
   delay?: number;
 };
 
@@ -79,11 +79,11 @@ export default function CookingOnboardingScreen() {
 
   const insets = useSafeAreaInsets();
 
-  const shareTriggerRef = useRef<PopoverTriggerRef>(null);
-  const saveTriggerRef = useRef<PopoverTriggerRef>(null);
-  const cookTriggerRef = useRef<PopoverTriggerRef>(null);
-  const planTriggerRef = useRef<PopoverTriggerRef>(null);
-  const askTriggerRef = useRef<PopoverTriggerRef>(null);
+  const sharePopoverRef = useRef<PopoverRootRef>(null);
+  const savePopoverRef = useRef<PopoverRootRef>(null);
+  const cookPopoverRef = useRef<PopoverRootRef>(null);
+  const planPopoverRef = useRef<PopoverRootRef>(null);
+  const askPopoverRef = useRef<PopoverRootRef>(null);
 
   const [onboardingState, dispatch] = useReducer(onboardingReducer, {
     currentStepIndex: 0,
@@ -93,11 +93,11 @@ export default function CookingOnboardingScreen() {
 
   const onboardingSteps = useMemo<OnboardingStep[]>(
     () => [
-      { ref: shareTriggerRef, delay: 1000 },
-      { ref: saveTriggerRef, delay: 500 },
-      { ref: cookTriggerRef, delay: 500 },
-      { ref: planTriggerRef, delay: 500 },
-      { ref: askTriggerRef, delay: 500 },
+      { ref: sharePopoverRef, delay: 750 },
+      { ref: savePopoverRef, delay: 250 },
+      { ref: cookPopoverRef, delay: 250 },
+      { ref: planPopoverRef, delay: 250 },
+      { ref: askPopoverRef, delay: 250 },
     ],
     []
   );
@@ -134,7 +134,12 @@ export default function CookingOnboardingScreen() {
     onboardingSteps,
   ]);
 
-  const handleOverlayPress = useCallback(() => {
+  /**
+   * Moves the onboarding to its next step. A popover closes on a press
+   * outside it and takes that press, so each step reports its close here;
+   * the dimmed layer below does the same between two steps.
+   */
+  const handleAdvance = useCallback(() => {
     if (onboardingState.isActive) {
       dispatch({ type: 'NEXT_STEP' });
     }
@@ -159,11 +164,13 @@ export default function CookingOnboardingScreen() {
         <View className="flex-row gap-2">
           <Share
             isOnboardingDone={onboardingState.isComplete}
-            triggerRef={shareTriggerRef}
+            popoverRef={sharePopoverRef}
+            onClose={handleAdvance}
           />
           <Save
             isOnboardingDone={onboardingState.isComplete}
-            triggerRef={saveTriggerRef}
+            popoverRef={savePopoverRef}
+            onClose={handleAdvance}
           />
         </View>
       </View>
@@ -183,15 +190,18 @@ export default function CookingOnboardingScreen() {
         >
           <Cook
             isOnboardingDone={onboardingState.isComplete}
-            triggerRef={cookTriggerRef}
+            popoverRef={cookPopoverRef}
+            onClose={handleAdvance}
           />
           <Plan
             isOnboardingDone={onboardingState.isComplete}
-            triggerRef={planTriggerRef}
+            popoverRef={planPopoverRef}
+            onClose={handleAdvance}
           />
           <Ask
             isOnboardingDone={onboardingState.isComplete}
-            triggerRef={askTriggerRef}
+            popoverRef={askPopoverRef}
+            onClose={handleAdvance}
           />
         </ScrollView>
         <AppText className="text-foreground text-base">
@@ -216,7 +226,7 @@ export default function CookingOnboardingScreen() {
           entering={FadeIn.delay(1000)}
           exiting={FadeOut}
           style={StyleSheet.absoluteFill}
-          onPress={handleOverlayPress}
+          onPress={handleAdvance}
           className="bg-black/25"
         />
       )}

@@ -27,6 +27,15 @@
     overflow: hidden;
   }
 
+  /*
+   * Trigger - highlighted while the select is open. A form field does not
+   * scale: it stays in line with the fields around it.
+   */
+
+  .select__trigger--variant-default[data-open='true'] {
+    border-color: var(--color-field-border-focus);
+  }
+
   .select__trigger[data-disabled='true'] {
     opacity: var(--opacity-disabled);
     pointer-events: none;
@@ -85,18 +94,19 @@
   }
 
   /*
-   * Content (popover presentation) - the entrance. The content mounts hidden
-   * to be measured and placed (data-ready=false), then transitions to its
-   * placed look. The slide toward the trigger is the component's own
-   * transform, before this scale. Both states declare opacity and scale.
+   * Content (popover presentation) - its entrance and exit. The content
+   * mounts with its hidden look (data-open=false), is measured and placed,
+   * then transitions to its open look; closing transitions back. It grows
+   * from its trigger: the component sets the transform origin. Both states
+   * declare opacity and scale.
    */
 
-  .select__content[data-ready='false'] {
+  .select__content[data-open='false'] {
     opacity: 0;
-    @apply scale-97;
+    @apply scale-90;
   }
 
-  .select__content[data-ready='true'] {
+  .select__content[data-open='true'] {
     opacity: 1;
     @apply scale-100;
   }
@@ -113,6 +123,16 @@
     inset: 0;
     justify-content: center;
     padding: calc(var(--spacing) * 5);
+    /*
+     * At least the safe area above and below, by the same amount, so the
+     * content stays centered on the screen and a tall one stays clear of
+     * the status bar and the home indicator. A padding class replaces it.
+     */
+    padding-block: max(
+      calc(var(--spacing) * 5),
+      env(safe-area-inset-top),
+      env(safe-area-inset-bottom)
+    );
   }
 
   .select__dialog-content {
@@ -120,6 +140,18 @@
     padding: calc(var(--spacing) * 5);
     border-radius: var(--radius-3xl);
     box-shadow: var(--shadow-overlay);
+  }
+
+  /* Content (dialog presentation) - its entrance and exit, like a dialog */
+
+  .select__dialog-content[data-open='false'] {
+    opacity: 0;
+    @apply scale-96;
+  }
+
+  .select__dialog-content[data-open='true'] {
+    opacity: 1;
+    @apply scale-100;
   }
 
   .select__list-label {

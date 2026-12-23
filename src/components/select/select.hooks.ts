@@ -1,10 +1,29 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import {
-  useRootState as useSelect,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type RefObject,
+} from 'react';
+import { usePopupState } from '../../helpers/internal/popup/use-popup-state';
+import {
+  useRootState,
   useItemContext as useSelectItem,
   type RootRef as SelectRef,
   type SelectSubscribeOptions,
 } from '../../primitives/select';
+import type { UseSelectReturn } from './select.types';
+
+/**
+ * The state of the select this component is in: its value
+ * (`value`, `onValueChange`, `selectionMode`) and its popup (`isOpen`,
+ * `open()`, `close()`, `toggle()`).
+ */
+function useSelect(): UseSelectReturn {
+  const popup = usePopupState();
+  const selection = useRootState();
+  return useMemo(() => ({ ...popup, ...selection }), [popup, selection]);
+}
 
 /** Observe accepted changes without subscribing the caller to renders. */
 function useSelectSubscription(

@@ -213,7 +213,7 @@ const WithSelectPrefixContent = () => {
                 }}
               >
                 <Select.Trigger
-                  variant="unstyled"
+                  render={<Pressable />}
                   className="flex-row items-center gap-1"
                 >
                   <AppText className="text-base">{dialCode.flag}</AppText>
@@ -223,7 +223,7 @@ const WithSelectPrefixContent = () => {
                 </Select.Trigger>
                 <Select.Portal>
                   <Select.Overlay />
-                  <Select.Content presentation="bottom-sheet">
+                  <Select.Content>
                     <Select.ListLabel>{t`Select country`}</Select.ListLabel>
                     {DIAL_CODES.map((option, index) => (
                       <React.Fragment key={option.value}>

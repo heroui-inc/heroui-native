@@ -1,10 +1,7 @@
-jest.mock('../../../helpers/internal/hooks', () =>
-  jest.requireActual('../../../helpers/internal/hooks/use-controllable-state')
-);
-
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { renderModes } from 'test-utils';
-import { Group, Item, ItemIndicator, ItemTitle, Label, Root } from '../menu';
+import { Root } from '../../popup';
+import { Group, Item, ItemIndicator, ItemTitle, Label } from '../menu';
 
 const row = (name: string) => screen.getByRole('menuitem', { name });
 const rows = ['News', 'Travel'].map((value) => (

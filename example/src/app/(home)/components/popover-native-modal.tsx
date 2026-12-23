@@ -21,11 +21,7 @@ export default function PopoverNativeModalScreen() {
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Overlay />
-            <Popover.Content
-              presentation="popover"
-              width={320}
-              className="gap-3 px-6 py-5"
-            >
+            <Popover.Content width={320} className="gap-3 px-6 py-5">
               <Popover.Close
                 variant="ghost"
                 className="absolute top-3 inset-e-2 z-50"

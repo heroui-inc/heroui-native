@@ -1,8 +1,45 @@
-jest.mock('../../../helpers/internal/hooks', () => ({}));
-
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { useEffect, type ReactNode } from 'react';
 import { renderModes } from 'test-utils';
-import { DialogContent, Item, ItemIndicator, ItemLabel, Root } from '../select';
+import {
+  Content,
+  Layer,
+  Portal,
+  registerPopupExit,
+  usePopupStore,
+} from '../../popup';
+import { PortalHost } from '../../portal';
+import { Item, ItemIndicator, ItemLabel, Root } from '../select';
+
+/**
+ * What the styled content does: it tells the popup that its exit takes no
+ * time and that it is placed.
+ */
+function Placed({
+  testID,
+  children,
+}: {
+  testID?: string;
+  children: ReactNode;
+}) {
+  const store = usePopupStore();
+  useEffect(() => registerPopupExit(store, 0), [store]);
+  useEffect(() => {
+    store.markPlaced();
+  });
+  return <Content testID={testID}>{children}</Content>;
+}
+
+/** The select's content in the dialog presentation */
+function DialogContent(props: { testID?: string; children: ReactNode }) {
+  return (
+    <Portal>
+      <Layer>
+        <Placed {...props} />
+      </Layer>
+    </Portal>
+  );
+}
 
 const first = { value: 'a', label: 'Apple' };
 const second = { value: 'b', label: 'Berry' };
@@ -46,15 +83,13 @@ describe.each(renderModes)('Select accessibility (%s)', (_mode, renderIn) => {
             </Item>
           </DialogContent>
         </Root>
+        <PortalHost />
       </>
     );
     const single = screen.getByTestId('single');
     const multiple = screen.getByTestId('multiple');
     expect(single.props.nativeID).toBeTruthy();
     expect(single.props.nativeID).not.toBe(multiple.props.nativeID);
-    expect(single.props['aria-labelledby']).toBe(
-      single.props.nativeID + '_label'
-    );
     await fireEvent.press(row('Apple'));
     expect(screen.queryByRole('option', { name: 'Apple' })).toBeNull();
     await fireEvent.press(row('Berry'));
@@ -111,18 +146,21 @@ it('mounts indicators only for accepted controlled selections', async () => {
 it('respects closeOnPress overrides and a parent rejecting the close request', async () => {
   const change = jest.fn();
   await render(
-    <Root
-      selectionMode="multiple"
-      isOpen
-      onOpenChange={change}
-      presentation="dialog"
-    >
-      <DialogContent>
-        <Item {...first} closeOnPress>
-          <ItemLabel />
-        </Item>
-      </DialogContent>
-    </Root>
+    <>
+      <Root
+        selectionMode="multiple"
+        isOpen
+        onOpenChange={change}
+        presentation="dialog"
+      >
+        <DialogContent>
+          <Item {...first} closeOnPress>
+            <ItemLabel />
+          </Item>
+        </DialogContent>
+      </Root>
+      <PortalHost />
+    </>
   );
   await fireEvent.press(row('Apple'));
   expect(change.mock.calls).toEqual([[false]]);

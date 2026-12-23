@@ -48,7 +48,7 @@ import type {
   SpinnerIndicatorAnimation,
   SpinnerRootAnimation,
 } from '../components/spinner/spinner.types';
-import type { SubMenuRootAnimation } from '../components/sub-menu/sub-menu.types';
+import type { SubMenuContentAnimation } from '../components/sub-menu/sub-menu.types';
 import type {
   TabsIndicatorAnimation,
   TabsSeparatorAnimation,
@@ -73,10 +73,9 @@ import {
 import { springToCurve } from '../helpers/internal/motion/spring';
 import { toLoopStyle } from '../helpers/internal/motion/use-motion-loop';
 import type {
-  PopupDialogContentAnimation,
   PopupOverlayAnimation,
-  PopupPopoverContentAnimation,
-} from '../helpers/internal/types';
+  PopupPresenceAnimation,
+} from '../helpers/internal/popup';
 
 describe('springToCurve', () => {
   it('starts at 0 and ends exactly at 1', () => {
@@ -410,18 +409,18 @@ describe('press feedback types', () => {
 
 describe('popup types', () => {
   it('types the popover content, indicators and items by their kind', () => {
-    const content: PopupPopoverContentAnimation = {
+    const content: PopupPresenceAnimation = {
       duration: 300,
       bounce: 0.2,
       opacity: { duration: 100 },
     };
-    const contentOff: PopupPopoverContentAnimation = false;
-    const contentDirections: PopupPopoverContentAnimation = {
+    const contentOff: PopupPresenceAnimation = false;
+    const contentDirections: PopupPresenceAnimation = {
       entering: { duration: 300, bounce: 0.5 },
       exiting: { duration: 150, easing: 'ease-in' },
     };
     // @ts-expect-error v1's `state` is gone: `false` turns motion off
-    const contentState: PopupPopoverContentAnimation = { state: 'disabled' };
+    const contentState: PopupPresenceAnimation = { state: 'disabled' };
     const indicator: SelectTriggerIndicatorAnimation = {
       transform: { duration: 300, easing: 'ease-out' },
     };
@@ -467,9 +466,11 @@ describe('measured and presence types', () => {
       // @ts-expect-error v1's scale values are a class (`data-[dragging=true]:*`)
       scale: { value: [1, 0.7] },
     };
-    const subMenu: SubMenuRootAnimation = { height: { duration: 400 } };
-    const subMenuV1: SubMenuRootAnimation = {
-      // @ts-expect-error v1's open margins are `data-[open=true]` classes
+    const subMenu: SubMenuContentAnimation = {
+      entering: { duration: 400, bounce: 0.2 },
+    };
+    const subMenuV1: SubMenuContentAnimation = {
+      // @ts-expect-error the card's look is a class: nothing expands in place
       rootContent: { marginHorizontal: -8 },
     };
     const fieldError: FieldErrorRootAnimation = {
@@ -501,7 +502,7 @@ describe('dialog, overlay and scroll shadow types', () => {
       // @ts-expect-error the overlay's strength is its color class now
       opacity: { value: [0, 0.5, 0] },
     };
-    const content: PopupDialogContentAnimation = {
+    const content: PopupPresenceAnimation = {
       entering: { duration: 350, bounce: 0.3 },
     };
     const shadow: ScrollShadowRootAnimation = { duration: 100 };

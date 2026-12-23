@@ -396,14 +396,6 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     </Dialog>,
   ],
   [
-    'Dialog.Overlay',
-    <Dialog isOpen>
-      <Dialog.Portal>
-        <Dialog.Overlay {...part} />
-      </Dialog.Portal>
-    </Dialog>,
-  ],
-  [
     'Dialog.Content',
     <Dialog isOpen>
       <Dialog.Portal>
@@ -431,20 +423,11 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     </Popover>,
   ],
   [
-    'Popover.Overlay',
-    <Popover isOpen>
-      <Popover.Trigger {...measuredTrigger} />
-      <Popover.Portal>
-        <Popover.Overlay {...part} />
-      </Popover.Portal>
-    </Popover>,
-  ],
-  [
     'Popover.Content',
     <Popover isOpen>
       <Popover.Trigger {...measuredTrigger} />
       <Popover.Portal>
-        <Popover.Content presentation="popover" {...part} />
+        <Popover.Content {...part} />
       </Popover.Portal>
     </Popover>,
   ],
@@ -453,7 +436,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Popover isOpen>
       <Popover.Trigger {...measuredTrigger} />
       <Popover.Portal>
-        <Popover.Content presentation="popover">
+        <Popover.Content>
           <Popover.Close {...part} />
         </Popover.Content>
       </Popover.Portal>
@@ -469,20 +452,11 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     </Menu>,
   ],
   [
-    'Menu.Overlay',
-    <Menu isOpen>
-      <Menu.Trigger {...measuredTrigger} />
-      <Menu.Portal>
-        <Menu.Overlay {...part} />
-      </Menu.Portal>
-    </Menu>,
-  ],
-  [
     'Menu.Content',
     <Menu isOpen>
       <Menu.Trigger {...measuredTrigger} />
       <Menu.Portal>
-        <Menu.Content presentation="popover" {...part} />
+        <Menu.Content {...part} />
       </Menu.Portal>
     </Menu>,
   ],
@@ -491,7 +465,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Menu isOpen>
       <Menu.Trigger {...measuredTrigger} />
       <Menu.Portal>
-        <Menu.Content presentation="popover">
+        <Menu.Content>
           <Menu.Close {...part} />
         </Menu.Content>
       </Menu.Portal>
@@ -502,7 +476,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Menu isOpen>
       <Menu.Trigger {...measuredTrigger} />
       <Menu.Portal>
-        <Menu.Content presentation="popover">
+        <Menu.Content>
           <Menu.Group {...part} />
         </Menu.Content>
       </Menu.Portal>
@@ -513,7 +487,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Menu isOpen>
       <Menu.Trigger {...measuredTrigger} />
       <Menu.Portal>
-        <Menu.Content presentation="popover">
+        <Menu.Content>
           <Menu.Item {...part} />
         </Menu.Content>
       </Menu.Portal>
@@ -524,7 +498,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Menu isOpen>
       <Menu.Trigger {...measuredTrigger} />
       <Menu.Portal>
-        <Menu.Content presentation="popover">
+        <Menu.Content>
           <SubMenu {...part} />
         </Menu.Content>
       </Menu.Portal>
@@ -535,7 +509,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Menu isOpen>
       <Menu.Trigger {...measuredTrigger} />
       <Menu.Portal>
-        <Menu.Content presentation="popover">
+        <Menu.Content>
           <SubMenu>
             <SubMenu.Trigger textValue="more" {...part} />
           </SubMenu>
@@ -548,7 +522,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Menu isOpen>
       <Menu.Trigger {...measuredTrigger} />
       <Menu.Portal>
-        <Menu.Content presentation="popover">
+        <Menu.Content>
           <SubMenu isOpen>
             <SubMenu.Content {...part} />
           </SubMenu>
@@ -566,20 +540,11 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     </Select>,
   ],
   [
-    'Select.Overlay',
-    <Select isOpen>
-      <Select.Trigger {...measuredTrigger} />
-      <Select.Portal>
-        <Select.Overlay {...part} />
-      </Select.Portal>
-    </Select>,
-  ],
-  [
     'Select.Content',
     <Select isOpen>
       <Select.Trigger {...measuredTrigger} />
       <Select.Portal>
-        <Select.Content presentation="popover" {...part} />
+        <Select.Content {...part} />
       </Select.Portal>
     </Select>,
   ],
@@ -588,7 +553,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Select isOpen presentation="dialog">
       <Select.Trigger {...measuredTrigger} />
       <Select.Portal>
-        <Select.Content presentation="dialog" {...part} />
+        <Select.Content {...part} />
       </Select.Portal>
     </Select>,
   ],
@@ -597,7 +562,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Select isOpen>
       <Select.Trigger {...measuredTrigger} />
       <Select.Portal>
-        <Select.Content presentation="popover">
+        <Select.Content>
           <Select.Item value="a" label="A" {...part} />
         </Select.Content>
       </Select.Portal>
@@ -608,7 +573,7 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
     <Select isOpen>
       <Select.Trigger {...measuredTrigger} />
       <Select.Portal>
-        <Select.Content presentation="popover">
+        <Select.Content>
           <Select.Close {...part} />
         </Select.Content>
       </Select.Portal>
@@ -1161,5 +1126,20 @@ describe.each(OWN_ELEMENT_PARTS)('%s', (_name, ui) => {
     expect(
       screen.queryByTestId('target', { includeHiddenElements: true })
     ).toBeNull();
+  });
+});
+
+describe('Select.Trigger', () => {
+  it('leaves the form field look to an element given to render', async () => {
+    await renderInProvider(
+      <Select>
+        <Select.Trigger render={<View testID="trigger" />} />
+      </Select>
+    );
+
+    // The rendered element receives the trigger's class names as a prop
+    const className = String(screen.getByTestId('trigger').props.className);
+    expect(className).toContain('select__trigger');
+    expect(className).not.toContain('select__trigger--variant-default');
   });
 });

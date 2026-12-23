@@ -1,11 +1,8 @@
-jest.mock('../../../helpers/internal/hooks', () =>
-  jest.requireActual('../../../helpers/internal/hooks/use-controllable-state')
-);
-
 import { render } from '@testing-library/react-native';
 import { createRef, useState } from 'react';
 import { createRenderCounter, pressByTestId, renderModes } from 'test-utils';
-import { Group, Item, Root } from '../../../primitives/menu';
+import { Group, Item } from '../../../primitives/menu';
+import { Root } from '../../../primitives/popup';
 import { useMenuGroup, useMenuGroupSubscription } from '../menu.hooks';
 import type { MenuGroupRef, MenuGroupSubscribeOptions } from '../menu.types';
 

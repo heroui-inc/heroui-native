@@ -1,0 +1,37 @@
+@layer components {
+  /*
+   * A view the library fades as a popup opens and closes: it wraps the
+   * overlay, so the overlay's own classes (an opacity) still apply.
+   */
+
+  .popup__presence[data-open='false'] {
+    opacity: 0;
+  }
+
+  .popup__presence[data-open='true'] {
+    opacity: 1;
+  }
+
+  /*
+   * What fades a card behind another card: a layer of the card's own color
+   * over its content, at part strength. The card itself stays opaque, so
+   * the page does not show through it. The color and the corners here are
+   * the default card's; the component replaces them with those of a card
+   * restyled with classes.
+   */
+
+  .popup__nested-dim {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-3xl);
+    background-color: var(--color-overlay);
+  }
+
+  .popup__nested-dim[data-nested-open='false'] {
+    opacity: 0;
+  }
+
+  .popup__nested-dim[data-nested-open='true'] {
+    opacity: 0.55;
+  }
+}

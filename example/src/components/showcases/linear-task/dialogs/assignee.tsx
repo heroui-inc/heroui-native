@@ -14,7 +14,6 @@ import {
 import { useMemo, useState, type FC } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
@@ -84,8 +83,9 @@ export const Assignee: FC = () => {
   const insets = useSafeAreaInsets();
   const { isDark } = useAppTheme();
 
-  const insetTop = insets.top + 12;
-  const dialogContentHeight = (height - insetTop) / 2;
+  // About half of the screen, so the dialog and the keyboard fit together.
+  // The dialog moves up to stay clear of the keyboard on its own.
+  const dialogContentHeight = (height - insets.top - 12) / 2;
 
   const items: AssigneeItem[] = useMemo(
     () => [
@@ -167,47 +167,43 @@ export const Assignee: FC = () => {
       </Dialog.Trigger>
       <Dialog.Portal hostName={SHOWCASE_PORTAL_HOST}>
         <DialogBlurBackdrop />
-        <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={24}>
-          <Dialog.Content
-            style={{ marginTop: insetTop, height: dialogContentHeight }}
-          >
-            <DialogHeader>Assignee</DialogHeader>
-            <SearchBar
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              placeholder="Assign to..."
-            />
-            {filteredItems.length === 0 && (
-              <View className="flex-1 items-center justify-center">
-                <AppText className="text-base font-medium text-muted">
-                  No results
-                </AppText>
-              </View>
-            )}
-            {filteredItems.length > 0 && (
-              <StyledScrollView
-                contentContainerClassName="pt-3"
-                showsVerticalScrollIndicator={false}
-                bounces={false}
-                keyboardShouldPersistTaps="handled"
+        <Dialog.Content style={{ height: dialogContentHeight }}>
+          <DialogHeader>Assignee</DialogHeader>
+          <SearchBar
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Assign to..."
+          />
+          {filteredItems.length === 0 && (
+            <View className="flex-1 items-center justify-center">
+              <AppText className="text-base font-medium text-muted">
+                No results
+              </AppText>
+            </View>
+          )}
+          {filteredItems.length > 0 && (
+            <StyledScrollView
+              contentContainerClassName="pt-3"
+              showsVerticalScrollIndicator={false}
+              bounces={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              <RadioGroup
+                value={value}
+                onValueChange={setValue}
+                className="gap-7"
               >
-                <RadioGroup
-                  value={value}
-                  onValueChange={setValue}
-                  className="gap-7"
-                >
-                  {filteredItems.map((item) => (
-                    <AssigneeRadioItem
-                      key={item.value}
-                      item={item}
-                      value={value}
-                    />
-                  ))}
-                </RadioGroup>
-              </StyledScrollView>
-            )}
-          </Dialog.Content>
-        </KeyboardAvoidingView>
+                {filteredItems.map((item) => (
+                  <AssigneeRadioItem
+                    key={item.value}
+                    item={item}
+                    value={value}
+                  />
+                ))}
+              </RadioGroup>
+            </StyledScrollView>
+          )}
+        </Dialog.Content>
       </Dialog.Portal>
     </Dialog>
   );

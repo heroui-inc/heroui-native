@@ -1,36 +1,27 @@
-import { forwardRef, useLayoutEffect, useMemo, useRef } from 'react';
-import { StyleSheet, type GestureResponderEvent } from 'react-native';
-import { GestureDetector } from 'react-native-gesture-handler';
-import Animated from 'react-native-reanimated';
+import type { Ref } from 'react';
+import type { GestureResponderEvent } from 'react-native';
 import {
   HeroText,
-  OverlayLayer,
   PopupOverlayBlurView,
-  PortalGestureRoot,
   ThemeBackground,
-  isFullWindow,
 } from '../../helpers/internal/components';
-import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
+import { usePopupOverlayVariant } from '../../helpers/internal/hooks';
 import {
-  usePopupDialogContentAnimation,
-  usePopupOverlayAnimation,
-  usePopupOverlayVariant,
-  usePopupRootAnimation,
-} from '../../helpers/internal/hooks';
+  PopupDialogContent,
+  PopupOverlay,
+  PopupPortal,
+  PopupRootProviders,
+  PopupTrigger,
+  usePopupState,
+  usePopupSwipeValues,
+} from '../../helpers/internal/popup';
 import type {
   PressableRef,
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
-import { toDataAttributes } from '../../helpers/internal/utils';
-import * as DialogPrimitives from '../../primitives/dialog';
-import * as DialogPrimitivesTypes from '../../primitives/dialog/dialog.types';
-import { useIsInPortalScope } from '../../primitives/portal/portal';
+import * as PopupPrimitives from '../../primitives/popup';
 import { CloseButton } from '../close-button';
-import {
-  DialogAnimationProvider,
-  useDialogAnimation,
-} from './dialog.animation';
 import { DISPLAY_NAME } from './dialog.constants';
 import { dialogClassNames, dialogStyleSheet } from './dialog.styles';
 import type {
@@ -41,124 +32,62 @@ import type {
   DialogOverlayProps,
   DialogPortalProps,
   DialogRootProps,
+  DialogRootRef,
   DialogTitleProps,
   DialogTriggerProps,
 } from './dialog.types';
 
-const AnimatedOverlay = Animated.createAnimatedComponent(
-  DialogPrimitives.Overlay
-);
+/**
+ * The state of the dialog this component is in: `isOpen`, `open()`,
+ * `close()`, `toggle()`.
+ */
+const useDialog = usePopupState;
 
-const useDialog = DialogPrimitives.useRootContext;
-
-// --------------------------------------------------
-
-const DialogRoot = forwardRef<DialogPrimitivesTypes.RootRef, DialogRootProps>(
-  (
-    { children, isOpen, isDefaultOpen, onOpenChange, animation, ...props },
-    ref
-  ) => {
-    const {
-      progress,
-      isDragging,
-      isGestureReleaseAnimationRunning,
-      isAllAnimationsDisabled,
-    } = usePopupRootAnimation({
-      animation,
-    });
-
-    const animationContextValue = useMemo(
-      () => ({
-        progress,
-        isDragging,
-        isGestureReleaseAnimationRunning,
-      }),
-      [progress, isDragging, isGestureReleaseAnimationRunning]
-    );
-
-    const animationSettingsContextValue = useMemo(
-      () => ({
-        isAllAnimationsDisabled,
-      }),
-      [isAllAnimationsDisabled]
-    );
-
-    return (
-      <AnimationSettingsProvider value={animationSettingsContextValue}>
-        <DialogAnimationProvider value={animationContextValue}>
-          <DialogPrimitives.Root
-            ref={ref}
-            isOpen={isOpen}
-            isDefaultOpen={isDefaultOpen}
-            onOpenChange={onOpenChange}
-            {...props}
-          >
-            {children}
-          </DialogPrimitives.Root>
-        </DialogAnimationProvider>
-      </AnimationSettingsProvider>
-    );
-  }
-);
+/**
+ * The swipe of the dialog's content as shared values (`progress`,
+ * `isDragging`), for backdrops that follow it.
+ */
+const useDialogAnimation = usePopupSwipeValues;
 
 // --------------------------------------------------
 
-const DialogTrigger = forwardRef<
-  DialogPrimitivesTypes.TriggerRef,
-  DialogTriggerProps
->((props, ref) => {
-  const { isOpen } = useDialog();
-
-  return (
-    <DialogPrimitives.Trigger
-      ref={ref}
-      {...props}
-      {...toDataAttributes({ open: isOpen, disabled: props.disabled })}
-    />
-  );
-});
-
-// --------------------------------------------------
-
-const DialogPortal = ({
-  className,
+function DialogRoot({
+  ref,
   children,
-  style,
-  hostName,
-  fullWindow = false,
+  animation,
   ...props
-}: DialogPortalProps) => {
-  const isInPortalScope = useIsInPortalScope() && hostName === undefined;
+}: DialogRootProps & { ref?: Ref<DialogRootRef> }) {
+  return (
+    <PopupRootProviders animation={animation}>
+      <PopupPrimitives.Root ref={ref} presentation="dialog" {...props}>
+        {children}
+      </PopupPrimitives.Root>
+    </PopupRootProviders>
+  );
+}
 
+// --------------------------------------------------
+
+function DialogTrigger(props: DialogTriggerProps) {
+  return <PopupTrigger {...props} />;
+}
+
+// --------------------------------------------------
+
+function DialogPortal({ className, ...props }: DialogPortalProps) {
   const portalClassName = dialogClassNames.portal({ className });
 
-  return (
-    <DialogPrimitives.Portal
-      hostName={hostName}
-      inPlace={isFullWindow(fullWindow)}
-      {...props}
-    >
-      <OverlayLayer fullWindow={fullWindow} isInPortalScope={isInPortalScope}>
-        <Animated.View
-          className={portalClassName}
-          style={style}
-          pointerEvents="box-none"
-        >
-          {children}
-        </Animated.View>
-      </OverlayLayer>
-    </DialogPrimitives.Portal>
-  );
-};
+  return <PopupPortal className={portalClassName} {...props} />;
+}
 
 // --------------------------------------------------
 
-const DialogOverlay = forwardRef<
-  DialogPrimitivesTypes.OverlayRef,
-  DialogOverlayProps
->(({ className, style, animation, variant, blurViewProps, ...props }, ref) => {
-  const { isOpen } = useDialog();
-
+function DialogOverlay({
+  className,
+  variant,
+  blurViewProps,
+  ...props
+}: DialogOverlayProps) {
   const { progress, isDragging, isGestureReleaseAnimationRunning } =
     useDialogAnimation();
 
@@ -169,51 +98,25 @@ const DialogOverlay = forwardRef<
     className,
   });
 
-  const { rContainerStyle, entering, exiting } = usePopupOverlayAnimation({
-    progress,
-    isDragging,
-    isGestureReleaseAnimationRunning,
-    animation,
-  });
-
-  if (!isOpen) {
-    return null;
-  }
-
-  // The opacity worklet runs on a view of its own, so the overlay's
-  // className and `style` (an `opacity-*` class, the app's own worklet)
-  // are never overridden
-  // The blur variant animates blur intensity instead of the opacity
-  const motionStyle = isBlurVariant
-    ? StyleSheet.absoluteFill
-    : [StyleSheet.absoluteFill, rContainerStyle];
-
   return (
-    <Animated.View
-      entering={entering}
-      exiting={exiting}
-      style={StyleSheet.absoluteFill}
-    >
-      {/* Rendered behind the pressable overlay so presses still hit the overlay */}
-      {isBlurVariant ? (
-        <PopupOverlayBlurView
-          progress={progress}
-          isDragging={isDragging}
-          isGestureReleaseAnimationRunning={isGestureReleaseAnimationRunning}
-          blurViewProps={blurViewProps}
-        />
-      ) : null}
-      <Animated.View style={motionStyle} pointerEvents="box-none">
-        <AnimatedOverlay
-          ref={ref}
-          className={overlayClassName}
-          style={style}
-          {...props}
-        />
-      </Animated.View>
-    </Animated.View>
+    <PopupOverlay
+      className={overlayClassName}
+      // The blur fades with the overlay and thins as the content is swiped
+      // away
+      underlay={
+        isBlurVariant ? (
+          <PopupOverlayBlurView
+            progress={progress}
+            isDragging={isDragging}
+            isGestureReleaseAnimationRunning={isGestureReleaseAnimationRunning}
+            blurViewProps={blurViewProps}
+          />
+        ) : null
+      }
+      {...props}
+    />
   );
-});
+}
 
 // --------------------------------------------------
 
@@ -224,10 +127,11 @@ const DialogOverlay = forwardRef<
  * nothing. Pass `children` to host arbitrary content (gradients, images)
  * with the container's positioning and clipping applied.
  */
-const DialogContentBackground = forwardRef<
-  ViewRef,
-  DialogContentBackgroundProps
->(({ className, ...props }, ref) => {
+function DialogContentBackground({
+  ref,
+  className,
+  ...props
+}: DialogContentBackgroundProps & { ref?: Ref<ViewRef> }) {
   const contentBackgroundClassName = dialogClassNames.contentBackground({
     className,
   });
@@ -239,158 +143,109 @@ const DialogContentBackground = forwardRef<
       {...props}
     />
   );
-});
+}
 
 // --------------------------------------------------
 
-const DialogContent = forwardRef<
-  DialogPrimitivesTypes.ContentRef,
-  DialogContentProps
->(
-  (
-    {
-      className,
-      style,
-      children,
-      background,
-      animation,
-      isSwipeable = true,
-      ...props
-    },
-    ref
-  ) => {
-    const { isOpen, onOpenChange } = useDialog();
+function DialogContent({
+  className,
+  children,
+  background,
+  ...props
+}: DialogContentProps) {
+  const store = PopupPrimitives.usePopupStore();
 
-    const { progress, isDragging, isGestureReleaseAnimationRunning } =
-      useDialogAnimation();
+  const contentClassName = dialogClassNames.content({ className });
 
-    const contentClassName = dialogClassNames.content({ className });
+  /**
+   * Background layer rendered behind the dialog content. `undefined`
+   * falls back to the theme-aware default; `null` removes the layer.
+   */
+  const backgroundElement =
+    background === undefined ? <DialogContentBackground /> : background;
 
-    const dragContainerRef = useRef<ViewRef>(null);
-
-    const {
-      contentY,
-      contentHeight,
-      panGesture,
-      rDragContainerStyle,
-      entering,
-      exiting,
-    } = usePopupDialogContentAnimation({
-      progress,
-      isDragging,
-      isGestureReleaseAnimationRunning,
-      isOpen,
-      onOpenChange,
-      animation,
-      isSwipeable,
-    });
-
-    useLayoutEffect(() => {
-      dragContainerRef.current?.measure(
-        (_x, _y, _width, height, _pageX, pageY) => {
-          contentY.set(pageY);
-          contentHeight.set(height);
-        }
-      );
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    /**
-     * Background layer rendered behind the dialog content. `undefined`
-     * falls back to the theme-aware default; `null` removes the layer.
-     */
-    const backgroundElement =
-      background === undefined ? <DialogContentBackground /> : background;
-
-    return (
-      <PortalGestureRoot>
-        <GestureDetector gesture={panGesture}>
-          <Animated.View
-            ref={dragContainerRef}
-            pointerEvents="box-none"
-            entering={entering}
-            exiting={exiting}
-            collapsable={false}
-          >
-            <Animated.View style={rDragContainerStyle} pointerEvents="box-none">
-              <DialogPrimitives.Content
-                ref={ref}
-                className={contentClassName}
-                style={[dialogStyleSheet.contentContainer, style]}
-                {...props}
-              >
-                {backgroundElement}
-                {children}
-              </DialogPrimitives.Content>
-            </Animated.View>
-          </Animated.View>
-        </GestureDetector>
-      </PortalGestureRoot>
-    );
-  }
-);
+  return (
+    <PopupDialogContent
+      className={contentClassName}
+      base={dialogStyleSheet.contentContainer}
+      aria-labelledby={`${store.nativeID}_label`}
+      aria-describedby={`${store.nativeID}_desc`}
+      {...props}
+    >
+      {backgroundElement}
+      {children}
+    </PopupDialogContent>
+  );
+}
 
 // --------------------------------------------------
 
-const DialogClose = forwardRef<PressableRef, DialogCloseProps>((props, ref) => {
-  const { onPress: onPressProp, ...restProps } = props;
-  const { onOpenChange } = useDialog();
+function DialogClose({
+  ref,
+  onPress: onPressProp,
+  ...props
+}: DialogCloseProps & { ref?: Ref<PressableRef> }) {
+  const store = PopupPrimitives.usePopupStore();
 
-  const onPress = (ev: GestureResponderEvent) => {
-    onOpenChange(false);
+  const onPress = (event: GestureResponderEvent) => {
+    store.close();
     if (typeof onPressProp === 'function') {
-      onPressProp(ev);
+      onPressProp(event);
     }
   };
 
-  return <CloseButton ref={ref} onPress={onPress} {...restProps} />;
-});
+  return <CloseButton ref={ref} onPress={onPress} {...props} />;
+}
 
 // --------------------------------------------------
 
-const DialogTitle = forwardRef<TextRef, DialogTitleProps>(
-  ({ className, children, ...props }, ref) => {
-    const { nativeID } = useDialog();
-    const titleClassName = dialogClassNames.label({ className });
+function DialogTitle({
+  ref,
+  className,
+  children,
+  ...props
+}: DialogTitleProps & { ref?: Ref<TextRef> }) {
+  const store = PopupPrimitives.usePopupStore();
+  const titleClassName = dialogClassNames.label({ className });
 
-    return (
-      <HeroText
-        ref={ref}
-        role="heading"
-        accessibilityRole="header"
-        nativeID={`${nativeID}_label`}
-        className={titleClassName}
-        {...props}
-      >
-        {children}
-      </HeroText>
-    );
-  }
-);
+  return (
+    <HeroText
+      ref={ref}
+      role="heading"
+      accessibilityRole="header"
+      nativeID={`${store.nativeID}_label`}
+      className={titleClassName}
+      {...props}
+    >
+      {children}
+    </HeroText>
+  );
+}
 
 // --------------------------------------------------
 
-const DialogDescription = forwardRef<TextRef, DialogDescriptionProps>(
-  ({ className, children, ...props }, ref) => {
-    const { nativeID } = useDialog();
+function DialogDescription({
+  ref,
+  className,
+  children,
+  ...props
+}: DialogDescriptionProps & { ref?: Ref<TextRef> }) {
+  const store = PopupPrimitives.usePopupStore();
 
-    const descriptionClassName = dialogClassNames.description({
-      className,
-    });
+  const descriptionClassName = dialogClassNames.description({ className });
 
-    return (
-      <HeroText
-        ref={ref}
-        accessibilityRole="text"
-        nativeID={`${nativeID}_desc`}
-        className={descriptionClassName}
-        {...props}
-      >
-        {children}
-      </HeroText>
-    );
-  }
-);
+  return (
+    <HeroText
+      ref={ref}
+      accessibilityRole="text"
+      nativeID={`${store.nativeID}_desc`}
+      className={descriptionClassName}
+      {...props}
+    >
+      {children}
+    </HeroText>
+  );
+}
 
 // --------------------------------------------------
 
@@ -407,36 +262,34 @@ DialogDescription.displayName = DISPLAY_NAME.DESCRIPTION;
 /**
  * Compound Dialog component with sub-components
  *
- * @component Dialog.Root - Main container that manages open/close state.
- * Provides the dialog context to child components.
+ * @component Dialog - Root: open state, `isDismissable` (outside press,
+ * Android back, the accessibility escape gesture and the swipe) and
+ * `animation="disable-all"`.
  *
- * @component Dialog.Trigger - Button or element that opens the dialog.
- * Accepts any pressable element as children. Carries `data-open` and
+ * @component Dialog.Trigger - Opens the dialog. Carries `data-open` and
  * `data-disabled`.
  *
- * @component Dialog.Portal - Portal container for dialog overlay and content.
- * Renders children in a portal with centered layout.
+ * @component Dialog.Portal - Renders the dialog above the app, centered by
+ * default. It closes the dialog on an outside press.
  *
- * @component Dialog.Overlay - Background overlay that covers the screen.
- * Typically closes the dialog when clicked.
+ * @component Dialog.Overlay - Optional backdrop, visual only: a dim color
+ * or, with `variant="blur"`, a blur.
  *
- * @component Dialog.Content - The dialog content container.
- * Contains the main dialog UI elements.
+ * @component Dialog.Content - The dialog card. It carries `data-open`, can
+ * be swiped away and stays clear of the keyboard.
  *
- * @component Dialog.ContentBackground - Absolute-fill background container behind
- * the dialog content. With no children, the active library theme decides the content
- * (glass theme renders a blur layer). Accepts children to host custom content such
- * as gradients with the container's positioning and clipping applied. Replaceable
- * via the `background` prop on Dialog.Content.
+ * @component Dialog.ContentBackground - Absolute-fill background container
+ * behind the dialog content. With no children, the active library theme
+ * decides the content (glass theme renders a blur layer). Replaceable via
+ * the `background` prop on Dialog.Content.
  *
  * @component Dialog.Close - Close button for the dialog.
- * Can accept custom children or uses default close icon.
  *
- * @component Dialog.Title - The dialog title text.
- * Automatically linked for accessibility.
+ * @component Dialog.Title - The dialog title text, linked for
+ * accessibility.
  *
- * @component Dialog.Description - The dialog description text.
- * Automatically linked for accessibility.
+ * @component Dialog.Description - The dialog description text, linked for
+ * accessibility.
  *
  * @see Full documentation: https://heroui.com/docs/native/components/dialog
  */

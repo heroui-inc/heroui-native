@@ -8,7 +8,7 @@ In v2, `className` decides what each state of a component looks like, and the `a
 - **No property is reserved for animation.** `isAnimatedStyleActive` is removed from every part, and so are the "occupied by animations, cannot be set via className" notes. Where a library worklet still drives a property (a gesture, a measured position), it runs on an internal view, or the app's own worklet takes the property over.
 - **One `animation` shape across the library.** A curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }`; `false` turns a part's motion off; `'disable-all'` on a compound root turns it off for every part inside. Property keys retime one property (`{ transform: { duration: 222, bounce: -0.06 } }`), turn it off (`{ opacity: false }`) or opt a layout property in (`{ width: true }`).
 - **Values left `animation`.** v1's `value`, `timingConfig`, `springConfig`, `{ type, config }`, `speed`, `state` and `'disabled'` are gone. Values are classes; timings are `Motion`.
-- **Presence takes a timing per direction.** `entering` / `exiting` (and `layout` where a part has one) take a `Motion` (the part's default animation, moving that way) or a Reanimated preset that replaces it.
+- **Presence takes a timing per direction.** `entering` / `exiting` (and `layout` where a part has one) take a `Motion` (the part's default animation, moving that way) or a Reanimated preset that replaces it. Popup content and overlays take a timing only: their looks are `data-open` classes (see [Popups](./popups.md)).
 - **Colors come from classes, not JavaScript.** Highlights, ripples, icon colors (`iconProps.colorClassName`) and gradients (`classNames.highlight`, `classNames.shadow`) are classes.
 - **Gesture releases continue the finger's speed** (Dialog, Toast).
 - **Development warnings** for classes and keys that do nothing (see [Development warnings](#development-warnings)).
@@ -66,12 +66,12 @@ animation?: false | Motion;
 
 ## How it works
 
-| Kind of motion                                   | Engine                                                | Parts                                                                                    |
-| ------------------------------------------------ | ----------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| State change (selected, pressed, open, loaded)   | Reanimated CSS transition                             | Switch, Checkbox, Radio, Button, Tabs, indicators, Menu.Item, popup content entrance…    |
-| Loop                                             | Reanimated CSS keyframes                              | Spinner, Skeleton, OTP caret                                                             |
-| Presence (mount and unmount)                     | Reanimated layout animations (`entering` / `exiting`) | Description, FieldError, Accordion content, Spinner, Skeleton content, overlays, dialogs |
-| Driven by a finger, a scroll position or a timer | Worklets                                              | Toast stack and swipe, Dialog swipe, Slider drag, ScrollShadow, BottomSheet, Ripple      |
+| Kind of motion                                   | Engine                                                | Parts                                                                                                         |
+| ------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| State change (selected, pressed, open, loaded)   | Reanimated CSS transition                             | Switch, Checkbox, Radio, Button, Tabs, indicators, Menu.Item, popup content and overlays (entrance and exit)… |
+| Loop                                             | Reanimated CSS keyframes                              | Spinner, Skeleton, OTP caret                                                                                  |
+| Presence (mount and unmount)                     | Reanimated layout animations (`entering` / `exiting`) | Description, FieldError, Accordion content, Spinner, Skeleton content                                         |
+| Driven by a finger, a scroll position or a timer | Worklets                                              | Toast stack and swipe, Dialog swipe, Slider drag, ScrollShadow, BottomSheet, Ripple                           |
 
 - **The bridge** (`createMotionComponent`): `withUniwind` resolves `className` (with `data-*` matching) before Reanimated sees the style, then layers the library's values in a fixed order: base, className, transition, the part's resolved values, the app's `style`. A part re-renders only when a value it shows changes (memoized, children through a slot, stable callbacks).
 - **Library state rules** live in `@layer components` in `src/styles/components/*.css`; app utilities sit in a later layer and always win.
@@ -82,35 +82,35 @@ animation?: false | Motion;
 
 v1's feel, in v2 terms. Durations are multiples of 5 ms. v1 timings without an easing used Reanimated's default curve, which v2 writes as `cubic-bezier(0.455, 0.03, 0.515, 0.955)`.
 
-| Part                                | Property / motion                    | Default                                 |
-| ----------------------------------- | ------------------------------------ | --------------------------------------- |
-| Switch                              | `backgroundColor` / `transform`      | 175 ms `ease` / 150 ms                  |
-| Switch.Thumb                        | `transform` (travel) / color         | spring `{ 222, -0.06 }` / 175 ms `ease` |
-| Checkbox                            | `transform` (press)                  | 150 ms                                  |
-| Checkbox.Indicator                  | `opacity`, `transform` / radius      | 100 ms / 50 ms                          |
-|                                     | `check` (stroke)                     | 150 ms `ease-out`, 100 ms delay         |
-| Radio.IndicatorThumb                | `transform` / `opacity`              | 250 ms `ease-out` / instant             |
-| PressableFeedback scale / highlight | `transform` / `opacity`              | 300 ms `ease-out` / 200 ms              |
-| Ripple                              | wave                                 | 1000 ms, scaled by size                 |
-| Menu.Item                           | `backgroundColor`, `transform`       | 150 ms                                  |
-| Tabs.Indicator                      | `width`, `height`, `transform`       | spring `{ 180, -0.42 }`                 |
-| Tabs.Separator                      | `opacity`                            | 200 ms                                  |
-| Accordion.Indicator                 | `transform`                          | 300 ms `ease-out`                       |
-| Accordion                           | `layout` / content in, out           | spring `{ 315, 0.125 }` / 200 ms        |
-| Select, SubMenu trigger indicators  | `transform`                          | spring `{ 395, -0.1 }`                  |
-| SubMenu                             | expansion (height, margins, padding) | spring `{ 355, 0.06 }`                  |
-| Avatar.Image / Fallback             | fade in                              | 200 ms `ease-in`                        |
-| Slider.Thumb knob                   | `transform`                          | spring `{ 315, 0.25 }`                  |
-| Popover / Select / Menu content     | entrance / exit                      | 200 ms `ease-out` / 150 ms              |
-| Menu.Content behind a sub-menu      | `transform`                          | spring `{ 420, 0 }`                     |
-| Dialog / Select dialog content      | in / out                             | 200 ms `ease-out` / 150 ms `ease-in`    |
-| Popup overlays                      | in / out                             | 200 ms / 150 ms                         |
-| Spinner / Spinner.Indicator         | in, out / turn                       | 200 ms, 100 ms / 910 ms `linear`        |
-| Skeleton                            | shimmer / pulse / content fade       | 1500 ms `linear` / 1000 ms / 300 ms     |
-| InputOTP.SlotValue / SlotCaret      | flip in, out / blink                 | 250 ms / 500 ms per half                |
-| Description / FieldError            | in, out                              | 150 ms, 150 ms / 150 ms, 100 ms         |
-| ScrollShadow                        | hide fade                            | 200 ms                                  |
-| Toast                               | stack / wiggle / exit                | 300 ms / 125 ms / 150 ms                |
+| Part                                                                   | Property / motion               | Default                                                                                                                                                              |
+| ---------------------------------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Switch                                                                 | `backgroundColor` / `transform` | 175 ms `ease` / 150 ms                                                                                                                                               |
+| Switch.Thumb                                                           | `transform` (travel) / color    | spring `{ 222, -0.06 }` / 175 ms `ease`                                                                                                                              |
+| Checkbox                                                               | `transform` (press)             | 150 ms                                                                                                                                                               |
+| Checkbox.Indicator                                                     | `opacity`, `transform` / radius | 100 ms / 50 ms                                                                                                                                                       |
+|                                                                        | `check` (stroke)                | 150 ms `ease-out`, 100 ms delay                                                                                                                                      |
+| Radio.IndicatorThumb                                                   | `transform` / `opacity`         | 250 ms `ease-out` / instant                                                                                                                                          |
+| PressableFeedback scale / highlight                                    | `transform` / `opacity`         | 300 ms `ease-out` / 200 ms                                                                                                                                           |
+| Ripple                                                                 | wave                            | 1000 ms, scaled by size                                                                                                                                              |
+| Menu.Item                                                              | `backgroundColor`, `transform`  | 150 ms                                                                                                                                                               |
+| Tabs.Indicator                                                         | `width`, `height`, `transform`  | spring `{ 180, -0.42 }`                                                                                                                                              |
+| Tabs.Separator                                                         | `opacity`                       | 200 ms                                                                                                                                                               |
+| Accordion.Indicator                                                    | `transform`                     | 300 ms `ease-out`                                                                                                                                                    |
+| Accordion                                                              | `layout` / content in, out      | spring `{ 315, 0.125 }` / 200 ms                                                                                                                                     |
+| Select, SubMenu trigger indicators                                     | `transform`                     | spring `{ 395, -0.1 }`                                                                                                                                               |
+| SubMenu.Content (the card)                                             | entrance / exit                 | card `opacity` 60 ms `ease-out`, rows `opacity` 150 ms after 40 ms, `transform` spring `{ 300, 0.1 }` / `opacity` 100 ms after 100 ms, `transform` 150 ms `ease-out` |
+| Avatar.Image / Fallback                                                | fade in                         | 200 ms `ease-in`                                                                                                                                                     |
+| Slider.Thumb knob                                                      | `transform`                     | spring `{ 315, 0.25 }`                                                                                                                                               |
+| Popover / Select / Menu content (popover presentation)                 | entrance / exit                 | `opacity` 150 ms `ease-out`, `transform` spring `{ 300, 0.1 }` / 150 ms `ease-out`                                                                                   |
+| Popover / Menu triggers                                                | `transform` (the open look)     | spring `{ 300, 0.1 }`                                                                                                                                                |
+| Dialog content, and the dialog presentation of Popover / Menu / Select | entrance / exit                 | 200 ms `ease-out` / 150 ms `ease-in`                                                                                                                                 |
+| Popup overlays                                                         | fade in / out                   | 200 ms / 150 ms (`ease-in-out`)                                                                                                                                      |
+| Spinner / Spinner.Indicator                                            | in, out / turn                  | 200 ms, 100 ms / 910 ms `linear`                                                                                                                                     |
+| Skeleton                                                               | shimmer / pulse / content fade  | 1500 ms `linear` / 1000 ms / 300 ms                                                                                                                                  |
+| InputOTP.SlotValue / SlotCaret                                         | flip in, out / blink            | 250 ms / 500 ms per half                                                                                                                                             |
+| Description / FieldError                                               | in, out                         | 150 ms, 150 ms / 150 ms, 100 ms                                                                                                                                      |
+| ScrollShadow                                                           | hide fade                       | 200 ms                                                                                                                                                               |
+| Toast                                                                  | stack / wiggle / exit           | 300 ms / 125 ms / 150 ms                                                                                                                                             |
 
 ## Development warnings
 
@@ -176,7 +176,7 @@ function Pill({
   - No exit for `Avatar.Fallback`; ScrollShadow animates only hiding; the Slider thumb container and a tap on the track don't animate.
   - State transitions have no timing per direction (a `delay` applies both ways).
   - `useDialogAnimation().progress` moves only during a swipe; `useBottomSheetAnimation()` works only inside the sheet; BottomSheet `'disable-all'` doesn't reach `resize()` or native dismissals.
-  - Popover-presentation content: property keys time the entrance only; the exit is a worklet.
+  - Popup content and overlays: the entrance and the exit are both CSS transitions between the `data-open` looks; `entering` / `exiting` take a timing for one direction, not a preset (see [Popups](./popups.md)).
   - `Avatar.Fallback` shows for a frame before a cached image (primitive status starts as `error`).
   - `InputOTP.SlotValue` adds a fixed wrapper fade; `Description` timings do nothing without `hideOnInvalid`; `SkeletonGroup`'s `'disable-all'` can be overridden by an item; Spinner `isLoading` doesn't run the root's presence.
   - Dialog `animation={false}` and Reduce Motion also turn off swipe-to-dismiss (Toast keeps its gesture).

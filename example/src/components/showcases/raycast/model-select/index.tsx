@@ -51,7 +51,6 @@ export const ModelSelect = ({ data, model, setModel }: Props) => {
       defaultValue={data[0]}
     >
       <Select.Trigger
-        variant="unstyled"
         render={
           <Button
             variant="tertiary"

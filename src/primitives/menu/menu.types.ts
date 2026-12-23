@@ -1,188 +1,14 @@
 import type { Ref } from 'react';
-import type { LayoutRectangle } from 'react-native';
-import type { LayoutPosition } from '../../helpers/internal/hooks';
 import type {
   ForceMountable,
   PlainTextProps,
   PlainViewProps,
-  PositionedContentProps,
   PressableRef,
   RenderablePressableProps,
   RenderableViewProps,
   TextRef,
   ViewRef,
 } from '../../helpers/internal/types';
-
-/**
- * Content sizing strategy
- * - 'content-fit': Auto-size to content width (default)
- * - 'trigger': Match trigger width exactly
- * - 'full': 100% width
- * - number: Fixed width in pixels
- */
-type ContentSizing = 'trigger' | 'content-fit' | 'full' | number;
-
-/**
- * Internal context interface for managing menu state and positioning
- */
-interface IRootContext {
-  /**
-   * Whether the menu is currently open
-   */
-  isOpen: boolean;
-  /**
-   * Callback to change the open state of the menu
-   */
-  onOpenChange: (open: boolean) => void;
-  /**
-   * Whether the menu should be open by default (uncontrolled mode)
-   */
-  isDefaultOpen?: boolean;
-  /**
-   * Whether the menu is disabled
-   */
-  isDisabled?: boolean;
-  /**
-   * The position of the trigger element relative to the viewport
-   */
-  triggerPosition: LayoutPosition | null;
-  /**
-   * Updates the trigger element's position
-   */
-  setTriggerPosition: (triggerPosition: LayoutPosition | null) => void;
-  /**
-   * The layout measurements of the menu content
-   */
-  contentLayout: LayoutRectangle | null;
-  /**
-   * Updates the content layout measurements
-   */
-  setContentLayout: (contentLayout: LayoutRectangle | null) => void;
-  /**
-   * Unique identifier for the menu instance
-   */
-  nativeID: string;
-  /**
-   * Presentation mode for the menu content
-   * - 'popover': Default floating popover with positioning
-   * - 'bottom-sheet': Bottom sheet modal presentation
-   * @default 'popover'
-   */
-  presentation: 'popover' | 'bottom-sheet';
-  /**
-   * Whether a child SubMenu is currently open (derived from `openSubMenuId`).
-   * Used for coordinating animations and interactions between
-   * Menu and SubMenu components.
-   */
-  isSubMenuOpen: boolean;
-  /**
-   * The `nativeID` of the currently open SubMenu, or `null` when none is open.
-   * Enables single-open enforcement across sibling SubMenus.
-   */
-  openSubMenuId: string | null;
-  /**
-   * Registers the given SubMenu as the active (open) one.
-   * Calling this with a new id implicitly deactivates any previously open SubMenu.
-   * @param id - The `nativeID` of the SubMenu that is opening
-   */
-  openSubMenu: (id: string) => void;
-  /**
-   * Clears the active SubMenu **only** if it matches the given id.
-   * Prevents a closing SubMenu from accidentally clearing another SubMenu's registration.
-   * @param id - The `nativeID` of the SubMenu that is closing
-   */
-  closeSubMenu: (id: string) => void;
-}
-
-/**
- * Props for the Menu Root component
- */
-type RootProps = RenderableViewProps & {
-  /**
-   * Presentation mode for the menu content
-   * - 'popover': Default floating popover with positioning
-   * - 'bottom-sheet': Bottom sheet modal presentation
-   * @default 'popover'
-   */
-  presentation?: 'popover' | 'bottom-sheet';
-  /**
-   * The controlled open state of the menu
-   */
-  isOpen?: boolean;
-  /**
-   * The open state of the menu when initially rendered (uncontrolled)
-   */
-  isDefaultOpen?: boolean;
-  /**
-   * Whether the menu is disabled
-   */
-  isDisabled?: boolean;
-  /**
-   * Callback fired when the menu open state changes
-   * @param open - Whether the menu is open or closed
-   */
-  onOpenChange?: (open: boolean) => void;
-};
-/**
- * Props for the Menu Portal component
- */
-interface PortalProps extends ForceMountable {
-  /**
-   * The content to render within the portal
-   */
-  children: React.ReactNode;
-  /**
-   * Optional name of the host element for the portal
-   */
-  hostName?: string;
-  /**
-   * Render the content in place instead of teleporting it into a host. Set by
-   * the styled component when the content renders in the iOS full-window
-   * overlay (`fullWindow`).
-   * @internal
-   */
-  inPlace?: boolean;
-}
-
-/**
- * Props for the Menu Overlay component
- */
-type OverlayProps = ForceMountable &
-  RenderablePressableProps & {
-    /**
-     * Whether to close the menu when the overlay is pressed
-     * @default true
-     */
-    closeOnPress?: boolean;
-  };
-
-/**
- * Props for the Menu Trigger component
- */
-type TriggerProps = Omit<RenderablePressableProps, 'disabled'> & {
-  isDisabled?: boolean;
-};
-
-/**
- * Props for the Menu Content component
- */
-type ContentProps = RenderableViewProps &
-  PositionedContentProps & {
-    /**
-     * Content width sizing strategy
-     * - 'content-fit': Auto-size to content width (default)
-     * - 'trigger': Match trigger width exactly
-     * - 'full': 100% width
-     * - number: Fixed width in pixels
-     * @default 'content-fit'
-     */
-    width?: ContentSizing;
-  };
-
-/**
- * Props for the Menu Close component
- */
-type CloseProps = RenderablePressableProps;
 
 // --------------------------------------------------
 // Group
@@ -411,26 +237,6 @@ type ItemIndicatorProps = PlainViewProps & ForceMountable;
 // Ref types
 // --------------------------------------------------
 
-/** Ref type for the Menu Close component */
-type CloseRef = PressableRef;
-
-/** Ref type for the Menu Content component */
-type ContentRef = ViewRef;
-
-/** Ref type for the Menu Overlay component */
-type OverlayRef = PressableRef;
-
-/** Ref type for the Menu Root component */
-type RootRef = ViewRef;
-
-/** Ref type for the Menu Trigger component */
-type TriggerRef = PressableRef & {
-  /** Programmatically open the menu */
-  open: () => void;
-  /** Programmatically close the menu */
-  close: () => void;
-};
-
 /** Ref type for the Menu Group component */
 type GroupRef = ViewRef & GroupMethods;
 
@@ -450,18 +256,12 @@ type ItemDescriptionRef = TextRef;
 type ItemIndicatorRef = ViewRef;
 
 export type {
-  CloseProps,
-  CloseRef,
-  ContentProps,
-  ContentRef,
-  ContentSizing,
   GroupContextValue,
   GroupMethods,
   GroupProps,
   GroupRef,
   GroupSelectionMode,
   IItemContext,
-  IRootContext,
   ItemDescriptionProps,
   ItemDescriptionRef,
   ItemIndicatorProps,
@@ -476,11 +276,4 @@ export type {
   MenuGroupConfig,
   MenuGroupSubscribeOptions,
   MenuGroupValue,
-  OverlayProps,
-  OverlayRef,
-  PortalProps,
-  RootProps,
-  RootRef,
-  TriggerProps,
-  TriggerRef,
 };

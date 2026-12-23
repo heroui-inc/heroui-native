@@ -1,11 +1,19 @@
 import * as React from 'react';
-import { createContext, useContext, useEffect, useId, useRef } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+} from 'react';
 import { ScrollView, StyleSheet, View, type ViewProps } from 'react-native';
 import {
   Portal as TeleportPortal,
   PortalHost as TeleportPortalHost,
   usePortal,
 } from 'react-native-teleport';
+import type { ViewRef } from '../../helpers/internal/types';
 import VirtualizedListsPackage from '../../optional/virtualized-lists';
 
 /**
@@ -32,6 +40,32 @@ const PortalScopeContext = createContext<PortalScopeContextValue | null>(null);
  */
 export function useIsInPortalScope(): boolean {
   return useContext(PortalScopeContext) !== null;
+}
+
+/**
+ * The host a portal written here renders into: the one it names, else the
+ * host of the `PortalScope` around it, else the default host.
+ */
+export function usePortalTargetName(hostName?: string): string {
+  const scope = useContext(PortalScopeContext);
+  return hostName ?? scope?.hostName ?? DEFAULT_PORTAL_HOST;
+}
+
+/**
+ * A view that fills each mounted host, by host name.
+ *
+ * What a portal teleports into a host is measured where it was written
+ * until the native side reports the move, which comes after the first
+ * layout: a layer that fills the host then measures at the portal's call
+ * site, not at the host. The host itself takes no ref. This view sits in
+ * the host as an ordinary child, so its rectangle is the host's at any
+ * time.
+ */
+const hostNodes = new Map<string, ViewRef>();
+
+/** The view that fills the host `name`, to measure the host with */
+export function getPortalHostNode(name: string): ViewRef | null {
+  return hostNodes.get(name) ?? null;
 }
 
 // --------------------------------------------------
@@ -171,7 +205,32 @@ export type PortalHostProps = {
  * portal content is rendered.
  */
 export function PortalHost({ name = DEFAULT_PORTAL_HOST }: PortalHostProps) {
-  return <TeleportPortalHost name={name} style={StyleSheet.absoluteFill} />;
+  const setNode = useCallback(
+    (node: ViewRef | null) => {
+      if (!node) {
+        return undefined;
+      }
+      hostNodes.set(name, node);
+      return () => {
+        if (hostNodes.get(name) === node) {
+          hostNodes.delete(name);
+        }
+      };
+    },
+    [name]
+  );
+
+  return (
+    <TeleportPortalHost name={name} style={StyleSheet.absoluteFill}>
+      {/* Measures as the host, see `getPortalHostNode` */}
+      <View
+        ref={setNode}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+        collapsable={false}
+      />
+    </TeleportPortalHost>
+  );
 }
 
 // --------------------------------------------------

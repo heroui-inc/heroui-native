@@ -1,13 +1,6 @@
-import { FadeOut } from 'react-native-reanimated';
-import type {
-  MotionDefaults,
-  MotionPresenceDefaults,
-} from '../../helpers/internal/motion';
-import type {
-  SubMenuContentChannel,
-  SubMenuRootChannel,
-  SubMenuTriggerIndicatorChannel,
-} from './sub-menu.types';
+import type { MotionDefaults } from '../../helpers/internal/motion';
+import type { PopupPresenceChannel } from '../../helpers/internal/popup';
+import type { SubMenuTriggerIndicatorChannel } from './sub-menu.types';
 
 /**
  * Display names for the SubMenu components
@@ -24,22 +17,21 @@ export const DISPLAY_NAME = {
 export const DEFAULT_INDICATOR_ICON_SIZE = 16;
 
 /**
- * Space above the content while open, before the root has resolved its own
- * `data-[open=true]` padding (the content is hidden then)
+ * Space between the card's top edge and its header row: the card's top
+ * padding (`sub-menu__content`). The card is placed so that its header lies
+ * over the trigger row.
  */
-export const DEFAULT_ROOT_CONTENT_PADDING_TOP = 12;
+export const CARD_HEADER_OFFSET = 12;
 
 /**
- * Trigger: no tuned channels; its dim while another sub-menu is open, and
- * any state class the app adds, animate on the base timing (200 ms,
- * `ease-out`).
+ * Trigger: no tuned channels; its pressed look, and any state class the app
+ * adds, animate on the base timing (200 ms, `ease-out`).
  */
 export const TRIGGER_MOTION: MotionDefaults<never> = {};
 
 /**
- * Trigger indicator: the chevron's turn. v1's spring (stiffness 1000,
- * damping 140, mass 4) as a period and a bounce, rounded to 5 ms
- * (397.4 → 395).
+ * Trigger indicator: the chevron's turn, a spring with a period of 395 ms
+ * and a bounce of -0.1.
  */
 export const TRIGGER_INDICATOR_MOTION: MotionDefaults<SubMenuTriggerIndicatorChannel> =
   {
@@ -47,39 +39,30 @@ export const TRIGGER_INDICATOR_MOTION: MotionDefaults<SubMenuTriggerIndicatorCha
   };
 
 /**
- * Root: the expansion over the menu (height, margins and padding). v1's
- * spring (stiffness 950, damping 100, mass 3) as a period and a bounce,
- * rounded to 5 ms (353.1 → 355).
+ * The card's entrance, in two steps, because it opens over the rows of the
+ * menu behind: a card that fades in slowly shows its rows and the menu's at
+ * once. So the card itself (its surface and its first row, which lies over
+ * the trigger row) turns solid in 60 ms, and its other rows fade in on that
+ * surface ({@link ROWS_MOTION}). Meanwhile it grows from the trigger row
+ * with the menu's light spring.
  */
-const ROOT_SPRING = { duration: 355, bounce: 0.06 };
-
-export const ROOT_MOTION: MotionDefaults<SubMenuRootChannel> = {
-  height: ROOT_SPRING,
-  marginTop: ROOT_SPRING,
-  marginBottom: ROOT_SPRING,
-  marginLeft: ROOT_SPRING,
-  marginRight: ROOT_SPRING,
-  paddingLeft: ROOT_SPRING,
-  paddingRight: ROOT_SPRING,
-  paddingTop: ROOT_SPRING,
+export const CONTENT_ENTER: MotionDefaults<PopupPresenceChannel> = {
+  opacity: { duration: 60, easing: 'ease-out' },
+  transform: { duration: 300, bounce: 0.1 },
 };
 
 /**
- * The default background's exit: it fades while the root collapses instead
- * of leaving the items behind it bare in one frame. Roughly the root's
- * settle time.
+ * The card's exit: it shrinks back toward the trigger row and stays solid
+ * for the first 100 ms of that, then fades out in another 100 ms, so it is
+ * gone 200 ms after it started to close. One fade of the whole card is
+ * enough here: the rows of the menu behind are faded while the card is up.
  */
-export const BACKGROUND_PRESENCE: MotionPresenceDefaults = {
-  exiting: {
-    create: () => FadeOut.createInstance(),
-    motion: { duration: 200 },
-  },
+export const CONTENT_EXIT: MotionDefaults<PopupPresenceChannel> = {
+  opacity: { duration: 100, easing: 'ease-out', delay: 100 },
+  transform: { duration: 150, easing: 'ease-out' },
 };
 
-/**
- * Content: its fade on open and close. v1's `withTiming` without an easing
- * used Reanimated's default curve, the motion default.
- */
-export const CONTENT_MOTION: MotionDefaults<SubMenuContentChannel> = {
-  opacity: { duration: 150 },
+/** The fade in of the card's rows below its first row, as the card opens */
+export const ROWS_MOTION: MotionDefaults<'opacity'> = {
+  opacity: { duration: 150, easing: 'ease-out', delay: 40 },
 };

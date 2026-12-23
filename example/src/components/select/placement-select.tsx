@@ -93,14 +93,10 @@ const PlacementContentList: FC<PlacementContentListProps> = memo(
 
 const PlacementContent = () => {
   const { value } = useSelect();
+  const selectedValue = (Array.isArray(value) ? value[0] : value)?.value;
 
   const valueIndex = useMemo(
-    () => {
-      const selected = Array.isArray(value) ? value[0] : value;
-      return US_STATES.findIndex(
-        (item) => item.value === (selected?.value ?? 'CA')
-      );
-    },
+    () => US_STATES.findIndex((item) => item.value === (selectedValue ?? 'CA')),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
@@ -116,10 +112,7 @@ type Props = {
 export const PlacementSelect: FC<Props> = ({ placeholder, placement }) => {
   return (
     <Select>
-      <Select.Trigger
-        variant="unstyled"
-        render={<Button variant="secondary" className="w-32" />}
-      >
+      <Select.Trigger render={<Button variant="secondary" className="w-32" />}>
         <Select.Value
           placeholder={placeholder}
           numberOfLines={1}
@@ -130,10 +123,11 @@ export const PlacementSelect: FC<Props> = ({ placeholder, placement }) => {
       <Select.Portal>
         <Select.Overlay />
         <Select.Content
-          presentation="popover"
           width={200}
           placement={placement}
           className="h-[150px]"
+          // The list is this example's own FlatList
+          isScrollable={false}
         >
           <PlacementContent />
         </Select.Content>

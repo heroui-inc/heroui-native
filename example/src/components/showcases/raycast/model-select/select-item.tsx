@@ -17,7 +17,8 @@ type Props = {
 export const SelectItem: FC<Props> = ({ data }) => {
   const { isDark } = useAppTheme();
 
-  const { value: selectedValue } = useSelect();
+  const { value } = useSelect();
+  const selectedValue = Array.isArray(value) ? value[0] : value;
 
   const isSelected = selectedValue?.value === data.value;
   const isSelectedAndroid = isSelected && Platform.OS === 'android';

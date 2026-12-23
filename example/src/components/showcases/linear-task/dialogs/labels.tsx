@@ -4,7 +4,6 @@ import { Checkbox, Chip, cn, ControlField, Dialog, Label } from 'heroui-native';
 import { useMemo, useState, type FC } from 'react';
 import { Platform, useWindowDimensions, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { withUniwind } from 'uniwind';
@@ -34,8 +33,9 @@ export const Labels: FC = () => {
   const insets = useSafeAreaInsets();
   const { isDark } = useAppTheme();
 
-  const insetTop = insets.top + 12;
-  const dialogContentHeight = (height - insetTop) / 2;
+  // About half of the screen, so the dialog and the keyboard fit together.
+  // The dialog moves up to stay clear of the keyboard on its own.
+  const dialogContentHeight = (height - insets.top - 12) / 2;
 
   const items: LabelItem[] = useMemo(
     () => [
@@ -154,76 +154,72 @@ export const Labels: FC = () => {
       </Dialog.Trigger>
       <Dialog.Portal hostName={SHOWCASE_PORTAL_HOST}>
         <DialogBlurBackdrop />
-        <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={24}>
-          <Dialog.Content
-            style={{ marginTop: insetTop, height: dialogContentHeight }}
-          >
-            <DialogHeader>Labels</DialogHeader>
-            <SearchBar
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              placeholder="Add labels..."
-            />
-            {filteredItems.length === 0 && (
-              <View className="flex-1 items-center justify-center">
-                <AppText className="text-base font-medium text-muted">
-                  No results
-                </AppText>
-              </View>
-            )}
-            {filteredItems.length > 0 && (
-              <StyledScrollView
-                contentContainerClassName="pt-3"
-                showsVerticalScrollIndicator={false}
-                bounces={false}
-                keyboardShouldPersistTaps="handled"
-              >
-                <View className="gap-7">
-                  {filteredItems.map((item) => {
-                    const isSelected = selectedValues.has(item.value);
-                    return (
-                      <ControlField
-                        key={item.value}
-                        isSelected={isSelected}
-                        onSelectedChange={(selected) =>
-                          handleSelectionChange(item.value, selected)
-                        }
-                      >
-                        <View className="flex-row items-center gap-2 flex-1">
-                          <View className="w-5 pl-0.5 justify-center">
-                            <View className="scale-105">{item.indicator}</View>
-                          </View>
-                          <Label>{item.label}</Label>
+        <Dialog.Content style={{ height: dialogContentHeight }}>
+          <DialogHeader>Labels</DialogHeader>
+          <SearchBar
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Add labels..."
+          />
+          {filteredItems.length === 0 && (
+            <View className="flex-1 items-center justify-center">
+              <AppText className="text-base font-medium text-muted">
+                No results
+              </AppText>
+            </View>
+          )}
+          {filteredItems.length > 0 && (
+            <StyledScrollView
+              contentContainerClassName="pt-3"
+              showsVerticalScrollIndicator={false}
+              bounces={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View className="gap-7">
+                {filteredItems.map((item) => {
+                  const isSelected = selectedValues.has(item.value);
+                  return (
+                    <ControlField
+                      key={item.value}
+                      isSelected={isSelected}
+                      onSelectedChange={(selected) =>
+                        handleSelectionChange(item.value, selected)
+                      }
+                    >
+                      <View className="flex-row items-center gap-2 flex-1">
+                        <View className="w-5 pl-0.5 justify-center">
+                          <View className="scale-105">{item.indicator}</View>
                         </View>
-                        <ControlField.Indicator>
-                          <Checkbox
-                            isSelected={isSelected}
-                            className="bg-transparent border-none shadow-none"
-                          >
-                            <Checkbox.Indicator className="bg-transparent">
-                              {isSelected && (
-                                <Animated.View
-                                  key={`${item.value}-check`}
-                                  entering={FadeIn.duration(200)}
-                                >
-                                  <StyledFeather
-                                    name="check"
-                                    size={18}
-                                    className="text-foreground"
-                                  />
-                                </Animated.View>
-                              )}
-                            </Checkbox.Indicator>
-                          </Checkbox>
-                        </ControlField.Indicator>
-                      </ControlField>
-                    );
-                  })}
-                </View>
-              </StyledScrollView>
-            )}
-          </Dialog.Content>
-        </KeyboardAvoidingView>
+                        <Label>{item.label}</Label>
+                      </View>
+                      <ControlField.Indicator>
+                        <Checkbox
+                          isSelected={isSelected}
+                          className="bg-transparent border-none shadow-none"
+                        >
+                          <Checkbox.Indicator className="bg-transparent">
+                            {isSelected && (
+                              <Animated.View
+                                key={`${item.value}-check`}
+                                entering={FadeIn.duration(200)}
+                              >
+                                <StyledFeather
+                                  name="check"
+                                  size={18}
+                                  className="text-foreground"
+                                />
+                              </Animated.View>
+                            )}
+                          </Checkbox.Indicator>
+                        </Checkbox>
+                      </ControlField.Indicator>
+                    </ControlField>
+                  );
+                })}
+              </View>
+            </StyledScrollView>
+          )}
+        </Dialog.Content>
       </Dialog.Portal>
     </Dialog>
   );

@@ -1,7 +1,3 @@
-jest.mock('../../../helpers/internal/hooks', () =>
-  jest.requireActual('../../../helpers/internal/hooks/use-controllable-state')
-);
-
 import { countSubscribers } from '@heroui-native/signals/testing';
 import { act, render, screen } from '@testing-library/react-native';
 import { Fragment, memo, StrictMode } from 'react';

@@ -15,9 +15,13 @@ function getRootProps(props: RootProps): Record<string, unknown> {
 }
 
 describe('Switch primitive aria-valuetext', () => {
-  it('derives the value text from the selected state when none is provided', () => {
-    expect(getRootProps({ isSelected: true })['aria-valuetext']).toBe('on');
-    expect(getRootProps({ isSelected: false })['aria-valuetext']).toBe('off');
+  it('leaves the state announcement to the platform when no value text is provided', () => {
+    for (const isSelected of [true, false]) {
+      const props = getRootProps({ isSelected });
+      expect(props['aria-valuetext']).toBeUndefined();
+      expect(props['aria-checked']).toBe(isSelected);
+      expect(props.accessibilityState).toMatchObject({ checked: isSelected });
+    }
   });
 
   it('forwards a consumer provided value text unchanged', () => {

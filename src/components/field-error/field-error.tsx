@@ -1,4 +1,4 @@
-import { forwardRef, useMemo } from 'react';
+import { forwardRef, memo, useMemo } from 'react';
 import Animated from 'react-native-reanimated';
 import { HeroText } from '../../helpers/internal/components';
 import {
@@ -31,15 +31,8 @@ const FieldErrorRoot = forwardRef<ViewRef, FieldErrorRootProps>(
       ...restProps
     } = props;
 
-    const formField = useFormField();
-
-    // Merge form field state with local props (local takes precedence)
-    const isInvalid =
-      localIsInvalid !== undefined
-        ? localIsInvalid
-        : (formField?.isInvalid ?? false);
-
-    const isInsideField = formField?.hasFieldPadding ?? false;
+    const isInvalid = useFormField('isInvalid', localIsInvalid);
+    const isInsideField = useFormField('hasFieldPadding');
 
     const { container, text } = fieldErrorClassNames.root({
       isInsideField,
@@ -100,8 +93,6 @@ const FieldErrorRoot = forwardRef<ViewRef, FieldErrorRootProps>(
 
 // --------------------------------------------------
 
-FieldErrorRoot.displayName = DISPLAY_NAME.ROOT;
-
 /**
  * FieldError component for displaying validation errors
  *
@@ -109,6 +100,7 @@ FieldErrorRoot.displayName = DISPLAY_NAME.ROOT;
  * Automatically wraps string children with Text component.
  * Hidden when isInvalid is false.
  */
-const FieldError = FieldErrorRoot;
+const FieldError: typeof FieldErrorRoot = memo(FieldErrorRoot);
+FieldError.displayName = DISPLAY_NAME.ROOT;
 
 export default FieldError;

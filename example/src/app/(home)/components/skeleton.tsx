@@ -95,50 +95,33 @@ const CardSkeletonContent = () => {
                     </Avatar>
                   </SkeletonGroup.Item>
 
-                  <View className="flex-1 gap-1.5">
-                    {isLoading && (
-                      <>
-                        <SkeletonGroup.Item className="h-2.5 w-32 rounded-md" />
-                        <SkeletonGroup.Item className="h-2.5 w-24 rounded-md" />
-                      </>
-                    )}
-                    {!isLoading && (
-                      /* eslint-disable lingui/no-unlocalized-strings -- Sample person name and handle. */
-                      <View>
-                        <AppText
-                          className="font-semibold text-foreground"
-                          maxFontSizeMultiplier={1}
-                        >
-                          Sarah Mitchell
-                        </AppText>
-                        <AppText
-                          className="text-sm text-muted"
-                          maxFontSizeMultiplier={1}
-                        >
-                          @mitchell
-                        </AppText>
-                      </View>
-                      /* eslint-enable lingui/no-unlocalized-strings */
-                    )}
-                  </View>
-                </View>
-
-                <View className="mb-4">
-                  {isLoading && (
-                    <View className="gap-2">
-                      <SkeletonGroup.Item className="h-3 w-full rounded-md" />
-                      <SkeletonGroup.Item className="h-3 w-2/3 rounded-md" />
-                    </View>
-                  )}
-                  {!isLoading && (
-                    <AppText
-                      className="text-base text-foreground"
+                  {/* eslint-disable lingui/no-unlocalized-strings -- Sample person name and handle. */}
+                  <View className="flex-1">
+                    <Skeleton.Text
+                      className="text-base font-semibold text-foreground"
+                      classNames={{ line: 'w-32' }}
                       maxFontSizeMultiplier={1}
                     >
-                      {t`Bridging the Future`}
-                    </AppText>
-                  )}
+                      Sarah Mitchell
+                    </Skeleton.Text>
+                    <Skeleton.Text
+                      className="text-sm text-muted"
+                      classNames={{ line: 'w-24' }}
+                      maxFontSizeMultiplier={1}
+                    >
+                      @mitchell
+                    </Skeleton.Text>
+                  </View>
+                  {/* eslint-enable lingui/no-unlocalized-strings */}
                 </View>
+
+                <Skeleton.Text
+                  lines={3}
+                  className="mb-4 text-base text-foreground"
+                  maxFontSizeMultiplier={1}
+                >
+                  {t`Check out our latest updates including dark mode support and improved accessibility features.`}
+                </Skeleton.Text>
               </Card.Header>
 
               <SkeletonGroup.Item className="h-48 w-full rounded-2xl">

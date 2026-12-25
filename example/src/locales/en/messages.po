@@ -17,6 +17,10 @@ msgstr ""
 msgid " and "
 msgstr " and "
 
+#: src/app/(home)/components/toast.tsx
+msgid "Save changes"
+msgstr "Save changes"
+
 #: src/app/(home)/index.tsx
 msgid "{count} total"
 msgstr "{count} total"
@@ -508,10 +512,6 @@ msgstr "BottomSheet Native Modal"
 msgid "Breakfast"
 msgstr "Breakfast"
 
-#: src/app/(home)/components/skeleton.tsx
-msgid "Bridging the Future"
-msgstr "Bridging the Future"
-
 #: src/app/(home)/components/menu.tsx
 msgid "Browse"
 msgstr "Browse"
@@ -575,6 +575,7 @@ msgid "Channels"
 msgstr "Channels"
 
 #: src/app/(home)/components/alert.tsx
+#: src/app/(home)/components/skeleton.tsx
 msgid "Check out our latest updates including dark mode support and improved accessibility features."
 msgstr "Check out our latest updates including dark mode support and improved accessibility features."
 

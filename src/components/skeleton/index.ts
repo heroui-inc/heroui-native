@@ -4,4 +4,6 @@ export type {
   SkeletonAnimation,
   SkeletonProps,
   SkeletonRootAnimation,
+  SkeletonSettings,
+  SkeletonTextProps,
 } from './skeleton.types';

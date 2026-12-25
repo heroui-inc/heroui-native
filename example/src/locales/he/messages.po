@@ -17,6 +17,10 @@ msgstr ""
 msgid " and "
 msgstr " ו"
 
+#: src/app/(home)/components/toast.tsx
+msgid "Save changes"
+msgstr "שמירת שינויים"
+
 #: src/app/(home)/index.tsx
 msgid "{count} total"
 msgstr "{count} בסך הכול"
@@ -508,10 +512,6 @@ msgstr "BottomSheet במודאל נייטיב"
 msgid "Breakfast"
 msgstr "ארוחת בוקר"
 
-#: src/app/(home)/components/skeleton.tsx
-msgid "Bridging the Future"
-msgstr "מגשרים אל העתיד"
-
 #: src/app/(home)/components/menu.tsx
 msgid "Browse"
 msgstr "עיון"
@@ -575,6 +575,7 @@ msgid "Channels"
 msgstr "ערוצים"
 
 #: src/app/(home)/components/alert.tsx
+#: src/app/(home)/components/skeleton.tsx
 msgid "Check out our latest updates including dark mode support and improved accessibility features."
 msgstr "הציצו בעדכונים האחרונים שלנו, כולל תמיכה במצב כהה ושיפורי נגישות."
 

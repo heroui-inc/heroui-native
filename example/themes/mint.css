@@ -58,6 +58,7 @@
       /* Component Colors */
       --segment: oklch(100.00% 0.0121 155.00);
       --segment-foreground: oklch(21.03% 0.0059 155.00);
+      --skeleton-highlight: color-mix(in oklab, var(--white) 50%, transparent);
 
       /* Misc Colors */
       --border: oklch(90.00% 0.0121 155.00);
@@ -131,6 +132,7 @@
       /* Component Colors */
       --segment: oklch(39.64% 0.0121 155.00);
       --segment-foreground: oklch(99.11% 0.0000 0.00);
+      --skeleton-highlight: color-mix(in oklab, var(--white) 8%, transparent);
 
       /* Misc Colors */
       --border: oklch(28.00% 0.0121 155.00);

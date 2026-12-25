@@ -3,16 +3,16 @@
  * as on react-native-web
  * (https://github.com/heroui-inc/heroui-native/issues/552).
  */
-type ConstantsModule =
-  typeof import('../components/scroll-shadow/scroll-shadow.constants');
+type GradientStyleModule =
+  typeof import('../helpers/internal/utils/gradient-style');
 
-const loadWithPlatformConstants = (constants: unknown): ConstantsModule => {
-  let loaded: ConstantsModule | undefined;
+const loadWithPlatformConstants = (constants: unknown): GradientStyleModule => {
+  let loaded: GradientStyleModule | undefined;
 
   jest.isolateModules(() => {
     const { Platform } = require('react-native');
     jest.spyOn(Platform, 'constants', 'get').mockReturnValue(constants);
-    loaded = require('../components/scroll-shadow/scroll-shadow.constants');
+    loaded = require('../helpers/internal/utils/gradient-style');
   });
 
   return loaded!;

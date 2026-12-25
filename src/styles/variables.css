@@ -16,6 +16,13 @@
   /* Opacity */
   --opacity-disabled: 0.5;
 
+  /*
+   * Skeleton highlight for custom themes that don't set their own. It is here
+   * and not a `var()` fallback because Uniwind reads a variable missing from a
+   * theme as `unset`, so the fallback would never apply.
+   */
+  --skeleton-highlight: color-mix(in oklab, var(--white) 20%, transparent);
+
   /* Active library theme: 'default' | 'glass' (overridden by Pro theme CSS) */
   --theme: default;
 }
@@ -76,6 +83,7 @@
       /* Component Colors */
       --segment: var(--white);
       --segment-foreground: var(--eclipse);
+      --skeleton-highlight: color-mix(in oklab, var(--white) 50%, transparent);
 
       /* Misc Colors */
       --border: oklch(90% 0.004 286.32);
@@ -142,6 +150,7 @@
       /* Component Colors */
       --segment: oklch(0.3964 0.01 285.93);
       --segment-foreground: var(--foreground);
+      --skeleton-highlight: color-mix(in oklab, var(--white) 8%, transparent);
 
       /* Misc Colors */
       --border: oklch(28% 0.006 286.033);

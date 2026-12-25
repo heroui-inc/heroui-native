@@ -17,10 +17,13 @@ import { useResolveClassNames } from 'uniwind';
 import { colorKit } from '../../helpers/external/utils';
 import { AnimationSettingsProvider } from '../../helpers/internal/contexts';
 import type { ViewRef } from '../../helpers/internal/types';
-import { easeGradient } from '../../helpers/internal/utils';
+import {
+  createGradientStyle,
+  easeGradient,
+  type GradientDirection,
+} from '../../helpers/internal/utils';
 import { useScrollShadowRootAnimation } from './scroll-shadow.animation';
 import {
-  BACKGROUND_IMAGE_STYLE_KEY,
   DEFAULT_SCROLL_EVENT_THROTTLE,
   DEFAULT_SHADOW_SIZE,
   SCROLL_SHADOW_DISPLAY_NAME,
@@ -66,36 +69,6 @@ function getAnimatedComponent(
     }
   }
   return cached;
-}
-
-type GradientDirection = 'to bottom' | 'to top' | 'to right' | 'to left';
-
-/**
- * Builds a `linear-gradient` background image style from eased color stops.
- * Uses `backgroundImage` on React Native 0.87+ and
- * `experimental_backgroundImage` on older versions.
- *
- * @param direction - CSS gradient direction (from the opaque edge outward)
- * @param colors - Gradient colors
- * @param locations - Gradient stop locations in the 0-1 range
- * @returns A view style that draws the gradient
- * @see https://reactnative.dev/docs/view-style-props#backgroundimage
- */
-function createGradientStyle(
-  direction: GradientDirection,
-  colors: readonly string[],
-  locations: readonly number[]
-): ViewStyle {
-  const colorStops = colors.map((stopColor, index) => ({
-    color: stopColor,
-    positions: [`${(locations[index] ?? 0) * 100}%`],
-  }));
-
-  return {
-    [BACKGROUND_IMAGE_STYLE_KEY]: [
-      { type: 'linear-gradient', direction, colorStops },
-    ],
-  } as ViewStyle;
 }
 
 /**

@@ -57,6 +57,7 @@
       /* Component Colors */
       --segment: var(--white);
       --segment-foreground: var(--eclipse);
+      --skeleton-highlight: color-mix(in oklab, var(--white) 50%, transparent);
 
       /* Misc Colors */
       --border: var(--color-neutral-200);
@@ -129,6 +130,7 @@
       /* Component Colors */
       --segment: var(--color-neutral-900);
       --segment-foreground: var(--foreground);
+      --skeleton-highlight: color-mix(in oklab, var(--white) 8%, transparent);
 
       /* Misc Colors */
       --border: var(--color-neutral-800);

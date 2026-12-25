@@ -1,35 +1,36 @@
 # SkeletonGroup
 
-Coordinates multiple skeleton loading placeholders with centralized animation control.
+Sets the loading state and look of every skeleton inside it.
 
 ## Import
 
 ```tsx
-import { SkeletonGroup } from 'heroui-native';
+import { Skeleton, SkeletonGroup } from 'heroui-native';
 ```
 
 ## Anatomy
 
 ```tsx
 <SkeletonGroup>
-  <SkeletonGroup.Item />
+  <Skeleton />
+  <Skeleton.Text />
 </SkeletonGroup>
 ```
 
-- **SkeletonGroup**: Root container that provides centralized control for all skeleton items
-- **SkeletonGroup.Item**: Individual skeleton item that inherits props from the parent group
+- **SkeletonGroup**: Container whose settings apply to every [Skeleton and Skeleton.Text](../skeleton/skeleton.md) inside it, at any depth
+- **SkeletonGroup.Item**: The same component as `Skeleton`
 
 ## Usage
 
 ### Basic Usage
 
-The SkeletonGroup component manages multiple skeleton items with shared loading state and animation.
+The group's settings reach every skeleton inside it.
 
 ```tsx
 <SkeletonGroup isLoading={isLoading}>
-  <SkeletonGroup.Item className="h-4 w-full rounded-md" />
-  <SkeletonGroup.Item className="h-4 w-3/4 rounded-md" />
-  <SkeletonGroup.Item className="h-4 w-1/2 rounded-md" />
+  <Skeleton className="h-4 w-full rounded-md" />
+  <Skeleton className="h-4 w-3/4 rounded-md" />
+  <Skeleton className="h-4 w-1/2 rounded-md" />
 </SkeletonGroup>
 ```
 
@@ -39,17 +40,17 @@ Use className on the group to control layout of skeleton items.
 
 ```tsx
 <SkeletonGroup isLoading={isLoading} className="flex-row items-center gap-3">
-  <SkeletonGroup.Item className="h-12 w-12 rounded-lg" />
+  <Skeleton className="h-12 w-12 rounded-lg" />
   <View className="flex-1 gap-1.5">
-    <SkeletonGroup.Item className="h-4 w-full rounded-md" />
-    <SkeletonGroup.Item className="h-3 w-2/3 rounded-md" />
+    <Skeleton className="h-4 w-full rounded-md" />
+    <Skeleton className="h-3 w-2/3 rounded-md" />
   </View>
 </SkeletonGroup>
 ```
 
 ### With isSkeletonOnly for Pure Skeleton Layouts
 
-Use `isSkeletonOnly` when the group contains only skeleton placeholders with layout wrappers (like View) that have no content to render in the loaded state. This prop hides the entire group when `isLoading` is false, preventing empty containers from affecting your layout.
+Skeletons without children render nothing once loaded, but the group and your own layout views stay. Use `isSkeletonOnly` to hide the entire group when `isLoading` is false.
 
 ```tsx
 <SkeletonGroup
@@ -57,11 +58,11 @@ Use `isSkeletonOnly` when the group contains only skeleton placeholders with lay
   isSkeletonOnly // Hides entire group when isLoading is false
   className="flex-row items-center gap-3"
 >
-  <SkeletonGroup.Item className="h-12 w-12 rounded-lg" />
+  <Skeleton className="h-12 w-12 rounded-lg" />
   {/* This View is only for layout, no content */}
   <View className="flex-1 gap-1.5">
-    <SkeletonGroup.Item className="h-4 w-full rounded-md" />
-    <SkeletonGroup.Item className="h-3 w-2/3 rounded-md" />
+    <Skeleton className="h-4 w-full rounded-md" />
+    <Skeleton className="h-3 w-2/3 rounded-md" />
   </View>
 </SkeletonGroup>
 ```
@@ -72,9 +73,9 @@ Control animation style for all items in the group.
 
 ```tsx
 <SkeletonGroup isLoading={isLoading} variant="pulse">
-  <SkeletonGroup.Item className="h-10 w-10 rounded-full" />
-  <SkeletonGroup.Item className="h-4 w-32 rounded-md" />
-  <SkeletonGroup.Item className="h-3 w-24 rounded-md" />
+  <Skeleton className="h-10 w-10 rounded-full" />
+  <Skeleton className="h-4 w-32 rounded-md" />
+  <Skeleton className="h-3 w-24 rounded-md" />
 </SkeletonGroup>
 ```
 
@@ -89,14 +90,26 @@ Time the loop and set the shimmer's highlight for the entire group.
   animation={{ duration: 2000 }}
   highlightColor="rgba(59, 130, 246, 0.3)"
 >
-  <SkeletonGroup.Item className="h-16 w-full rounded-lg" />
-  <SkeletonGroup.Item className="h-4 w-3/4 rounded-md" />
+  <Skeleton className="h-16 w-full rounded-lg" />
+  <Skeleton className="h-4 w-3/4 rounded-md" />
+</SkeletonGroup>
+```
+
+### Different Skeletons in One Group
+
+A skeleton's own props win. Its `animation` and `classNames` add to the group's, so it sets only what differs:
+
+```tsx
+<SkeletonGroup variant="pulse" animation={{ duration: 800 }}>
+  <Skeleton className="h-6 w-full rounded-lg" />
+  <Skeleton className="h-6 w-full rounded-lg" animation={{ delay: 150 }} />
+  <Skeleton className="h-6 w-full rounded-lg" animation={{ delay: 300 }} />
 </SkeletonGroup>
 ```
 
 ### With Enter/Exit Animations
 
-Apply Reanimated transitions when the group appears or disappears.
+`entering` and `exiting` animate the group itself as it appears or disappears. For the swap of each skeleton and its content, use `animation={{ entering, exiting }}`.
 
 ```tsx
 <SkeletonGroup
@@ -105,17 +118,17 @@ Apply Reanimated transitions when the group appears or disappears.
   isLoading={isLoading}
   className="w-full gap-2"
 >
-  <SkeletonGroup.Item className="h-4 w-full rounded-md" />
-  <SkeletonGroup.Item className="h-4 w-3/4 rounded-md" />
+  <Skeleton className="h-4 w-full rounded-md" />
+  <Skeleton className="h-4 w-3/4 rounded-md" />
 </SkeletonGroup>
 ```
 
 ## Example
 
 ```tsx
-import { Card, SkeletonGroup, Avatar } from 'heroui-native';
+import { Avatar, Card, Skeleton, SkeletonGroup } from 'heroui-native';
 import { useState } from 'react';
-import { Text, View, Image } from 'react-native';
+import { Image, View } from 'react-native';
 
 export default function SkeletonGroupExample() {
   const [isLoading, setIsLoading] = useState(true);
@@ -125,45 +138,38 @@ export default function SkeletonGroupExample() {
       <Card className="p-4">
         <Card.Header>
           <View className="flex-row items-center gap-3 mb-4">
-            <SkeletonGroup.Item className="h-10 w-10 rounded-full">
+            <Skeleton className="h-10 w-10 rounded-full">
               <Avatar size="sm" alt="Avatar">
                 <Avatar.Image
                   source={{ uri: 'https://i.pravatar.cc/150?img=4' }}
                 />
                 <Avatar.Fallback />
               </Avatar>
-            </SkeletonGroup.Item>
+            </Skeleton>
 
-            <View className="flex-1 gap-1">
-              <SkeletonGroup.Item className="h-3 w-32 rounded-md">
-                <Text className="font-semibold text-foreground">John Doe</Text>
-              </SkeletonGroup.Item>
-              <SkeletonGroup.Item className="h-3 w-24 rounded-md">
-                <Text className="text-sm text-muted">@johndoe</Text>
-              </SkeletonGroup.Item>
+            <View className="flex-1">
+              <Skeleton.Text
+                className="text-base font-semibold text-foreground"
+                classNames={{ line: 'w-32' }}
+              >
+                John Doe
+              </Skeleton.Text>
+              <Skeleton.Text
+                className="text-sm text-muted"
+                classNames={{ line: 'w-24' }}
+              >
+                @johndoe
+              </Skeleton.Text>
             </View>
           </View>
 
-          <View className="mb-4 gap-1.5">
-            <SkeletonGroup.Item className="h-4 w-full rounded-md">
-              <Text className="text-base text-foreground">
-                This is the first line of the post content.
-              </Text>
-            </SkeletonGroup.Item>
-            <SkeletonGroup.Item className="h-4 w-full rounded-md">
-              <Text className="text-base text-foreground">
-                Second line with more interesting content to read.
-              </Text>
-            </SkeletonGroup.Item>
-            <SkeletonGroup.Item className="h-4 w-2/3 rounded-md">
-              <Text className="text-base text-foreground">
-                Last line is shorter.
-              </Text>
-            </SkeletonGroup.Item>
-          </View>
+          <Skeleton.Text lines={3} className="mb-4 text-base text-foreground">
+            This is the text of the post. It is long enough to take a few lines,
+            and each of them had its own bar while it was loading.
+          </Skeleton.Text>
         </Card.Header>
 
-        <SkeletonGroup.Item className="h-48 w-full rounded-lg">
+        <Skeleton className="h-48 w-full rounded-lg">
           <View className="h-48 bg-surface-tertiary rounded-lg overflow-hidden">
             <Image
               source={{
@@ -172,7 +178,7 @@ export default function SkeletonGroupExample() {
               className="h-full w-full"
             />
           </View>
-        </SkeletonGroup.Item>
+        </Skeleton>
       </Card>
     </SkeletonGroup>
   );
@@ -185,43 +191,37 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### SkeletonGroup
 
-| prop                    | type                             | default     | description                                                            |
-| ----------------------- | -------------------------------- | ----------- | ---------------------------------------------------------------------- |
-| `children`              | `React.ReactNode`                | -           | SkeletonGroup.Item components and layout elements                      |
-| `isLoading`             | `boolean`                        | `true`      | Whether the skeleton items are currently loading                       |
-| `isSkeletonOnly`        | `boolean`                        | `false`     | Hides entire group when isLoading is false (for skeleton-only layouts) |
-| `variant`               | `'shimmer' \| 'pulse' \| 'none'` | `'shimmer'` | Animation variant for all items in the group                           |
-| `animation`             | `SkeletonRootAnimation`          | -           | The loop's timing and the swap's presets for all items                 |
-| `highlightColor`        | `string`                         | -           | Color of the shimmer's highlight for all items                         |
-| `className`             | `string`                         | -           | Additional CSS classes for the group container                         |
-| `style`                 | `StyleProp<ViewStyle>`           | -           | Custom styles for the group container                                  |
-| `...Animated.ViewProps` | `AnimatedProps<ViewProps>`       | -           | All Reanimated Animated.View props are supported                       |
+| prop                    | type                                       | default     | description                                                                                     |
+| ----------------------- | ------------------------------------------ | ----------- | ----------------------------------------------------------------------------------------------- |
+| `children`              | `React.ReactNode`                          | -           | Skeletons, and any layout around them                                                           |
+| `isLoading`             | `boolean`                                  | -           | Whether the skeletons are loading. Without it, each skeleton decides: by its `data`, or loading |
+| `isSkeletonOnly`        | `boolean`                                  | `false`     | Hides the entire group when `isLoading` is false (for skeleton-only layouts)                    |
+| `variant`               | `'shimmer' \| 'pulse' \| 'none'`           | `'shimmer'` | Animation variant of the skeletons                                                              |
+| `animation`             | `SkeletonRootAnimation`                    | -           | The loop's timing and the swap's presets of the skeletons                                       |
+| `highlightColor`        | `string`                                   | -           | Color of the shimmer's highlight                                                                |
+| `classNames`            | `{ highlight?: string; content?: string }` | -           | Classes for the inner layers of the skeletons                                                   |
+| `className`             | `string`                                   | -           | Classes for the group's container                                                               |
+| `...Animated.ViewProps` | `AnimatedProps<ViewProps>`                 | -           | All Reanimated Animated.View props are supported, on the group's container                      |
 
 #### SkeletonRootAnimation
 
-The same as [Skeleton's](../skeleton/skeleton.md#skeletonrootanimation): `false` or `"disable-all"` stops every item's loop and fade; an object times one cycle of the loop (`duration`, `easing` or `bounce`, `delay`) and takes your own `entering` / `exiting` presets.
+The same as [Skeleton's](../skeleton/skeleton.md#skeletonrootanimation): `false` or `"disable-all"` stops every skeleton's loop and fade; an object times one cycle of the loop (`duration`, `easing` or `bounce`, `delay`) and takes your own `entering` / `exiting` presets.
 
 ### SkeletonGroup.Item
 
-| prop                    | type                             | default   | description                                                         |
-| ----------------------- | -------------------------------- | --------- | ------------------------------------------------------------------- |
-| `children`              | `React.ReactNode`                | -         | Content to show when not loading                                    |
-| `isLoading`             | `boolean`                        | inherited | Whether the skeleton is currently loading (overrides group setting) |
-| `variant`               | `'shimmer' \| 'pulse' \| 'none'` | inherited | Animation variant (overrides group setting)                         |
-| `animation`             | `SkeletonRootAnimation`          | inherited | The loop's timing and the swap's presets (overrides group setting)  |
-| `highlightColor`        | `string`                         | inherited | Color of the shimmer's highlight (overrides group setting)          |
-| `className`             | `string`                         | -         | Additional CSS classes for styling the item                         |
-| `...Animated.ViewProps` | `AnimatedProps<ViewProps>`       | -         | All Reanimated Animated.View props are supported                    |
+The same component as [Skeleton](../skeleton/skeleton.md#skeleton-1), with the same props.
 
 ## Special Notes
 
-### Props Inheritance
+### Inheritance
 
-SkeletonGroup.Item components inherit all animation-related props from their parent SkeletonGroup:
+Every Skeleton and Skeleton.Text reads the nearest group's `isLoading`, `variant`, `animation`, `highlightColor` and `classNames`:
 
-- `isLoading`
-- `variant`
-- `animation`
-- `highlightColor`
+- Its own value wins; `undefined` counts as not set.
+- `animation` objects merge field by field. `false` and `"disable-all"` replace.
+- `classNames` merge per slot. A skeleton's own `classNames.highlight` wins over the group's `highlightColor`.
+- A group inside a group follows the outer one the same way, so one group around a screen can set the variant for all of it.
 
-Individual items can override any inherited prop by providing their own value.
+### Accessibility
+
+While `isLoading` is true the container is marked as busy, and screen readers skip the placeholders inside it.

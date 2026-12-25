@@ -32,6 +32,31 @@ function toKeyframesRule(keyframes: CSSAnimationKeyframes): CSSKeyframesRule {
   return rule;
 }
 
+/** Where a loop runs on the clock it shares with the others */
+export interface MotionLoopClock {
+  /** When the loop starts, in ms */
+  startedAt: number;
+  /** How far it runs behind the shared clock, in cycles */
+  phase: number;
+}
+
+/**
+ * The delay that puts a loop on the shared clock: negative, so it starts
+ * partway through its cycle. Loops with the same duration then agree on
+ * where they are, whenever each of them mounted.
+ */
+export function toClockDelay(
+  { startedAt, phase }: MotionLoopClock,
+  duration: number,
+  delay: number
+): number {
+  if (duration <= 0) {
+    return delay;
+  }
+  const elapsed = (startedAt - delay - phase * duration) % duration;
+  return elapsed < 0 ? -(elapsed + duration) : -elapsed;
+}
+
 /**
  * The Reanimated CSS animation style of a loop: the keyframes, repeated
  * forever, timed by `motion`. A spring becomes its `linear(…)` curve over
@@ -40,14 +65,17 @@ function toKeyframesRule(keyframes: CSSAnimationKeyframes): CSSKeyframesRule {
 export function toLoopStyle(
   keyframes: CSSAnimationKeyframes,
   motion: Motion,
-  direction: CSSAnimationDirection = 'normal'
+  direction: CSSAnimationDirection = 'normal',
+  clock?: MotionLoopClock
 ): ViewStyle {
   const timing = toChannelTiming('loop', motion);
   return {
     animationName: toKeyframesRule(keyframes),
     animationDuration: timing.duration,
     animationTimingFunction: timing.timingFunction,
-    animationDelay: timing.delay,
+    animationDelay: clock
+      ? toClockDelay(clock, timing.duration, timing.delay)
+      : timing.delay,
     animationIterationCount: 'infinite',
     animationDirection: direction,
   } as ViewStyle;
@@ -72,14 +100,29 @@ export function useMotionLoop(options: {
   keyframes: CSSAnimationKeyframes | undefined;
   defaults: MotionLoopDefault;
   isAllAnimationsDisabled: boolean;
+  /**
+   * Puts the loop on a clock shared by all loops of the same duration, this
+   * many cycles behind it. `animation.delay` then shifts the loop on that
+   * clock. Without it, the loop starts when it mounts.
+   */
+  phase?: number;
 }): ViewStyle | undefined {
-  const { animation, keyframes, defaults, isAllAnimationsDisabled } = options;
+  const { animation, keyframes, defaults, isAllAnimationsDisabled, phase } =
+    options;
 
   const isOff =
     isAllAnimationsDisabled || animation === false || keyframes === undefined;
   const topLevel =
     typeof animation === 'object' ? pickMotion(animation) : undefined;
   const topLevelKey = topLevel ? JSON.stringify(topLevel) : '';
+
+  // Reanimated starts a new run only for new keyframes; a new delay or
+  // duration changes the running one, which keeps its start time
+  const startedAt = useMemo(
+    () => Date.now(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isOff, keyframes]
+  );
 
   return useMemo(
     () =>
@@ -88,10 +131,11 @@ export function useMotionLoop(options: {
         : toLoopStyle(
             keyframes,
             mergeMotion(defaults.motion, topLevel),
-            defaults.direction
+            defaults.direction,
+            phase === undefined ? undefined : { startedAt, phase }
           ),
     // `topLevelKey` captures `topLevel`
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [isOff, topLevelKey, keyframes, defaults]
+    [isOff, topLevelKey, keyframes, defaults, phase, startedAt]
   );
 }

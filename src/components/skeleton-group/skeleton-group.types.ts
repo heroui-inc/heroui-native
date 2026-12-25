@@ -1,28 +1,37 @@
-import type { StyleProp, ViewStyle } from 'react-native';
-import type { SkeletonProps } from '../skeleton/skeleton.types';
+import type { ReactNode } from 'react';
+import type { ViewProps } from 'react-native';
+import type { AnimatedProps } from 'react-native-reanimated';
+import type {
+  SkeletonProps,
+  SkeletonSettings,
+} from '../skeleton/skeleton.types';
 
 /**
- * Props for the SkeletonGroup root component
+ * Props for the SkeletonGroup root component. The settings go to the
+ * skeletons inside, everything else to the group's own view.
  */
-export interface SkeletonGroupRootProps extends Omit<SkeletonProps, 'style'> {
+export interface SkeletonGroupRootProps
+  extends Omit<AnimatedProps<ViewProps>, 'children'>,
+    SkeletonSettings {
   /**
-   * When true, hides the entire group when isLoading is false.
-   * Use this to prevent layout issues when skeleton contains wrapper elements.
+   * Skeletons, and any layout around them
+   */
+  children?: ReactNode;
+  /**
+   * When true, hides the entire group when isLoading is false. Only needed
+   * when views of your own would stay behind: skeletons without children
+   * already render nothing once loaded.
    * @default false
    */
   isSkeletonOnly?: boolean;
   /**
-   * Style for the skeleton group container
+   * Classes for the group's container
    */
-  style?: StyleProp<ViewStyle>;
+  className?: string;
 }
 
 /**
- * Context value for SkeletonGroup provider
+ * Props for the SkeletonGroup.Item component, the same as Skeleton's
  */
-export interface SkeletonGroupContextValue extends SkeletonGroupRootProps {}
-
-/**
- * Props for the SkeletonGroup.Item component
- */
-export interface SkeletonGroupItemProps extends SkeletonProps {}
+export interface SkeletonGroupItemProps<TData = unknown>
+  extends SkeletonProps<TData> {}

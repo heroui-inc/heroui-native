@@ -1,4 +1,5 @@
-import type { ViewProps } from 'react-native';
+import type { ReactNode } from 'react';
+import type { TextProps, ViewProps } from 'react-native';
 import type { AnimatedProps } from 'react-native-reanimated';
 import type {
   Motion,
@@ -17,7 +18,7 @@ export type SkeletonAnimation = 'shimmer' | 'pulse' | 'none';
  *   shimmer sweep, or a 1000 ms `ease-in-out` pulse each way), and a fade
  *   as the skeleton and its content swap
  * - `false`: no loop and no fade
- * - `'disable-all'`: the same, for a whole SkeletonGroup
+ * - `'disable-all'`: the same, and for everything inside a SkeletonGroup
  * - object: `{ duration, easing }` (a curve) or `{ duration, bounce }` (a
  *   spring) for one cycle of the loop, plus your own `entering` / `exiting`
  *   presets for the swap, which keep their own timing
@@ -30,17 +31,14 @@ export type SkeletonRootAnimation = WithDisableAll<
 >;
 
 /**
- * Props for the main Skeleton component
+ * What a SkeletonGroup sets for the skeletons inside it, and each skeleton
+ * can set for itself. A skeleton's own values win; its `animation` and
+ * `classNames` add to the group's.
  */
-export interface SkeletonProps extends AnimatedProps<ViewProps> {
-  /**
-   * Child components to show when not loading
-   */
-  children?: React.ReactNode;
-
+export interface SkeletonSettings {
   /**
    * Whether the skeleton is currently loading
-   * @default true
+   * @default the SkeletonGroup's; else whether `data` is missing; else `true`
    */
   isLoading?: boolean;
 
@@ -75,6 +73,45 @@ export interface SkeletonProps extends AnimatedProps<ViewProps> {
     highlight?: string;
     content?: string;
   };
+}
+
+/**
+ * Props for the main Skeleton component
+ */
+export interface SkeletonProps<TData = unknown>
+  extends Omit<AnimatedProps<ViewProps>, 'children'>,
+    SkeletonSettings {
+  /**
+   * What to show once loaded. A function gets `data`, and runs only when
+   * there is some, so it needs no `?.`:
+   *
+   * @example
+   * <Skeleton data={post} className="h-10 w-full">
+   *   {(post) => <Post title={post.title} />}
+   * </Skeleton>
+   */
+  children?: ReactNode | ((data: NonNullable<TData>) => ReactNode);
+
+  /**
+   * The data the content needs. The skeleton shows while it is `undefined`
+   * or `null`, unless `isLoading` says otherwise. With `isLoading={false}`
+   * and no data, nothing is rendered.
+   */
+  data?: TData;
+
+  /**
+   * Shown on the skeleton while it loads, like an icon. Lay it out with
+   * `className` (`items-center justify-center`).
+   */
+  placeholder?: ReactNode;
+
+  /**
+   * Mounts the children while loading too, hidden, for content that has to
+   * be mounted to load (an `<Image onLoad />`). They then fade in without
+   * mounting, so an `entering` preset does not apply; a timing does.
+   * @default false
+   */
+  keepMounted?: boolean;
 
   /**
    * Classes for the placeholder's shape, color and layout. The pulse fades it
@@ -82,4 +119,44 @@ export interface SkeletonProps extends AnimatedProps<ViewProps> {
    * the shimmer runs on a layer inside it, so transform classes work too.
    */
   className?: string;
+}
+
+/**
+ * Props for the Skeleton.Text component. Text props (`numberOfLines`,
+ * `selectable`) go to the loaded text.
+ */
+export interface SkeletonTextProps<TData = unknown>
+  extends Omit<AnimatedProps<TextProps>, 'children' | 'entering' | 'exiting'>,
+    Omit<SkeletonSettings, 'classNames'> {
+  /**
+   * The text to show once loaded. A function gets `data`, and runs only
+   * when there is some.
+   */
+  children?: ReactNode | ((data: NonNullable<TData>) => ReactNode);
+
+  /** The data the text needs, see {@link SkeletonProps.data} */
+  data?: TData;
+
+  /**
+   * How many lines to draw while loading. With more than one, the last is
+   * shorter.
+   * @default 1
+   */
+  lines?: number;
+
+  /**
+   * Classes for the text. The lines take their height from its font size and
+   * line height, so nothing moves as the text arrives.
+   */
+  className?: string;
+
+  /**
+   * Classes for the parts drawn while loading
+   * - `line`: each line's bar, for its width, color and shape (`w-32`)
+   * - `highlight`: the shimmer's highlight, see {@link SkeletonSettings}
+   */
+  classNames?: {
+    line?: string;
+    highlight?: string;
+  };
 }

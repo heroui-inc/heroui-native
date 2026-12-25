@@ -10,11 +10,15 @@ import { Skeleton } from 'heroui-native';
 
 ## Anatomy
 
-The Skeleton component is a simple wrapper that renders a placeholder for content that is loading. It does not have any child components.
-
 ```tsx
-<Skeleton />
+<Skeleton>...</Skeleton>
+<Skeleton.Text>...</Skeleton.Text>
 ```
+
+- **Skeleton**: A placeholder that is replaced by its children once they are loaded
+- **Skeleton.Text**: Text that shows a bar per line while it loads, sized by the text's own classes
+
+Inside a [SkeletonGroup](../skeleton-group/skeleton-group.md) both follow the group's settings.
 
 ## Usage
 
@@ -38,6 +42,79 @@ Show skeleton while loading, then display content when ready.
 </Skeleton>
 ```
 
+Without children, nothing is rendered once loaded.
+
+### Text
+
+`Skeleton.Text` takes the font size and line height from its classes, so nothing moves as the text arrives. `lines` is how many lines to draw; with more than one, the last is shorter.
+
+```tsx
+<Skeleton.Text
+  isLoading={isLoading}
+  lines={3}
+  className="text-base text-foreground"
+>
+  {post?.text}
+</Skeleton.Text>
+```
+
+A bar fills the available width. Set its width, color or shape with `classNames.line`; in a row, give it a width, or it takes all of the row:
+
+```tsx
+<View className="flex-row justify-between">
+  <Text>Plan</Text>
+  <Skeleton.Text
+    isLoading={isLoading}
+    className="text-sm text-muted"
+    classNames={{ line: 'w-20' }}
+  >
+    {account?.plan}
+  </Skeleton.Text>
+</View>
+```
+
+### With Data
+
+Pass the data itself instead of `isLoading`: the skeleton shows while it is `undefined` or `null`. A function as children gets the data and runs only when there is some, so it needs no `?.`:
+
+```tsx
+<Skeleton data={post} className="h-44 w-full rounded-2xl">
+  {(post) => <Image source={{ uri: post.image }} className="h-44 w-full" />}
+</Skeleton>
+
+<Skeleton.Text data={post} className="text-base text-foreground">
+  {(post) => post.title}
+</Skeleton.Text>
+```
+
+An explicit `isLoading`, on the skeleton or its group, still wins. With `isLoading={false}` and no data (a failed request), nothing is rendered.
+
+### Content While Loading
+
+`placeholder` is shown on the skeleton while it loads. Lay it out with `className`:
+
+```tsx
+<Skeleton
+  isLoading={isLoading}
+  className="h-40 w-full items-center justify-center rounded-3xl"
+  placeholder={<ImageIcon />}
+>
+  ...
+</Skeleton>
+```
+
+`keepMounted` mounts the children while loading too, hidden and at the size of the skeleton, for content that has to be mounted to load:
+
+```tsx
+<Skeleton keepMounted isLoading={isLoading} className="h-48 w-full rounded-3xl">
+  <Image
+    source={source}
+    className="h-48 w-full rounded-3xl"
+    onLoad={() => setIsLoading(false)}
+  />
+</Skeleton>
+```
+
 ### Animation Variants
 
 Control the animation style with the `variant` prop.
@@ -50,7 +127,7 @@ Control the animation style with the `variant` prop.
 
 ### Customizing Motion
 
-Both variants loop: the shimmer sweeps a highlight across the screen every 1500 ms (`linear`), the pulse fades from half to full opacity and back, 1000 ms each way (`ease-in-out`). The top-level timing of `animation` times one cycle of the active variant's loop:
+Both variants loop: the shimmer sweeps a highlight across the window every 1500 ms (`linear`), the pulse fades from half to full opacity and back, 1000 ms each way (`ease-in-out`). The top-level timing of `animation` times one cycle of the active variant's loop:
 
 ```tsx
 <Skeleton className="h-16 w-full rounded-lg" animation={{ duration: 2000 }} />
@@ -61,6 +138,8 @@ Both variants loop: the shimmer sweeps a highlight across the screen every 1500 
   animation={{ duration: 500 }}
 />
 ```
+
+All shimmers on the screen show parts of one highlight: it crosses the window at one speed, whatever the size and place of each skeleton, and skeletons that appear later join it. Skeletons with another `duration` or `easing` have a sweep of their own, and `delay` runs a skeleton that much behind the others.
 
 The shimmer's highlight is a soft band of translucent white that eases out to both sides. Set your own color with `highlightColor`:
 
@@ -144,12 +223,16 @@ import { FadeInUp, FadeOut } from 'react-native-reanimated';
 
 With Reduce Motion on, skeletons stand still and swap at once. With motion off, the shimmer's highlight is not shown.
 
+### Accessibility
+
+Screen readers skip placeholders and what is hidden under them. To announce one, make it accessible: `accessible accessibilityLabel="Loading"`. A [SkeletonGroup](../skeleton-group/skeleton-group.md) marks its container as busy while it loads.
+
 ## Example
 
 ```tsx
 import { Avatar, Card, Skeleton } from 'heroui-native';
 import { useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Image, View } from 'react-native';
 
 export default function SkeletonExample() {
   const [isLoading, setIsLoading] = useState(true);
@@ -164,13 +247,21 @@ export default function SkeletonExample() {
           </Avatar>
         </Skeleton>
 
-        <View className="flex-1 gap-1">
-          <Skeleton isLoading={isLoading} className="h-3 w-32 rounded-md">
-            <Text className="font-semibold text-foreground">John Doe</Text>
-          </Skeleton>
-          <Skeleton isLoading={isLoading} className="h-3 w-24 rounded-md">
-            <Text className="text-sm text-muted">@johndoe</Text>
-          </Skeleton>
+        <View className="flex-1">
+          <Skeleton.Text
+            isLoading={isLoading}
+            className="text-base font-semibold text-foreground"
+            classNames={{ line: 'w-32' }}
+          >
+            John Doe
+          </Skeleton.Text>
+          <Skeleton.Text
+            isLoading={isLoading}
+            className="text-sm text-muted"
+            classNames={{ line: 'w-24' }}
+          >
+            @johndoe
+          </Skeleton.Text>
         </View>
       </View>
 
@@ -199,22 +290,37 @@ You can find more examples in the [GitHub repository](<https://github.com/heroui
 
 ### Skeleton
 
-| prop                    | type                                       | default                | description                                                                                                                                          |
-| ----------------------- | ------------------------------------------ | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `children`              | `React.ReactNode`                          | -                      | Content to show when not loading                                                                                                                     |
-| `isLoading`             | `boolean`                                  | `true`                 | Whether the skeleton is currently loading                                                                                                            |
-| `variant`               | `'shimmer' \| 'pulse' \| 'none'`           | `'shimmer'`            | Animation variant                                                                                                                                    |
-| `animation`             | `SkeletonRootAnimation`                    | -                      | The loop's timing and the swap's presets                                                                                                             |
-| `highlightColor`        | `string`                                   | `--skeleton-highlight` | Color of the shimmer's highlight; wins over `classNames.highlight`                                                                                   |
-| `classNames`            | `{ highlight?: string; content?: string }` | -                      | `highlight`: the shimmer's highlight, read from its `bg-*` class (`bg-accent/20`). `content`: the view around the children once `isLoading` is false |
-| `className`             | `string`                                   | -                      | Classes for the placeholder (shape, color, layout); opacity and transform classes work too. Not applied to the loaded content                        |
-| `...Animated.ViewProps` | `AnimatedProps<ViewProps>`                 | -                      | All Reanimated Animated.View props are supported                                                                                                     |
+| prop                    | type                                                     | default                                  | description                                                                                                                                                               |
+| ----------------------- | -------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `children`              | `ReactNode \| ((data: NonNullable<TData>) => ReactNode)` | -                                        | Content to show once loaded. A function gets `data`, and runs only when there is some                                                                                     |
+| `data`                  | `TData`                                                  | -                                        | The data the content needs: loading while it is `undefined` or `null`, unless `isLoading` is set                                                                          |
+| `isLoading`             | `boolean`                                                | group's, or `data` is missing, or `true` | Whether the skeleton is currently loading                                                                                                                                 |
+| `placeholder`           | `ReactNode`                                              | -                                        | Shown on the skeleton while it loads                                                                                                                                      |
+| `keepMounted`           | `boolean`                                                | `false`                                  | Mounts the children while loading too, hidden. They fade in without mounting, so `entering` takes a timing, not a preset                                                  |
+| `variant`               | `'shimmer' \| 'pulse' \| 'none'`                         | group's, or `'shimmer'`                  | Animation variant                                                                                                                                                         |
+| `animation`             | `SkeletonRootAnimation`                                  | -                                        | The loop's timing and the swap's presets. Adds to the group's                                                                                                             |
+| `highlightColor`        | `string`                                                 | `--skeleton-highlight`                   | Color of the shimmer's highlight; wins over `classNames.highlight`                                                                                                        |
+| `classNames`            | `{ highlight?: string; content?: string }`               | -                                        | `highlight`: the shimmer's highlight, read from its `bg-*` class (`bg-accent/20`). `content`: the view around the children once `isLoading` is false. Adds to the group's |
+| `className`             | `string`                                                 | -                                        | Classes for the placeholder (shape, color, layout); opacity and transform classes work too. Not applied to the loaded content                                             |
+| `...Animated.ViewProps` | `AnimatedProps<ViewProps>`                               | -                                        | All Reanimated Animated.View props are supported, on the placeholder                                                                                                      |
+
+### Skeleton.Text
+
+`isLoading`, `data`, `variant`, `animation` and `highlightColor` are the same as Skeleton's.
+
+| prop           | type                                                     | default | description                                                                           |
+| -------------- | -------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------- |
+| `children`     | `ReactNode \| ((data: NonNullable<TData>) => ReactNode)` | -       | The text to show once loaded                                                          |
+| `lines`        | `number`                                                 | `1`     | How many lines to draw while loading. Longer or shorter text still changes the height |
+| `className`    | `string`                                                 | -       | Classes for the text, and for the size and place of its lines                         |
+| `classNames`   | `{ line?: string; highlight?: string }`                  | -       | `line`: each line's bar (`w-32`). `highlight`: the shimmer's highlight                |
+| `...TextProps` | `AnimatedProps<TextProps>`                               | -       | All Text props are supported, on the loaded text                                      |
 
 #### SkeletonRootAnimation
 
 - `undefined`: default motion: the variant's loop and a fade as the skeleton and its content swap
 - `false`: no loop and no fade
-- `"disable-all"`: the same, for every item of a SkeletonGroup
+- `"disable-all"`: the same, for every skeleton in a SkeletonGroup
 - `object`: a curve `{ duration, easing, delay }` or a spring `{ duration, bounce, delay }` for one cycle of the loop, plus your own presets for the swap
 
 | prop       | type                              | default                          | description                                                                          |

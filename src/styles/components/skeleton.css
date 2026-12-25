@@ -8,4 +8,21 @@
   .skeleton__highlight {
     background-color: var(--skeleton-highlight);
   }
+
+  /* Text */
+
+  .skeleton__text-line {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .skeleton__text-bar {
+    width: 100%;
+    border-radius: var(--radius-md);
+  }
+
+  /* Paragraphs rarely fill their last line */
+  .skeleton__text-bar--last {
+    width: 66%;
+  }
 }

@@ -17,196 +17,9 @@ msgstr ""
 msgid " and "
 msgstr " and "
 
-#: src/app/(home)/components/skeleton-examples.tsx
-msgid "Apps"
-msgstr "Apps"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Arrives in"
-msgstr "Arrives in"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Article"
-msgstr "Article"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Balance"
-msgstr "Balance"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Brand tint"
-msgstr "Brand tint"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Chat"
-msgstr "Chat"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Dark highlight"
-msgstr "Dark highlight"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Default fade"
-msgstr "Default fade"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Eased sweep"
-msgstr "Eased sweep"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Fast"
-msgstr "Fast"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Feed post"
-msgstr "Feed post"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Follow"
-msgstr "Follow"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Followers"
-msgstr "Followers"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Following"
-msgstr "Following"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Form fields"
-msgstr "Form fields"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Image until it has loaded"
-msgstr "Image until it has loaded"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Inline in text and buttons"
-msgstr "Inline in text and buttons"
-
-#: src/app/(home)/components/skeleton-examples.tsx
-msgid "Keep loading"
-msgstr "Keep loading"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Known labels, loading values"
-msgstr "Known labels, loading values"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Load more"
-msgstr "Load more"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Message list"
-msgstr "Message list"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "No animation"
-msgstr "No animation"
-
-#: src/app/(home)/components/skeleton-examples.tsx
-msgid "Patterns"
-msgstr "Patterns"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Pay"
-msgstr "Pay"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Placeholder with an icon"
-msgstr "Placeholder with an icon"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Plan"
-msgstr "Plan"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Posts"
-msgstr "Posts"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Product grid"
-msgstr "Product grid"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Profile header"
-msgstr "Profile header"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Quick pulse"
-msgstr "Quick pulse"
-
-#: src/components/skeleton-examples/demo-section.tsx
-msgid "Reload"
-msgstr "Reload"
-
-#: src/app/(home)/components/skeleton-examples.tsx
-msgid "Reload all"
-msgstr "Reload all"
-
 #: src/app/(home)/components/toast.tsx
-#: src/components/skeleton-examples/pattern-examples.tsx
 msgid "Save changes"
 msgstr "Save changes"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Shapes"
-msgstr "Shapes"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Show content"
-msgstr "Show content"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Show skeletons"
-msgstr "Show skeletons"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Slide in"
-msgstr "Slide in"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Slow and calm"
-msgstr "Slow and calm"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Slow fade"
-msgstr "Slow fade"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Staggered pulse"
-msgstr "Staggered pulse"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Storage"
-msgstr "Storage"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Strong highlight"
-msgstr "Strong highlight"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Swap to content"
-msgstr "Swap to content"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Timing"
-msgstr "Timing"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Tinted pulse"
-msgstr "Tinted pulse"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Wallet"
-msgstr "Wallet"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Zoom"
-msgstr "Zoom"
-
 
 #: src/app/(home)/index.tsx
 msgid "{count} total"
@@ -699,10 +512,6 @@ msgstr "BottomSheet Native Modal"
 msgid "Breakfast"
 msgstr "Breakfast"
 
-#: src/app/(home)/components/skeleton.tsx
-msgid "Bridging the Future"
-msgstr "Bridging the Future"
-
 #: src/app/(home)/components/menu.tsx
 msgid "Browse"
 msgstr "Browse"
@@ -766,6 +575,7 @@ msgid "Channels"
 msgstr "Channels"
 
 #: src/app/(home)/components/alert.tsx
+#: src/app/(home)/components/skeleton.tsx
 msgid "Check out our latest updates including dark mode support and improved accessibility features."
 msgstr "Check out our latest updates including dark mode support and improved accessibility features."
 

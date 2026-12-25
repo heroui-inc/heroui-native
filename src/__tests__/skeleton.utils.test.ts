@@ -1,4 +1,9 @@
-import { createHighlightStyle } from '../components/skeleton/skeleton.utils';
+import {
+  createHighlightStyle,
+  getLineAlignment,
+  getSweepPhase,
+  pickLineStyle,
+} from '../components/skeleton/skeleton.utils';
 import { BACKGROUND_IMAGE_STYLE_KEY } from '../helpers/internal/utils';
 
 const readStops = (color: string) => {
@@ -49,5 +54,32 @@ describe('createHighlightStyle', () => {
       );
     expect(near(10).a).toBeLessThan(near(10).at / 50);
     expect(near(40).a).toBeGreaterThan(near(40).at / 50);
+  });
+});
+
+describe('getSweepPhase', () => {
+  it('grows with the distance from the edge the highlight starts at', () => {
+    expect(getSweepPhase({ x: 0, width: 50 }, 400, false)).toBe(0);
+    expect(getSweepPhase({ x: 300, width: 50 }, 400, false)).toBe(0.5);
+    // In RTL it starts at the right edge
+    expect(getSweepPhase({ x: 350, width: 50 }, 400, true)).toBe(0);
+    expect(getSweepPhase({ x: 50, width: 50 }, 400, true)).toBe(0.5);
+  });
+});
+
+describe('Skeleton.Text lines', () => {
+  it('take only what decides their height from the text', () => {
+    expect(
+      pickLineStyle({ fontSize: 16, lineHeight: 24, marginTop: 8, flex: 1 })
+    ).toEqual({ fontSize: 16, lineHeight: 24 });
+    expect(pickLineStyle(undefined)).toEqual({});
+  });
+
+  it('sit where the text is aligned', () => {
+    expect(getLineAlignment({ textAlign: 'center' }).alignItems).toBe('center');
+    expect(getLineAlignment({ textAlign: 'right' }).alignItems).toBe(
+      'flex-end'
+    );
+    expect(getLineAlignment(undefined).alignItems).toBe('flex-start');
   });
 });

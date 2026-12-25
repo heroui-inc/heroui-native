@@ -17,196 +17,9 @@ msgstr ""
 msgid " and "
 msgstr " ו"
 
-#: src/app/(home)/components/skeleton-examples.tsx
-msgid "Apps"
-msgstr "אפליקציות"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Arrives in"
-msgstr "מגיע בעוד"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Article"
-msgstr "כתבה"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Balance"
-msgstr "יתרה"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Brand tint"
-msgstr "גוון המותג"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Chat"
-msgstr "צ׳אט"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Dark highlight"
-msgstr "הדגשה כהה"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Default fade"
-msgstr "עמעום ברירת מחדל"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Eased sweep"
-msgstr "תנועה מדורגת"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Fast"
-msgstr "מהיר"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Feed post"
-msgstr "פוסט בפיד"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Follow"
-msgstr "מעקב"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Followers"
-msgstr "עוקבים"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Following"
-msgstr "במעקב"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Form fields"
-msgstr "שדות טופס"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Image until it has loaded"
-msgstr "תמונה עד לסיום הטעינה"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Inline in text and buttons"
-msgstr "בתוך טקסט וכפתורים"
-
-#: src/app/(home)/components/skeleton-examples.tsx
-msgid "Keep loading"
-msgstr "להשאיר בטעינה"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Known labels, loading values"
-msgstr "תוויות ידועות, ערכים בטעינה"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Load more"
-msgstr "טעינת עוד"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Message list"
-msgstr "רשימת הודעות"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "No animation"
-msgstr "ללא אנימציה"
-
-#: src/app/(home)/components/skeleton-examples.tsx
-msgid "Patterns"
-msgstr "תבניות"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Pay"
-msgstr "תשלום"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Placeholder with an icon"
-msgstr "מציין מיקום עם סמל"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Plan"
-msgstr "תוכנית"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Posts"
-msgstr "פוסטים"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Product grid"
-msgstr "רשת מוצרים"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Profile header"
-msgstr "כותרת פרופיל"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Quick pulse"
-msgstr "פעימה מהירה"
-
-#: src/components/skeleton-examples/demo-section.tsx
-msgid "Reload"
-msgstr "טעינה מחדש"
-
-#: src/app/(home)/components/skeleton-examples.tsx
-msgid "Reload all"
-msgstr "טעינת הכול מחדש"
-
 #: src/app/(home)/components/toast.tsx
-#: src/components/skeleton-examples/pattern-examples.tsx
 msgid "Save changes"
 msgstr "שמירת שינויים"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Shapes"
-msgstr "צורות"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Show content"
-msgstr "הצגת התוכן"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Show skeletons"
-msgstr "הצגת השלדים"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Slide in"
-msgstr "החלקה פנימה"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Slow and calm"
-msgstr "איטי ורגוע"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Slow fade"
-msgstr "עמעום איטי"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Staggered pulse"
-msgstr "פעימה מדורגת"
-
-#: src/components/skeleton-examples/pattern-examples.tsx
-msgid "Storage"
-msgstr "אחסון"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Strong highlight"
-msgstr "הדגשה חזקה"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Swap to content"
-msgstr "מעבר לתוכן"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Timing"
-msgstr "תזמון"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Tinted pulse"
-msgstr "פעימה צבעונית"
-
-#: src/components/skeleton-examples/app-examples.tsx
-msgid "Wallet"
-msgstr "ארנק"
-
-#: src/components/skeleton-examples/style-examples.tsx
-msgid "Zoom"
-msgstr "זום"
-
 
 #: src/app/(home)/index.tsx
 msgid "{count} total"
@@ -699,10 +512,6 @@ msgstr "BottomSheet במודאל נייטיב"
 msgid "Breakfast"
 msgstr "ארוחת בוקר"
 
-#: src/app/(home)/components/skeleton.tsx
-msgid "Bridging the Future"
-msgstr "מגשרים אל העתיד"
-
 #: src/app/(home)/components/menu.tsx
 msgid "Browse"
 msgstr "עיון"
@@ -766,6 +575,7 @@ msgid "Channels"
 msgstr "ערוצים"
 
 #: src/app/(home)/components/alert.tsx
+#: src/app/(home)/components/skeleton.tsx
 msgid "Check out our latest updates including dark mode support and improved accessibility features."
 msgstr "הציצו בעדכונים האחרונים שלנו, כולל תמיכה במצב כהה ושיפורי נגישות."
 

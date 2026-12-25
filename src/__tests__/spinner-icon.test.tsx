@@ -3,7 +3,7 @@
  * global to the document
  * (https://github.com/heroui-inc/heroui-native/issues/540).
  */
-import { Children, isValidElement, type ReactElement } from 'react';
+import { render, screen } from '@testing-library/react-native';
 import { SpinnerIcon } from '../components/spinner/spinner-icon';
 
 const mockUseId = jest.fn<string, []>();
@@ -13,7 +13,7 @@ jest.mock('react', () => ({
   useId: () => mockUseId(),
 }));
 
-// Only the returned element tree is inspected, so host names are enough.
+// Only the rendered host tree is inspected, so host names are enough.
 jest.mock('react-native-svg', () => ({
   __esModule: true,
   default: 'Svg',
@@ -28,19 +28,21 @@ jest.mock('../components/spinner/spinner.constants', () => ({
   DISPLAY_NAME: { ICON: 'HeroUINative.Spinner.Icon' },
 }));
 
-type AnyElement = ReactElement<Record<string, unknown>>;
+type HostNode = NonNullable<ReturnType<typeof screen.toJSON>>;
 
-/** Collects every element of the tree that `SpinnerIcon` returns. */
-const flatten = (element: AnyElement): AnyElement[] => [
-  element,
-  ...Children.toArray(element.props.children as never)
-    .filter(isValidElement)
-    .flatMap((child) => flatten(child as AnyElement)),
+/** Collects every host element that `SpinnerIcon` renders. */
+const flatten = (node: HostNode): HostNode[] => [
+  node,
+  ...(node.children ?? [])
+    .filter((child): child is HostNode => typeof child !== 'string')
+    .flatMap(flatten),
 ];
 
-const getIds = (reactId: string) => {
-  mockUseId.mockReturnValueOnce(reactId);
-  const elements = flatten(SpinnerIcon({}) as AnyElement);
+const getIds = async (reactId: string) => {
+  mockUseId.mockReturnValue(reactId);
+  const { unmount } = await render(<SpinnerIcon />);
+  const elements = flatten(screen.toJSON() as HostNode);
+  await unmount();
 
   return {
     gradientIds: elements
@@ -56,26 +58,27 @@ const getIds = (reactId: string) => {
 };
 
 describe('SpinnerIcon gradient ids', () => {
-  it('references its own gradients', () => {
-    const { gradientIds, fillRefs } = getIds('_r_1_');
+  it('references its own gradients', async () => {
+    const { gradientIds, fillRefs } = await getIds('_r_1_');
 
     expect(gradientIds).toHaveLength(2);
     expect(fillRefs).toEqual(gradientIds.map((id) => `url(#${id})`));
   });
 
-  it('gives every instance different ids', () => {
-    const first = getIds('_r_1_').gradientIds;
-    const second = getIds('_r_2_').gradientIds;
+  it('gives every instance different ids', async () => {
+    const first = (await getIds('_r_1_')).gradientIds;
+    const second = (await getIds('_r_2_')).gradientIds;
 
     expect(first.filter((id) => second.includes(id))).toEqual([]);
   });
 
   it.each([':r1:', '«r1»', '_r_1_'])(
     'keeps only url-safe characters from the React id %s',
-    (reactId) => {
-      getIds(reactId).gradientIds.forEach((id) =>
-        expect(id).toMatch(/^[a-zA-Z0-9_-]+$/)
-      );
+    async (reactId) => {
+      const { gradientIds } = await getIds(reactId);
+
+      expect(gradientIds).toHaveLength(2);
+      gradientIds.forEach((id) => expect(id).toMatch(/^[a-zA-Z0-9_-]+$/));
     }
   );
 });

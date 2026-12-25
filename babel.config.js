@@ -1,5 +1,8 @@
+const reactCompiler = require('./scripts/react-compiler');
+
 module.exports = {
   overrides: [
+    reactCompiler,
     {
       exclude: /\/node_modules\//,
       presets: ['module:react-native-builder-bob/babel-preset'],

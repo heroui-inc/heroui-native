@@ -1,37 +1,34 @@
-import type { ReactElement } from 'react';
+import { render, screen } from '@testing-library/react-native';
 import { Root as SwitchRoot } from '../primitives/switch/switch';
 import type { RootProps } from '../primitives/switch/switch.types';
 
-/**
- * The Switch primitive Root calls no hooks, so its `forwardRef` render function
- * can be invoked directly to read the props handed to the underlying Pressable.
- */
-function getRootProps(props: RootProps): Record<string, unknown> {
-  const { render } = SwitchRoot as unknown as {
-    render: (props: RootProps, ref: null) => ReactElement;
-  };
-
-  return render(props, null).props as Record<string, unknown>;
+/** Value text that a screen reader announces for the Switch. */
+async function getValueText(props: RootProps) {
+  const { unmount } = await render(<SwitchRoot {...props} />);
+  const { accessibilityValue } = screen.getByRole('switch').props;
+  await unmount();
+  return accessibilityValue?.text;
 }
 
 describe('Switch primitive aria-valuetext', () => {
-  it('derives the value text from the selected state when none is provided', () => {
-    expect(getRootProps({ isSelected: true })['aria-valuetext']).toBe('on');
-    expect(getRootProps({ isSelected: false })['aria-valuetext']).toBe('off');
+  it('derives the value text from the selected state when none is provided', async () => {
+    expect(await getValueText({ isSelected: true })).toBe('on');
+    expect(await getValueText({ isSelected: false })).toBe('off');
   });
 
-  it('forwards a consumer provided value text unchanged', () => {
+  it('forwards a consumer provided value text unchanged', async () => {
     expect(
-      getRootProps({
+      await getValueText({
         'isSelected': false,
         'aria-valuetext': 'Silent mode off',
-      })['aria-valuetext']
+      })
     ).toBe('Silent mode off');
 
     expect(
-      getRootProps({ 'isSelected': true, 'aria-valuetext': 'Silent mode on' })[
-        'aria-valuetext'
-      ]
+      await getValueText({
+        'isSelected': true,
+        'aria-valuetext': 'Silent mode on',
+      })
     ).toBe('Silent mode on');
   });
 });

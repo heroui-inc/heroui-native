@@ -10,8 +10,14 @@ const root = tv({
   base: 'skeleton__root',
 });
 
+/** The shimmer's highlight: its `bg-*` color is read and drawn as the gradient */
+const highlight = tv({
+  base: 'skeleton__highlight',
+});
+
 export const skeletonClassNames = combineStyles({
   root,
+  highlight,
 });
 
 export const skeletonStyleSheet = StyleSheet.create({

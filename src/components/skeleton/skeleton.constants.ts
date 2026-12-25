@@ -11,7 +11,6 @@ import {
  */
 export const DISPLAY_NAME = {
   SKELETON: 'HeroUINative.Skeleton',
-  LINEAR_GRADIENT: 'HeroUINative.Skeleton.LinearGradient',
 };
 
 /**

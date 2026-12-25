@@ -6,9 +6,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Animated, { type CSSAnimationKeyframes } from 'react-native-reanimated';
-import { useResolveClassNames, useUniwind } from 'uniwind';
-import { useThemeColor } from '../../helpers/external/hooks';
-import { colorKit } from '../../helpers/external/utils';
+import { useResolveClassNames } from 'uniwind';
 import { useIsRTL } from '../../helpers/internal/hooks';
 import {
   useMotionLoop,
@@ -16,7 +14,6 @@ import {
   useMotionRootDisabled,
   type MotionLoopAnimation,
 } from '../../helpers/internal/motion';
-import LinearGradientComponent from './linear-gradient';
 import {
   DISPLAY_NAME,
   getPulseKeyframes,
@@ -27,26 +24,9 @@ import {
 } from './skeleton.constants';
 import { skeletonClassNames, skeletonStyleSheet } from './skeleton.styles';
 import type { SkeletonProps } from './skeleton.types';
+import { createHighlightStyle } from './skeleton.utils';
 
 // --------------------------------------------------
-
-/** The highlight's default: a shade of the theme background */
-function useDefaultHighlightColor() {
-  const { theme } = useUniwind();
-  const background = useThemeColor('background');
-
-  return useMemo(
-    () =>
-      theme === 'dark'
-        ? colorKit
-            .setAlpha(colorKit.increaseBrightness(background, 10).hex(), 0.1)
-            .hex()
-        : colorKit
-            .setAlpha(colorKit.decreaseBrightness(background, 10).hex(), 0.75)
-            .hex(),
-    [theme, background]
-  );
-}
 
 /**
  * The shimmer: a highlight that sweeps across the screen, from just before
@@ -59,7 +39,7 @@ const Shimmer: React.FC<{
   offset: number;
   animation: MotionLoopAnimation | undefined;
   highlightColor: string | undefined;
-  highlightClassName: string | undefined;
+  highlightClassName: string;
   isAllAnimationsDisabled: boolean;
 }> = ({
   width,
@@ -71,10 +51,9 @@ const Shimmer: React.FC<{
 }) => {
   const isRTL = useIsRTL();
   const { width: screenWidth } = useWindowDimensions();
-  const defaultHighlightColor = useDefaultHighlightColor();
   // A `bg-*` class is read and drawn as the highlight
   const classHighlightColor = (
-    useResolveClassNames(highlightClassName ?? '') as ViewStyle
+    useResolveClassNames(highlightClassName) as ViewStyle
   ).backgroundColor as string | undefined;
 
   const keyframes = useMemo<CSSAnimationKeyframes>(() => {
@@ -92,16 +71,13 @@ const Shimmer: React.FC<{
     isAllAnimationsDisabled,
   });
 
-  const colors = useMemo(
-    () => [
-      'transparent',
-      highlightColor ?? classHighlightColor ?? defaultHighlightColor,
-      'transparent',
-    ],
-    [highlightColor, classHighlightColor, defaultHighlightColor]
+  const color = highlightColor ?? classHighlightColor;
+  const highlightStyle = useMemo(
+    () => (color ? createHighlightStyle(color) : undefined),
+    [color]
   );
 
-  if (!sweepStyle) {
+  if (!sweepStyle || !highlightStyle) {
     return null;
   }
 
@@ -111,11 +87,10 @@ const Shimmer: React.FC<{
       style={[
         StyleSheet.absoluteFill,
         skeletonStyleSheet.borderCurve,
+        highlightStyle,
         sweepStyle,
       ]}
-    >
-      <LinearGradientComponent colors={colors} />
-    </Animated.View>
+    />
   );
 };
 
@@ -215,7 +190,9 @@ const Skeleton: React.FC<SkeletonProps> = (props) => {
           offset={layout.x}
           animation={ownAnimation}
           highlightColor={highlightColor}
-          highlightClassName={classNames?.highlight}
+          highlightClassName={skeletonClassNames.highlight({
+            className: classNames?.highlight,
+          })}
           isAllAnimationsDisabled={isAllAnimationsDisabled}
         />
       ) : null}

@@ -3,4 +3,9 @@
     background-color: color-mix(in oklab, var(--color-muted) 30%, transparent);
     overflow: hidden;
   }
+
+  /* Read in JavaScript and drawn as the shimmer's gradient */
+  .skeleton__highlight {
+    background-color: var(--skeleton-highlight);
+  }
 }

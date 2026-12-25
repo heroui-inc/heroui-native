@@ -59,14 +59,15 @@ export interface SkeletonProps extends AnimatedProps<ViewProps> {
 
   /**
    * Color of the shimmer's highlight; wins over `classNames.highlight`
-   * @default a shade of the theme background
+   * @default the `--skeleton-highlight` theme variable, a translucent white
    */
   highlightColor?: string;
 
   /**
    * Classes for the skeleton's inner layers
    * - `highlight`: the shimmer's highlight. Its `bg-*` color is read and
-   *   drawn as the sweep's gradient (`bg-accent/20`, `dark:bg-white/10`)
+   *   drawn as the sweep's gradient, fading out to both sides
+   *   (`bg-accent/20`, `dark:bg-white/10`)
    * - `content`: the view around the children once `isLoading` is false
    *   (`className` styles the placeholder only)
    */

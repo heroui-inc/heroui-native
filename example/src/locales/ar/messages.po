@@ -17,6 +17,197 @@ msgstr ""
 msgid " and "
 msgstr " و "
 
+#: src/app/(home)/components/skeleton-examples.tsx
+msgid "Apps"
+msgstr "تطبيقات"
+
+#: src/components/skeleton-examples/pattern-examples.tsx
+msgid "Arrives in"
+msgstr "يصل خلال"
+
+#: src/components/skeleton-examples/app-examples.tsx
+msgid "Article"
+msgstr "مقال"
+
+#: src/components/skeleton-examples/app-examples.tsx
+msgid "Balance"
+msgstr "الرصيد"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Brand tint"
+msgstr "لون العلامة"
+
+#: src/components/skeleton-examples/app-examples.tsx
+msgid "Chat"
+msgstr "محادثة"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Dark highlight"
+msgstr "وميض داكن"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Default fade"
+msgstr "تلاشٍ افتراضي"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Eased sweep"
+msgstr "حركة متدرجة"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Fast"
+msgstr "سريع"
+
+#: src/components/skeleton-examples/app-examples.tsx
+msgid "Feed post"
+msgstr "منشور في الموجز"
+
+#: src/components/skeleton-examples/app-examples.tsx
+msgid "Follow"
+msgstr "متابعة"
+
+#: src/components/skeleton-examples/app-examples.tsx
+msgid "Followers"
+msgstr "المتابعون"
+
+#: src/components/skeleton-examples/app-examples.tsx
+msgid "Following"
+msgstr "يتابع"
+
+#: src/components/skeleton-examples/pattern-examples.tsx
+msgid "Form fields"
+msgstr "حقول النموذج"
+
+#: src/components/skeleton-examples/pattern-examples.tsx
+msgid "Image until it has loaded"
+msgstr "صورة حتى يكتمل تحميلها"
+
+#: src/components/skeleton-examples/pattern-examples.tsx
+msgid "Inline in text and buttons"
+msgstr "داخل النص والأزرار"
+
+#: src/app/(home)/components/skeleton-examples.tsx
+msgid "Keep loading"
+msgstr "إبقاء التحميل"
+
+#: src/components/skeleton-examples/pattern-examples.tsx
+msgid "Known labels, loading values"
+msgstr "تسميات معروفة وقيم قيد التحميل"
+
+#: src/components/skeleton-examples/pattern-examples.tsx
+#: src/components/skeleton-examples/pattern-examples.tsx
+msgid "Load more"
+msgstr "تحميل المزيد"
+
+#: src/components/skeleton-examples/app-examples.tsx
+msgid "Message list"
+msgstr "قائمة الرسائل"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "No animation"
+msgstr "بدون حركة"
+
+#: src/app/(home)/components/skeleton-examples.tsx
+msgid "Patterns"
+msgstr "أنماط"
+
+#: src/components/skeleton-examples/pattern-examples.tsx
+msgid "Pay"
+msgstr "ادفع"
+
+#: src/components/skeleton-examples/pattern-examples.tsx
+msgid "Placeholder with an icon"
+msgstr "عنصر نائب مع أيقونة"
+
+#: src/components/skeleton-examples/pattern-examples.tsx
+msgid "Plan"
+msgstr "الخطة"
+
+#: src/components/skeleton-examples/app-examples.tsx
+msgid "Posts"
+msgstr "المنشورات"
+
+#: src/components/skeleton-examples/app-examples.tsx
+msgid "Product grid"
+msgstr "شبكة المنتجات"
+
+#: src/components/skeleton-examples/app-examples.tsx
+msgid "Profile header"
+msgstr "رأس الملف الشخصي"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Quick pulse"
+msgstr "نبض سريع"
+
+#: src/components/skeleton-examples/demo-section.tsx
+msgid "Reload"
+msgstr "إعادة التحميل"
+
+#: src/app/(home)/components/skeleton-examples.tsx
+msgid "Reload all"
+msgstr "إعادة تحميل الكل"
+
+#: src/app/(home)/components/toast.tsx
+#: src/components/skeleton-examples/pattern-examples.tsx
+msgid "Save changes"
+msgstr "حفظ التغييرات"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Shapes"
+msgstr "أشكال"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Show content"
+msgstr "إظهار المحتوى"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Show skeletons"
+msgstr "إظهار الهياكل"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Slide in"
+msgstr "انزلاق"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Slow and calm"
+msgstr "بطيء وهادئ"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Slow fade"
+msgstr "تلاشٍ بطيء"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Staggered pulse"
+msgstr "نبض متتابع"
+
+#: src/components/skeleton-examples/pattern-examples.tsx
+msgid "Storage"
+msgstr "التخزين"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Strong highlight"
+msgstr "وميض قوي"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Swap to content"
+msgstr "التبديل إلى المحتوى"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Timing"
+msgstr "التوقيت"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Tinted pulse"
+msgstr "نبض ملوّن"
+
+#: src/components/skeleton-examples/app-examples.tsx
+msgid "Wallet"
+msgstr "المحفظة"
+
+#: src/components/skeleton-examples/style-examples.tsx
+msgid "Zoom"
+msgstr "تكبير"
+
+
 #: src/app/(home)/index.tsx
 msgid "{count} total"
 msgstr "{count} إجمالاً"

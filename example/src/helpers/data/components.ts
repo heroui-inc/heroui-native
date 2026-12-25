@@ -122,6 +122,10 @@ export const COMPONENTS: ComponentItem[] = [
     path: 'skeleton',
   },
   {
+    title: 'Skeleton Examples',
+    path: 'skeleton-examples',
+  },
+  {
     title: 'Slider',
     path: 'slider',
   },

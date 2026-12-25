@@ -139,10 +139,12 @@ For component-specific styling:
 /* Light theme */
 --segment: var(--white);
 --segment-foreground: var(--eclipse);
+--skeleton-highlight: color-mix(in oklab, var(--white) 50%, transparent);
 
 /* Dark theme */
 --segment: oklch(0.3964 0.01 285.93);
 --segment-foreground: var(--foreground);
+--skeleton-highlight: color-mix(in oklab, var(--white) 8%, transparent);
 ```
 
 ### Other Colors

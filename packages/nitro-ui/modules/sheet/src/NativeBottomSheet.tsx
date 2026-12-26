@@ -18,7 +18,6 @@ import {
   type Ref,
 } from 'react'
 import {
-  RendererContext,
   View,
   ViewControllerContext,
   useRootContext,
@@ -27,6 +26,7 @@ import {
   type ReactRoot,
   type ViewProps,
 } from 'nitro-ui-renderer'
+import { RendererContext } from './RendererContext'
 import { Platform } from 'nitro-ui-core'
 import { DETENT_AUTO, DETENT_PEEK, BottomSheetView, BottomSheetContentView } from './BottomSheetView.nitro'
 import { BottomSheetFooterViewHost } from './BottomSheetFooterViewHost'

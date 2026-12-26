@@ -1,5 +1,6 @@
 import { cloneElement, isValidElement, useContext, useLayoutEffect, useRef, type ReactElement, type Ref } from 'react';
-import { AnimationCurve, RendererContext, View, processColor, type ScrollEvent, type ViewRef } from 'nitro-ui-renderer';
+import { AnimationCurve, View, processColor, type ScrollEvent, type ViewRef } from 'nitro-ui-renderer';
+import { RendererContext } from '../../helpers/internal/renderer-context';
 import { useCSSVariable } from 'uniwind';
 import { useMergedRef } from '../../helpers/internal/hooks';
 import { DEFAULT_SHADOW_SIZE, DISPLAY_NAME, GRADIENT_STOPS, SHADOW_EXIT_DURATION } from './scroll-shadow.constants';

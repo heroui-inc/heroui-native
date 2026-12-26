@@ -1,12 +1,12 @@
 import { useContext, useLayoutEffect, useRef, useState } from 'react';
 import {
   AnimationCurve,
-  RendererContext,
   ScrollView,
   ScrollViewContent,
   View,
   type ViewRef,
 } from 'nitro-ui-renderer';
+import { RendererContext } from '../../helpers/internal/renderer-context';
 import { useCSSVariable } from 'uniwind';
 import { toNativeSpring, useMergedRef } from '../../helpers/internal/hooks';
 import { withAlpha } from '../../helpers/internal/utils';

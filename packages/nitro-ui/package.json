@@ -9,7 +9,12 @@
     "./styles": "./styles.css",
     "./package.json": "./package.json"
   },
+  "bin": {
+    "heroui-nitro": "./cli/index.js"
+  },
   "files": [
+    "cli",
+    "patches/nitro-ui-renderer@*.patch",
     "src",
     "styles.css"
   ],

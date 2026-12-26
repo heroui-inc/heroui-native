@@ -14,7 +14,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  RendererContext,
   ViewControllerContext,
   useRootContext,
   useSafeAreaInsets,
@@ -22,6 +21,7 @@ import {
   type ReactRoot,
   type ViewProps,
 } from 'nitro-ui-renderer';
+import { RendererContext } from '../../helpers/internal/renderer-context';
 import type { ViewController } from 'nitro-ui-renderer/hybrids';
 import { Platform } from 'nitro-ui-core';
 import { ToastItemView, ToastStackView, ToastStackViewHost } from 'heroui-nitro-toast';

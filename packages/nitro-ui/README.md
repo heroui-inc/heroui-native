@@ -15,11 +15,24 @@ packages/nitro-ui              this package, heroui-nitro (TS source, like the n
 │   ├── sheet                  heroui-nitro-sheet: native bottom sheets (BottomSheet)
 │   ├── teleport               heroui-nitro-teleport: portals and a root host (Dialog, Popover, Select, Menu)
 │   └── toast                  heroui-nitro-toast: native toast stack (Toast)
+├── cli/                       `bunx heroui-nitro init`, which adds the renderer patch to an app
 └── patches/                   NitroUI 0.7.0 patches: renderer, navigation, runtime (see PATCHES.md)
 apps/nitro-ui                  create-nitro-ui example app (iOS + Android projects are app-owned)
 ```
 
 The package, its modules and the app are workspaces of the repository's bun monorepo, next to `packages/react-native` (heroui-native) and `apps/react-native` (its Expo example).
+
+## Install in an app
+
+The components need features NitroUI doesn't have yet, so the package ships a patch for `nitro-ui-renderer`. From the app's folder, with `heroui-nitro` and the NitroUI version it supports installed:
+
+```sh
+bunx heroui-nitro init
+```
+
+It copies the patch to `patches/heroui-nitro/`, adds it to `patchedDependencies` in `package.json` (the workspace root's, in a monorepo) and runs `bun install`. Then rebuild the app, because the patch changes native code, and commit the patch, `package.json` and `bun.lock`. Run it again after updating `heroui-nitro` or NitroUI. If the app already patches `nitro-ui-renderer`, it changes nothing and asks you to merge the two by hand.
+
+Without the patch the app doesn't build, and the error shows this command.
 
 ## Run
 

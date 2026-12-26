@@ -1,5 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useState, type RefObject } from 'react';
-import { AnimationCurve, RendererContext, processColor, useRootContext, type ViewRef } from 'nitro-ui-renderer';
+import { AnimationCurve, processColor, useRootContext, type ViewRef } from 'nitro-ui-renderer';
+import { RendererContext } from '../../helpers/internal/renderer-context';
 import { useCSSVariable, useUniwind } from 'uniwind';
 import {
   DEFAULT_FADE_IN_DURATION,

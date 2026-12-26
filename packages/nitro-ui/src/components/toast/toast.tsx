@@ -1,5 +1,6 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useRef } from 'react';
-import { RendererContext, View, processColor, type ViewRef } from 'nitro-ui-renderer';
+import { View, processColor, type ViewRef } from 'nitro-ui-renderer';
+import { RendererContext } from '../../helpers/internal/renderer-context';
 import type { ToastStackAnimation } from 'heroui-nitro-toast';
 import { useResolveClassNames, useUniwind } from 'uniwind';
 import { CloseIcon, HeroText } from '../../helpers/internal/components';

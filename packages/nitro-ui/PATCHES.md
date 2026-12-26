@@ -6,6 +6,8 @@ switch our code to the upstream API if its name differs.
 
 Patches live in `patches/` next to this file and are applied by `bun install` (bun reads `patchedDependencies` from the repository root `package.json` only, so the entries there point here).
 
+Apps that install `heroui-nitro` don't get them that way. The package ships only the renderer patch, and `bunx heroui-nitro init` adds it to the app (`cli/`). The supported NitroUI version is read from the patch's file name.
+
 ## Checking an upgrade
 
 1. Bump the versions in `package.json`, `modules/*/package.json` and `apps/nitro-ui/package.json`, and the `patchedDependencies` keys and patch file names in the root `package.json`.

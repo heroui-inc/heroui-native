@@ -7,12 +7,12 @@ import {
 } from 'react';
 import {
   AnimationCurve,
-  RendererContext,
   View,
   useRootContext,
   useSafeAreaInsets,
   type ViewRef,
 } from 'nitro-ui-renderer';
+import { RendererContext } from '../../helpers/internal/renderer-context';
 import { Portal, usePortalBackHandler } from 'heroui-nitro-teleport';
 import { useCSSVariable } from 'uniwind';
 import { HeroText } from '../../helpers/internal/components';

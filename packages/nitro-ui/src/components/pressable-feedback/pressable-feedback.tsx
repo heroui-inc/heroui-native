@@ -1,4 +1,5 @@
-import { AnimationCurve, RendererContext, View, type ViewRef } from 'nitro-ui-renderer';
+import { AnimationCurve, View, type ViewRef } from 'nitro-ui-renderer';
+import { RendererContext } from '../../helpers/internal/renderer-context';
 import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { useCSSVariable } from 'uniwind';
 import { useMergedRef } from '../../helpers/internal/hooks';

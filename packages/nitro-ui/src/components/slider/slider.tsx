@@ -2,10 +2,10 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState, type RefObjec
 import {
   GestureRecognizerState,
   PanGestureRecognizer,
-  RendererContext,
   View,
   type ViewRef,
 } from 'nitro-ui-renderer';
+import { RendererContext } from '../../helpers/internal/renderer-context';
 import { HeroText } from '../../helpers/internal/components';
 import { useThemeShadow, toNativeSpring, useMergedRef } from '../../helpers/internal/hooks';
 import { Render } from '../../primitives';

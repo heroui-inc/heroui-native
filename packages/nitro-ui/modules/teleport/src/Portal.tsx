@@ -1,5 +1,6 @@
 import { useContext, useId, useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react'
-import { RendererContext, View, ViewControllerContext, type ViewProps } from 'nitro-ui-renderer'
+import { View, ViewControllerContext, type ViewProps } from 'nitro-ui-renderer'
+import { RendererContext } from './RendererContext'
 import { PortalContext } from './PortalRegistry'
 
 export interface PortalProps extends Pick<ViewProps, 'className' | 'style' | 'layout'> {

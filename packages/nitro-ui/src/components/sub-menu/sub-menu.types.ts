@@ -18,8 +18,9 @@ export interface SubMenuRootProps extends ViewProps {
   render?: RenderProp<RenderViewProps>;
 }
 
-export interface SubMenuTriggerProps extends Omit<MenuItemProps, 'id' | 'shouldCloseOnSelect' | 'isSelected' | 'onSelectedChange' | 'variant'> {
+export interface SubMenuTriggerProps extends Omit<MenuItemProps, 'children' | 'id' | 'shouldCloseOnSelect' | 'isSelected' | 'onSelectedChange' | 'variant'> {
   ref?: Ref<ViewRef>;
+  children?: ReactNode;
   /** The trigger's text, for accessibility once NitroUI has it. */
   textValue?: string;
 }

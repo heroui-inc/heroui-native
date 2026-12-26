@@ -218,7 +218,7 @@ function SubMenuTrigger({
       }}
       {...rest}
     >
-      {typeof children === 'function' ? null : children}
+      {children}
     </Render.Pressable>
   );
 }

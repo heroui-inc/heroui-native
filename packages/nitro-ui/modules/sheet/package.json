@@ -1,7 +1,6 @@
 {
   "name": "heroui-nitro-sheet",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-alpha.0",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
@@ -10,6 +9,14 @@
   "imports": {
     "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
   },
+  "files": [
+    "android",
+    "ios",
+    "nitro.json",
+    "nitrogen/generated",
+    "Package.swift",
+    "src"
+  ],
   "dependencies": {
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "nitro-ui-renderer": "0.7.0",
@@ -22,5 +29,11 @@
   "devDependencies": {
     "@types/react": "19.3.0",
     "react": "19.3.0"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/heroui-inc/heroui-native.git",
+    "directory": "packages/nitro-ui/modules/sheet"
   }
 }

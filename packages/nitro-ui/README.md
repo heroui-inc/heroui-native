@@ -24,13 +24,16 @@ The package, its modules and the app are workspaces of the repository's bun mono
 
 ## Install in an app
 
-The components need features NitroUI doesn't have yet, so the package ships a patch for `nitro-ui-renderer`. From the app's folder, with `heroui-nitro` and the NitroUI version it supports installed:
+The components need features NitroUI doesn't have yet, so the package ships a patch for `nitro-ui-renderer`. From the folder of an app on NitroUI 0.7.0:
 
 ```sh
+bun add heroui-nitro@alpha heroui-nitro-sheet@alpha heroui-nitro-teleport@alpha heroui-nitro-toast@alpha uniwind@alpha tailwindcss
 bunx heroui-nitro init
 ```
 
-It copies the patch to `patches/heroui-nitro/`, adds it to `patchedDependencies` in `package.json` (the workspace root's, in a monorepo) and runs `bun install`. Then rebuild the app, because the patch changes native code, and commit the patch, `package.json` and `bun.lock`. Run it again after updating `heroui-nitro` or NitroUI. If the app already patches `nitro-ui-renderer`, it changes nothing and asks you to merge the two by hand.
+The three native modules must be in the app's own `dependencies`, because NitroUI looks for native code only there. Import `heroui-nitro/styles` in the app's CSS after Tailwind and Uniwind.
+
+`init` copies the patch to `patches/heroui-nitro/`, adds it to `patchedDependencies` in `package.json` (the workspace root's, in a monorepo) and runs `bun install`. Then rebuild the app, because the patch changes native code, and commit the patch, `package.json` and `bun.lock`. Run it again after updating `heroui-nitro` or NitroUI. If the app already patches `nitro-ui-renderer`, it changes nothing and asks you to merge the two by hand.
 
 Without the patch the app doesn't build, and the error shows this command.
 
@@ -70,6 +73,10 @@ A new export needs a test: `coverage.test.ts` fails when no test mentions it.
    - `StyleSheet` `borderCurve` → `style={{ cornerCurve: 'continuous' }}`
 4. Slot text (labels, titles) uses the internal `HeroText` with no utility defaults. Tailwind utilities beat `@layer components`, so a default like `text-foreground` would override BEM colours.
 5. Parts render through the `Render.View` / `Render.Text` / `Render.Image` / `Render.Pressable` hosts (`src/primitives/render.tsx`), which gives them heroui-native v2's `render` prop (there is no `asChild`). Without `render` a host renders its element. With an element, the part's props are merged into it: handlers both run, `className` is joined, and `style` and `layout` are combined. With a function, it gets the props and the part's state (`isOpen`, `isPressed`…). The part keeps its children.
+
+## Release
+
+`bun run pack:nitro-ui <folder>` writes the four npm packages, with heroui-native's theme copied into `heroui-nitro`. The "Release NitroUI" workflow does this too and publishes them. All four share one version, so bump them together.
 
 ## Status (verified on an iOS 27 simulator and an Android phone, light and dark)
 

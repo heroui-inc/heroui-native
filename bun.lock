@@ -109,7 +109,10 @@
     },
     "packages/nitro-ui": {
       "name": "heroui-nitro",
-      "version": "0.0.0",
+      "version": "0.1.0-alpha.0",
+      "bin": {
+        "heroui-nitro": "./cli/index.js",
+      },
       "dependencies": {
         "tailwind-merge": "^3.6.0",
         "tailwind-variants": "^3.2.2",
@@ -131,18 +134,18 @@
         "vitest": "5.1.2",
       },
       "peerDependencies": {
-        "heroui-nitro-sheet": "*",
-        "heroui-nitro-teleport": "*",
-        "heroui-nitro-toast": "*",
+        "heroui-nitro-sheet": "0.1.0-alpha.0",
+        "heroui-nitro-teleport": "0.1.0-alpha.0",
+        "heroui-nitro-toast": "0.1.0-alpha.0",
         "nitro-ui-core": "0.7.0",
         "nitro-ui-renderer": "0.7.0",
         "react": "19.3.0",
-        "uniwind": "*",
+        "uniwind": ">=1.15.0-alpha.0",
       },
     },
     "packages/nitro-ui/modules/sheet": {
       "name": "heroui-nitro-sheet",
-      "version": "0.0.0",
+      "version": "0.1.0-alpha.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "nitro-ui-core": "0.7.0",
@@ -158,7 +161,7 @@
     },
     "packages/nitro-ui/modules/teleport": {
       "name": "heroui-nitro-teleport",
-      "version": "0.0.0",
+      "version": "0.1.0-alpha.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "nitro-ui-core": "0.7.0",
@@ -174,7 +177,7 @@
     },
     "packages/nitro-ui/modules/toast": {
       "name": "heroui-nitro-toast",
-      "version": "0.0.0",
+      "version": "0.1.0-alpha.0",
       "dependencies": {
         "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
         "nitro-ui-core": "0.7.0",

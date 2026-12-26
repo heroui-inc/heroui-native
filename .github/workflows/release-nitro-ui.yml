@@ -1,14 +1,13 @@
 name: Release NitroUI
 
-# Publishes packages/nitro-ui as `heroui-nitro` on npm. heroui-native keeps its
-# own release.yml (tags `v<version>`); this package is tagged
-# `heroui-nitro@<version>`.
+# Publishes packages/nitro-ui as `heroui-nitro` on npm, with its native modules
+# `heroui-nitro-teleport`, `heroui-nitro-sheet` and `heroui-nitro-toast`. All
+# four share one version. heroui-native keeps its own release.yml (tags
+# `v<version>`); this release is tagged `heroui-nitro@<version>`.
 #
-# Bump `version` in packages/nitro-ui/package.json in a pull request first, then
-# run this from main. A dry run only packs the package and prints the notes.
-#
-# Not publishable yet: the package is still `private`, so a real run stops at the
-# "Check the package can be published" step.
+# Bump `version` in the four package.json files, and the heroui-nitro-* peer
+# dependencies in packages/nitro-ui/package.json, in a pull request first. Then
+# run this from main. A dry run packs the packages and prints the notes.
 
 on:
   workflow_dispatch:
@@ -27,6 +26,8 @@ on:
 env:
   PACKAGE_DIR: packages/nitro-ui
   TAG_PREFIX: heroui-nitro@
+  # Publish order: heroui-nitro needs the others
+  PACKAGES: heroui-nitro-teleport heroui-nitro-sheet heroui-nitro-toast heroui-nitro
 
 jobs:
   release:
@@ -55,24 +56,30 @@ jobs:
       - name: Typecheck
         run: bun run typecheck:nitro-ui
 
-      - name: Read package
-        id: package
-        run: |
-          echo "name=$(node -p "require('./$PACKAGE_DIR/package.json').name")" >> "$GITHUB_OUTPUT"
-          echo "version=$(node -p "require('./$PACKAGE_DIR/package.json').version")" >> "$GITHUB_OUTPUT"
+      # Vitest 5 needs Node 22.12 or newer; .nvmrc is on 20.
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
-      - name: Check the package can be published
+      - name: Test
+        run: bun run test:nitro-ui
+
+      - name: Read version
+        id: package
+        run: echo "version=$(node -p "require('./$PACKAGE_DIR/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      # Also fails on private packages, local dependencies and versions that differ
+      - name: Pack
+        run: bun run pack:nitro-ui "$RUNNER_TEMP/packages"
+
+      - name: Check the version is new
         if: ${{ !inputs.dry_run }}
+        env:
+          VERSION: ${{ steps.package.outputs.version }}
         run: |
-          node -e "
-            const pkg = require('./$PACKAGE_DIR/package.json')
-            const local = Object.entries({ ...pkg.dependencies, ...pkg.peerDependencies })
-              .filter(([, range]) => /^(file|workspace|link):/.test(range))
-            if (pkg.private) throw new Error(pkg.name + ' is private')
-            if (local.length) throw new Error('local dependencies: ' + local.map(([name]) => name).join(', '))
-          "
-          if npm view "${{ steps.package.outputs.name }}@${{ steps.package.outputs.version }}" version 2>/dev/null | grep -q .; then
-            echo "::error::${{ steps.package.outputs.name }}@${{ steps.package.outputs.version }} is already on npm, bump the version first"
+          if npm view "heroui-nitro@$VERSION" version 2>/dev/null | grep -q .; then
+            echo "::error::heroui-nitro@$VERSION is already on npm, bump the version first"
             exit 1
           fi
 
@@ -89,19 +96,31 @@ jobs:
           } > release_notes.md
           cat release_notes.md
 
-      - name: Pack (dry run)
+      - name: List package contents (dry run)
         if: ${{ inputs.dry_run }}
-        working-directory: ${{ env.PACKAGE_DIR }}
-        run: npm pack --dry-run
+        run: |
+          for name in $PACKAGES; do
+            npm pack --dry-run "$RUNNER_TEMP/packages/$name"
+          done
 
       - name: Ensure npm supports trusted publishing
         if: ${{ !inputs.dry_run }}
         run: npm install -g npm@11
 
+      # Skips what is already on npm, so a run that failed halfway can be repeated
       - name: Publish to npm
         if: ${{ !inputs.dry_run }}
-        working-directory: ${{ env.PACKAGE_DIR }}
-        run: npm publish --tag ${{ inputs.npm_tag }} --provenance --access public
+        env:
+          NPM_TAG: ${{ inputs.npm_tag }}
+          VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          for name in $PACKAGES; do
+            if npm view "$name@$VERSION" version 2>/dev/null | grep -q .; then
+              echo "$name@$VERSION is already on npm"
+              continue
+            fi
+            npm publish "$RUNNER_TEMP/packages/$name" --tag "$NPM_TAG" --provenance --access public
+          done
 
       - name: Create GitHub Release
         if: ${{ !inputs.dry_run }}

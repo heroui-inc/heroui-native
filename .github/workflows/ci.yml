@@ -84,3 +84,6 @@ jobs:
 
       - name: Run the NitroUI tests
         run: bun run test:nitro-ui
+
+      - name: Pack the NitroUI packages
+        run: bun run pack:nitro-ui "$RUNNER_TEMP/packages"

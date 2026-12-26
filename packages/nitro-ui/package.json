@@ -1,7 +1,6 @@
 {
   "name": "heroui-nitro",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-alpha.0",
   "description": "HeroUI components for NitroUI, styled with the heroui-native Tailwind theme through Uniwind",
   "type": "module",
   "exports": {
@@ -29,10 +28,10 @@
   "peerDependencies": {
     "nitro-ui-renderer": "0.7.0",
     "react": "19.3.0",
-    "uniwind": "*",
-    "heroui-nitro-sheet": "*",
-    "heroui-nitro-teleport": "*",
-    "heroui-nitro-toast": "*",
+    "uniwind": ">=1.15.0-alpha.0",
+    "heroui-nitro-sheet": "0.1.0-alpha.0",
+    "heroui-nitro-teleport": "0.1.0-alpha.0",
+    "heroui-nitro-toast": "0.1.0-alpha.0",
     "nitro-ui-core": "0.7.0"
   },
   "devDependencies": {

@@ -6,5 +6,5 @@
     "noUnusedParameters": true,
     "types": ["vitest/globals", "nitro-ui-testing-library/vitest-setup"]
   },
-  "include": ["cli", "src", "__tests__", "vitest.config.ts"]
+  "include": ["cli", "scripts", "src", "__tests__", "vitest.config.ts"]
 }

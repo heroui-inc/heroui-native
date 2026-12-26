@@ -40,6 +40,30 @@ export function getWorkletProperties(style: unknown): string[] {
   return [...properties].sort();
 }
 
+/**
+ * Whether the app's `style` has values per pseudo-selector
+ * (`{ opacity: { 'default': 1, ':active': 0.5 } }`). Reanimated runs those
+ * natively, with the transition the view has when they are registered.
+ */
+export function hasPseudoStyle(style: unknown): boolean {
+  if (typeof style !== 'object' || style === null) {
+    return false;
+  }
+  if (Array.isArray(style)) {
+    return style.some(hasPseudoStyle);
+  }
+  if (isAnimatedStyleHandle(style)) {
+    return false;
+  }
+  return Object.values(style).some(
+    (value) =>
+      typeof value === 'object' &&
+      value !== null &&
+      !Array.isArray(value) &&
+      Object.keys(value).some((key) => key.startsWith(':'))
+  );
+}
+
 const TRANSITION_ARRAYS = [
   'transitionDuration',
   'transitionTimingFunction',

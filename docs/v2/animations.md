@@ -76,6 +76,22 @@ animation?: false | Motion;
 - **The bridge** (`createMotionComponent`): `withUniwind` resolves `className` (with `data-*` matching) before Reanimated sees the style, then layers the library's values in a fixed order: base, className, transition, the part's resolved values, the app's `style`. A part re-renders only when a value it shows changes (memoized, children through a slot, stable callbacks).
 - **Library state rules** live in `@layer components` in `src/styles/components/*.css`; app utilities sit in a later layer and always win.
 - **Values that arrive after mount** (a measured size) don't animate their first placement: transitions stay off until the part is placed.
+- **The first render carries no transition.** A view that just mounted has nothing to transition from, yet Reanimated processes its whole transition config anyway. So a part mounts with transitions off, and the render that first changes a value brings the transition with it: that change animates as usual. A part whose `style` has pseudo-selector values (`':active'`) keeps its transition from the start, because Reanimated registers those on mount. The checkbox's tick follows the same idea: it is a plain path until its first change.
+
+  Mount time of 50 instances (iPhone 17 simulator, Release build, median, two runs averaged):
+
+  | Component               | v1      | v2 before | v2 now  |
+  | ----------------------- | ------- | --------- | ------- |
+  | Button                  | 37.6 ms | 30.8 ms   | 23.1 ms |
+  | Checkbox                | 41.7 ms | 42.4 ms   | 27.5 ms |
+  | ControlField (checkbox) | 56.2 ms | 53.6 ms   | 39.8 ms |
+  | Switch                  | 27.2 ms | 21.9 ms   | 17.9 ms |
+  | Accordion               | 37.3 ms | 31.5 ms   | 28.8 ms |
+  | RadioGroup              | 31.3 ms | 48.4 ms   | 38.5 ms |
+  | TagGroup                | 6.9 ms  | 23.4 ms   | 16.9 ms |
+
+  RadioGroup and TagGroup still mount slower than in v1. An animated part costs about 0.2 ms to mount, against 0.02 ms for a plain view with a className.
+
 - **Gesture releases** use real physics springs with the finger's velocity.
 
 ## Default timings

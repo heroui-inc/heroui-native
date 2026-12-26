@@ -1,5 +1,6 @@
 import {
   getWorkletProperties,
+  hasPseudoStyle,
   keyframesWithout,
   transitionWithout,
 } from '../helpers/internal/motion/motion.ownership';
@@ -27,6 +28,28 @@ describe('getWorkletProperties', () => {
   it('ignores plain values: they keep the part motion', () => {
     expect(getWorkletProperties({ transform: [], opacity: 0.5 })).toEqual([]);
     expect(getWorkletProperties(undefined)).toEqual([]);
+  });
+});
+
+describe('hasPseudoStyle', () => {
+  const pseudo = { opacity: { 'default': 1, ':active': 0.5 } };
+
+  it('finds values per pseudo-selector, nested arrays included', () => {
+    expect(hasPseudoStyle(pseudo)).toBe(true);
+    expect(hasPseudoStyle([undefined, [{ borderWidth: 1 }, pseudo]])).toBe(
+      true
+    );
+  });
+
+  it('ignores plain values, object values and animated styles', () => {
+    expect(hasPseudoStyle(undefined)).toBe(false);
+    expect(hasPseudoStyle({ opacity: 1, transform: [{ scale: 1 }] })).toBe(
+      false
+    );
+    expect(hasPseudoStyle({ shadowOffset: { width: 0, height: 1 } })).toBe(
+      false
+    );
+    expect(hasPseudoStyle(worklet(pseudo))).toBe(false);
   });
 });
 

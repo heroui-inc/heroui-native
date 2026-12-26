@@ -11,8 +11,7 @@ const subscribeToNothing = () => () => {};
 const getUndefined = () => undefined;
 
 function useRoot(localIsDisabled?: boolean) {
-  const formField = useFormField();
-  const isDisabled = localIsDisabled ?? formField?.isDisabled ?? false;
+  const isDisabled = useFormField('isDisabled', localIsDisabled);
 
   return usePropStore(
     { isDisabled },
@@ -63,9 +62,8 @@ function useDecorator(
   onLayoutProp: ViewProps['onLayout']
 ) {
   const store = useStore();
-  const formField = useFormField();
-  const isDisabled =
-    useDisabled(store?.disabled) ?? formField?.isDisabled ?? false;
+  const groupDisabled = useDisabled(store?.disabled);
+  const isDisabled = useFormField('isDisabled', groupDisabled);
   const key = side === 'prefix' ? 'paddingStart' : 'paddingEnd';
 
   useLayoutEffect(() => {

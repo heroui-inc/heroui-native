@@ -1,6 +1,7 @@
 import {
   createContext as createReactContext,
   forwardRef,
+  memo,
   useContext,
   useMemo,
 } from 'react';
@@ -49,27 +50,16 @@ const Label = forwardRef<PressableRef, LabelProps>((props, ref) => {
     ...restProps
   } = props;
 
-  const formField = useFormField();
   const controlFieldContext = useControlField();
   const radioGroupItemContext = useRadioGroupItem();
 
-  const isInsideField = formField?.hasFieldPadding ?? false;
+  const isInsideField = useFormField('hasFieldPadding');
   const isInsideControlField =
     Boolean(controlFieldContext) || Boolean(radioGroupItemContext);
 
-  // Merge form field state with local props (local takes precedence)
-  const isDisabled =
-    localIsDisabled !== undefined
-      ? localIsDisabled
-      : (formField?.isDisabled ?? false);
-  const isRequired =
-    localIsRequired !== undefined
-      ? localIsRequired
-      : (formField?.isRequired ?? false);
-  const isInvalid =
-    localIsInvalid !== undefined
-      ? localIsInvalid
-      : (formField?.isInvalid ?? false);
+  const isDisabled = useFormField('isDisabled', localIsDisabled);
+  const isRequired = useFormField('isRequired', localIsRequired);
+  const isInvalid = useFormField('isInvalid', localIsInvalid);
 
   const stringifiedChildren = childrenToString(children);
 
@@ -174,7 +164,8 @@ const LabelText = forwardRef<TextRef, LabelTextProps>((props, ref) => {
 
 // --------------------------------------------------
 
-Label.displayName = DISPLAY_NAME.LABEL_ROOT;
+const MemoizedLabel: typeof Label = memo(Label);
+MemoizedLabel.displayName = DISPLAY_NAME.LABEL_ROOT;
 LabelText.displayName = DISPLAY_NAME.LABEL_TEXT;
 
 /**
@@ -192,7 +183,7 @@ LabelText.displayName = DISPLAY_NAME.LABEL_TEXT;
  *
  * @see Full documentation: https://heroui.com/docs/native/components/label
  */
-const CompoundLabel = Object.assign(Label, {
+const CompoundLabel = Object.assign(MemoizedLabel, {
   /** Label text - renders text or custom content with optional asterisk */
   Text: LabelText,
 });

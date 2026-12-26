@@ -66,7 +66,9 @@ import { FieldError, Input, Label, TextField } from 'heroui-native';
 
 ### With Local Invalid State Override
 
-Override the context's invalid state for individual components.
+A child inherits field state unless it sets its own prop. An explicit `false` overrides the parent. Remove the prop or pass `undefined` to resume inheritance.
+
+In this example the label, input and description keep their normal appearance while the error follows the field's validation state.
 
 ```tsx
 import {
@@ -81,7 +83,7 @@ import {
   <Label isInvalid={false}>Email</Label>
   <Input placeholder="Enter your email" isInvalid={false} />
   <Description isInvalid={false}>
-    This shows despite input being invalid
+    Use your work email address.
   </Description>
   <FieldError>Email format is incorrect</FieldError>
 </TextField>;

@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, memo } from 'react';
 import Animated from 'react-native-reanimated';
 import { HeroText } from '../../helpers/internal/components';
 import { useFormField } from '../../helpers/internal/contexts';
@@ -20,7 +20,7 @@ const AnimatedText = Animated.createAnimatedComponent(HeroText);
 
 // --------------------------------------------------
 
-const Description = forwardRef<TextRef, DescriptionProps>((props, ref) => {
+const DescriptionRoot = forwardRef<TextRef, DescriptionProps>((props, ref) => {
   const {
     children,
     className,
@@ -32,19 +32,9 @@ const Description = forwardRef<TextRef, DescriptionProps>((props, ref) => {
     ...restProps
   } = props;
 
-  const formField = useFormField();
-
-  const isInvalid =
-    localIsInvalid !== undefined
-      ? localIsInvalid
-      : (formField?.isInvalid ?? false);
-
-  const isDisabled =
-    localIsDisabled !== undefined
-      ? localIsDisabled
-      : (formField?.isDisabled ?? false);
-
-  const isInsideField = formField?.hasFieldPadding ?? false;
+  const isInvalid = useFormField('isInvalid', localIsInvalid);
+  const isDisabled = useFormField('isDisabled', localIsDisabled);
+  const isInsideField = useFormField('hasFieldPadding');
 
   const rootClassName = descriptionClassNames.root({
     isInsideField,
@@ -79,8 +69,6 @@ const Description = forwardRef<TextRef, DescriptionProps>((props, ref) => {
 
 // --------------------------------------------------
 
-Description.displayName = DISPLAY_NAME.DESCRIPTION;
-
 /**
  * Description component for form fields and other UI elements.
  *
@@ -90,4 +78,7 @@ Description.displayName = DISPLAY_NAME.DESCRIPTION;
  *
  * @see Full documentation: https://heroui.com/docs/native/components/description
  */
+const Description: typeof DescriptionRoot = memo(DescriptionRoot);
+Description.displayName = DISPLAY_NAME.DESCRIPTION;
+
 export default Description;

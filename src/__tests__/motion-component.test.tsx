@@ -1,7 +1,8 @@
 import { act, render, screen } from '@testing-library/react-native';
 import { useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { createMotionComponent } from '../helpers/internal/motion/create-motion-component';
+import { NO_TRANSITION } from '../helpers/internal/motion/use-motion-transition';
 
 jest.mock('react-native-reanimated', () => {
   const passThrough = (Component: unknown) => Component;
@@ -111,5 +112,45 @@ describe('createMotionComponent re-renders', () => {
     await render(<MotionProbe className="a">{children}</MotionProbe>);
 
     expect(lastProps.children).toBe(children);
+  });
+});
+
+describe('createMotionComponent transition on mount', () => {
+  const transition = { transitionProperty: 'opacity', transitionDuration: 150 };
+  const motionLayer = { transition };
+  const lastStyle = () => StyleSheet.flatten(lastProps.style);
+
+  it('mounts with transitions off, in one render', async () => {
+    await render(<Harness className="a" motionLayer={motionLayer} />);
+
+    expect(renders).toBe(1);
+    expect(lastStyle()).toMatchObject(NO_TRANSITION);
+  });
+
+  it('brings the transition in the render that first changes a value', async () => {
+    await render(
+      <Harness
+        className="a"
+        motionLayer={motionLayer}
+        style={{ opacity: 0.5 }}
+      />
+    );
+
+    await update({ style: { opacity: 1 } });
+
+    expect(renders).toBe(2);
+    expect(lastStyle()).toMatchObject({ ...transition, opacity: 1 });
+  });
+
+  it('mounts with the transition when `style` has pseudo-selector values', async () => {
+    await render(
+      <Harness
+        className="a"
+        motionLayer={motionLayer}
+        style={{ opacity: { 'default': 1, ':active': 0.5 } }}
+      />
+    );
+
+    expect(lastStyle()).toMatchObject(transition);
   });
 });

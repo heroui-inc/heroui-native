@@ -15,6 +15,7 @@ import Animated from 'react-native-reanimated';
 import { withUniwind } from 'uniwind';
 import {
   getWorkletProperties,
+  hasPseudoStyle,
   keyframesWithout,
   transitionWithout,
 } from './motion.ownership';
@@ -176,8 +177,21 @@ export function createMotionComponent<TProps extends object>(
     // A property the app animates with a worklet is the app's: the part's
     // transition and keyframes leave it alone
     const workletProperties = getWorkletProperties(appStyle).join(',');
+    // The first render mounts with transitions off: Reanimated processes the
+    // whole transition of every view it mounts, then drops it, since a view
+    // that just mounted has nothing to transition from. The render that first
+    // changes a value brings the transition with it, so that change animates.
+    const hasMounted = useRef(false);
+    useEffect(() => {
+      hasMounted.current = true;
+    }, []);
     const transition =
-      isReady && isSettled ? motionLayer?.transition : NO_TRANSITION;
+      isReady &&
+      isSettled &&
+      // Pseudo-selector values (`':active'`) take the transition on mount
+      (hasMounted.current || hasPseudoStyle(appStyle))
+        ? motionLayer?.transition
+        : NO_TRANSITION;
     const animated = motionLayer?.animated;
     const [partTransition, partAnimated] = useMemo(() => {
       const owned = workletProperties ? workletProperties.split(',') : [];

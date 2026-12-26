@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Animated, {
   useAnimatedProps,
-  useDerivedValue,
+  useSharedValue,
 } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Path, type PathProps } from 'react-native-svg';
 import { useThemeColor } from '../../external/hooks';
 import { animateTo, type WorkletMotion } from '../motion';
 import { resolveIconSize, type IconSizeProps } from '../utils/icon-size';
@@ -18,17 +18,55 @@ const DEFAULT_SIZE = 18;
  */
 const STROKE_DASH = DEFAULT_SIZE;
 
+interface CheckMotion {
+  draw: WorkletMotion;
+  erase: WorkletMotion;
+}
+
 interface CheckIconProps extends IconSizeProps {
   isSelected?: boolean;
   strokeWidth?: number;
   color?: string;
   /**
-   * How the stroke draws in (`draw`) and erases (`erase`); `null` shows or
-   * hides it at once. The stroke is an SVG prop, which CSS transitions cannot
-   * drive, so it animates with a worklet.
+   * How the stroke draws in (`draw`) and erases (`erase`). It is an SVG
+   * prop, which CSS transitions cannot drive, so it animates with a worklet.
    */
-  motion: { draw: WorkletMotion; erase: WorkletMotion } | null;
+  motion: CheckMotion;
 }
+
+/** How much of the stroke is hidden: none of it when selected */
+const getDashOffset = (isSelected: boolean) => (isSelected ? 0 : STROKE_DASH);
+
+interface AnimatedStrokeProps extends PathProps {
+  /** What the plain path showed: the first animation starts there */
+  from: boolean;
+  isSelected: boolean;
+  motion: CheckMotion;
+}
+
+const AnimatedStroke: React.FC<AnimatedStrokeProps> = ({
+  from,
+  isSelected,
+  motion,
+  ...pathProps
+}) => {
+  const dashOffset = useSharedValue(getDashOffset(from));
+
+  useEffect(() => {
+    dashOffset.set(
+      animateTo(
+        isSelected ? motion.draw : motion.erase,
+        getDashOffset(isSelected)
+      )
+    );
+  }, [dashOffset, isSelected, motion]);
+
+  const animatedProps = useAnimatedProps(() => ({
+    strokeDashoffset: dashOffset.get(),
+  }));
+
+  return <AnimatedPath {...pathProps} animatedProps={animatedProps} />;
+};
 
 export const AnimatedCheckIcon: React.FC<CheckIconProps> = ({
   isSelected = false,
@@ -42,18 +80,23 @@ export const AnimatedCheckIcon: React.FC<CheckIconProps> = ({
   const themeColorForeground = useThemeColor('foreground');
   const { width, height } = resolveIconSize(size, style, defaultSize);
 
-  const checkProgress = useDerivedValue(() => {
-    const target = isSelected ? 1 : 0;
-    if (!motion) {
-      return target;
-    }
-    return animateTo(isSelected ? motion.draw : motion.erase, target);
-  });
+  // A check that has not changed yet is a plain path: the worklets that
+  // animate it cost more to mount than the rest of the icon, and most checks
+  // in a long list never change
+  const [initial] = useState(isSelected);
+  const [hasChanged, setHasChanged] = useState(false);
+  if (!hasChanged && isSelected !== initial) {
+    setHasChanged(true);
+  }
 
-  const animatedCheckProps = useAnimatedProps(() => ({
+  const pathProps: PathProps = {
+    d: 'M4 9.5L8 13L14 6',
+    stroke: color ?? themeColorForeground,
+    strokeWidth,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
     strokeDasharray: STROKE_DASH,
-    strokeDashoffset: STROKE_DASH * (1 - checkProgress.get()),
-  }));
+  };
 
   return (
     <Svg
@@ -63,14 +106,16 @@ export const AnimatedCheckIcon: React.FC<CheckIconProps> = ({
       viewBox={`0 0 ${DEFAULT_SIZE} ${DEFAULT_SIZE}`}
       fill="none"
     >
-      <AnimatedPath
-        d="M4 9.5L8 13L14 6"
-        stroke={color ?? themeColorForeground}
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        animatedProps={animatedCheckProps}
-      />
+      {hasChanged ? (
+        <AnimatedStroke
+          {...pathProps}
+          from={initial}
+          isSelected={isSelected}
+          motion={motion}
+        />
+      ) : (
+        <Path {...pathProps} strokeDashoffset={getDashOffset(isSelected)} />
+      )}
     </Svg>
   );
 };

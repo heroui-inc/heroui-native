@@ -2,7 +2,15 @@ diff --git a/Sources/NitroUIRenderer/Animations/HybridAnimator.swift b/Sources/N
 index bc19d55f1f0b856c27349fe04e0afd70aa4ca23f..6152d2d4b0b3f3a894dda3077db7f36626f9818e 100644
 --- a/Sources/NitroUIRenderer/Animations/HybridAnimator.swift
 +++ b/Sources/NitroUIRenderer/Animations/HybridAnimator.swift
-@@ -31,6 +31,16 @@ class HybridAnimator : HybridAnimatorSpec {
+@@ -6,6 +6,7 @@
+ //
+ 
+ internal import NitroModules
++internal import NitroUIErrorReporting
+ import UIKit
+ 
+ class HybridAnimator : HybridAnimatorSpec {
+@@ -31,6 +32,16 @@ class HybridAnimator : HybridAnimatorSpec {
    func stopAnimation(withoutFinishing: Bool?) throws {
      animator.stopAnimation(withoutFinishing ?? false)
    }
@@ -12,7 +20,7 @@ index bc19d55f1f0b856c27349fe04e0afd70aa4ca23f..6152d2d4b0b3f3a894dda3077db7f366
 +      do {
 +        try completion.callSync(position == .end)
 +      } catch {
-+        UIErrorHandler.report(error)
++        UncaughtErrorReporter.report(.uiCallback, error)
 +      }
 +    }
 +  }
@@ -277,7 +285,7 @@ index 78e9a834b21638e009f26a9f7e3fe1f9cee62f79..c2ead73351b27bf07542521063cf6ac2
 +
 +  private func emitFocus(_ isFocused: Bool) {
 +    for listener in Array(focusListeners.values) {
-+      do { try listener.callSync(isFocused) } catch { UIErrorHandler.report(error) }
++      do { try listener.callSync(isFocused) } catch { UncaughtErrorReporter.report(.uiCallback, error) }
 +    }
 +  }
 +
@@ -285,7 +293,7 @@ index 78e9a834b21638e009f26a9f7e3fe1f9cee62f79..c2ead73351b27bf07542521063cf6ac2
 +  private func submit() {
 +    let current = text
 +    for listener in Array(submitListeners.values) {
-+      do { try listener.callSync(current) } catch { UIErrorHandler.report(error) }
++      do { try listener.callSync(current) } catch { UncaughtErrorReporter.report(.uiCallback, error) }
 +    }
 +    view.resignFirstResponder()
 +  }

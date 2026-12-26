@@ -57,7 +57,7 @@ index 0684dbd74c31ea6d8dd448f5fbba73f0eb8d6783..08c52b1a757b27effc210cf99140d061
 +          guard let self, case .second(let current) = self.headerRightImage, current === loader else { return }
 +          self.setHeaderRight(image.uiImage)
 +        } catch {
-+          UIErrorHandler.report(error)
++          UncaughtErrorReporter.report(.uiCallback, error)
 +        }
 +      }
 +    case nil:
@@ -75,7 +75,7 @@ index 0684dbd74c31ea6d8dd448f5fbba73f0eb8d6783..08c52b1a757b27effc210cf99140d061
 +      do {
 +        try self?.onHeaderRightPress?.callSync(())
 +      } catch {
-+        UIErrorHandler.report(error)
++        UncaughtErrorReporter.report(.uiCallback, error)
 +      }
 +    }
 +    let button = UIBarButtonItem(image: image.withRenderingMode(.alwaysTemplate), primaryAction: press)

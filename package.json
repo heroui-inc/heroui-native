@@ -16,6 +16,7 @@
     "typecheck": "bun run --cwd packages/react-native typecheck",
     "typecheck:nitro-ui": "bun run --cwd packages/nitro-ui typecheck && bun run --cwd apps/nitro-ui typecheck",
     "test": "bun run --cwd packages/react-native test",
+    "test:nitro-ui": "bun run --cwd packages/nitro-ui test",
     "build": "bun run --cwd packages/react-native prepare",
     "release": "bun run --cwd packages/react-native release"
   },

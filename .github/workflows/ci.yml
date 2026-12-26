@@ -74,3 +74,12 @@ jobs:
 
       - name: Typecheck the NitroUI packages and app
         run: bun run typecheck:nitro-ui
+
+      # Vitest 5 needs Node 22.12 or newer; .nvmrc is on 20.
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run the NitroUI tests
+        run: bun run test:nitro-ui

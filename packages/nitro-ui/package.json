@@ -14,6 +14,7 @@
     "styles.css"
   ],
   "scripts": {
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -31,14 +32,19 @@
   },
   "devDependencies": {
     "@types/react": "19.3.0",
-    "nitro-ui-cli": "0.7.0",
-    "nitro-ui-renderer": "0.7.0",
-    "react": "19.3.0",
-    "typescript": "7.0.2",
-    "uniwind": "1.15.0-alpha.0",
     "heroui-nitro-sheet": "workspace:*",
     "heroui-nitro-teleport": "workspace:*",
-    "heroui-nitro-toast": "workspace:*"
+    "heroui-nitro-toast": "workspace:*",
+    "nitro-ui-cli": "0.7.0",
+    "nitro-ui-renderer": "0.7.0",
+    "nitro-ui-testing-library": "0.3.0",
+    "react": "19.3.0",
+    "tailwindcss": "4.3.3",
+    "test-renderer": "1.3.4",
+    "typescript": "7.0.2",
+    "uniwind": "1.15.0-alpha.0",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
   },
   "license": "Apache-2.0",
   "repository": {

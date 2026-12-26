@@ -33,6 +33,20 @@ bun run nitro-ui ios --device <simulator-udid>
 bun run nitro-ui android --device <adb-serial>
 ```
 
+## Tests
+
+```sh
+bun run test:nitro-ui                          # Node 22.12 or newer
+```
+
+The tests in `__tests__` run on Vitest with [nitro-ui-testing-library](https://github.com/callstack/nitro-ui-testing-library). They tap, type and read text through the components' real JS, and `className` resolves through Uniwind to the real theme (`vitest.config.ts`). Import `render` from `__tests__/setup/render`, not from the library: it adds the root portal that overlays need.
+
+Every test runs twice, as iOS and as Android (`process.env.TEST_PLATFORM`). Run one with `bun run test --project android`.
+
+What `__tests__/setup` fakes: a view's frame is the size its `layout` gives it in points, or 120 × 40; animations finish at once; portals render where they are declared; and the sheet, teleport and toast native modules are small stand-ins. `drag` and `pressDown` from `setup/render` cover what the library's `userEvent` can't, and `nativeState` reads the scale, translation, rotation, color and opacity a component set on a native view. Real layout, motion and native behaviour (sheet and toast gestures, blur) still need a device.
+
+A new export needs a test: `coverage.test.ts` fails when no test mentions it.
+
 ## How a component is ported
 
 1. Create `src/components/<name>/` with the same files as heroui-native (`<name>.tsx`, `.styles.ts`, `.types.ts`, `.constants.ts`, `index.ts`) and copy the `tv()` definitions into `<name>.styles.ts`. The BEM class names stay identical, so the CSS is shared.

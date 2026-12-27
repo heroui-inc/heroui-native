@@ -1,8 +1,14 @@
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 0684dbd74c31ea6d8dd448f5fbba73f0eb8d6783..2c96204d5c1733652d4139f295ced16cae75aa9e 100644
+index 0684dbd74c31ea6d8dd448f5fbba73f0eb8d6783..7ee28ed7ea002280835a4d2cded3c95505fe20b0 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-@@ -50,6 +50,31 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -1,4 +1,5 @@
+ internal import NitroModules
++internal import NitroModulesCxx
+ internal import NitroUIErrorReporting
+ internal import NitroUIRenderer
+ internal import UIKit
+@@ -50,6 +51,31 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
      didSet { needsHeaderTintUpdate = true }
    }
  
@@ -34,7 +40,7 @@ index 0684dbd74c31ea6d8dd448f5fbba73f0eb8d6783..2c96204d5c1733652d4139f295ced16c
    /// The tint shown while this screen is on top of a stack, or `nil` for the system color.
    private(set) var headerTint: UIColor?
    private var needsHeaderTintUpdate = false
-@@ -108,21 +133,77 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
+@@ -108,21 +134,77 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
        needsTabBarIconUpdate = false
        try updateTabBarIcon()
      }

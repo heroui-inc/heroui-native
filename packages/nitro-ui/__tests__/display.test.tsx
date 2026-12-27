@@ -451,6 +451,20 @@ describe('Text', () => {
     expect(screen.getByText('Text')).toHaveProp('fontWeight', 'bold');
     expect(screen.getByText('Text')).toHaveProp('textAlign', 'center');
   });
+
+  test('sets the default iOS renderer, which an app can change', async () => {
+    await render(
+      <>
+        <Text>Default</Text>
+        <Text iosRenderer="core-text" numberOfLines={1}>
+          Single line
+        </Text>
+      </>
+    );
+
+    expect(screen.getByText('Default')).toHaveProp('iosRenderer', 'label');
+    expect(screen.getByText('Single line')).toHaveProp('iosRenderer', 'core-text');
+  });
 });
 
 describe('GlassView', () => {

@@ -12,13 +12,21 @@ import { toText } from '../utils';
  * `hero-text` is the same base-layer class heroui-native uses for the default font.
  * The resolved `fontFamily` (e.g. `Inter-Medium` from `--font-medium`) is mapped to a
  * face registered with `registerFonts`; unregistered names fall back to the system font.
+ *
+ * `iosRenderer="label"` is NitroUI's default. Setting it turns off a development hint that would
+ * otherwise blame the app for text our components render. An app can still pass `core-text`.
  */
 export function HeroText({ children, className, font, ...rest }: TextProps) {
   const classNames = cn('hero-text', className) ?? 'hero-text';
   const { fontFamily } = useResolveClassNames(classNames) as { fontFamily?: unknown };
   return (
     // `rest` is still one branch of NitroUI's `iosRenderer` union; TypeScript loses which one in the spread.
-    <NitroText {...(rest as NitroTextProps)} className={classNames} font={font ?? getRegisteredFont(fontFamily)}>
+    <NitroText
+      iosRenderer="label"
+      {...(rest as NitroTextProps)}
+      className={classNames}
+      font={font ?? getRegisteredFont(fontFamily)}
+    >
       {toText(children)}
     </NitroText>
   );

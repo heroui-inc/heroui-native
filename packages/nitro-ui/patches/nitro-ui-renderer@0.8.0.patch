@@ -1,16 +1,17 @@
 diff --git a/Sources/NitroUIRenderer/Animations/HybridAnimator.swift b/Sources/NitroUIRenderer/Animations/HybridAnimator.swift
-index bc19d55f1f0b856c27349fe04e0afd70aa4ca23f..6152d2d4b0b3f3a894dda3077db7f36626f9818e 100644
+index ff507b8aff0e5d156230f5867be5ea9cded7e02b..bb6d41e5018cc98bfd032e10ffd6cdb1db0d204c 100644
 --- a/Sources/NitroUIRenderer/Animations/HybridAnimator.swift
 +++ b/Sources/NitroUIRenderer/Animations/HybridAnimator.swift
-@@ -6,6 +6,7 @@
+@@ -6,6 +6,8 @@
  //
  
  internal import NitroModules
++internal import NitroModulesCxx
 +internal import NitroUIErrorReporting
  import UIKit
  
  class HybridAnimator : HybridAnimatorSpec {
-@@ -31,6 +32,16 @@ class HybridAnimator : HybridAnimatorSpec {
+@@ -39,6 +41,16 @@ class HybridAnimator : HybridAnimatorSpec {
    func stopAnimation(withoutFinishing: Bool?) throws {
      animator.stopAnimation(withoutFinishing ?? false)
    }
@@ -68,7 +69,7 @@ index d978468782c2576500936c51892ea0cbbaf7b816..18053b2f2e2ecb715e7339277b91f953
      } else if let asset = NSDataAsset(name: name) {
        let data = asset.data as CFData
 diff --git a/Sources/NitroUIRenderer/Components/List/HybridListView.swift b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
-index 53dfc469d625904c225b52d1612d515994efc24c..ff5cdcaa7b044900b269868b3a5d2ec6f2be0efa 100644
+index 19b90573e1550e3231561bb855a984d56e3be5b2..265a6ace02cd372d63b73f09c9f797c08c119c2c 100644
 --- a/Sources/NitroUIRenderer/Components/List/HybridListView.swift
 +++ b/Sources/NitroUIRenderer/Components/List/HybridListView.swift
 @@ -26,6 +26,11 @@ final class HybridListView: HybridListViewSpec {
@@ -84,7 +85,7 @@ index 53dfc469d625904c225b52d1612d515994efc24c..ff5cdcaa7b044900b269868b3a5d2ec6
      get { view.collectionView.showsVerticalScrollIndicator }
      set { view.collectionView.showsVerticalScrollIndicator = newValue }
 diff --git a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift b/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
-index 78e9a834b21638e009f26a9f7e3fe1f9cee62f79..c2ead73351b27bf07542521063cf6ac24266ba3b 100644
+index 78e9a834b21638e009f26a9f7e3fe1f9cee62f79..52e9e5fe5971e7dedda6f52c81ee8e37c7c43dae 100644
 --- a/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
 +++ b/Sources/NitroUIRenderer/Components/TextInput/HybridTextInput.swift
 @@ -21,6 +21,10 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
@@ -430,7 +431,7 @@ index fd36617c9fa4bdc6e3f8da75e3ac8ac0936f8957..d8cde335ca493fb8e7327dd3bdb914db
  
    func updatePlaceholder() {}
 diff --git a/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift b/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift
-index 5eb7de8214c58f0a9b5a3b2de0da30b2e5865b8e..cdeae00df737f1d6609d4c2c10707d82d826ebe5 100644
+index 5eb7de8214c58f0a9b5a3b2de0da30b2e5865b8e..b848454b4e0eedef2ff562701d2a550237cd576a 100644
 --- a/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift
 +++ b/Sources/NitroUIRenderer/Gestures/GestureRecognizerDelegate.swift
 @@ -58,7 +58,23 @@ final class GestureRecognizerDelegate: NSObject, UIGestureRecognizerDelegate {
@@ -443,13 +444,13 @@ index 5eb7de8214c58f0a9b5a3b2de0da30b2e5865b8e..cdeae00df737f1d6609d4c2c10707d82
 +  }
 +
 +  /**
-+   * heroui patch: a press (a long press, usually with no minimum duration) recognizes beside the pan
++   * heroui patch: a press (a long press with no minimum duration) recognizes beside the pan
 +   * of any scroll view it sits in, List's collection view included, which JavaScript relations
 +   * can't name. The scroll view still scrolls, and the press cancels itself once the finger moves
 +   * past its allowable movement (`HybridLongPressGestureRecognizer`), like on Android.
 +   */
 +  private static func isPressInScrollView(_ press: UIGestureRecognizer, scrollPan other: UIGestureRecognizer) -> Bool {
-+    guard press is UILongPressGestureRecognizer,
++    guard let press = press as? UILongPressGestureRecognizer, press.minimumPressDuration == 0,
 +          let scrollView = other.view as? UIScrollView,
 +          other === scrollView.panGestureRecognizer,
 +          let view = press.view
@@ -459,10 +460,10 @@ index 5eb7de8214c58f0a9b5a3b2de0da30b2e5865b8e..cdeae00df737f1d6609d4c2c10707d82
  
    func gestureRecognizer(
 diff --git a/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift b/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
-index f226ceb2ea2aae5ebc2e0692aafafd0f05ec1271..7161005907e9c725054f0ab2c43a4b961c8c1ade 100644
+index f226ceb2ea2aae5ebc2e0692aafafd0f05ec1271..4865d31865ac2d629a071cb57bb8df42c64d183c 100644
 --- a/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
 +++ b/Sources/NitroUIRenderer/Gestures/HybridLongPressGestureRecognizer.swift
-@@ -64,8 +64,29 @@ final class HybridLongPressGestureRecognizer: HybridLongPressGestureRecognizerSp
+@@ -64,8 +64,30 @@ final class HybridLongPressGestureRecognizer: HybridLongPressGestureRecognizerSp
      }
    }
  
@@ -475,9 +476,10 @@ index f226ceb2ea2aae5ebc2e0692aafafd0f05ec1271..7161005907e9c725054f0ab2c43a4b96
 +    case .began:
 +      beganLocation = recognizer.location(in: nil)
 +    case .changed:
-+      // UIKit applies `allowableMovement` only until the press begins. Past it after that (a
-+      // drag, a scroll), the press cancels, like Android's: callers get `Cancelled`, not `Ended`.
-+      if let start = beganLocation {
++      // heroui patch: UIKit applies `allowableMovement` only until the press begins, and a press with
++      // no minimum duration begins on touch down. Past it (a drag, a scroll), that press cancels,
++      // like Android's: callers get `Cancelled`, not `Ended`. Longer presses go on, like upstream.
++      if recognizer.minimumPressDuration == 0, let start = beganLocation {
 +        let location = recognizer.location(in: nil)
 +        if hypot(location.x - start.x, location.y - start.y) > recognizer.allowableMovement {
 +          beganLocation = nil
@@ -681,10 +683,10 @@ index 945081000bda76cb86de3c93b04c544d1a8550e6..65549296fddb93b60f506c3fbbfd3bdb
      get() = recyclerView.isVerticalScrollBarEnabled
      set(value) { recyclerView.isVerticalScrollBarEnabled = value }
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
-index 261716a21b80f20d024263714e8137fc1e6cb121..2ea29677f6d15e836db781c46f7ae18314f6e7ef 100644
+index f540ac80cab730349c6af214a1fbeb02dc5afb3c..a862d6a38c400d7fd89951e03c44c8a318cd17d6 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
 +++ b/android/src/main/java/com/margelo/nitro/renderer/HybridLongPressGestureRecognizer.kt
-@@ -85,8 +85,10 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -89,8 +89,10 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
      when (event.actionMasked) {
        MotionEvent.ACTION_DOWN -> {
          if (event.eventTime - lastUp > ViewConfiguration.getDoubleTapTimeout()) taps = 0
@@ -697,15 +699,23 @@ index 261716a21b80f20d024263714e8137fc1e6cb121..2ea29677f6d15e836db781c46f7ae183
          state = GestureRecognizerState.POSSIBLE
          if (taps.toDouble() == numberOfTapsRequired) {
            val finiteDuration = minimumPressDuration.isFinite()
-@@ -103,7 +105,7 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
+@@ -107,11 +109,14 @@ class HybridLongPressGestureRecognizer : HybridLongPressGestureRecognizerSpec(),
          }
        }
        MotionEvent.ACTION_MOVE -> {
--        val movement = hypot(event.x - x, event.y - y) / host.view.resources.displayMetrics.density
-+        val movement = hypot(event.rawX - x, event.rawY - y) / host.view.resources.displayMetrics.density
-         if (movement > allowableMovement) cancel(host.owner)
-         else if (state == GestureRecognizerState.BEGAN || state == GestureRecognizerState.CHANGED)
-           emit(GestureRecognizerState.CHANGED, host.owner)
++        val movement = hypot(event.rawX - x, event.rawY - y) / host.density
+         if (state == GestureRecognizerState.POSSIBLE) {
+-          val movement = hypot(event.x - x, event.y - y) / host.density
+           if (movement > allowableMovement) cancel(host.owner)
+         } else if (state.isActive) {
+-          emit(GestureRecognizerState.CHANGED, host.owner)
++          // heroui patch: a press (no minimum duration) begins on touch down, so it still cancels once
++          // the finger moves past `allowableMovement`. Longer presses go on, like upstream.
++          if (minimumPressDuration == 0.0 && movement > allowableMovement) cancel(host.owner)
++          else emit(GestureRecognizerState.CHANGED, host.owner)
+         }
+       }
+       MotionEvent.ACTION_UP -> {
 diff --git a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt b/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
 index ee3990dad2a6cf4404af1c29ac171d2e8ac81ab3..588eff55d08081208fbbee16eb51ef185f611735 100644
 --- a/android/src/main/java/com/margelo/nitro/renderer/HybridTextInput.kt
@@ -1015,7 +1025,7 @@ index 4f2fbccc95e69a4c6bd74996388b1dfc46f5dc87..bdee9a5c6ac26668bc905c4e42d0d586
    }
  
 diff --git a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake b/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
-index 10d24df3e261e706802f707728bc96d48ace3e72..0e4f9bb5f1e13bd2438538ed3de1d8118c323f01 100644
+index 17f782b4b6ff35708866b988115a995f77eb2e8e..1f5995b628ec3dbbf3d9ca054e7b4172663e82db 100644
 --- a/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
 +++ b/nitrogen/generated/android/NitroUIRenderer+autolinking.cmake
 @@ -14,6 +14,8 @@ target_include_directories(NitroUIRenderer PRIVATE
@@ -1043,7 +1053,7 @@ index 10d24df3e261e706802f707728bc96d48ace3e72..0e4f9bb5f1e13bd2438538ed3de1d811
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JFontWeight.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JFrame.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JGestureRecognizerState.cpp"
-@@ -101,6 +105,7 @@ target_sources(NitroUIRenderer PRIVATE
+@@ -102,6 +106,7 @@ target_sources(NitroUIRenderer PRIVATE
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextAlignment.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextInputChange.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextInputEdit.cpp"
@@ -1052,7 +1062,7 @@ index 10d24df3e261e706802f707728bc96d48ace3e72..0e4f9bb5f1e13bd2438538ed3de1d811
    "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JVariant_HybridImageSpec_HybridImageLoaderSpec.cpp"
    "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/NitroUIRendererCxxModule.cpp"
 diff --git a/nitrogen/generated/android/NitroUIRendererOnLoad.cpp b/nitrogen/generated/android/NitroUIRendererOnLoad.cpp
-index 34a06f334a20600f6d522cbcbe2613b81c8f6fa2..a10cce888953d1436a07b2d435451ec7e5f1cbbf 100644
+index 3ca00bf3ce96af3a0b565a620e786b54665abce0..5d6d2203de6ef186b97903db4f70dcb7cec89230 100644
 --- a/nitrogen/generated/android/NitroUIRendererOnLoad.cpp
 +++ b/nitrogen/generated/android/NitroUIRendererOnLoad.cpp
 @@ -8,6 +8,7 @@
@@ -1063,7 +1073,7 @@ index 34a06f334a20600f6d522cbcbe2613b81c8f6fa2..a10cce888953d1436a07b2d435451ec7
  #include <NitroUIRenderer/private/JHybridAppearanceSpec.hpp>
  #include <NitroUIRenderer/private/JCallback_void.hpp>
  #include <NitroUIRenderer/private/JCallback_void_ColorSchemeName.hpp>
-@@ -49,16 +50,17 @@
+@@ -49,17 +50,18 @@
  #include <NitroUIRenderer/private/JHybridScrollViewContentSpec.hpp>
  #include <NitroUIRenderer/private/JCallback_std__string_TextInputEdit.hpp>
  #include <NitroUIRenderer/private/JCallback_void_TextInputChange.hpp>
@@ -1072,6 +1082,7 @@ index 34a06f334a20600f6d522cbcbe2613b81c8f6fa2..a10cce888953d1436a07b2d435451ec7
  #include <NitroUIRenderer/private/JCallback_void_double.hpp>
  #include <NitroUIRenderer/private/JCallback_void_EdgeInsets.hpp>
  #include <NitroUIRenderer/private/JCallback_void_Size.hpp>
+ #include <NitroUIRenderer/private/JHybridViewSizeObserverSpec.hpp>
 -#include <NitroUIRenderer/private/JCallback_void_std__string.hpp>
  #include <NitroUIRenderer/private/JCallback_void_SceneActivationState.hpp>
  
@@ -1082,7 +1093,7 @@ index 34a06f334a20600f6d522cbcbe2613b81c8f6fa2..a10cce888953d1436a07b2d435451ec7
      margelo::nitro::renderer::JHybridAppearanceSpec::CxxPart::registerNatives();
      margelo::nitro::renderer::JCallback_void::registerNatives();
      margelo::nitro::renderer::JCallback_void_ColorSchemeName::registerNatives();
-@@ -100,11 +102,11 @@ namespace margelo::nitro::renderer {
+@@ -101,12 +103,12 @@ namespace margelo::nitro::renderer {
      margelo::nitro::renderer::JHybridScrollViewContentSpec::CxxPart::registerNatives();
      margelo::nitro::renderer::JCallback_std__string_TextInputEdit::registerNatives();
      margelo::nitro::renderer::JCallback_void_TextInputChange::registerNatives();
@@ -1091,6 +1102,7 @@ index 34a06f334a20600f6d522cbcbe2613b81c8f6fa2..a10cce888953d1436a07b2d435451ec7
      margelo::nitro::renderer::JCallback_void_double::registerNatives();
      margelo::nitro::renderer::JCallback_void_EdgeInsets::registerNatives();
      margelo::nitro::renderer::JCallback_void_Size::registerNatives();
+     margelo::nitro::renderer::JHybridViewSizeObserverSpec::CxxPart::registerNatives();
 -    margelo::nitro::renderer::JCallback_void_std__string::registerNatives();
      margelo::nitro::renderer::JCallback_void_SceneActivationState::registerNatives();
  
@@ -2767,7 +2779,7 @@ index 0000000000000000000000000000000000000000..7c35c29f7e8602b8c1f0f3f0c8744320
 +  }
 +}
 diff --git a/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp b/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp
-index 8ec7e210485cc4b5e91545c79d8c6c51c22ed000..347ea4d8f5dbf052db126836bfd40fa19b642bdc 100644
+index f04b4b967f01b3560662b49e62eb62f180bf1c2f..6ba93c4980dbdadc732bdc29c23bce112f99a80b 100644
 --- a/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp
 +++ b/nitrogen/generated/apple/NitroUIRenderer-Swift-Cxx-Bridge.cpp
 @@ -6,8 +6,8 @@
@@ -2780,7 +2792,7 @@ index 8ec7e210485cc4b5e91545c79d8c6c51c22ed000..347ea4d8f5dbf052db126836bfd40fa1
  
  #include <NitroUIRenderer/private/ColorSchemeName-Swift.hpp>
  #include <NitroModules/SwiftResult.hpp>
-@@ -73,6 +73,24 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -74,6 +74,24 @@ namespace margelo::nitro::renderer::swift_bridge {
      return wrapper->getSwiftPart().toUnsafe();
    }
  
@@ -2805,7 +2817,7 @@ index 8ec7e210485cc4b5e91545c79d8c6c51c22ed000..347ea4d8f5dbf052db126836bfd40fa1
    std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_(void* NON_NULL pointer) {
      return std::make_shared<margelo::nitro::renderer::HybridAppearanceSpecSwift>(::NitroUIRenderer::HybridAppearanceSpec_cxx::fromUnsafe(pointer));
    }
-@@ -963,6 +981,34 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -964,6 +982,34 @@ namespace margelo::nitro::renderer::swift_bridge {
      });
    }
  
@@ -2840,8 +2852,8 @@ index 8ec7e210485cc4b5e91545c79d8c6c51c22ed000..347ea4d8f5dbf052db126836bfd40fa1
    std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(void* NON_NULL pointer) {
      return std::make_shared<margelo::nitro::renderer::HybridViewControllerSpecSwift>(::NitroUIRenderer::HybridViewControllerSpec_cxx::fromUnsafe(pointer));
    }
-@@ -1047,34 +1093,6 @@ namespace margelo::nitro::renderer::swift_bridge {
-     });
+@@ -1058,34 +1104,6 @@ namespace margelo::nitro::renderer::swift_bridge {
+     return wrapper->getSwiftPart().toUnsafe();
    }
  
 -  Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) noexcept {
@@ -2876,7 +2888,7 @@ index 8ec7e210485cc4b5e91545c79d8c6c51c22ed000..347ea4d8f5dbf052db126836bfd40fa1
      try {
        callback.callSync(NitroModules::copySwiftValue<::NitroUIRenderer::SceneActivationState>(param0));
 diff --git a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
-index 548fdbe97669a36d89e52072b168740385ffa51c..bf6667595b5853ba93f6e26b85e7646669473d06 100644
+index 232c1f7bd6a43ab185faeb8fcadeb1fcfad8c064..42caf646d73909f18d4824ea9dd25b341b7fd376 100644
 --- a/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
 +++ b/nitrogen/generated/apple/NitroUIRendererAppleCxx/include/NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h
 @@ -12,12 +12,12 @@ namespace NitroUIRenderer { class HybridAnimatorSpec_cxx; }
@@ -2908,7 +2920,7 @@ index 548fdbe97669a36d89e52072b168740385ffa51c..bf6667595b5853ba93f6e26b85e76466
  // Forward declaration of `TextInputEdit` to properly resolve imports.
  namespace NitroUIRenderer { class TextInputEdit; }
  // Forward declaration of `TextInputChange` to properly resolve imports.
-@@ -213,9 +221,13 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -217,9 +225,13 @@ namespace margelo::nitro::renderer::swift_bridge {
    }
    std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridAnimatorSpec_(const std::shared_ptr<HybridObject>& value);
@@ -2922,7 +2934,7 @@ index 548fdbe97669a36d89e52072b168740385ffa51c..bf6667595b5853ba93f6e26b85e76466
    using std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridAppearanceSpecSwift>;
    using std__weak_ptr_margelo__nitro__renderer__HybridAppearanceSpec_ = std::weak_ptr<margelo::nitro::renderer::HybridAppearanceSpecSwift>;
    inline std__weak_ptr_margelo__nitro__renderer__HybridAppearanceSpec_ weakify_std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_(const std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_& value) {
-@@ -223,7 +235,6 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -227,7 +239,6 @@ namespace margelo::nitro::renderer::swift_bridge {
    }
    std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_(void* NON_NULL pointer);
    void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridAppearanceSpec_(const std::shared_ptr<HybridObject>& value);
@@ -2930,7 +2942,7 @@ index 548fdbe97669a36d89e52072b168740385ffa51c..bf6667595b5853ba93f6e26b85e76466
    using Callback_void = Callback<void()>;
    Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void(const Callback_void& callback) noexcept;
    Callback_void create_Callback_void(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>()> closure);
-@@ -516,6 +527,11 @@ namespace margelo::nitro::renderer::swift_bridge {
+@@ -520,6 +531,11 @@ namespace margelo::nitro::renderer::swift_bridge {
    Promise<void> callAsync_Callback_void___NitroUIRenderer__TextInputChange(const Callback_void___NitroUIRenderer__TextInputChange& callback, const void* NON_NULL param0);
    void callAndForget_Callback_void___NitroUIRenderer__TextInputChange(const Callback_void___NitroUIRenderer__TextInputChange& callback, const void* NON_NULL param0);
    Callback_void___NitroUIRenderer__TextInputChange create_Callback_void___NitroUIRenderer__TextInputChange(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
@@ -2942,10 +2954,10 @@ index 548fdbe97669a36d89e52072b168740385ffa51c..bf6667595b5853ba93f6e26b85e76466
    using std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ = std::shared_ptr<margelo::nitro::renderer::HybridViewControllerSpecSwift>;
    using std__weak_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ = std::weak_ptr<margelo::nitro::renderer::HybridViewControllerSpecSwift>;
    inline std__weak_ptr_margelo__nitro__renderer__HybridViewControllerSpec_ weakify_std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_(const std__shared_ptr_margelo__nitro__renderer__HybridViewControllerSpec_& value) {
-@@ -536,11 +552,6 @@ namespace margelo::nitro::renderer::swift_bridge {
-   Promise<void> callAsync_Callback_void___NitroUIRenderer__Size(const Callback_void___NitroUIRenderer__Size& callback, const void* NON_NULL param0);
-   void callAndForget_Callback_void___NitroUIRenderer__Size(const Callback_void___NitroUIRenderer__Size& callback, const void* NON_NULL param0);
-   Callback_void___NitroUIRenderer__Size create_Callback_void___NitroUIRenderer__Size(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure);
+@@ -547,11 +563,6 @@ namespace margelo::nitro::renderer::swift_bridge {
+   }
+   std__shared_ptr_margelo__nitro__renderer__HybridViewSizeObserverSpec_ create_std__shared_ptr_margelo__nitro__renderer__HybridViewSizeObserverSpec_(void* NON_NULL pointer);
+   void* NON_NULL get_std__shared_ptr_margelo__nitro__renderer__HybridViewSizeObserverSpec_(const std::shared_ptr<HybridObject>& value);
 -  using Callback_void_swift__String = Callback<void(const swift::String&)>;
 -  Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0) noexcept;
 -  Promise<void> callAsync_Callback_void_swift__String(const Callback_void_swift__String& callback, const void* NON_NULL param0);
@@ -3621,7 +3633,7 @@ index 97b51892f34917eca50a0eb576f33f654c3cd04a..e6c135151f40c0406130036ac362d5b9
  
    protected:
 diff --git a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
-index df95f2dfb20ac717d95710088960328efc15042f..a1cc8445d095e7f0c5167db16003272e90782c29 100644
+index 9380d0f3bc3744a6688e04f437e8d354bb461123..04ec3725cf1d356496c5e8953cfacaedc34ee986 100644
 --- a/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
 +++ b/nitrogen/generated/apple/c++/include/NitroUIRenderer/private/NitroUIRenderer-Swift-Cxx-Umbrella.hpp
 @@ -46,10 +46,10 @@
@@ -4645,10 +4657,10 @@ index ca1222c6d99e4ead41ca1990f6e47107249e5244..893b161d8c4a9cffec8cf4249c3db797
  
  /**
 diff --git a/src/index.ts b/src/index.ts
-index 7548adf37d1b85707d8545c6d98be5ce677eb838..25f3f97f344bf94f5bf3fcdc5e11196db122c3c0 100644
+index bc437411aa6616b7995b5010ad1e5f16b4699361..b3925084ee8a956d8e14282608dcf538d4a0053f 100644
 --- a/src/index.ts
 +++ b/src/index.ts
-@@ -41,6 +41,12 @@ export { Appearance, type ColorSchemeName, type ColorSchemeOverride } from './Ap
+@@ -42,6 +42,12 @@ export { Appearance, type ColorSchemeName, type ColorSchemeOverride } from './Ap
  export { useRootContext } from './hooks/useRootContext'
  export { useWindowScene } from './hooks/useWindowScene'
  export { RootContext as ViewControllerContext } from './contexts/RootContext'

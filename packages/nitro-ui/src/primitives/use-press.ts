@@ -37,7 +37,7 @@ export function usePress(options: UsePressOptions): GestureRecognizers | undefin
   });
 
   const recognizers = useMemo((): GestureRecognizers => {
-    // NitroUI on iOS corrupts memory when a gesture callback throws (margelo/nitro-ui#925, still open in 0.7.0),
+    // NitroUI on iOS corrupts memory when a gesture callback throws (margelo/nitro-ui#925, still open in 0.8.0),
     // so app errors are reported to the dev error screen instead of crashing the app.
     const run = (callback: (() => void) | undefined) => {
       try {
@@ -48,7 +48,7 @@ export function usePress(options: UsePressOptions): GestureRecognizers | undefin
     };
     const press = new LongPressGestureRecognizer();
     press.minimumPressDuration = 0;
-    // NitroUI 0.7 makes gestures exclusive, so the press (which begins on touch down) would keep a
+    // NitroUI makes gestures exclusive, so the press (which begins on touch down) would keep a
     // drag from scrolling. Run beside scroll pans, which reach JS as plain `GestureRecognizer`s (a
     // List's too); the press cancels itself once the finger moves past `allowableMovement`.
     // Other presses, taps and pans stay exclusive, so nested pressables don't both fire.

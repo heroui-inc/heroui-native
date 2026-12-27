@@ -1,10 +1,10 @@
 {
   "dependencies": {
-    "nitro-ui-core": "0.7.0",
-    "nitro-ui-renderer": "0.7.0",
-    "nitro-ui-navigation": "0.7.0",
-    "nitro-ui-glass": "0.7.0",
-    "nitro-ui-cli": "0.7.0",
+    "nitro-ui-core": "0.8.0",
+    "nitro-ui-renderer": "0.8.0",
+    "nitro-ui-navigation": "0.8.0",
+    "nitro-ui-glass": "0.8.0",
+    "nitro-ui-cli": "0.8.0",
     "react": "19.3.0",
     "heroui-nitro": "workspace:*",
     "uniwind": "1.15.0-alpha.0",

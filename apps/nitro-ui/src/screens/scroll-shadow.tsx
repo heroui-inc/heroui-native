@@ -56,7 +56,7 @@ const VerticalContent = () => (
 const CARD_SIZE = 128
 const CARD_GAP = 20
 const CARD_COUNT = 10
-// NitroUI sizes scroll content to the viewport (see the README), so the row gets its full width.
+// NitroUI sizes scroll content to the viewport (see heroui-nitro CONTRIBUTING.md), so the row gets its full width.
 const ROW_WIDTH = CARD_COUNT * CARD_SIZE + (CARD_COUNT - 1) * CARD_GAP + 2 * CARD_GAP
 
 const HorizontalContent = () => (

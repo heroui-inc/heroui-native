@@ -21,17 +21,17 @@ Apps that install `heroui-nitro` don't get them that way. The package ships only
 
 ```sh
 # from the repository root
-bun patch nitro-ui-renderer@0.7.0                     # prints the folder to edit
-# edit files under node_modules/.bun/nitro-ui-renderer@0.7.0+…/node_modules/nitro-ui-renderer
+bun patch nitro-ui-renderer@0.8.0                     # prints the folder to edit
+# edit files under node_modules/.bun/nitro-ui-renderer@0.8.0+…/node_modules/nitro-ui-renderer
 # after changing a *.nitro.ts spec, regenerate its bindings from that folder:
 node ../../../nitrogen@<version>/node_modules/nitrogen/bin/nitrogen.js
-bun patch --commit 'node_modules/.bun/nitro-ui-renderer@0.7.0+…/node_modules/nitro-ui-renderer' --patches-dir packages/nitro-ui/patches
+bun patch --commit 'node_modules/.bun/nitro-ui-renderer@0.8.0+…/node_modules/nitro-ui-renderer' --patches-dir packages/nitro-ui/patches
 ```
 
 To remove one change, edit the package back to upstream in the same way and commit the patch. To
 drop a whole patch, delete its file and its `patchedDependencies` entry.
 
-## nitro-ui-renderer@0.7.0
+## nitro-ui-renderer@0.8.0
 
 | Change | Files | Why | Upstream | Remove when |
 | --- | --- | --- | --- | --- |
@@ -40,12 +40,12 @@ drop a whole patch, delete its file and its `patchedDependencies` entry.
 | Android text measured in whole points | `android/…/TextMeasurement.kt` | The layout engine snapped a label's frame below its measured width, so the last word wrapped and was clipped (BottomSheet trigger label) | Not reported yet | Upstream fixes text measurement / frame rounding |
 | `Animator.addCompletion(completion)` | `src/specs/Animations/Animator.nitro.ts`, `Sources/…/Animations/HybridAnimator.swift`, `android/…/HybridAnimator.kt`, Animator nitrogen files | Dialog removes its overlay when the content's exit animation ends (no timers). Named after `UIViewPropertyAnimator.addCompletion` | Not upstream | Animators report completion upstream |
 | Layout `width`/`height` (and min/max) accept `'auto'` as the automatic size | `src/LayoutPropSetters.ts` | heroui's `link-button.css` sets `height: auto`; the string threw "Invalid layout percentage" and blanked the LinkButton screen | Not reported yet | Upstream accepts `auto` lengths |
-| A long press (`usePress`'s zero-duration press) cancels once the finger moves past `allowableMovement`, also while a scroll view scrolls under it. iOS: it recognizes beside the enclosing scroll view's pan; Android: movement is measured on screen, not in the (scrolling) view | `Sources/…/Gestures/GestureRecognizerDelegate.swift`, `HybridLongPressGestureRecognizer.swift`, `android/…/HybridLongPressGestureRecognizer.kt` | Dragging on a pressable row (the variant picker, any list of pressables) pressed it instead of scrolling: UIKit checks `allowableMovement` only before a long press begins, and a recognized press blocks the scroll view's pan. On Android the list scrolled but the row stayed pressed (scaled), as it moved with the finger | Not reported yet | Upstream presses cancel on movement on iOS. 0.7.0's JS gesture relations (#1500) can't name a List's pan on iOS, so the iOS rule stays native |
+| A long press (`usePress`'s zero-duration press) cancels once the finger moves past `allowableMovement`, also while a scroll view scrolls under it. iOS: it recognizes beside the enclosing scroll view's pan; Android: movement is measured on screen, not in the (scrolling) view | `Sources/…/Gestures/GestureRecognizerDelegate.swift`, `HybridLongPressGestureRecognizer.swift`, `android/…/HybridLongPressGestureRecognizer.kt` | Dragging on a pressable row (the variant picker, any list of pressables) pressed it instead of scrolling: UIKit checks `allowableMovement` only before a long press begins, and a recognized press blocks the scroll view's pan. On Android the list scrolled but the row stayed pressed (scaled), as it moved with the finger | Not reported yet | Upstream cancels a press on movement after it began. Only presses with `minimumPressDuration` 0 follow our rule, because 0.8.0 lets longer ones go on by design. The JS gesture relations (#1500) can't name a List's pan on iOS, so the iOS rule stays native |
 | Android: an image view checks whether it's on screen when its size changes | `android/…/VisibleImageView.kt` | NitroUI sizes views itself (`ViewState.setFrame`), with no layout pass to reach `onGlobalLayout`, so an image attached at zero size never loaded (SearchField's icon stayed blank) | Not reported yet | Upstream re-checks image visibility after its own layout |
 | List `pagingEnabled` | `src/specs/ListView.nitro.ts`, `src/components/List/*`, `Sources/…/List/*`, `android/…/HybridListView.kt`, List nitrogen files | Example screens page between usage variants (`onScroll` is upstream since 0.4.0) | Not upstream | List gets paging |
 | `AssetFonts` public, with `load(name:size:)` (iOS) / `loadFont(name)` (Android) returning nil while a font downloads | `Sources/…/AssetFonts.swift`, `android/…/AssetFonts.kt` | nitro-ui-navigation's patched header title font loads the app's fonts | Not upstream | Navigation supports header fonts upstream |
 
-## nitro-ui-navigation@0.7.0
+## nitro-ui-navigation@0.8.0
 
 | Change | Why | Upstream | Remove when |
 | --- | --- | --- | --- |
@@ -53,11 +53,15 @@ drop a whole patch, delete its file and its `patchedDependencies` entry.
 
 Depends on the runtime patch (slide animations) and the public `AssetFonts` in the renderer patch.
 
-## nitro-ui-runtime@0.7.0
+## nitro-ui-runtime@0.8.0
 
 | Change | Why | Remove when |
 | --- | --- | --- |
 | Android `nitro_slide_*` animation resources | Used by the navigation patch's `animation: 'slide_from_right'` | The navigation patch goes |
+
+## The 0.8.0 upgrade
+
+- Nothing could be dropped. `useViewSize()` (#1600) and `recognizer.location(view)` (#1108) are new upstream: `useViewSize` could replace our `addLayoutListener()` in `useViewWidth`, and `location` allows Slider's tap-on-track.
 
 ## Removed in the 0.7.0 upgrade
 
@@ -74,7 +78,7 @@ Not patches, but tied to upstream issues. Remove them with the fix.
 
 | Workaround | Where | Upstream |
 | --- | --- | --- |
-| `usePress` catches errors thrown from press callbacks (still needed in 0.7.0) | `src/primitives/use-press.ts` | [#925](https://github.com/margelo/nitro-ui/pull/925): a JS error thrown in a gesture callback corrupts memory on iOS |
+| `usePress` catches errors thrown from press callbacks (still needed in 0.8.0) | `src/primitives/use-press.ts` | [#925](https://github.com/margelo/nitro-ui/pull/925): a JS error thrown in a gesture callback corrupts memory on iOS |
 | Sheet footer reads the page's bottom inset instead of its own controller's | `modules/sheet/src/NativeBottomSheet.tsx` (`SheetFooter`) | `useSafeAreaInsets()` in a sliding sheet counts the part below the window as unsafe (not reported) |
 | Sheet prompts on-screen visibility checks when it slides in | `modules/sheet/android/…/SheetOverlay.kt` (`revealContent`) | Android `VisibleImageView` ignores `offsetTopAndBottom` moves (not reported) |
 | Toast cards prompt on-screen visibility checks when their motion settles | `modules/toast/android/…/ToastCard.kt` (`motionSettled`), `ToastLayer.kt` | Android `VisibleImageView` ignores translation, scale and alpha animations, so a toast's icon stayed unloaded (not reported) |

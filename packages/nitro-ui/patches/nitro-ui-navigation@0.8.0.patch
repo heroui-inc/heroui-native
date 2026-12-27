@@ -1,5 +1,5 @@
 diff --git a/Sources/NitroUINavigation/HybridNavigationScreen.swift b/Sources/NitroUINavigation/HybridNavigationScreen.swift
-index 0684dbd74c31ea6d8dd448f5fbba73f0eb8d6783..08c52b1a757b27effc210cf99140d0618d425eb8 100644
+index 0684dbd74c31ea6d8dd448f5fbba73f0eb8d6783..2c96204d5c1733652d4139f295ced16cae75aa9e 100644
 --- a/Sources/NitroUINavigation/HybridNavigationScreen.swift
 +++ b/Sources/NitroUINavigation/HybridNavigationScreen.swift
 @@ -50,6 +50,31 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
@@ -233,10 +233,10 @@ index 28091f536a592f6a3219adb94a2e9a5ca08823f4..00e59017eae09f71ed0502028bdfe07b
      when (val image = tabBarImage) {
        is TabBarImage.First -> setTabBarIcon(image.value)
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-index 2416276c830cd3ce814298512e18e1af3bb6133f..2e248517a70664f732c981dd450974e42208c683 100644
+index e3f49a73e386ffde84756e68f267c9c10a1e71bf..04f711e90333254f73d31a8b8b5010cab2987415 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
 +++ b/android/src/main/java/com/margelo/nitro/navigation/HybridNavigationStack.kt
-@@ -397,7 +397,13 @@ private constructor(
+@@ -398,7 +398,13 @@ private constructor(
      val action = if (canGoBack && active) onToolbarBack else null
      val visibilityChanged = surface.updateHeader(
        screen.title, screen.headerTintArgb, screen.headerShown, canGoBack, action,
@@ -250,7 +250,7 @@ index 2416276c830cd3ce814298512e18e1af3bb6133f..2e248517a70664f732c981dd450974e4
      val gesture = backGesture
      if (visibilityChanged && gesture?.phase == BackGesturePhase.TRACKING &&
        (gesture.outgoing === screen || gesture.incoming === screen)) {
-@@ -406,6 +412,17 @@ private constructor(
+@@ -407,6 +413,17 @@ private constructor(
      }
    }
  
@@ -268,12 +268,13 @@ index 2416276c830cd3ce814298512e18e1af3bb6133f..2e248517a70664f732c981dd450974e4
    private fun updateBackEnabled(cards: List<HybridNavigationScreen>) {
      val screen = cards.lastOrNull()
      val resumed = boundFragment?.lifecycle?.currentState == Lifecycle.State.RESUMED
-@@ -452,8 +469,30 @@ private constructor(
+@@ -462,9 +479,29 @@ private constructor(
        } else {
          null
        }
--    if (animated && content.isAttachedToWindow)
--      transaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
+-    if (animated && content.isAttachedToWindow) {
+-      val exit = if (animateExit) android.R.anim.fade_out else 0
+-      transaction.setCustomAnimations(android.R.anim.fade_in, exit)
 +    // Option changes (a new header tint after a theme switch, a title) also run this transaction for
 +    // the same top screen; only animate when the top screen changes, or it replays its entrance.
 +    // The first screen has nothing to push over, so it appears without an animation.
@@ -286,21 +287,20 @@ index 2416276c830cd3ce814298512e18e1af3bb6133f..2e248517a70664f732c981dd450974e4
 +        if (isPop) {
 +          transaction.setCustomAnimations(
 +            com.margelo.nitroui.runtime.R.anim.nitro_slide_in_left,
-+            com.margelo.nitroui.runtime.R.anim.nitro_slide_out_right,
++            com.margelo.nitroui.runtime.R.anim.nitro_slide_out_right.takeIf { animateExit } ?: 0,
 +          )
 +        } else {
 +          transaction.setCustomAnimations(
 +            com.margelo.nitroui.runtime.R.anim.nitro_slide_in_right,
-+            com.margelo.nitroui.runtime.R.anim.nitro_slide_out_left,
++            com.margelo.nitroui.runtime.R.anim.nitro_slide_out_left.takeIf { animateExit } ?: 0,
 +          )
 +        }
 +      } else {
-+        transaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
++        transaction.setCustomAnimations(android.R.anim.fade_in, if (animateExit) android.R.anim.fade_out else 0)
 +      }
-+    }
+     }
      for (fragment in manager.fragments) {
        if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
-     }
 diff --git a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt b/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt
 index effd689d515c635b6acb4899d56199d7b12f768f..8bf28a87a898ca5c97141bb653cb5f2b9a9bcc02 100644
 --- a/android/src/main/java/com/margelo/nitro/navigation/NavigationStackScreenView.kt

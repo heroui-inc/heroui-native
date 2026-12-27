@@ -349,7 +349,7 @@ function VariantPicker({
 /**
  * Counterpart of RN's `UsageVariantFlatList` on NitroUI's recycling `List`
  * (UICollectionView on iOS, RecyclerView on Android), with the `pagingEnabled`
- * prop added by packages/nitro-ui/patches/nitro-ui-renderer@0.7.0.patch.
+ * prop added by packages/nitro-ui/patches/nitro-ui-renderer@0.8.0.patch.
  */
 export function UsageVariantList({ data }: { data: UsageVariant[] }) {
   const { ref, height } = useViewHeight()

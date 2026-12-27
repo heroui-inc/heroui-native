@@ -42,9 +42,9 @@
     "@tailwindcss/oxide"
   ],
   "patchedDependencies": {
-    "nitro-ui-renderer@0.7.0": "packages/nitro-ui/patches/nitro-ui-renderer@0.7.0.patch",
-    "nitro-ui-navigation@0.7.0": "packages/nitro-ui/patches/nitro-ui-navigation@0.7.0.patch",
-    "nitro-ui-runtime@0.7.0": "packages/nitro-ui/patches/nitro-ui-runtime@0.7.0.patch"
+    "nitro-ui-renderer@0.8.0": "packages/nitro-ui/patches/nitro-ui-renderer@0.8.0.patch",
+    "nitro-ui-navigation@0.8.0": "packages/nitro-ui/patches/nitro-ui-navigation@0.8.0.patch",
+    "nitro-ui-runtime@0.8.0": "packages/nitro-ui/patches/nitro-ui-runtime@0.8.0.patch"
   },
   "commitlint": {
     "extends": [

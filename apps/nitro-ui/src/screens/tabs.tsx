@@ -17,6 +17,7 @@ import {
   TextField,
 } from 'heroui-nitro'
 import { UsageVariantList, type UsageVariant } from '../components/usage-variants'
+import { useHeaderInset } from '../helpers/header-inset'
 
 type Variant = 'primary' | 'secondary'
 
@@ -241,17 +242,19 @@ function TabsContent({ variant }: { variant: Variant }) {
   )
 }
 
-const PrimaryVariantContent = () => (
-  <View className="flex-1 px-5 pt-5">
-    <TabsContent variant="primary" />
-  </View>
-)
+const TabsVariantContent = ({ variant }: { variant: 'primary' | 'secondary' }) => {
+  const headerInset = useHeaderInset()
 
-const SecondaryVariantContent = () => (
-  <View className="flex-1 px-5 pt-5">
-    <TabsContent variant="secondary" />
-  </View>
-)
+  return (
+    <View className="flex-1 px-5" layout={{ paddingTop: headerInset + 20 }}>
+      <TabsContent variant={variant} />
+    </View>
+  )
+}
+
+const PrimaryVariantContent = () => <TabsVariantContent variant="primary" />
+
+const SecondaryVariantContent = () => <TabsVariantContent variant="secondary" />
 
 const TABS_VARIANTS: UsageVariant[] = [
   { value: 'primary-variant', label: 'Primary variant', Content: PrimaryVariantContent },

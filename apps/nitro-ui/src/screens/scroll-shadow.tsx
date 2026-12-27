@@ -5,6 +5,7 @@
 import { ScrollShadow, Surface, Text } from 'heroui-nitro'
 import { useEffect, useState } from 'react'
 import { ScrollView, ScrollViewContent, View, useRootContext, useSafeAreaInsets } from 'nitro-ui-renderer'
+import { useHeaderInset } from '../helpers/header-inset'
 
 const SECTIONS = [
   {
@@ -89,12 +90,13 @@ function useIsLandscape() {
 
 export function ScrollShadowScreen() {
   const insets = useSafeAreaInsets()
+  const headerInset = useHeaderInset()
   const isLandscape = useIsLandscape()
   // In landscape the two demos sit side by side, so the vertical one keeps its height.
   return (
     <View
-      className={isLandscape ? 'flex-1 flex-row bg-background pt-4' : 'flex-1 bg-background pt-6 gap-6'}
-      layout={{ paddingBottom: insets.bottom + 24 }}
+      className={isLandscape ? 'flex-1 flex-row bg-background' : 'flex-1 bg-background gap-6'}
+      layout={{ paddingTop: headerInset + (isLandscape ? 16 : 24), paddingBottom: insets.bottom + 24 }}
     >
       <View className="flex-1 gap-3">
         <Text className="px-8 text-sm text-muted">Vertical</Text>

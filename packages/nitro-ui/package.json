@@ -11,6 +11,7 @@
   },
   "files": [
     "src",
+    "styles",
     "styles.css"
   ],
   "scripts": {

@@ -1,8 +1,8 @@
 import { createContext, useContext } from 'react';
-import { View } from 'nitro-ui-renderer';
-import { useUniwind } from 'uniwind';
+import { useThemeShadow } from '../../helpers/internal/hooks';
+import { Render } from '../../primitives';
 import { DISPLAY_NAME } from './surface.constants';
-import { LIGHT_SURFACE_SHADOW, surfaceClassNames } from './surface.styles';
+import { surfaceClassNames } from './surface.styles';
 import type { SurfaceContextValue, SurfaceRootProps } from './surface.types';
 
 // Undefined outside a Surface, so controls can tell whether they sit on one (useIsOnSurface).
@@ -10,23 +10,22 @@ const SurfaceContext = createContext<SurfaceContextValue | undefined>(undefined)
 
 // --------------------------------------------------
 
-function SurfaceRoot({ variant = 'default', className, style, children, ...rest }: SurfaceRootProps) {
-  const { theme } = useUniwind();
-  // The shadow is native (see LIGHT_SURFACE_SHADOW), so `shadow-none` in className turns it off here.
-  const hasShadow =
-    variant !== 'transparent' &&
-    theme !== 'dark' &&
-    !theme.endsWith('-dark') &&
-    !(className ?? '').split(/\s+/).includes('shadow-none');
+function SurfaceRoot({ variant = 'default', render, className, style, children, ...rest }: SurfaceRootProps) {
+  const surfaceShadow = useThemeShadow('surface');
+
+  // The shadow is native, so `shadow-none` in className turns it off here.
+  const hasShadow = variant !== 'transparent' && !(className ?? '').split(/\s+/).includes('shadow-none');
+
   return (
     <SurfaceContext.Provider value={{ variant }}>
-      <View
+      <Render.View
+        render={render}
         className={surfaceClassNames.root({ variant, className })}
-        style={{ cornerCurve: 'continuous', boxShadow: hasShadow ? LIGHT_SURFACE_SHADOW : undefined, ...style }}
+        style={{ cornerCurve: 'continuous', boxShadow: hasShadow ? surfaceShadow : undefined, ...style }}
         {...rest}
       >
         {children}
-      </View>
+      </Render.View>
     </SurfaceContext.Provider>
   );
 }

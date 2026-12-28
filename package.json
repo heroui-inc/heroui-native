@@ -16,6 +16,8 @@
     "typecheck": "bun run --cwd packages/react-native typecheck",
     "typecheck:nitro-ui": "bun run --cwd packages/nitro-ui typecheck && bun run --cwd apps/nitro-ui typecheck",
     "test": "bun run --cwd packages/react-native test",
+    "test:nitro-ui": "bun run --cwd packages/nitro-ui test",
+    "pack:nitro-ui": "bun packages/nitro-ui/scripts/pack.ts",
     "build": "bun run --cwd packages/react-native prepare",
     "release": "bun run --cwd packages/react-native release"
   },
@@ -40,12 +42,9 @@
     "@tailwindcss/oxide"
   ],
   "patchedDependencies": {
-    "nitro-ui-bundler@0.3.0": "packages/nitro-ui/patches/nitro-ui-bundler@0.3.0.patch",
-    "nitro-ui-cli@0.3.0": "packages/nitro-ui/patches/nitro-ui-cli@0.3.0.patch",
-    "nitro-ui-harness@0.3.0": "packages/nitro-ui/patches/nitro-ui-harness@0.3.0.patch",
-    "nitro-ui-renderer@0.3.0": "packages/nitro-ui/patches/nitro-ui-renderer@0.3.0.patch",
-    "nitro-ui-navigation@0.3.0": "packages/nitro-ui/patches/nitro-ui-navigation@0.3.0.patch",
-    "nitro-ui-runtime@0.3.0": "packages/nitro-ui/patches/nitro-ui-runtime@0.3.0.patch"
+    "nitro-ui-renderer@0.8.0": "packages/nitro-ui/patches/nitro-ui-renderer@0.8.0.patch",
+    "nitro-ui-navigation@0.8.0": "packages/nitro-ui/patches/nitro-ui-navigation@0.8.0.patch",
+    "nitro-ui-runtime@0.8.0": "packages/nitro-ui/patches/nitro-ui-runtime@0.8.0.patch"
   },
   "commitlint": {
     "extends": [

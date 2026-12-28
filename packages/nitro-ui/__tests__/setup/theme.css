@@ -1,0 +1,6 @@
+/* What an app's global.css has: Tailwind, Uniwind and the HeroUI theme. */
+@import 'tailwindcss';
+@import 'uniwind';
+@import '../../styles.css';
+
+@source '..';

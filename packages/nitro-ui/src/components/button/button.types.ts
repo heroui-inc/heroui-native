@@ -1,3 +1,4 @@
+import type { PressableProps, RenderProp } from '../../primitives/render';
 import type { ReactNode } from 'react';
 import type { ViewProps } from '../../helpers/internal/types';
 
@@ -16,6 +17,8 @@ export interface ButtonRootProps extends Omit<ViewProps, 'children' | 'gestureRe
   pressScale?: number | false;
   /** Strings are wrapped in `Button.Label`. */
   children?: ReactNode;
+  /** Replaces the button's View with your element; it gets the press props and the button classes. */
+  render?: RenderProp<PressableProps>;
 }
 
 /** @deprecated Use `ButtonRootProps`, the heroui-native name. */

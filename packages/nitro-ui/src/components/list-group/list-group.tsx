@@ -2,7 +2,7 @@ import { Image, View } from 'nitro-ui-renderer';
 import { useCSSVariable } from 'uniwind';
 import chevronRight from '../../assets/chevron-right.svg';
 import { HeroText } from '../../helpers/internal/components';
-import { usePress } from '../../primitives/use-press';
+import { Render } from '../../primitives';
 import { Surface } from '../surface';
 import { DEFAULT_ICON_SIZE, DISPLAY_NAME } from './list-group.constants';
 import { listGroupClassNames } from './list-group.styles';
@@ -23,9 +23,18 @@ function ListGroupRoot({ variant = 'default', className, ...rest }: ListGroupRoo
 // --------------------------------------------------
 
 /** A Pressable row in heroui-native, with no press feedback of its own. */
-function ListGroupItem({ onPress, disabled, className, ...rest }: ListGroupItemProps) {
-  const gestureRecognizers = usePress({ onPress, isDisabled: disabled || onPress === undefined, scale: false });
-  return <View className={listGroupClassNames.item({ className })} gestureRecognizers={gestureRecognizers} {...rest} />;
+function ListGroupItem({ onPress, disabled, render, className, ...rest }: ListGroupItemProps) {
+  return (
+    <Render.Pressable
+      render={render}
+      renderState={{ isDisabled: disabled }}
+      className={listGroupClassNames.item({ className })}
+      onPress={onPress}
+      isDisabled={disabled || onPress === undefined}
+      pressScale={false}
+      {...rest}
+    />
+  );
 }
 
 function ListGroupItemPrefix(props: ListGroupItemPrefixProps) {

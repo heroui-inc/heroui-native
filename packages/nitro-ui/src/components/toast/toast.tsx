@@ -1,9 +1,11 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useRef } from 'react';
-import { RendererContext, View, processColor, type ViewRef } from 'nitro-ui-renderer';
+import { View, processColor, type ViewRef } from 'nitro-ui-renderer';
+import { RendererContext } from '../../helpers/internal/renderer-context';
 import type { ToastStackAnimation } from 'heroui-nitro-toast';
 import { useResolveClassNames, useUniwind } from 'uniwind';
 import { CloseIcon, HeroText } from '../../helpers/internal/components';
 import { useMergedRef } from '../../helpers/internal/hooks';
+import { Render } from '../../primitives';
 import { useToastConfig } from '../../providers/toast/toast-config.context';
 import { useToastItemView } from '../../providers/toast/toast-item.context';
 import { Button } from '../button';
@@ -69,6 +71,7 @@ function ToastRoot({
   isSwipeable: localIsSwipeable,
   isAnimatedStyleActive = true,
   background,
+  render,
   className,
   style,
   ref,
@@ -136,10 +139,16 @@ function ToastRoot({
 
   return (
     <ToastContext.Provider value={contextValue}>
-      <View ref={mergedRef} className={rootClassName} style={{ cornerCurve: 'continuous', ...style }} {...rest}>
+      <Render.View
+        render={render}
+        ref={mergedRef}
+        className={rootClassName}
+        style={{ cornerCurve: 'continuous', ...style }}
+        {...rest}
+      >
         {background === undefined ? <ToastBackground /> : background}
         {children}
-      </View>
+      </Render.View>
     </ToastContext.Provider>
   );
 }

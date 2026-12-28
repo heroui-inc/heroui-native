@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import type { ViewRef } from 'nitro-ui-renderer';
 import type { ViewProps } from '../../helpers/internal/types';
+import type { PressableProps, RenderProp } from '../../primitives';
 
 export interface SwitchRenderProps {
   isSelected: boolean;
@@ -53,6 +54,8 @@ export interface SwitchProps extends Omit<ViewProps, 'children'> {
   isAnimatedStyleActive?: boolean;
   onPressIn?: () => void;
   onPressOut?: () => void;
+  /** Replaces the track's element; a function also gets `{ isSelected, isDisabled }`. */
+  render?: RenderProp<PressableProps>;
 }
 
 export interface SwitchThumbProps extends Omit<ViewProps, 'children'> {

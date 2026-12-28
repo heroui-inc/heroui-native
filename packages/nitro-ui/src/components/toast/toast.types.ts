@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import type { ColorValue, ViewRef } from 'nitro-ui-renderer';
 import type { TextProps, ViewProps } from '../../helpers/internal/types';
+import type { RenderProp, RenderViewProps } from '../../primitives';
 import type { ToastComponentProps, ToastShowOptions } from '../../providers/toast/types';
 import type { ButtonRootProps } from '../button/button.types';
 import type { ToastBaseConfig, ToastVariant } from './toast.base-types';
@@ -21,6 +22,8 @@ export interface ToastRootProps extends Omit<ViewProps, 'children'>, ToastBaseCo
    * @default true
    */
   isAnimatedStyleActive?: boolean;
+  /** Replaces the surface View with your element; it must forward the ref, which the stack measures. */
+  render?: RenderProp<RenderViewProps>;
 }
 
 export interface ToastTitleProps extends TextProps {}

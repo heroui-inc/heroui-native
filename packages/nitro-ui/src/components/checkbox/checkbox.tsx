@@ -1,12 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { AnimationCurve, View, type ViewRef } from 'nitro-ui-renderer';
-import { useCSSVariable, useUniwind } from 'uniwind';
+import { useCSSVariable } from 'uniwind';
 import { AnimatedCheckIcon } from '../../helpers/internal/components';
-import { useMergedRef } from '../../helpers/internal/hooks';
-import { usePress } from '../../primitives';
+import { useThemeShadow, useMergedRef } from '../../helpers/internal/hooks';
+import { Render } from '../../primitives';
 import { useControlField } from '../control-field/control-field.context';
 import { useIsOnSurface } from '../surface/surface';
-import { LIGHT_SURFACE_SHADOW } from '../surface/surface.styles';
 import { DEFAULT_PRESSED_SCALE, DISPLAY_NAME, INDICATOR_DEFAULTS, PRESS_DURATION } from './checkbox.constants';
 import { checkboxClassNames } from './checkbox.styles';
 import type {
@@ -46,6 +45,7 @@ function CheckboxRoot({
   isAnimatedStyleActive = true,
   onPressIn,
   onPressOut,
+  render,
   ...rest
 }: CheckboxProps) {
   const controlField = useControlField();
@@ -74,40 +74,37 @@ function CheckboxRoot({
   const subscribePressed = controlField?.subscribePressed;
   useEffect(() => subscribePressed?.(setPressed), [subscribePressed, setPressed]);
 
-  const gestureRecognizers = usePress({
-    onPress: () => onSelectedChange?.(!isSelected),
-    onPressIn: () => {
-      setPressed(true);
-      onPressIn?.();
-    },
-    onPressOut: () => {
-      setPressed(false);
-      onPressOut?.();
-    },
-    isDisabled: isDisabled || controlField !== undefined,
-    scale: false,
-  });
-
-  // `shadow-field` (primary variant) is light-only and the bridge drops box-shadow, so it is
-  // applied natively. Light `--field-shadow` has the same layers as `--surface-shadow`.
-  const { theme } = useUniwind();
-  const isDark = theme === 'dark' || theme.endsWith('-dark');
-  const boxShadow = finalVariant === 'primary' && !isDark ? LIGHT_SURFACE_SHADOW : undefined;
+  // The bridge drops box-shadow, so the theme's `--field-shadow` (primary variant) is applied natively.
+  const fieldShadow = useThemeShadow('field');
+  const boxShadow = finalVariant === 'primary' ? fieldShadow : undefined;
 
   const renderProps: CheckboxRenderProps = { isSelected, isInvalid, isDisabled };
   const content = typeof children === 'function' ? children(renderProps) : (children ?? <CheckboxIndicator />);
 
   return (
     <CheckboxContext.Provider value={{ ...renderProps, isAllAnimationsDisabled }}>
-      <View
+      <Render.Pressable
         ref={mergedRef}
+        render={render}
+        renderState={{ isSelected, isInvalid, isDisabled }}
         className={checkboxClassNames.root({ variant: finalVariant, isSelected, isDisabled, isInvalid, className })}
         style={{ cornerCurve: 'continuous', boxShadow, ...style }}
-        gestureRecognizers={gestureRecognizers}
+        pressScale={false}
+        // Inside a ControlField the field takes the press.
+        isDisabled={isDisabled || controlField !== undefined}
+        onPress={() => onSelectedChange?.(!isSelected)}
+        onPressIn={() => {
+          setPressed(true);
+          onPressIn?.();
+        }}
+        onPressOut={() => {
+          setPressed(false);
+          onPressOut?.();
+        }}
         {...rest}
       >
         {content}
-      </View>
+      </Render.Pressable>
     </CheckboxContext.Provider>
   );
 }

@@ -35,6 +35,7 @@ export function GlyphIcon<F extends Family>({ family, name, size, color = 'foreg
   const codepoint = codepoints[name as keyof typeof codepoints] as number
   return (
     <Text
+      iosRenderer="label"
       font={font}
       fontSize={size}
       lineHeight={size}

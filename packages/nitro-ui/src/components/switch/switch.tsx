@@ -1,10 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { AnimationCurve, processColor, View, type ViewRef } from 'nitro-ui-renderer';
-import { useCSSVariable, useUniwind } from 'uniwind';
-import { toNativeSpring, useMergedRef } from '../../helpers/internal/hooks';
-import { usePress } from '../../primitives';
+import { useCSSVariable } from 'uniwind';
+import { useThemeShadow, toNativeSpring, useMergedRef } from '../../helpers/internal/hooks';
+import { Render } from '../../primitives';
 import { useControlField } from '../control-field/control-field.context';
-import { LIGHT_SURFACE_SHADOW } from '../surface/surface.styles';
 import {
   COLOR_DURATION,
   DEFAULT_PRESSED_SCALE,
@@ -52,6 +51,7 @@ function SwitchRoot({
   isAnimatedStyleActive = true,
   onPressIn,
   onPressOut,
+  render,
   ...rest
 }: SwitchProps) {
   const controlField = useControlField();
@@ -96,34 +96,33 @@ function SwitchRoot({
   const subscribePressed = controlField?.subscribePressed;
   useEffect(() => subscribePressed?.(setPressed), [subscribePressed, setPressed]);
 
-  const gestureRecognizers = usePress({
-    onPress: () => onSelectedChange?.(!isSelected),
-    onPressIn: () => {
-      setPressed(true);
-      onPressIn?.();
-    },
-    onPressOut: () => {
-      setPressed(false);
-      onPressOut?.();
-    },
-    isDisabled: isDisabled || controlField !== undefined,
-    scale: false,
-  });
-
   const renderProps: SwitchRenderProps = { isSelected, isDisabled };
   const content = typeof children === 'function' ? children(renderProps) : (children ?? <SwitchThumb />);
 
   return (
     <SwitchContext.Provider value={{ isSelected, isDisabled, isAllAnimationsDisabled, root }}>
-      <View
+      <Render.Pressable
         ref={mergedRef}
+        render={render}
+        renderState={{ isSelected, isDisabled }}
         className={switchClassNames.root({ isDisabled, className })}
         style={{ cornerCurve: 'continuous', ...style }}
-        gestureRecognizers={gestureRecognizers}
+        pressScale={false}
+        // Inside a ControlField the field takes the press.
+        isDisabled={isDisabled || controlField !== undefined}
+        onPress={() => onSelectedChange?.(!isSelected)}
+        onPressIn={() => {
+          setPressed(true);
+          onPressIn?.();
+        }}
+        onPressOut={() => {
+          setPressed(false);
+          onPressOut?.();
+        }}
         {...rest}
       >
         {content}
-      </View>
+      </Render.Pressable>
     </SwitchContext.Provider>
   );
 }
@@ -149,12 +148,11 @@ function SwitchThumb({
   const offset = config?.left?.value ?? DEFAULT_THUMB_OFFSET;
   const spring = toNativeSpring({ ...DEFAULT_SPRING_CONFIG, ...config?.left?.springConfig });
 
-  const themeOn = useCSSVariable('--color-accent-foreground');
-  // `shadow-field` is light-only and the bridge drops box-shadow, so it is applied natively.
-  // Light `--field-shadow` has the same layers as `--surface-shadow`.
-  const { theme } = useUniwind();
-  const isDark = theme === 'dark' || theme.endsWith('-dark');
-  const [colorOff, colorOn] = config?.backgroundColor?.value ?? ['white', themeOn];
+  // The bridge drops box-shadow, so the theme's `--field-shadow` is applied natively.
+  const fieldShadow = useThemeShadow('field');
+
+  const [themeOff, themeOn] = useCSSVariable(['--white', '--color-accent-foreground']);
+  const [colorOff, colorOn] = config?.backgroundColor?.value ?? [themeOff, themeOn];
   const thumbColor = asColor(isSelected ? colorOn : colorOff);
 
   // The thumb sits at `offset` from the leading edge and translates to the trailing edge, a
@@ -199,7 +197,7 @@ function SwitchThumb({
     <View
       ref={mergedRef}
       className={switchClassNames.thumb({ className })}
-      style={{ cornerCurve: 'continuous', boxShadow: isDark ? undefined : LIGHT_SURFACE_SHADOW, ...style }}
+      style={{ cornerCurve: 'continuous', boxShadow: fieldShadow, ...style }}
       layout={{ left: offset, ...layout }}
       {...rest}
     >

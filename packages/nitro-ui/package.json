@@ -1,7 +1,6 @@
 {
   "name": "heroui-nitro",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-alpha.0",
   "description": "HeroUI components for NitroUI, styled with the heroui-native Tailwind theme through Uniwind",
   "type": "module",
   "exports": {
@@ -9,11 +8,17 @@
     "./styles": "./styles.css",
     "./package.json": "./package.json"
   },
+  "bin": {
+    "heroui-nitro": "./cli/index.js"
+  },
   "files": [
+    "cli",
+    "patches/nitro-ui-renderer@*.patch",
     "src",
     "styles.css"
   ],
   "scripts": {
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -21,24 +26,29 @@
     "tailwind-variants": "^3.2.2"
   },
   "peerDependencies": {
-    "nitro-ui-renderer": "0.3.0",
+    "nitro-ui-renderer": "0.8.0",
     "react": "19.3.0",
-    "uniwind": "*",
-    "heroui-nitro-sheet": "*",
-    "heroui-nitro-teleport": "*",
-    "heroui-nitro-toast": "*",
-    "nitro-ui-core": "0.3.0"
+    "uniwind": ">=1.15.0-alpha.0",
+    "heroui-nitro-sheet": "0.1.0-alpha.0",
+    "heroui-nitro-teleport": "0.1.0-alpha.0",
+    "heroui-nitro-toast": "0.1.0-alpha.0",
+    "nitro-ui-core": "0.8.0"
   },
   "devDependencies": {
     "@types/react": "19.3.0",
-    "nitro-ui-cli": "0.3.0",
-    "nitro-ui-renderer": "0.3.0",
-    "react": "19.3.0",
-    "typescript": "7.0.2",
-    "uniwind": "file:./vendor/uniwind-1.14.0-nitro-ui.7afb2b52.tgz",
     "heroui-nitro-sheet": "workspace:*",
     "heroui-nitro-teleport": "workspace:*",
-    "heroui-nitro-toast": "workspace:*"
+    "heroui-nitro-toast": "workspace:*",
+    "nitro-ui-cli": "0.8.0",
+    "nitro-ui-renderer": "0.8.0",
+    "nitro-ui-testing-library": "0.3.0",
+    "react": "19.3.0",
+    "tailwindcss": "4.3.3",
+    "test-renderer": "1.3.4",
+    "typescript": "7.0.2",
+    "uniwind": "1.15.0-alpha.0",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
   },
   "license": "Apache-2.0",
   "repository": {

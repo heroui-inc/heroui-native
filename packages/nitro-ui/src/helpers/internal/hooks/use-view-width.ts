@@ -1,5 +1,6 @@
 import { useContext, useLayoutEffect, type RefObject } from 'react';
-import { RendererContext, type ViewRef } from 'nitro-ui-renderer';
+import { type ViewRef } from 'nitro-ui-renderer';
+import { RendererContext } from '../renderer-context';
 
 /**
  * Reports a view's laid-out width whenever it changes, like React Native's `onLayout`

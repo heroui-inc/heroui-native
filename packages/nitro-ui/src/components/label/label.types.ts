@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { RenderProp, RenderViewProps } from '../../primitives';
 import type { TextProps, ViewProps } from '../../helpers/internal/types';
 
 export interface LabelProps extends ViewProps {
@@ -10,6 +11,8 @@ export interface LabelProps extends ViewProps {
   isRequired?: boolean;
   /** Defaults to the surrounding field's state. */
   isInvalid?: boolean;
+  /** Replaces the label's element; a function also gets `{ isDisabled, isInvalid }`. */
+  render?: RenderProp<RenderViewProps>;
 }
 
 export interface LabelTextProps extends TextProps {

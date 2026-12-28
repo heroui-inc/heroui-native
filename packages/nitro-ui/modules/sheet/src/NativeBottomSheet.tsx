@@ -18,8 +18,6 @@ import {
   type Ref,
 } from 'react'
 import {
-  RendererContext,
-  RootLayoutContext,
   View,
   ViewControllerContext,
   useRootContext,
@@ -28,6 +26,7 @@ import {
   type ReactRoot,
   type ViewProps,
 } from 'nitro-ui-renderer'
+import { RendererContext } from './RendererContext'
 import { Platform } from 'nitro-ui-core'
 import { DETENT_AUTO, DETENT_PEEK, BottomSheetView, BottomSheetContentView } from './BottomSheetView.nitro'
 import { BottomSheetFooterViewHost } from './BottomSheetFooterViewHost'
@@ -213,24 +212,22 @@ function SheetView(props: SheetViewProps) {
   const footerElement = renderSlot(footer)
 
   const portal = renderer.createPortal(
-    <RootLayoutContext.Provider value={requestLayout}>
-      <ViewControllerContext.Provider value={content.viewController}>
-        {isRendered && (
-          <>
-            {headerElement && <View style={headerStyle}>{headerElement}</View>}
-            {/* Fixed detents: the content fills the sheet between header and footer. */}
-            <View className={className} style={style} layout={isAuto ? layout : { flex: 1, ...layout }}>
-              {children}
-            </View>
-            {footerElement && (
-              <SheetFooter style={footerStyle} isAuto={isAuto} background={backgroundColor} bottomInset={pageInsets.bottom}>
-                {footerElement}
-              </SheetFooter>
-            )}
-          </>
-        )}
-      </ViewControllerContext.Provider>
-    </RootLayoutContext.Provider>,
+    <ViewControllerContext.Provider value={content.viewController}>
+      {isRendered && (
+        <>
+          {headerElement && <View style={headerStyle}>{headerElement}</View>}
+          {/* Fixed detents: the content fills the sheet between header and footer. */}
+          <View className={className} style={style} layout={isAuto ? layout : { flex: 1, ...layout }}>
+            {children}
+          </View>
+          {footerElement && (
+            <SheetFooter style={footerStyle} isAuto={isAuto} background={backgroundColor} bottomInset={pageInsets.bottom}>
+              {footerElement}
+            </SheetFooter>
+          )}
+        </>
+      )}
+    </ViewControllerContext.Provider>,
     root,
     portalKey
   )

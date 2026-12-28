@@ -1,6 +1,7 @@
 import type { ReactNode, Ref, RefObject } from 'react';
 import type { ColorValue, TextInputProps, TextInputRef, ViewRef } from 'nitro-ui-renderer';
 import type { TextProps, ViewProps } from '../../helpers/internal/types';
+import type { RenderProp, RenderViewProps } from '../../primitives';
 
 export type InputOTPVariant = 'primary' | 'secondary';
 
@@ -93,6 +94,8 @@ export interface InputOTPRootProps extends Omit<ViewProps, 'children'> {
 export interface InputOTPGroupProps extends Omit<ViewProps, 'children'> {
   ref?: Ref<ViewRef>;
   children?: ReactNode | ((props: InputOTPGroupRenderProps) => ReactNode);
+  /** Replaces the group View. */
+  render?: RenderProp<RenderViewProps>;
 }
 
 export interface InputOTPSlotBackgroundProps extends ViewProps {
@@ -106,6 +109,8 @@ export interface InputOTPSlotProps extends ViewProps {
   variant?: InputOTPVariant;
   /** The layer behind the slot content. Undefined uses `InputOTP.SlotBackground`; null removes it. */
   background?: ReactNode;
+  /** Replaces the slot View. */
+  render?: RenderProp<RenderViewProps>;
 }
 
 export interface InputOTPSlotPlaceholderProps extends Omit<TextProps, 'children'> {

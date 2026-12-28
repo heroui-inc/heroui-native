@@ -1,5 +1,6 @@
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { RendererContext, useRootContext, viewPropsSetters, type ReactRoot, type ViewProps } from 'nitro-ui-renderer'
+import { useRootContext, viewPropsSetters, type ReactRoot, type ViewProps } from 'nitro-ui-renderer'
+import { RendererContext } from './RendererContext'
 import { OverlayContentView, OverlayView } from './OverlayView.nitro'
 import { OverlayViewHost } from './OverlayViewHost'
 import { ROOT_HOST_NAME, type PortalRegistry } from './PortalRegistry'

@@ -19,10 +19,3 @@ export const EXIT_DURATION = 0.15;
 export const CONTENT_HIDDEN_SCALE = 0.96;
 /** A downward drag past this progress (1 + drag / room below the content) dismisses. */
 export const DISMISS_PROGRESS_THRESHOLD = 1.1;
-
-/** heroui-native's `--overlay-shadow` (light themes). Uniwind's NitroUI bridge drops `box-shadow`. */
-export const OVERLAY_SHADOW = [
-  { offsetX: 0, offsetY: 2, blurRadius: 8, color: 'rgba(0, 0, 0, 0.02)' },
-  { offsetX: 0, offsetY: -6, blurRadius: 12, color: 'rgba(0, 0, 0, 0.01)' },
-  { offsetX: 0, offsetY: 14, blurRadius: 28, color: 'rgba(0, 0, 0, 0.03)' },
-];

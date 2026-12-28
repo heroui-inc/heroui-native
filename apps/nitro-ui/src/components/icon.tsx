@@ -28,6 +28,11 @@ import heroLogo from '../../assets/icons/hero-logo.svg'
 import shieldCheck from '../../assets/icons/shield-check.svg'
 import shieldExclamation from '../../assets/icons/shield-exclamation.svg'
 
+import box from '../../assets/icons/box.svg'
+import minus from '../../assets/icons/minus.svg'
+import planetEarth from '../../assets/icons/planet-earth.svg'
+import receipt from '../../assets/icons/receipt.svg'
+import shoppingBag from '../../assets/icons/shopping-bag.svg'
 import magnifier from '../../assets/icons/magnifier.svg'
 import rocket from '../../assets/icons/rocket.svg'
 import squareArticle from '../../assets/icons/square-article.svg'
@@ -66,6 +71,11 @@ const icons = {
   'hero-logo': heroLogo,
   'shield-check': shieldCheck,
   'shield-exclamation': shieldExclamation,
+  box,
+  minus,
+  'planet-earth': planetEarth,
+  receipt,
+  'shopping-bag': shoppingBag,
 }
 
 export type IconName = keyof typeof icons

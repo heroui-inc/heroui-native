@@ -1,5 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useState, type RefObject } from 'react';
-import { AnimationCurve, RendererContext, processColor, useRootContext, type ViewRef } from 'nitro-ui-renderer';
+import { AnimationCurve, processColor, useRootContext, type ViewRef } from 'nitro-ui-renderer';
+import { RendererContext } from '../../helpers/internal/renderer-context';
 import { useCSSVariable, useUniwind } from 'uniwind';
 import {
   DEFAULT_FADE_IN_DURATION,
@@ -113,7 +114,7 @@ export function useShimmerHighlightColor(highlightColor: string | undefined) {
   const background = useCSSVariable('--color-background');
   return useMemo(() => {
     if (highlightColor !== undefined) return processColor(highlightColor);
-    const base = typeof background === 'string' || typeof background === 'number' ? background : '#ffffff';
+    const base = typeof background === 'string' || typeof background === 'number' ? background : 'transparent';
     // heroui-native: colorKit.increaseBrightness(background, 10) at 10% alpha in dark mode,
     // decreaseBrightness(background, 10) at 75% alpha in light mode.
     return theme === 'dark' ? withAlpha(shiftBrightness(base, 10), 0.1) : withAlpha(shiftBrightness(base, -10), 0.75);

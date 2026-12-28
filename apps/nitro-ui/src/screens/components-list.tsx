@@ -25,6 +25,8 @@ function ComponentRow({ title, onPress }: { title: string; onPress: () => void }
 export function ComponentsListScreen() {
   const navigation = useNavigation<RootNavigation>()
   const insets = useSafeAreaInsets()
+  // React Navigation's `navigate` overloads stop resolving a union of more than 25 routes.
+  const navigateTo = navigation.navigate as (route: ComponentRoute) => void
 
   return (
     <ScrollView className="flex-1 bg-background" showsVerticalScrollIndicator={false}>
@@ -34,7 +36,7 @@ export function ComponentsListScreen() {
             {COMPONENTS.map((item, index) => (
               <Fragment key={item.route}>
                 {index > 0 && <Separator className="mx-4" />}
-                <ComponentRow title={item.title} onPress={() => navigation.navigate(item.route as ComponentRoute)} />
+                <ComponentRow title={item.title} onPress={() => navigateTo(item.route)} />
               </Fragment>
             ))}
           </ListGroup>

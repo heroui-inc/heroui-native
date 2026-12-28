@@ -1,8 +1,9 @@
 import { createContext, useContext, useLayoutEffect, useRef } from 'react';
-import { AnimationCurve, Image, View, type ViewRef } from 'nitro-ui-renderer';
+import { AnimationCurve, Image, type ViewRef } from 'nitro-ui-renderer';
 import { useCSSVariable } from 'uniwind';
 import spinner from '../../assets/spinner.svg';
 import { useMergedRef, useRotationLoop } from '../../helpers/internal/hooks';
+import { Render } from '../../primitives';
 import {
   DEFAULT_ROTATION_DURATION,
   DEFAULT_ROTATION_SPEED,
@@ -46,6 +47,7 @@ function SpinnerRoot({
   size = 'md',
   color = 'default',
   isLoading = true,
+  render,
   className,
   animation,
   ...rest
@@ -72,9 +74,15 @@ function SpinnerRoot({
 
   return (
     <SpinnerContext.Provider value={{ size, color, isLoading, isAllAnimationsDisabled }}>
-      <View ref={mergedRef} className={spinnerClassNames.root({ size, className })} {...rest}>
+      <Render.View
+        render={render}
+        renderState={{ isLoading }}
+        ref={mergedRef}
+        className={spinnerClassNames.root({ size, className })}
+        {...rest}
+      >
         {children ?? <SpinnerIndicator />}
-      </View>
+      </Render.View>
     </SpinnerContext.Provider>
   );
 }
@@ -88,6 +96,7 @@ function SpinnerIndicator({
   iconProps,
   animation,
   isAnimatedStyleActive = true,
+  render,
   ...rest
 }: SpinnerIndicatorProps) {
   const { size, color, isLoading, isAllAnimationsDisabled } = useSpinner();
@@ -114,7 +123,7 @@ function SpinnerIndicator({
   }
 
   return (
-    <View ref={mergedRef} className={spinnerClassNames.indicator({ className })} {...rest}>
+    <Render.View render={render} ref={mergedRef} className={spinnerClassNames.indicator({ className })} {...rest}>
       {children ?? (
         <SpinnerIcon
           width={iconProps?.width ?? iconSize}
@@ -122,7 +131,7 @@ function SpinnerIndicator({
           color={iconColor}
         />
       )}
-    </View>
+    </Render.View>
   );
 }
 

@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import type { ColorValue, ViewRef } from 'nitro-ui-renderer';
 import type { ViewProps } from '../../helpers/internal/types';
+import type { RenderProp, RenderViewProps } from '../../primitives';
 
 /**
  * Spinner size variants
@@ -30,6 +31,8 @@ export interface SpinnerProps extends ViewProps {
   /** Shows the indicator when true. @default true */
   isLoading?: boolean;
   animation?: SpinnerRootAnimation;
+  /** Replaces the root View with your element (it must forward the ref); a function also gets `{ isLoading }`. */
+  render?: RenderProp<RenderViewProps>;
 }
 
 export interface SpinnerIconProps {
@@ -64,6 +67,8 @@ export interface SpinnerIndicatorProps extends ViewProps {
    * @default true
    */
   isAnimatedStyleActive?: boolean;
+  /** Replaces the rotating View with your element; it must forward the ref, which the rotation uses. */
+  render?: RenderProp<RenderViewProps>;
 }
 
 export interface SpinnerContextValue {

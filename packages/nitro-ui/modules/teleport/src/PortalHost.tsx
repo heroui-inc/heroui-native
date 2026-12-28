@@ -1,7 +1,6 @@
 import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   Application,
-  RendererContext,
   View,
   useRootContext,
   viewPropsSetters,
@@ -9,6 +8,7 @@ import {
   type ViewProps,
   type ViewRef,
 } from 'nitro-ui-renderer'
+import { RendererContext } from './RendererContext'
 import { PortalContext } from './PortalRegistry'
 
 export interface PortalHostProps extends Pick<ViewProps, 'className' | 'style' | 'layout'> {

@@ -14,8 +14,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  RendererContext,
-  RootLayoutContext,
   ViewControllerContext,
   useRootContext,
   useSafeAreaInsets,
@@ -23,6 +21,7 @@ import {
   type ReactRoot,
   type ViewProps,
 } from 'nitro-ui-renderer';
+import { RendererContext } from '../../helpers/internal/renderer-context';
 import type { ViewController } from 'nitro-ui-renderer/hybrids';
 import { Platform } from 'nitro-ui-core';
 import { ToastItemView, ToastStackView, ToastStackViewHost } from 'heroui-nitro-toast';
@@ -208,11 +207,9 @@ function ToastItemHost({
   );
 
   return renderer.createPortal(
-    <RootLayoutContext.Provider value={requestLayout}>
-      <ViewControllerContext.Provider value={controller}>
-        <ToastItemContext.Provider value={view}>{contentWrapper ? contentWrapper(content) : content}</ToastItemContext.Provider>
-      </ViewControllerContext.Provider>
-    </RootLayoutContext.Provider>,
+    <ViewControllerContext.Provider value={controller}>
+      <ToastItemContext.Provider value={view}>{contentWrapper ? contentWrapper(content) : content}</ToastItemContext.Provider>
+    </ViewControllerContext.Provider>,
     root,
     portalKey
   );

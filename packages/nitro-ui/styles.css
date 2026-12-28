@@ -1,0 +1,12 @@
+/*
+ * The heroui-native v1 theme and component classes: variables.css, theme.css
+ * and every components/*.css BEM class.
+ *
+ * NitroUI keeps its own copy. The v2 React Native library styles states with
+ * `data-*` selectors, while the NitroUI components still use the v1 state
+ * classes (`radio__indicator--is-selected`), so they can't share one file.
+ */
+@import './styles/index.css';
+
+/* Class names used by the NitroUI components */
+@source './src';

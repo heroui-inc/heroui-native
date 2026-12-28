@@ -1,0 +1,139 @@
+name: Release NitroUI
+
+# Publishes packages/nitro-ui as `heroui-nitro` on npm, with its native modules
+# `heroui-nitro-teleport`, `heroui-nitro-sheet` and `heroui-nitro-toast`. All
+# four share one version. heroui-native keeps its own release.yml (tags
+# `v<version>`); this release is tagged `heroui-nitro@<version>`.
+#
+# Bump `version` in the four package.json files, and the heroui-nitro-* peer
+# dependencies in packages/nitro-ui/package.json, in a pull request first. Then
+# run this from main. A dry run packs the packages and prints the notes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (skip actual publish)'
+        required: true
+        type: boolean
+        default: true
+      npm_tag:
+        description: 'npm tag (e.g. latest, alpha, next)'
+        required: true
+        type: string
+        default: 'alpha'
+
+env:
+  PACKAGE_DIR: packages/nitro-ui
+  TAG_PREFIX: heroui-nitro@
+  # Publish order: heroui-nitro needs the others
+  PACKAGES: heroui-nitro-teleport heroui-nitro-sheet heroui-nitro-toast heroui-nitro
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm-publish
+    permissions:
+      contents: write
+      id-token: write
+
+    steps:
+      - name: Release only from main
+        if: ${{ !inputs.dry_run && github.ref != 'refs/heads/main' }}
+        run: |
+          echo "::error::Run a release from main (got ${{ github.ref }})"
+          exit 1
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Typecheck
+        run: bun run typecheck:nitro-ui
+
+      # Vitest 5 needs Node 22.12 or newer; .nvmrc is on 20.
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test
+        run: bun run test:nitro-ui
+
+      - name: Read version
+        id: package
+        run: echo "version=$(node -p "require('./$PACKAGE_DIR/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      # Also fails on private packages, local dependencies and versions that differ
+      - name: Pack
+        run: bun run pack:nitro-ui "$RUNNER_TEMP/packages"
+
+      - name: Check the version is new
+        if: ${{ !inputs.dry_run }}
+        env:
+          VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          if npm view "heroui-nitro@$VERSION" version 2>/dev/null | grep -q .; then
+            echo "::error::heroui-nitro@$VERSION is already on npm, bump the version first"
+            exit 1
+          fi
+
+      - name: Generate release notes
+        run: |
+          PREV_TAG=$(git describe --tags --abbrev=0 --match "${TAG_PREFIX}*" 2>/dev/null || echo "")
+          RANGE=${PREV_TAG:+$PREV_TAG..HEAD}
+          {
+            echo "## What's Changed"
+            echo ""
+            # Only the commits that changed this package
+            git log $RANGE --pretty=format:"- %s (%h)" --no-merges -- "$PACKAGE_DIR"
+            echo ""
+          } > release_notes.md
+          cat release_notes.md
+
+      - name: List package contents (dry run)
+        if: ${{ inputs.dry_run }}
+        run: |
+          for name in $PACKAGES; do
+            npm pack --dry-run "$RUNNER_TEMP/packages/$name"
+          done
+
+      - name: Ensure npm supports trusted publishing
+        if: ${{ !inputs.dry_run }}
+        run: npm install -g npm@11
+
+      # Skips what is already on npm, so a run that failed halfway can be repeated
+      - name: Publish to npm
+        if: ${{ !inputs.dry_run }}
+        env:
+          NPM_TAG: ${{ inputs.npm_tag }}
+          VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          for name in $PACKAGES; do
+            if npm view "$name@$VERSION" version 2>/dev/null | grep -q .; then
+              echo "$name@$VERSION is already on npm"
+              continue
+            fi
+            npm publish "$RUNNER_TEMP/packages/$name" --tag "$NPM_TAG" --provenance --access public
+          done
+
+      - name: Create GitHub Release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${TAG_PREFIX}${{ steps.package.outputs.version }}"
+          git tag -a "$TAG" -m "Release $TAG"
+          git push origin "$TAG"
+          # --latest=false: the repository's latest release stays heroui-native's
+          gh release create "$TAG" \
+            --title "HeroUI for NitroUI ${{ steps.package.outputs.version }}" \
+            --notes-file release_notes.md \
+            --verify-tag \
+            --latest=false \
+            --prerelease

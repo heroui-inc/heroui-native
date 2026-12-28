@@ -1,0 +1,29 @@
+@layer components {
+  .input__background {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-field);
+    overflow: hidden;
+  }
+
+  .input__input {
+    min-height: calc(var(--spacing) * 12);
+    padding-inline: calc(var(--spacing) * 3);
+    color: var(--color-foreground);
+    @apply font-normal;
+    border-radius: var(--radius-field);
+    border-width: var(--border-width-field-width);
+    border-color: var(--color-field-border);
+  }
+
+  /* Input - variant */
+
+  .input__input--variant-primary {
+    background-color: var(--color-field);
+  }
+
+  /* Translucent fill keeps the same step on the page and inside surfaces */
+  .input__input--variant-secondary {
+    background-color: var(--color-fill);
+  }
+}

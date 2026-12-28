@@ -1,0 +1,6 @@
+[install]
+# Every workspace gets its own node_modules with only the packages it declares.
+# NitroUI's app.json links native modules from apps/nitro-ui/node_modules, and
+# it keeps the React Native and NitroUI dependency trees apart (react-native and
+# nitro-ui-* never meet in one node_modules).
+linker = "isolated"

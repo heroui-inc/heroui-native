@@ -1,0 +1,52 @@
+diff --git a/android/src/main/res/anim/nitro_slide_in_left.xml b/android/src/main/res/anim/nitro_slide_in_left.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..a32e902c6d9bc2a2068c0d267b0325c83d929599
+--- /dev/null
++++ b/android/src/main/res/anim/nitro_slide_in_left.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Stack pop: the screen being revealed, used by nitro-ui-navigation's `animation: 'slide_from_right'` (patched). -->
++<translate xmlns:android="http://schemas.android.com/apk/res/android"
++  android:duration="350"
++  android:fromXDelta="-30%"
++  android:toXDelta="0%"
++  android:interpolator="@android:interpolator/fast_out_slow_in" />
+diff --git a/android/src/main/res/anim/nitro_slide_in_right.xml b/android/src/main/res/anim/nitro_slide_in_right.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..042cb92459b03ff5f8a43b6a82f0fa90cac53a91
+--- /dev/null
++++ b/android/src/main/res/anim/nitro_slide_in_right.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Stack push: the screen being pushed, used by nitro-ui-navigation's `animation: 'slide_from_right'` (patched). -->
++<translate xmlns:android="http://schemas.android.com/apk/res/android"
++  android:duration="350"
++  android:fromXDelta="100%"
++  android:toXDelta="0%"
++  android:interpolator="@android:interpolator/fast_out_slow_in" />
+diff --git a/android/src/main/res/anim/nitro_slide_out_left.xml b/android/src/main/res/anim/nitro_slide_out_left.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..9fe42f67287f9a993f325d49d1d01fd164e5bc61
+--- /dev/null
++++ b/android/src/main/res/anim/nitro_slide_out_left.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Stack push: the screen being covered, used by nitro-ui-navigation's `animation: 'slide_from_right'` (patched). -->
++<translate xmlns:android="http://schemas.android.com/apk/res/android"
++  android:duration="350"
++  android:fromXDelta="0%"
++  android:toXDelta="-30%"
++  android:interpolator="@android:interpolator/fast_out_slow_in" />
+diff --git a/android/src/main/res/anim/nitro_slide_out_right.xml b/android/src/main/res/anim/nitro_slide_out_right.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..0798404b774926c0c8117c557aa545db76a5a8cf
+--- /dev/null
++++ b/android/src/main/res/anim/nitro_slide_out_right.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Stack pop: the screen being popped, used by nitro-ui-navigation's `animation: 'slide_from_right'` (patched). -->
++<translate xmlns:android="http://schemas.android.com/apk/res/android"
++  android:duration="350"
++  android:fromXDelta="0%"
++  android:toXDelta="100%"
++  android:interpolator="@android:interpolator/fast_out_slow_in" />

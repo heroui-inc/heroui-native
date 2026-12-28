@@ -22,10 +22,13 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Lint files
-        run: yarn lint
+        run: bun run lint
 
       - name: Typecheck files
-        run: yarn typecheck
+        run: bun run typecheck
+
+      - name: Typecheck the state packages
+        run: bun run typecheck:stores
 
   test:
     runs-on: ubuntu-latest
@@ -37,7 +40,14 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Run unit tests
-        run: yarn test --maxWorkers=2 --coverage
+        run: bun run test --maxWorkers=2 --coverage
+
+      - name: Run the state package tests
+        run: |
+          bun run test:signals
+          bun run test:store
+          bun run test:forms
+          bun run test:react-store
 
   build-library:
     runs-on: ubuntu-latest
@@ -49,7 +59,7 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Build package
-        run: yarn prepare
+        run: bun run build
 
   build-web:
     runs-on: ubuntu-latest
@@ -62,4 +72,16 @@ jobs:
 
       - name: Build example for Web
         run: |
-          yarn example expo export --platform web
+          bun run example expo export --platform web
+
+  nitro-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Typecheck the NitroUI packages and app
+        run: bun run typecheck:nitro-ui

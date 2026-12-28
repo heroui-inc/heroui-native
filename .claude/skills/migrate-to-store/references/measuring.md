@@ -18,7 +18,7 @@ build type and device.
      on the device.
    - iOS: `pod install` after dependency changes.
 3. Run each variant with React Compiler **off and on**
-   (`example/app.json` → `experiments.reactCompiler`), re-bundling each time.
+   (`apps/react-native/app.json` → `experiments.reactCompiler`), re-bundling each time.
 
 ## Record
 

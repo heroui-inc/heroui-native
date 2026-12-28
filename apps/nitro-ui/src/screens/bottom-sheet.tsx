@@ -1,0 +1,155 @@
+// Mirrors example/src/app/(home)/components/bottom-sheet.tsx from the React Native example.
+import { useCallback, useRef, useState } from 'react'
+import { View, type TextInputRef } from 'nitro-ui-renderer'
+import { BottomSheet, Button, Input, Text, TextField, type BottomSheetRef } from 'heroui-nitro'
+import { AnimatedValuesContent } from '../components/bottom-sheet/animated-values'
+import { ControlledByNameContent } from '../components/bottom-sheet/controlled-by-name'
+import { OverlayBottomSheetContent } from '../components/bottom-sheet/overlay'
+import { WithOTPInputContent } from '../components/bottom-sheet/with-otp-input'
+import { ScrollableWithDetentsContent } from '../components/bottom-sheet/scrollable-with-detents'
+import { StackedBottomSheetContent } from '../components/bottom-sheet/stacked'
+import { StickyFooterContent } from '../components/bottom-sheet/sticky-footer'
+import { WithListContent } from '../components/bottom-sheet/with-list'
+import { GlyphIcon } from '../components/glyph-icon'
+import { UsageVariantList, type UsageVariant } from '../components/usage-variants'
+import { useAppTheme } from '../helpers/theme'
+
+const BasicBottomSheetContent = () => {
+  const sheetRef = useRef<BottomSheetRef>(null)
+
+  return (
+    <View className="flex-1">
+      <View className="flex-1 items-center justify-center">
+        <Button variant="secondary" onPress={() => sheetRef.current?.present()}>
+          Basic bottom sheet
+        </Button>
+        <BottomSheet ref={sheetRef}>
+          <BottomSheet.Content>
+            <BottomSheet.Header className="mb-8 gap-2 items-center">
+              <View className="size-20 mb-3 items-center justify-center rounded-full bg-green-500/10">
+                <GlyphIcon family="ionicons" name="shield-checkmark" size={40} color="#22C55E" />
+              </View>
+              <BottomSheet.Title className="text-center">Keep yourself safe</BottomSheet.Title>
+              <BottomSheet.Description className="text-center">
+                Update your software to the latest version for better security and performance.
+              </BottomSheet.Description>
+            </BottomSheet.Header>
+            <BottomSheet.Footer className="gap-3">
+              <Button onPress={() => sheetRef.current?.dismiss()}>Update Now</Button>
+              <Button variant="tertiary" onPress={() => sheetRef.current?.dismiss()}>
+                Later
+              </Button>
+            </BottomSheet.Footer>
+          </BottomSheet.Content>
+        </BottomSheet>
+      </View>
+    </View>
+  )
+}
+
+const WithBlurOverlayContent = () => {
+  const { isDark } = useAppTheme()
+  const sheetRef = useRef<BottomSheetRef>(null)
+
+  return (
+    <View className="flex-1">
+      <View className="flex-1 items-center justify-center">
+        <Button variant="secondary" onPress={() => sheetRef.current?.present()}>
+          Bottom sheet with blur overlay
+        </Button>
+        <BottomSheet
+          ref={sheetRef}
+          dimBlur={isDark ? 'dark' : 'system-ultra-thin-material-dark'}
+          dimOpacity={0.4}
+        >
+          <BottomSheet.Content>
+            <BottomSheet.Header className="mb-3 px-2">
+              <BottomSheet.Title className="text-2xl font-semibold">Delete account?</BottomSheet.Title>
+            </BottomSheet.Header>
+            <BottomSheet.Body className="mb-10 gap-3 px-2">
+              <BottomSheet.Description>
+                If you delete your account, you won't be able to restore it or receive support.
+              </BottomSheet.Description>
+              <BottomSheet.Description>
+                Our app will no longer be able to provide support for any of your trips, such as providing a refund or
+                locking for lost items.
+              </BottomSheet.Description>
+              <BottomSheet.Description>For other deletion options, see our Privacy Policy.</BottomSheet.Description>
+            </BottomSheet.Body>
+            <BottomSheet.Footer className="gap-3">
+              <Button variant="danger" onPress={() => sheetRef.current?.dismiss()}>
+                Delete forever
+              </Button>
+              <Button variant="tertiary" onPress={() => sheetRef.current?.dismiss()}>
+                Cancel
+              </Button>
+            </BottomSheet.Footer>
+          </BottomSheet.Content>
+        </BottomSheet>
+      </View>
+    </View>
+  )
+}
+
+const WithTextInputContent = () => {
+  const sheetRef = useRef<BottomSheetRef>(null)
+  const inputRef = useRef<TextInputRef>(null)
+
+  /**
+   * Stable listener. Focusing here raises the
+   * keyboard with the sheet on every present.
+   */
+  const handleWillPresent = useCallback(() => {
+    inputRef.current?.focus()
+  }, [])
+
+  return (
+    <View className="flex-1">
+      <View className="flex-1 items-center justify-center">
+        <Button variant="secondary" onPress={() => sheetRef.current?.present()}>
+          Bottom sheet with autofocus input
+        </Button>
+        <BottomSheet ref={sheetRef} onWillPresent={handleWillPresent}>
+          <BottomSheet.Content>
+            <BottomSheet.Header className="mb-6 flex-row items-start justify-between gap-4">
+              <View className="flex-1 gap-2">
+                <BottomSheet.Title>Your email</BottomSheet.Title>
+                <BottomSheet.Description>
+                  The keyboard opens with the sheet. We'll send a verification code to this address.
+                </BottomSheet.Description>
+              </View>
+              <BottomSheet.Close />
+            </BottomSheet.Header>
+            <BottomSheet.Body className="mb-6">
+              <TextField>
+                <Input ref={inputRef} placeholder="name@example.com" autoCapitalize="none" inputMode="email" />
+              </TextField>
+            </BottomSheet.Body>
+            <BottomSheet.Footer>
+              <Button onPress={() => sheetRef.current?.dismiss()}>Send code</Button>
+            </BottomSheet.Footer>
+          </BottomSheet.Content>
+        </BottomSheet>
+      </View>
+    </View>
+  )
+}
+
+/** InputOTP isn't ported yet: the same sheet with a single code field. */
+const BOTTOM_SHEET_VARIANTS: UsageVariant[] = [
+  { value: 'basic-bottom-sheet', label: 'Basic bottom sheet', Content: BasicBottomSheetContent },
+  { value: 'with-blur-overlay', label: 'With blur overlay', Content: WithBlurOverlayContent },
+  { value: 'stacked-bottom-sheets', label: 'Stacked bottom sheets', Content: StackedBottomSheetContent },
+  { value: 'controlled-by-name', label: 'Controlled by name', Content: ControlledByNameContent },
+  { value: 'overlay', label: 'Dialog and toast above the sheet', Content: OverlayBottomSheetContent },
+  { value: 'scrollable-with-detents', label: 'Scrollable with detents', Content: ScrollableWithDetentsContent },
+  { value: 'sticky-header-and-footer', label: 'Sticky header and footer', Content: StickyFooterContent },
+  { value: 'animated-values', label: 'Animated with the sheet', Content: AnimatedValuesContent },
+  { value: 'legend-list', label: 'List', Content: WithListContent },
+  { value: 'with-text-input', label: 'Bottom sheet with autofocus input', Content: WithTextInputContent },
+  { value: 'with-otp-input', label: 'Bottom sheet with OTP input', Content: WithOTPInputContent },
+]
+
+export function BottomSheetScreen() {
+  return <UsageVariantList data={BOTTOM_SHEET_VARIANTS} />
+}

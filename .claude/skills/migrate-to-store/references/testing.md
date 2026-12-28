@@ -1,6 +1,6 @@
 # Tests for a store migration
 
-Templates: `src/primitives/accordion/__tests__/accordion.test.tsx`
+Templates: `packages/react-native/src/primitives/accordion/__tests__/accordion.test.tsx`
 and `accordion.edge-cases.test.tsx`. Helpers come from `test-utils`
 (repo root): `renderStrict`, `renderModes`, `pressByTestId`,
 `createRenderCounter`, `createCommitCounter`, `Committed`.
@@ -21,22 +21,22 @@ Require a separate suite in each migrated layer that defines hooks. Mount
 the production hook under its real provider. Choose cases that could catch
 a regression in that hook, following these examples:
 
-- `src/primitives/accordion/__tests__/accordion.hooks.test.tsx`: check that
+- `packages/react-native/src/primitives/accordion/__tests__/accordion.hooks.test.tsx`: check that
   unrelated renders preserve snapshots and only affected items commit.
   For recycled rows, switch keys with equal results, then change each key
   to prove the hook follows the new key and releases the old one.
-- `src/components/accordion/__tests__/accordion.hooks.test.tsx`: check that
+- `packages/react-native/src/components/accordion/__tests__/accordion.hooks.test.tsx`: check that
   public hooks expose plain values and follow accepted changes. For
   subscriptions, replace the callback without resubscribing, abort and
   replace the signal, then verify unmount stops notifications.
 
-Run the applicable files with `yarn test --runInBand --runTestsByPath`
+Run the applicable files with `bun run test --runInBand --runTestsByPath`
 followed by their paths. Don't create empty suites for layers without hooks.
 
 ## Component style tests
 
 Compare `<name>.styles.ts`, its component call sites and CSS with
-`src/components/<name>/__tests__/<name>.styles.test.ts`. Test the actual
+`packages/react-native/src/components/<name>/__tests__/<name>.styles.test.ts`. Test the actual
 class builders, not a copy of their logic:
 
 - Check omitted defaults, each variant and both sides of state modifiers.
@@ -103,7 +103,7 @@ items inside a `memo` wrapper, so only the store can wake them.
 
 `expect-type` assertions on the public props (`ref` type, generic `items` /
 `renderItem` inference, value type per selection mode), `.not.toBeAny()`
-on hook results and value types. Type-only imports; `yarn typecheck`
+on hook results and value types. Type-only imports; `bun run typecheck`
 checks them.
 
 ## Styled list logic

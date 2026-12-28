@@ -1,0 +1,197 @@
+diff --git a/src/buildOptions.ts b/src/buildOptions.ts
+index bf080497053b659939b81575e580ec4c22058cc1..48cbc3f816d057d02d5f5dddfac12bb4a4dda3a2 100644
+--- a/src/buildOptions.ts
++++ b/src/buildOptions.ts
+@@ -3,6 +3,7 @@ import type { BundleOptions } from './bundle'
+ import { inlinePlatform } from './inlinePlatform'
+ import { nativeAssets } from './nativeAssets'
+ import { optimizeNitroReexports } from './optimizeNitroReexports'
++import { appPlugins } from './plugins'
+ import { reactCompiler } from './reactCompiler'
+ import { removeRuntimeImports } from './removeRuntimeImports'
+ 
+@@ -13,9 +14,10 @@ export function buildOptions(entry: string, options: BundleOptions): InputOption
+   const compiler = options.reactCompiler === false ? [] : [reactCompiler()]
+   return {
+     input: entry,
+-    plugins: [...plugins, ...compiler, removeRuntimeImports()],
++    plugins: [appPlugins(options.appPlugins, options.platform, mode), ...plugins, ...compiler, removeRuntimeImports()],
+     platform: 'neutral',
+     resolve: {
++      conditionNames: ['nitro-ui'],
+       mainFields: ['module', 'main'],
+     },
+     transform: {
+diff --git a/src/bundle.ts b/src/bundle.ts
+index 1851caa8e9948e7a490bc742cfb5b51fbd2a4e7b..04a59710fd0aeeadb313897a1f54610ab28414d8 100644
+--- a/src/bundle.ts
++++ b/src/bundle.ts
+@@ -2,6 +2,9 @@ import { resolve } from 'node:path'
+ import { build } from 'rolldown'
+ import type { BundlePlatform } from './inlinePlatform'
+ import { buildOptions } from './buildOptions'
++import type { AppPlugins } from './plugins'
++
++export type { AppPlugins, BundlerPluginContext, BundlerPluginFactory, PluginEntry } from './plugins'
+ 
+ export type BundleMode = 'development' | 'production'
+ 
+@@ -17,6 +20,8 @@ export interface BundleOptions {
+   platform?: BundlePlatform
+   /** Runs the React Compiler on the app's own code. Defaults to true. */
+   reactCompiler?: boolean
++  /** The app's own bundler plugins, which run before NitroUI's. */
++  appPlugins?: AppPlugins
+ }
+ 
+ // The dev server sends this before the app bundle.
+diff --git a/src/dev.ts b/src/dev.ts
+index 7628312c03e7dc44cde53bda8f23678b2960ab02..e64660afcff6bd71a5b6608aa767fa07b3b7ca8b 100644
+--- a/src/dev.ts
++++ b/src/dev.ts
+@@ -6,6 +6,7 @@ import { bundleDevClient } from './bundle'
+ import { inlinePlatform, type BundlePlatform } from './inlinePlatform'
+ import { nativeAssets, type DevServerAssets } from './nativeAssets'
+ import { optimizeNitroReexports } from './optimizeNitroReexports'
++import { appPlugins, parsePluginEntries, type AppPlugins } from './plugins'
+ import { reactCompiler } from './reactCompiler'
+ import { devServerPort } from './config'
+ import type { BuildError, Connected, DevMenuCommand, Update } from './protocol'
+@@ -21,16 +22,22 @@ type Client = { id: string; bundle: PlatformBundle; ready: boolean; updates: Upd
+ 
+ const { values, positionals } = parseArgs({
+   allowPositionals: true,
+-  options: { 'ios-project': { type: 'string' }, 'ios-scheme': { type: 'string' }, 'react-compiler': { type: 'string' } },
++  options: {
++    'ios-project': { type: 'string' }, 'ios-scheme': { type: 'string' }, 'react-compiler': { type: 'string' },
++    root: { type: 'string' }, plugins: { type: 'string' },
++  },
+ })
+ const [entry] = positionals
+ const iosProject = values['ios-project']
+ const iosScheme = values['ios-scheme']
+ const reactCompilerSetting = values['react-compiler']
+-if (entry === undefined || iosProject === undefined || iosScheme === undefined || reactCompilerSetting === undefined) {
++const root = values.root
++const pluginsSetting = values.plugins
++if (entry === undefined || iosProject === undefined || iosScheme === undefined || reactCompilerSetting === undefined || root === undefined || pluginsSetting === undefined) {
+   throw new Error('Start the dev server with nitro-ui start.')
+ }
+ const compiler = reactCompilerSetting === 'true' ? [reactCompiler()] : []
++const plugins: AppPlugins = { root: root, entries: parsePluginEntries(pluginsSetting) }
+ const project = dirname(dirname(resolve(entry)))
+ const sourceMaps = new SourceMaps(project)
+ const assets: DevServerAssets = { images: new Map() }
+@@ -65,9 +72,13 @@ const startEngine = async (platform: BundlePlatform, bundle: BundleState) => {
+   const engine = await dev({
+     input: entry,
+     // The React Compiler runs before refreshPlugin, so Fast Refresh registers the compiled components.
+-    plugins: [clientRuntime, inlinePlatform(platform), nativeAssets(entry, { devServer: assets }), optimizeNitroReexports(), ...compiler, refreshPlugin],
++    plugins: [
++      clientRuntime, appPlugins(plugins, platform, 'development'),
++      inlinePlatform(platform), nativeAssets(entry, { devServer: assets }), optimizeNitroReexports(), ...compiler, refreshPlugin,
++    ],
+     platform: 'neutral',
+     resolve: {
++      conditionNames: ['nitro-ui'],
+       mainFields: ['module', 'main'],
+     },
+     onLog(level, log, handler) {
+diff --git a/src/internal.ts b/src/internal.ts
+index 0743a49d579801f6b58ae70aa84c13844cf6a971..15608060487235a102a067499a93ffbd2c33ccd0 100644
+--- a/src/internal.ts
++++ b/src/internal.ts
+@@ -2,5 +2,6 @@
+ export { devServerPort } from './config'
+ export { inlinePlatform, type BundlePlatform } from './inlinePlatform'
+ export { nativeAssets, type DevServerAssets } from './nativeAssets'
++export { appPlugins, type AppPlugins, type PluginEntry } from './plugins'
+ export { reactCompiler } from './reactCompiler'
+ export { SourceMaps } from './sourceMaps'
+diff --git a/src/plugins.ts b/src/plugins.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..0312d8ae6344d6c1f95bf8d96537d24f5208eb88
+--- /dev/null
++++ b/src/plugins.ts
+@@ -0,0 +1,52 @@
++import type { RolldownPluginOption } from 'rolldown'
++import type { BundleMode } from './bundle'
++import type { BundlePlatform } from './inlinePlatform'
++
++export type PluginEntry = string | [string, unknown]
++
++export interface AppPlugins {
++  root: string
++  entries: PluginEntry[]
++}
++
++export interface BundlerPluginContext {
++  root: string
++  /** Undefined when the build doesn't target one platform. */
++  platform: BundlePlatform | undefined
++  mode: BundleMode
++}
++
++/** The default export of a module listed in app.json's `bundler.plugins`. `options` is the JSON value listed with it. */
++export type BundlerPluginFactory = (context: BundlerPluginContext, options: unknown) => RolldownPluginOption
++
++function isPluginFactory(value: unknown): value is BundlerPluginFactory {
++  return typeof value === 'function'
++}
++
++/** Reads the list `nitro-ui start` passes to the dev server after validating app.json. */
++export function parsePluginEntries(json: string): PluginEntry[] {
++  const entries: unknown = JSON.parse(json)
++  if (!Array.isArray(entries)) throw new Error('Start the dev server with nitro-ui start.')
++  return entries.map((entry: unknown): PluginEntry => {
++    if (typeof entry === 'string') return entry
++    if (Array.isArray(entry)) {
++      const [specifier, options]: unknown[] = entry
++      if (typeof specifier === 'string') return [specifier, options]
++    }
++    throw new Error(`Unexpected bundler plugin ${JSON.stringify(entry)}.`)
++  })
++}
++
++/** Imports each module in app.json's `bundler.plugins` and calls its default export for this build. */
++export async function appPlugins(plugins: AppPlugins | undefined, platform: BundlePlatform | undefined, mode: BundleMode): Promise<RolldownPluginOption[]> {
++  if (plugins === undefined) return []
++  const context: BundlerPluginContext = { root: plugins.root, platform: platform, mode: mode }
++  return Promise.all(plugins.entries.map(async (entry) => {
++    const [specifier, options] = typeof entry === 'string' ? [entry, undefined] : entry
++    const path = Bun.resolveSync(specifier, plugins.root)
++    const module: unknown = await import(path)
++    const factory = typeof module === 'object' && module !== null && 'default' in module ? module.default : undefined
++    if (!isPluginFactory(factory)) throw new Error(`The bundler plugin ${specifier} must default-export a function that returns Rolldown plugins.`)
++    return factory(context, options)
++  }))
++}
+diff --git a/src/release.ts b/src/release.ts
+index 84977aa59d785ffe8e078da681419a5e4f279d1a..a0442974a06aef4029bff0ba8ddb15d5c8283e91 100644
+--- a/src/release.ts
++++ b/src/release.ts
+@@ -4,19 +4,20 @@ import { basename, dirname, join } from 'node:path'
+ import { spawn } from 'bun'
+ import { bundle, type BundleOptions } from './bundle'
+ import type { BundlePlatform } from './inlinePlatform'
++import type { AppPlugins } from './plugins'
+ import { splitStaticFramework } from './staticFramework'
+ 
+ const compilerFlags = ['-O', '-g0', '-Xes6-block-scoping', '-Xasync-generators']
+ 
+ /** Build a single optimized Hermes bytecode bundle with the matching compiler. */
+-export function bundleRelease(entry: string, file: string, assetCatalog?: string, androidAssetsDirectory?: string, platform?: BundlePlatform, reactCompiler?: boolean) {
+-  return buildRelease(entry, file, { mode: 'production', assetCatalog: assetCatalog, androidAssetsDirectory: androidAssetsDirectory, platform: platform, reactCompiler: reactCompiler })
++export function bundleRelease(entry: string, file: string, assetCatalog?: string, androidAssetsDirectory?: string, platform?: BundlePlatform, reactCompiler?: boolean, appPlugins?: AppPlugins) {
++  return buildRelease(entry, file, { mode: 'production', assetCatalog: assetCatalog, androidAssetsDirectory: androidAssetsDirectory, platform: platform, reactCompiler: reactCompiler, appPlugins: appPlugins })
+ }
+ 
+ /** Emit application bytecode and its matching native framework for a Release build. */
+-export function bundleStaticFramework(entry: string, file: string, frameworkSource: string, assetsDirectory: string, platform: BundlePlatform = 'ios', reactCompiler?: boolean) {
++export function bundleStaticFramework(entry: string, file: string, frameworkSource: string, assetsDirectory: string, platform: BundlePlatform = 'ios', reactCompiler?: boolean, appPlugins?: AppPlugins) {
+   const assets = platform === 'ios' ? { assetCatalog: assetsDirectory } : { androidAssetsDirectory: assetsDirectory }
+-  return buildRelease(entry, file, { ...assets, mode: 'production', platform: platform, reactCompiler: reactCompiler }, frameworkSource)
++  return buildRelease(entry, file, { ...assets, mode: 'production', platform: platform, reactCompiler: reactCompiler, appPlugins: appPlugins }, frameworkSource)
+ }
+ 
+ async function compile(compiler: string, flags: string[], directory: string) {

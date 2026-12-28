@@ -10,7 +10,7 @@ description: Migrate HeroUI Native components to @heroui-native/signals and @her
 Read [signals](../../../packages/signals/README.md) and
 [react-store](../../../packages/react-store/README.md) first. Use the public
 package names in source, never relative paths into `packages` or the legacy
-`src/helpers/internal/store`. Keep the implementations in `packages/`.
+`packages/react-native/src/helpers/internal/store`. Keep the implementations in `packages/`.
 Do not move, copy or fork the engines into `src`, or add them to public
 HeroUI exports. Install from the repository root with Yarn.
 
@@ -24,12 +24,12 @@ Reference implementations:
 
 | File                                          | Pattern                                                       |
 | --------------------------------------------- | ------------------------------------------------------------- |
-| `src/primitives/tabs/tabs.hooks.ts`           | Single selection, `usePropStore`, trigger and panel selectors |
-| `src/primitives/accordion/accordion.hooks.ts` | Single/multiple selection, normalized public values           |
-| `src/primitives/accordion/accordion.utils.ts` | Pure next-value logic and normalization                       |
-| `src/components/tabs/tabs.context.ts`         | Per-key layout cells, dynamic dependencies and cleanup        |
-| `src/components/accordion/accordion.hooks.ts` | Public hooks that hide store internals                        |
-| `src/components/accordion/accordion.list.tsx` | Memoized data-driven rows                                     |
+| `packages/react-native/src/primitives/tabs/tabs.hooks.ts`           | Single selection, `usePropStore`, trigger and panel selectors |
+| `packages/react-native/src/primitives/accordion/accordion.hooks.ts` | Single/multiple selection, normalized public values           |
+| `packages/react-native/src/primitives/accordion/accordion.utils.ts` | Pure next-value logic and normalization                       |
+| `packages/react-native/src/components/tabs/tabs.context.ts`         | Per-key layout cells, dynamic dependencies and cleanup        |
+| `packages/react-native/src/components/accordion/accordion.hooks.ts` | Public hooks that hide store internals                        |
+| `packages/react-native/src/components/accordion/accordion.list.tsx` | Memoized data-driven rows                                     |
 
 ## 1. Fit and API
 
@@ -124,7 +124,7 @@ Keep public exports in the component barrel.
 
 ## 5. Motion and verification
 
-Follow `docs/v2/animations.md` and existing `src/helpers/internal/motion`
+Follow `docs/v2/animations.md` and existing `packages/react-native/src/helpers/internal/motion`
 patterns. Before changing animation behavior, consult React Native animation
 guidance. Use `data-*` classes for state, motion transitions for timing,
 and respect `false`, `'disable-all'` and provider reduced motion. Do not
@@ -142,15 +142,15 @@ add or update its own `__tests__/<name>.hooks.test.tsx`. Run each
 suite. Component integration tests alone do not satisfy this requirement.
 
 For each styled component, audit its style branches and add or update
-`src/components/<name>/__tests__/<name>.styles.test.ts`. Run the
+`packages/react-native/src/components/<name>/__tests__/<name>.styles.test.ts`. Run the
 [style suite](references/testing.md#component-style-tests) with the hook
 suites and report any gaps that need rendering or device checks.
 
-Run targeted tests first, then `yarn test --runInBand --roots src packages`,
-`yarn typecheck`, `yarn typecheck:stores`, `yarn lint` and `yarn prepare`.
-If changing package code, also run `yarn test:signals` and
-`yarn test:react-store`. Verify the built library resolves the store without
-requiring consumers to install private Yarn portals.
+Run targeted tests first, then `bun run test --runInBand`,
+`bun run typecheck`, `bun run typecheck:stores`, `bun run lint` and `bun run build`.
+If changing package code, also run `bun run test:signals` and
+`bun run test:react-store`. Verify the built library resolves the store without
+requiring consumers to install the private workspace packages.
 
 Update component docs, migration notes and examples.
 For performance claims use [Release measurements](references/measuring.md)

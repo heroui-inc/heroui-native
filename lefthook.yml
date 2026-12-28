@@ -3,12 +3,12 @@ pre-commit:
   commands:
     lint:
       glob: "*.{js,ts,jsx,tsx}"
-      run: npx eslint {staged_files}
+      run: bunx eslint --no-warn-ignored {staged_files}
     types:
-      glob: "*.{js,ts, jsx, tsx}"
-      run: yarn typecheck
+      glob: "*.{js,ts,jsx,tsx}"
+      run: bun run typecheck
 commit-msg:
   parallel: true
   commands:
     commitlint:
-      run: npx commitlint --edit
+      run: bunx commitlint --edit

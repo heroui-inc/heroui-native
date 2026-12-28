@@ -7,11 +7,15 @@
     "typecheck": "tsc --noEmit"
   },
   "jest": {
-    "rootDir": "../..",
-    "roots": [
-      "<rootDir>/packages/store"
-    ],
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "transform": {
+      "^.+\\.(js|ts|tsx)$": [
+        "babel-jest",
+        {
+          "configFile": "../react-native/babel.config.js"
+        }
+      ]
+    }
   },
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -20,5 +24,12 @@
   },
   "peerDependencies": {
     "@heroui-native/signals": "0.0.0"
+  },
+  "devDependencies": {
+    "@heroui-native/signals": "workspace:*",
+    "@types/jest": "^29.5.5",
+    "@types/node": "^24.5.2",
+    "jest": "^29.7.0",
+    "typescript": "^5.8.3"
   }
 }

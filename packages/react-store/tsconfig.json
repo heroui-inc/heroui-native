@@ -1,5 +1,5 @@
 {
-  "extends": "../../tsconfig.json",
+  "extends": "../react-native/tsconfig.json",
   "compilerOptions": {
     "rootDir": ".",
     "types": ["jest", "node"]

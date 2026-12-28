@@ -1,0 +1,5 @@
+<resources>
+  <!-- Same values as the React Native example's expo-splash-screen and adaptive icon config -->
+  <color name="splashscreen_background">#ECEDEE</color>
+  <color name="iconBackground">#ffffff</color>
+</resources>

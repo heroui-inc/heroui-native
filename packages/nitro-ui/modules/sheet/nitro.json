@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["herouisheet"],
+  "apple": {
+    "moduleName": "HeroUINitroSheet"
+  },
+  "android": {
+    "namespace": ["herouisheet"],
+    "cxxLibName": "HeroUINitroSheet"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

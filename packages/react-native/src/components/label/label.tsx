@@ -17,6 +17,7 @@ import {
   toDataAttributes,
 } from '../../helpers/internal/utils';
 import * as LabelPrimitives from '../../primitives/label';
+import { useCheckboxGroupItem } from '../checkbox-group/checkbox-group.context';
 import { useControlField } from '../control-field/control-field.context';
 import { useRadioGroupItem } from '../radio-group/radio-group.context';
 import { DISPLAY_NAME } from './label.constants';
@@ -52,10 +53,13 @@ const Label = forwardRef<PressableRef, LabelProps>((props, ref) => {
   const formField = useFormField();
   const controlFieldContext = useControlField();
   const radioGroupItemContext = useRadioGroupItem();
+  const checkboxGroupItemContext = useCheckboxGroupItem();
 
   const isInsideField = formField?.hasFieldPadding ?? false;
   const isInsideControlField =
-    Boolean(controlFieldContext) || Boolean(radioGroupItemContext);
+    Boolean(controlFieldContext) ||
+    Boolean(radioGroupItemContext) ||
+    Boolean(checkboxGroupItemContext);
 
   // Merge form field state with local props (local takes precedence)
   const isDisabled =

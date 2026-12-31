@@ -41,6 +41,7 @@ A part takes `render` when you would replace the element itself, not just restyl
 | `Button`            | root                                                                                    |
 | `Card`              | root                                                                                    |
 | `Checkbox`          | root                                                                                    |
+| `CheckboxGroup`     | root, `Item`                                                                            |
 | `Chip`              | root                                                                                    |
 | `CloseButton`       | root                                                                                    |
 | `Dialog`            | root, `Close`, `Content`, `Trigger`                                                     |

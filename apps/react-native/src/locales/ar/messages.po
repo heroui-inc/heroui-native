@@ -13,9 +13,45 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Add a phone number first"
+msgstr "أضف رقم هاتف أولاً"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Basic CheckboxGroup"
+msgstr "CheckboxGroup أساسي"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Card options"
+msgstr "خيارات على شكل بطاقات"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "CheckboxGroup States"
+msgstr "حالات CheckboxGroup"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "{count} of {MAX_TOPICS} selected"
+msgstr "تم اختيار {count} من {MAX_TOPICS}"
+
 #: src/app/(home)/components/link-button.tsx
 msgid " and "
 msgstr " و "
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Gift wrapping"
+msgstr "تغليف الهدايا"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "On this device"
+msgstr "على هذا الجهاز"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Pick up to {MAX_TOPICS} topics"
+msgstr "اختر ما يصل إلى {MAX_TOPICS} من المواضيع"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Priority support"
+msgstr "دعم ذو أولوية"
 
 #: src/app/(home)/components/toast.tsx
 msgid "Save changes"
@@ -2756,6 +2792,10 @@ msgstr "عنوان القسم"
 msgid "Sections"
 msgstr "الأقسام"
 
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Security alerts go to every channel you select"
+msgstr "تُرسل تنبيهات الأمان إلى كل قناة تختارها"
+
 #: src/app/(home)/components/list-group.tsx
 msgid "Select"
 msgstr "Select"
@@ -2767,6 +2807,10 @@ msgstr "اختر خطة اشتراك للمتابعة"
 #: src/components/bottom-sheet/scrollable-with-detents.tsx
 msgid "Select a way to travel"
 msgstr "اختر وسيلة للتنقل"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Select at least one channel"
+msgstr "اختر قناة واحدة على الأقل"
 
 #: src/app/(home)/components/input-group.tsx
 msgid "Select country"
@@ -2805,6 +2849,10 @@ msgstr "المحدد:"
 #: src/app/(home)/components/tag-group.tsx
 msgid "Selected: {selectedLabel}"
 msgstr "المحدد: {selectedLabel}"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Selection limit"
+msgstr "حد الاختيار"
 
 #: src/app/(home)/components/bottom-sheet.tsx
 msgid "Send code"
@@ -2886,6 +2934,14 @@ msgstr ""
 #: src/app/(home)/components/skeleton.tsx
 msgid "Shimmer"
 msgstr "لمعان"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Shipping insurance"
+msgstr "تأمين الشحن"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Shopping"
+msgstr "التسوق"
 
 #: src/app/(home)/components/menu.tsx
 msgid "Should Close On Select"

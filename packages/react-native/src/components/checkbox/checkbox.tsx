@@ -23,6 +23,7 @@ import type { ViewRef } from '../../helpers/internal/types';
 import { toDataAttributes } from '../../helpers/internal/utils';
 import * as CheckboxPrimitives from '../../primitives/checkbox';
 import * as CheckboxPrimitivesTypes from '../../primitives/checkbox/checkbox.types';
+import { useCheckboxGroupItem } from '../checkbox-group/checkbox-group.context';
 import { useControlField } from '../control-field/control-field.context';
 import { useCheckMotion } from './checkbox.animation';
 import {
@@ -97,10 +98,10 @@ const CheckboxRoot = forwardRef<CheckboxPrimitivesTypes.RootRef, CheckboxProps>(
   (props, ref) => {
     const {
       children,
-      isSelected,
-      onSelectedChange,
-      isDisabled = false,
-      isInvalid = false,
+      isSelected: isSelectedProp,
+      onSelectedChange: onSelectedChangeProp,
+      isDisabled: isDisabledProp,
+      isInvalid: isInvalidProp,
       variant,
       hitSlop = DEFAULT_HIT_SLOP,
       className,
@@ -113,7 +114,16 @@ const CheckboxRoot = forwardRef<CheckboxPrimitivesTypes.RootRef, CheckboxProps>(
     } = props;
 
     const hasDefaultThemeBackground = useHasDefaultThemeBackground();
-    const finalVariant = variant ?? 'primary';
+
+    // Inside a CheckboxGroup.Item the checkbox shows and toggles that option
+    // (explicit props win)
+    const groupItem = useCheckboxGroupItem();
+    const isSelected = isSelectedProp ?? groupItem?.isSelected;
+    const isDisabled = isDisabledProp ?? groupItem?.isDisabled ?? false;
+    const isInvalid = isInvalidProp ?? groupItem?.isInvalid ?? false;
+    const onSelectedChange =
+      onSelectedChangeProp ?? groupItem?.onSelectedChange;
+    const finalVariant = variant ?? groupItem?.variant ?? 'primary';
 
     const isAllAnimationsDisabled = useMotionRootDisabled(animation);
 
@@ -125,8 +135,12 @@ const CheckboxRoot = forwardRef<CheckboxPrimitivesTypes.RootRef, CheckboxProps>(
       handlePressOut,
     } = usePressState({ onPressIn, onPressOut });
 
-    // Pressing anywhere on an enclosing ControlField presses the checkbox too
-    const isPressed = isCheckboxPressed || (controlField?.isPressed ?? false);
+    // Pressing anywhere on an enclosing ControlField or CheckboxGroup.Item
+    // presses the checkbox too
+    const isPressed =
+      isCheckboxPressed ||
+      (controlField?.isPressed ?? false) ||
+      (groupItem?.isPressed ?? false);
 
     const rootClassName = checkboxClassNames.root({
       variant: finalVariant,
@@ -190,6 +204,18 @@ const CheckboxRoot = forwardRef<CheckboxPrimitivesTypes.RootRef, CheckboxProps>(
         <CheckboxBackground />
       ) : null;
 
+    // The item is the accessible `role="checkbox"` already, so the checkbox
+    // inside it is hidden: otherwise every option is announced twice
+    const nestedInGroupA11yProps = groupItem
+      ? ({
+          'role': 'none',
+          'aria-hidden': true,
+          'accessibilityElementsHidden': true,
+          'importantForAccessibility': 'no-hide-descendants',
+          'focusable': false,
+        } as const)
+      : undefined;
+
     return (
       <AnimationSettingsProvider value={animationSettingsContextValue}>
         <CheckboxDataContext.Provider value={dataAttributes}>
@@ -205,6 +231,7 @@ const CheckboxRoot = forwardRef<CheckboxPrimitivesTypes.RootRef, CheckboxProps>(
             hitSlop={hitSlop}
             onPressIn={handlePressIn}
             onPressOut={handlePressOut}
+            {...nestedInGroupA11yProps}
             {...restProps}
             {...dataAttributes}
           >
@@ -324,7 +351,8 @@ CheckboxBackground.displayName = DISPLAY_NAME.CHECKBOX_BACKGROUND;
  *
  * Props flow from Checkbox to sub-components via context (isSelected, isPressed).
  * The checkbox supports controlled and uncontrolled modes through isSelected/onSelectedChange.
- * Integrates with ControlField: pressing the field presses the checkbox.
+ * Integrates with ControlField: pressing the field presses the checkbox. Inside a
+ * CheckboxGroup.Item it takes its state and variant from the item.
  *
  * @see Full documentation: https://heroui.com/docs/native/components/checkbox
  */

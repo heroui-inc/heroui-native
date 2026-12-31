@@ -218,12 +218,12 @@ Each part carries its state as `data-*` attributes, always `"true"` or `"false"`
 
 On `Checkbox`, `Checkbox.Indicator` and the default check icon:
 
-| Attribute       | `true` when                                               |
-| --------------- | --------------------------------------------------------- |
-| `data-selected` | The checkbox is checked                                   |
-| `data-pressed`  | The checkbox, or the `ControlField` around it, is pressed |
-| `data-disabled` | The checkbox is disabled                                  |
-| `data-invalid`  | The checkbox is invalid                                   |
+| Attribute       | `true` when                                                                       |
+| --------------- | --------------------------------------------------------------------------------- |
+| `data-selected` | The checkbox is checked                                                           |
+| `data-pressed`  | The checkbox, or the `ControlField` or `CheckboxGroup.Item` around it, is pressed |
+| `data-disabled` | The checkbox is disabled                                                          |
+| `data-invalid`  | The checkbox is invalid                                                           |
 
 ```tsx
 <Checkbox

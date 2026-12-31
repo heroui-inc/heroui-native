@@ -24,6 +24,7 @@ import {
   Button,
   Card,
   Checkbox,
+  CheckboxGroup,
   Chip,
   CloseButton,
   Dialog,
@@ -216,6 +217,16 @@ const PARTS: Array<[name: string, ui: ReactElement]> = [
   // Controls
   ['Checkbox', <Checkbox {...part} />],
   ['Switch', <Switch {...part} />],
+  [
+    'CheckboxGroup',
+    <CheckboxGroup value={['a']} onValueChange={() => {}} {...part} />,
+  ],
+  [
+    'CheckboxGroup.Item',
+    <CheckboxGroup value={['a']} onValueChange={() => {}}>
+      <CheckboxGroup.Item value="a" {...part} />
+    </CheckboxGroup>,
+  ],
   ['RadioGroup', <RadioGroup value="a" onValueChange={() => {}} {...part} />],
   [
     'RadioGroup.Item',
@@ -1031,6 +1042,95 @@ it('keeps the RadioGroup row and its nested Radio in sync on the rendered elemen
   expect(row.props['data-selected']).toBe(true);
   expect(inner.props['data-selected']).toBe(true);
   expect(screen.getByTestId('first').props['data-selected']).toBe(false);
+});
+
+it('keeps the CheckboxGroup row and its nested Checkbox in sync on the rendered element', async () => {
+  const request = jest.fn();
+
+  await renderInProvider(
+    <CheckboxGroup defaultValue={['a']} isInvalid onValueChange={request}>
+      <CheckboxGroup.Item testID="first" value="a">
+        First
+      </CheckboxGroup.Item>
+      <CheckboxGroup.Item
+        value="b"
+        isInvalid={false}
+        render={<Pressable testID="target" />}
+      >
+        <Checkbox testID="inner" />
+      </CheckboxGroup.Item>
+    </CheckboxGroup>
+  );
+
+  const row = screen.getByTestId('target');
+  const inner = screen.getByTestId('inner', { includeHiddenElements: true });
+  // Each option is announced once, named by its text
+  expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+  expect(
+    screen.getByRole('checkbox', { name: 'First', checked: true })
+  ).toBeOnTheScreen();
+  expect(row.props['data-selected']).toBe(false);
+  expect(row.props['data-invalid']).toBe(false);
+  expect(inner.props['data-invalid']).toBe(false);
+  expect(screen.getByTestId('first').props['data-invalid']).toBe(true);
+
+  await fireEvent.press(inner);
+  expect(request.mock.calls).toEqual([[['a', 'b']]]);
+  expect(row.props['data-selected']).toBe(true);
+  expect(inner.props['data-selected']).toBe(true);
+  expect(screen.getByTestId('first').props['data-selected']).toBe(true);
+
+  await fireEvent.press(row);
+  expect(request.mock.calls[1]).toEqual([['a']]);
+  expect(inner.props['data-selected']).toBe(false);
+});
+
+it('gives the CheckboxGroup disabled state to nested checkboxes, own props first', async () => {
+  const request = jest.fn();
+  const inner = (testID: string) =>
+    screen.getByTestId(testID, { includeHiddenElements: true }).props;
+
+  await renderInProvider(
+    <CheckboxGroup isDisabled onValueChange={request}>
+      <CheckboxGroup.Item value="a" isDisabled={false}>
+        <Checkbox testID="inherits" />
+      </CheckboxGroup.Item>
+      <CheckboxGroup.Item value="b">
+        <Checkbox testID="own" isSelected />
+      </CheckboxGroup.Item>
+    </CheckboxGroup>
+  );
+
+  expect(inner('inherits')['data-disabled']).toBe(true);
+  expect(inner('inherits')['data-selected']).toBe(false);
+  expect(inner('own')['data-selected']).toBe(true);
+  expect(request).not.toHaveBeenCalled();
+});
+
+it('marks the label of a required CheckboxGroup, not the labels of its options', async () => {
+  await renderInProvider(
+    <CheckboxGroup isRequired>
+      <Label testID="legend">Topics</Label>
+      <CheckboxGroup.Item value="a">
+        <Label testID="option">News</Label>
+        <Checkbox />
+      </CheckboxGroup.Item>
+    </CheckboxGroup>
+  );
+
+  expect(screen.getByTestId('legend').props['data-required']).toBe(true);
+  expect(screen.getByTestId('option').props['data-required']).toBe(false);
+});
+
+it('leaves a Checkbox outside a CheckboxGroup.Item alone', async () => {
+  const onSelectedChange = jest.fn();
+  await renderInProvider(
+    <Checkbox isSelected={false} onSelectedChange={onSelectedChange} />
+  );
+
+  await fireEvent.press(screen.getByRole('checkbox'));
+
+  expect(onSelectedChange).toHaveBeenCalledWith(true);
 });
 
 describe.each(PARTS)('%s', (_name, ui) => {

@@ -13,9 +13,45 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Add a phone number first"
+msgstr "הוסיפו קודם מספר טלפון"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Basic CheckboxGroup"
+msgstr "CheckboxGroup בסיסי"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Card options"
+msgstr "אפשרויות ככרטיסים"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "CheckboxGroup States"
+msgstr "מצבי CheckboxGroup"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "{count} of {MAX_TOPICS} selected"
+msgstr "נבחרו {count} מתוך {MAX_TOPICS}"
+
 #: src/app/(home)/components/link-button.tsx
 msgid " and "
 msgstr " ו"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Gift wrapping"
+msgstr "אריזת מתנה"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "On this device"
+msgstr "במכשיר הזה"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Pick up to {MAX_TOPICS} topics"
+msgstr "בחרו עד {MAX_TOPICS} נושאים"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Priority support"
+msgstr "תמיכה בעדיפות"
 
 #: src/app/(home)/components/toast.tsx
 msgid "Save changes"
@@ -2756,6 +2792,10 @@ msgstr "כותרת מקטע"
 msgid "Sections"
 msgstr "מקטעים"
 
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Security alerts go to every channel you select"
+msgstr "התראות אבטחה נשלחות לכל ערוץ שתבחרו"
+
 #: src/app/(home)/components/list-group.tsx
 msgid "Select"
 msgstr "בחירה"
@@ -2767,6 +2807,10 @@ msgstr "בחרו מסלול מנוי כדי להמשיך"
 #: src/components/bottom-sheet/scrollable-with-detents.tsx
 msgid "Select a way to travel"
 msgstr "בחרו דרך נסיעה"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Select at least one channel"
+msgstr "בחרו ערוץ אחד לפחות"
 
 #: src/app/(home)/components/input-group.tsx
 msgid "Select country"
@@ -2805,6 +2849,10 @@ msgstr "נבחר:"
 #: src/app/(home)/components/tag-group.tsx
 msgid "Selected: {selectedLabel}"
 msgstr "נבחר: {selectedLabel}"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Selection limit"
+msgstr "מגבלת בחירה"
 
 #: src/app/(home)/components/bottom-sheet.tsx
 msgid "Send code"
@@ -2886,6 +2934,14 @@ msgstr ""
 #: src/app/(home)/components/skeleton.tsx
 msgid "Shimmer"
 msgstr "נצנוץ"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Shipping insurance"
+msgstr "ביטוח משלוח"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Shopping"
+msgstr "קניות"
 
 #: src/app/(home)/components/menu.tsx
 msgid "Should Close On Select"

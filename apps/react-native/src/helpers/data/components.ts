@@ -38,6 +38,10 @@ export const COMPONENTS: ComponentItem[] = [
     path: 'checkbox',
   },
   {
+    title: 'CheckboxGroup',
+    path: 'checkbox-group',
+  },
+  {
     title: 'Chip',
     path: 'chip',
   },

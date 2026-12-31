@@ -43,7 +43,7 @@ export interface CheckboxRenderProps {
   isInvalid: boolean;
   /** Whether the checkbox is disabled */
   isDisabled: boolean;
-  /** Whether the checkbox, or the ControlField around it, is pressed */
+  /** Whether the checkbox, or the ControlField or CheckboxGroup.Item around it, is pressed */
   isPressed: boolean;
 }
 
@@ -90,8 +90,9 @@ export interface CheckboxProps
 
   /**
    * Classes for the checkbox. Each state is a data attribute:
-   * `data-selected`, `data-pressed` (the checkbox or the ControlField around
-   * it is pressed), `data-disabled`, `data-invalid`.
+   * `data-selected`, `data-pressed` (the checkbox, or the ControlField or
+   * CheckboxGroup.Item around it, is pressed), `data-disabled`,
+   * `data-invalid`.
    *
    * @example
    * <Checkbox className="rounded-full data-[pressed=true]:scale-90" />

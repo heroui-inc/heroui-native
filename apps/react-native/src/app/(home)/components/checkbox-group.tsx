@@ -128,6 +128,14 @@ const SelectionLimitContent = () => {
   const { t } = useLingui();
   const [topics, setTopics] = React.useState(['news']);
   const count = topics.length;
+  const isLimitReached = count >= MAX_TOPICS;
+
+  const options = [
+    { value: 'news', label: t`News` },
+    { value: 'travel', label: t`Travel` },
+    { value: 'gaming', label: t`Gaming` },
+    { value: 'shopping', label: t`Shopping` },
+  ];
 
   return (
     <View className="flex-1 px-5 items-center justify-center">
@@ -145,18 +153,20 @@ const SelectionLimitContent = () => {
         </View>
         <CheckboxGroup
           value={topics}
-          // A request that is not accepted leaves the selection as it was
-          onValueChange={(next) => {
-            if (next.length <= MAX_TOPICS) setTopics(next);
-          }}
+          onValueChange={setTopics}
           variant="secondary"
+          className="gap-5"
         >
-          <CheckboxGroup.Item value="news">{t`News`}</CheckboxGroup.Item>
-          <CheckboxGroup.Item value="travel">{t`Travel`}</CheckboxGroup.Item>
-          <CheckboxGroup.Item value="gaming">{t`Gaming`}</CheckboxGroup.Item>
-          <CheckboxGroup.Item value="shopping">
-            {t`Shopping`}
-          </CheckboxGroup.Item>
+          {options.map((option) => (
+            <CheckboxGroup.Item
+              key={option.value}
+              value={option.value}
+              // Selected options stay enabled, so a choice can be changed
+              isDisabled={isLimitReached && !topics.includes(option.value)}
+            >
+              {option.label}
+            </CheckboxGroup.Item>
+          ))}
         </CheckboxGroup>
       </Surface>
     </View>

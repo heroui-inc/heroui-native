@@ -2,7 +2,7 @@
 
 > Work in progress
 
-API reference: [FieldError](../../../src/components/field-error/field-error.md). Shared rules: [Animations](../animations.md).
+API reference: [FieldError](../../../packages/react-native/src/components/field-error/field-error.md). Shared rules: [Animations](../animations.md).
 
 ## What changed
 

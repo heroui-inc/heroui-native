@@ -583,11 +583,11 @@ export default function MenuExample() {
 }
 ```
 
-You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/menu.tsx>).
+You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/apps/react-native/src/app/(home)/components/menu.tsx>).
 
 ## Data attributes
 
-Each part carries its state as `data-*` attributes, `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+Each part carries its state as `data-*` attributes, `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../../../docs/v2/data-attributes.md) for the rules.
 
 | Attribute          | `true` when                                                                                  | Parts                                                                 |
 | ------------------ | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |

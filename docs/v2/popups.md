@@ -1,6 +1,6 @@
 # Popups: one foundation for Dialog, Popover, Menu, Select and SubMenu
 
-API references: [Dialog](../../src/components/dialog/dialog.md), [Popover](../../src/components/popover/popover.md), [Menu and SubMenu](../../src/components/menu/menu.md), [Select](../../src/components/select/select.md). Per component: [Dialog](./components/dialog.md), [Popover](./components/popover.md), [Menu](./components/menu.md), [SubMenu](./components/sub-menu.md), [Select](./components/select.md).
+API references: [Dialog](../../packages/react-native/src/components/dialog/dialog.md), [Popover](../../packages/react-native/src/components/popover/popover.md), [Menu and SubMenu](../../packages/react-native/src/components/menu/menu.md), [Select](../../packages/react-native/src/components/select/select.md). Per component: [Dialog](./components/dialog.md), [Popover](./components/popover.md), [Menu](./components/menu.md), [SubMenu](./components/sub-menu.md), [Select](./components/select.md).
 
 Dialog, Popover, Menu, Select and SubMenu are built on one internal popup primitive in v2. It owns the open state, the enter and exit, the placement, the keyboard and the dismissal for all of them.
 

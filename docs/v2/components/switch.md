@@ -2,7 +2,7 @@
 
 > Work in progress
 
-API reference: [Switch](../../../src/components/switch/switch.md). Shared rules: [Animations](../animations.md).
+API reference: [Switch](../../../packages/react-native/src/components/switch/switch.md). Shared rules: [Animations](../animations.md).
 
 ## What changed
 

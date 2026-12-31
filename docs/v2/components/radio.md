@@ -2,7 +2,7 @@
 
 > Work in progress
 
-API reference: [Radio](../../../src/components/radio/radio.md), [RadioGroup](../../../src/components/radio-group/radio-group.md). Shared rules: [Animations](../animations.md).
+API reference: [Radio](../../../packages/react-native/src/components/radio/radio.md), [RadioGroup](../../../packages/react-native/src/components/radio-group/radio-group.md). Shared rules: [Animations](../animations.md).
 
 ## What changed
 

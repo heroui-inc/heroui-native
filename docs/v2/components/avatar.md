@@ -2,7 +2,7 @@
 
 > Work in progress
 
-API reference: [Avatar](../../../src/components/avatar/avatar.md). Shared rules: [Animations](../animations.md).
+API reference: [Avatar](../../../packages/react-native/src/components/avatar/avatar.md). Shared rules: [Animations](../animations.md).
 
 ## What changed
 

@@ -54,4 +54,4 @@ useTagGroupSubscription(ref, {
 </TagGroup>;
 ```
 
-For data-driven groups, `TagGroup.List` memoizes rows rendered with `items` and `renderItem`. Provide `extraData` for external state that affects the rows. See the [TagGroup reference](../../../src/components/tag-group/tag-group.md#rendering-tags-from-data) for an example.
+For data-driven groups, `TagGroup.List` memoizes rows rendered with `items` and `renderItem`. Provide `extraData` for external state that affects the rows. See the [TagGroup reference](../../../packages/react-native/src/components/tag-group/tag-group.md#rendering-tags-from-data) for an example.

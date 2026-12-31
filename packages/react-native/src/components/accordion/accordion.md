@@ -356,11 +356,11 @@ export default function AccordionExample() {
 }
 ```
 
-You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/accordion.tsx>).
+You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/apps/react-native/src/app/(home)/components/accordion.tsx>).
 
 ## Data attributes
 
-Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../../../docs/v2/data-attributes.md) for the rules.
 
 | Attribute       | `true` when                                                                | Parts                                                                         |
 | --------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -542,7 +542,7 @@ const { value, onValueChange, selectionMode, isCollapsible, isDisabled } =
 | --------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `selectionMode` | `'single' \| 'multiple' \| undefined`                                 | Whether the accordion allows single or multiple expanded items               |
 | `value`         | `(string \| undefined) \| string[]`                                   | Currently expanded item(s) - string for single mode, array for multiple mode |
-| `onValueChange` | `(value: string \| undefined) => void \| ((value: string[]) => void)` | Callback function to update expanded items                                   |
+| `onValueChange` | `(value: string \| undefined) => void \| ((value: string[]) => void)` | Requests new expanded items. Does nothing in a disabled accordion            |
 | `isCollapsible` | `boolean`                                                             | Whether expanded items can be collapsed                                      |
 | `isDisabled`    | `boolean \| undefined`                                                | Whether all accordion items are disabled                                     |
 

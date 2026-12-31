@@ -2,7 +2,7 @@
 
 > Work in progress
 
-API reference: [PressableFeedback](../../../src/components/pressable-feedback/pressable-feedback.md). Shared rules: [Animations](../animations.md).
+API reference: [PressableFeedback](../../../packages/react-native/src/components/pressable-feedback/pressable-feedback.md). Shared rules: [Animations](../animations.md).
 
 ## What changed
 

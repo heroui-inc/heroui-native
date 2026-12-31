@@ -162,11 +162,11 @@ export default function CheckboxGroupExample() {
 }
 ```
 
-You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/checkbox-group.tsx>).
+You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/apps/react-native/src/app/(home)/components/checkbox-group.tsx>).
 
 ## Data attributes
 
-Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../../../docs/v2/data-attributes.md) for the rules.
 
 On `CheckboxGroup.Item`:
 
@@ -183,21 +183,21 @@ On `CheckboxGroup.Item`:
 
 ### CheckboxGroup
 
-| prop            | type                              | default     | description                                                                             |
-| --------------- | --------------------------------- | ----------- | --------------------------------------------------------------------------------------- |
-| `children`      | `React.ReactNode`                 | `undefined` | Group content                                                                           |
-| `value`         | `string[]`                        | `undefined` | Controlled selection. Removing it clears the selection and returns control to the group |
-| `defaultValue`  | `string[]`                        | `undefined` | Initial uncontrolled selection, read once                                               |
-| `onValueChange` | `(value: string[]) => void`       | `undefined` | Called with the whole next selection when an option is toggled                          |
-| `isDisabled`    | `boolean`                         | `false`     | Whether every option is disabled                                                        |
-| `isInvalid`     | `boolean`                         | `false`     | Whether the group is invalid                                                            |
-| `isRequired`    | `boolean`                         | `false`     | Whether the group is required: marks its own `Label`                                    |
-| `variant`       | `'primary' \| 'secondary'`        | `undefined` | Variant of the checkboxes; an item's own `variant` wins                                 |
-| `animation`     | `"disable-all" \| undefined`      | `undefined` | `"disable-all"` disables all animations, children included                              |
-| `className`     | `string`                          | `undefined` | Classes for the group                                                                   |
-| `render`        | element or function               | `undefined` | Replaces the group's element (see [The `render` prop](../../../docs/v2/render-prop.md)) |
-| `ref`           | `React.Ref<CheckboxGroupRootRef>` | `undefined` | Native view with `getValue()` and `subscribe()`                                         |
-| `...ViewProps`  | `ViewProps`                       | -           | All standard React Native View props are supported                                      |
+| prop            | type                              | default     | description                                                                                   |
+| --------------- | --------------------------------- | ----------- | --------------------------------------------------------------------------------------------- |
+| `children`      | `React.ReactNode`                 | `undefined` | Group content                                                                                 |
+| `value`         | `string[]`                        | `undefined` | Controlled selection. Removing it clears the selection and returns control to the group       |
+| `defaultValue`  | `string[]`                        | `undefined` | Initial uncontrolled selection, read once                                                     |
+| `onValueChange` | `(value: string[]) => void`       | `undefined` | Called with the whole next selection when an option is toggled                                |
+| `isDisabled`    | `boolean`                         | `false`     | Whether every option is disabled                                                              |
+| `isInvalid`     | `boolean`                         | `false`     | Whether the group is invalid                                                                  |
+| `isRequired`    | `boolean`                         | `false`     | Whether the group is required: marks its own `Label`                                          |
+| `variant`       | `'primary' \| 'secondary'`        | `undefined` | Variant of the checkboxes; an item's own `variant` wins                                       |
+| `animation`     | `"disable-all" \| undefined`      | `undefined` | `"disable-all"` disables all animations, children included                                    |
+| `className`     | `string`                          | `undefined` | Classes for the group                                                                         |
+| `render`        | element or function               | `undefined` | Replaces the group's element (see [The `render` prop](../../../../../docs/v2/render-prop.md)) |
+| `ref`           | `React.Ref<CheckboxGroupRootRef>` | `undefined` | Native view with `getValue()` and `subscribe()`                                               |
+| `...ViewProps`  | `ViewProps`                       | -           | All standard React Native View props are supported                                            |
 
 ### CheckboxGroup.Item
 

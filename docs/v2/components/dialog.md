@@ -2,7 +2,7 @@
 
 > Work in progress
 
-API reference: [Dialog](../../../src/components/dialog/dialog.md). Shared rules: [Animations](../animations.md), [Popups](../popups.md).
+API reference: [Dialog](../../../packages/react-native/src/components/dialog/dialog.md). Shared rules: [Animations](../animations.md), [Popups](../popups.md).
 
 ## What changed
 

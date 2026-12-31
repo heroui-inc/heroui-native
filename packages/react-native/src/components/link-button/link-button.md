@@ -133,11 +133,11 @@ export default function LinkButtonExample() {
 }
 ```
 
-You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/link-button.tsx>).
+You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/apps/react-native/src/app/(home)/components/link-button.tsx>).
 
 ## Data attributes
 
-Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../../../docs/v2/data-attributes.md) for the rules.
 
 On `LinkButton` and `LinkButton.Label`:
 
@@ -158,7 +158,7 @@ On `LinkButton` and `LinkButton.Label`:
 
 ### LinkButton
 
-Extends all [Button](./button/button.md) props except `variant`, `feedbackVariant` and `classNames`.
+Extends all [Button](../button/button.md) props except `variant`, `feedbackVariant` and `classNames`.
 
 **Behavioral overrides applied internally:**
 
@@ -170,4 +170,4 @@ Extends all [Button](./button/button.md) props except `variant`, `feedbackVarian
 
 ### LinkButton.Label
 
-Equivalent to [Button.Label](./button/button.md). Accepts the same props.
+Equivalent to [Button.Label](../button/button.md). Accepts the same props.

@@ -2,7 +2,7 @@
 
 > Work in progress
 
-API reference: [SubMenu, in the Menu docs](../../../src/components/menu/menu.md#submenu). Shared rules: [Animations](../animations.md), [Popups](../popups.md).
+API reference: [SubMenu, in the Menu docs](../../../packages/react-native/src/components/menu/menu.md#submenu). Shared rules: [Animations](../animations.md), [Popups](../popups.md).
 
 ## What changed
 

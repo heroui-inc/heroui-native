@@ -2,7 +2,7 @@
 
 > Work in progress
 
-API reference: [Spinner](../../../src/components/spinner/spinner.md). Shared rules: [Animations](../animations.md).
+API reference: [Spinner](../../../packages/react-native/src/components/spinner/spinner.md). Shared rules: [Animations](../animations.md).
 
 ## What changed
 

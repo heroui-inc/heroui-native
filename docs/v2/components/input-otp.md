@@ -2,7 +2,7 @@
 
 > Work in progress
 
-API reference: [InputOTP](../../../src/components/input-otp/input-otp.md). Shared rules: [Animations](../animations.md).
+API reference: [InputOTP](../../../packages/react-native/src/components/input-otp/input-otp.md). Shared rules: [Animations](../animations.md).
 
 ## What changed
 

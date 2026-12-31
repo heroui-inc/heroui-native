@@ -1,6 +1,6 @@
 # InputGroup
 
-[InputGroup API and examples](../../../src/components/input-group/input-group.md)
+[InputGroup API and examples](../../../packages/react-native/src/components/input-group/input-group.md)
 
 ## Migrating to the signal store
 

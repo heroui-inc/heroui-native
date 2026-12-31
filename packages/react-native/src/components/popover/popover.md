@@ -369,11 +369,11 @@ export default function PopoverExample() {
 }
 ```
 
-You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/popover.tsx>).
+You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/apps/react-native/src/app/(home)/components/popover.tsx>).
 
 ## Data attributes
 
-Each part carries its state as `data-*` attributes, so you style a state with a `data-[name=value]:` class. A flag is always `"true"` or `"false"`; `data-side` and `data-align` hold a name. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+Each part carries its state as `data-*` attributes, so you style a state with a `data-[name=value]:` class. A flag is always `"true"` or `"false"`; `data-side` and `data-align` hold a name. On animated parts the change animates. See [Data attributes](../../../../../docs/v2/data-attributes.md) for the rules.
 
 | Attribute          | Value                                                                                                           | Parts                                                |
 | ------------------ | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |

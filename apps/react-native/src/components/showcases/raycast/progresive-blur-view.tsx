@@ -33,6 +33,7 @@ export const ProgressiveBlurView: FC<Props> = ({
       ]}
     >
       {Platform.OS === 'ios' ? (
+        // @ts-expect-error masked-view 0.3.2 extends `NativeMethods`, which React Native 0.88 no longer exports
         <MaskedView
           maskElement={
             <LinearGradient

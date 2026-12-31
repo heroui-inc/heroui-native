@@ -42,7 +42,7 @@ Overlays render into a host at the app root. A native modal (a `formSheet`/`page
 
 Toasts don't need a scope: they show above native modals by default (`config.toast.fullWindow`).
 
-A dialog in a scope covers the modal's content but not its native navigation header. On iOS, `fullWindow` on `Dialog.Portal` renders it above everything in the window instead (see [Dialog](../src/components/dialog/dialog.md)). The same option exists on `Popover.Portal`, `Menu.Portal` and `Select.Portal`, but inside native modals those are positioned relative to the window while their trigger is measured relative to the modal, so prefer `PortalScope` for them.
+A dialog in a scope covers the modal's content but not its native navigation header. On iOS, `fullWindow` on `Dialog.Portal` renders it above everything in the window instead (see [Dialog](../packages/react-native/src/components/dialog/dialog.md)). The same option exists on `Popover.Portal`, `Menu.Portal` and `Select.Portal`, but inside native modals those are positioned relative to the window while their trigger is measured relative to the modal, so prefer `PortalScope` for them.
 
 ```tsx
 import { PortalScope, Select } from "heroui-native";

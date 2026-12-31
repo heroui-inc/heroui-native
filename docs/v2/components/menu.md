@@ -2,14 +2,14 @@
 
 > Work in progress
 
-API reference: [Menu](../../../src/components/menu/menu.md). Shared rules: [Animations](../animations.md), [Popups](../popups.md), [SubMenu](./sub-menu.md).
+API reference: [Menu](../../../packages/react-native/src/components/menu/menu.md). Shared rules: [Animations](../animations.md), [Popups](../popups.md), [SubMenu](./sub-menu.md).
 
 ## What changed
 
 - `Menu.Item` carries `data-pressed` and `data-disabled`. The pressed color (per variant) and scale are CSS rules, overridable with `data-[pressed=true]:bg-*` / `data-[pressed=true]:scale-*`. `animation` times `backgroundColor` and `transform` (150 ms).
 - `Menu.Group` tracks selection and disabled state by string value. Use `defaultValue` for an initial selection or `value` with `onValueChange` for controlled selection. Keep controlled state above the portal to persist selection across openings.
 - `Menu.Item` takes text or JSX children. Use state classes or `useMenuItem()` inside a child for custom content. The `render` prop still composes the underlying element.
-- Read the group with `useMenuGroup()` or `ref.current?.getValue()`. [Subscribe to accepted changes](../../../src/components/menu/menu.md#usemenugroupsubscription) with `useMenuGroupSubscription` or the ref's `subscribe` method.
+- Read the group with `useMenuGroup()` or `ref.current?.getValue()`. [Subscribe to accepted changes](../../../packages/react-native/src/components/menu/menu.md#usemenugroupsubscription) with `useMenuGroupSubscription` or the ref's `subscribe` method.
 - `Menu.Content` (popover presentation) carries `data-open` and transitions between its hidden look (`data-[open=false]:`, by default opacity 0 and `scale-90`) and its open look, like [Popover.Content](./popover.md). It stays on screen and above the keyboard, and its items scroll inside it when its height is limited (`isScrollable={false}` for content with its own list). It also carries `data-nested-open`: behind a sub-menu card it steps back (`scale-95`, rows faded).
 - `Menu` takes `isDismissable` (default `true`) and a third presentation, `dialog`. `presentation` is set on `Menu` only. `Menu.Content` takes the popover props directly and the props of the other two presentations in `dialogProps` and `bottomSheetProps`.
 - Rows are at least 44 px tall. Every item scales while pressed, inside a sub-menu card too.

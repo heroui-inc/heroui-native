@@ -1,6 +1,6 @@
 # CheckboxGroup: one selection for a set of checkboxes
 
-New in v2. API reference: [CheckboxGroup](../../../src/components/checkbox-group/checkbox-group.md).
+New in v2. API reference: [CheckboxGroup](../../../packages/react-native/src/components/checkbox-group/checkbox-group.md).
 
 Before, every list of checkboxes needed its own state: an array in the parent, an `includes` for each `isSelected` and a handler that added or removed the value. `CheckboxGroup` does that, the way `RadioGroup` does for radios.
 

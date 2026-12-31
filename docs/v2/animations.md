@@ -74,7 +74,7 @@ animation?: false | Motion;
 | Driven by a finger, a scroll position or a timer | Worklets                                              | Toast stack and swipe, Dialog swipe, Slider drag, ScrollShadow, BottomSheet, Ripple                           |
 
 - **The bridge** (`createMotionComponent`): `withUniwind` resolves `className` (with `data-*` matching) before Reanimated sees the style, then layers the library's values in a fixed order: base, className, transition, the part's resolved values, the app's `style`. A part re-renders only when a value it shows changes (memoized, children through a slot, stable callbacks).
-- **Library state rules** live in `@layer components` in `src/styles/components/*.css`; app utilities sit in a later layer and always win.
+- **Library state rules** live in `@layer components` in `packages/react-native/src/styles/components/*.css`; app utilities sit in a later layer and always win.
 - **Values that arrive after mount** (a measured size) don't animate their first placement: transitions stay off until the part is placed.
 - **The first render carries no transition.** A view that just mounted has nothing to transition from, yet Reanimated processes its whole transition config anyway. So a part mounts with transitions off, and the render that first changes a value brings the transition with it: that change animates as usual. A part whose `style` has pseudo-selector values (`':active'`) keeps its transition from the start, because Reanimated registers those on mount. The checkbox's tick follows the same idea: it is a plain path until its first change.
 

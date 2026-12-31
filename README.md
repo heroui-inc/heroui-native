@@ -54,7 +54,7 @@ Simply clone, install, and start building!
 
 ## Changelog
 
-See [CHANGELOG.md](./CHANGELOG.md) for a history of changes to this library.
+See [CHANGELOG.md](https://github.com/heroui-inc/heroui-native/blob/main/packages/react-native/CHANGELOG.md) for a history of changes to this library.
 
 ## Roadmap
 

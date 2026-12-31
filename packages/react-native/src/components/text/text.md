@@ -117,7 +117,7 @@ Use the `weight` prop to override the font weight implied by `type`. The overrid
 <Typography weight="semibold">Semibold body</Typography>
 ```
 
-If your app defines custom `--font-*` families, each weight resolves to the matching family instead of a numeric weight, so every weight you use needs its variable defined. See [Custom Fonts](../../../docs/theming.md#custom-fonts).
+If your app defines custom `--font-*` families, each weight resolves to the matching family instead of a numeric weight, so every weight you use needs its variable defined. See [Custom Fonts](../../../../../docs/theming.md#custom-fonts).
 
 ### Truncation
 
@@ -161,7 +161,7 @@ export default function TypographyExample() {
 }
 ```
 
-You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/text.tsx>).
+You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/apps/react-native/src/app/(home)/components/typography.tsx>).
 
 ## API Reference
 

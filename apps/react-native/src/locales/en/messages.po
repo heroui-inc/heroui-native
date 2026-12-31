@@ -13,9 +13,45 @@ msgstr ""
 "Language-Team: \n"
 "Plural-Forms: \n"
 
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Add a phone number first"
+msgstr "Add a phone number first"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Basic CheckboxGroup"
+msgstr "Basic CheckboxGroup"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Card options"
+msgstr "Card options"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "CheckboxGroup States"
+msgstr "CheckboxGroup States"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "{count} of {MAX_TOPICS} selected"
+msgstr "{count} of {MAX_TOPICS} selected"
+
 #: src/app/(home)/components/link-button.tsx
 msgid " and "
 msgstr " and "
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Gift wrapping"
+msgstr "Gift wrapping"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "On this device"
+msgstr "On this device"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Pick up to {MAX_TOPICS} topics"
+msgstr "Pick up to {MAX_TOPICS} topics"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Priority support"
+msgstr "Priority support"
 
 #: src/app/(home)/components/toast.tsx
 msgid "Save changes"
@@ -2756,6 +2792,10 @@ msgstr "Section Title"
 msgid "Sections"
 msgstr "Sections"
 
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Security alerts go to every channel you select"
+msgstr "Security alerts go to every channel you select"
+
 #: src/app/(home)/components/list-group.tsx
 msgid "Select"
 msgstr "Select"
@@ -2767,6 +2807,10 @@ msgstr "Select a subscription plan to continue"
 #: src/components/bottom-sheet/scrollable-with-detents.tsx
 msgid "Select a way to travel"
 msgstr "Select a way to travel"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Select at least one channel"
+msgstr "Select at least one channel"
 
 #: src/app/(home)/components/input-group.tsx
 msgid "Select country"
@@ -2805,6 +2849,10 @@ msgstr "Selected:"
 #: src/app/(home)/components/tag-group.tsx
 msgid "Selected: {selectedLabel}"
 msgstr "Selected: {selectedLabel}"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Selection limit"
+msgstr "Selection limit"
 
 #: src/app/(home)/components/bottom-sheet.tsx
 msgid "Send code"
@@ -2886,6 +2934,14 @@ msgstr "Sheets as navigation screens"
 #: src/app/(home)/components/skeleton.tsx
 msgid "Shimmer"
 msgstr "Shimmer"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Shipping insurance"
+msgstr "Shipping insurance"
+
+#: src/app/(home)/components/checkbox-group.tsx
+msgid "Shopping"
+msgstr "Shopping"
 
 #: src/app/(home)/components/menu.tsx
 msgid "Should Close On Select"

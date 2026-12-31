@@ -9,6 +9,7 @@
 | Button            | [button.md](../src/components/button/button.md)                                     |
 | Card              | [card.md](../src/components/card/card.md)                                           |
 | Checkbox          | [checkbox.md](../src/components/checkbox/checkbox.md)                               |
+| CheckboxGroup     | [checkbox-group.md](../src/components/checkbox-group/checkbox-group.md)             |
 | Chip              | [chip.md](../src/components/chip/chip.md)                                           |
 | CloseButton       | [close-button.md](../src/components/close-button/close-button.md)                   |
 | ControlField      | [control-field.md](../src/components/control-field/control-field.md)                |

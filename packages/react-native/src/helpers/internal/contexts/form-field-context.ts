@@ -3,7 +3,8 @@ import { createContext } from '../utils';
 /**
  * Combined context value for form field state and layout (shared across form field components).
  *
- * Providers: TextField, SearchField, ControlField, RadioGroup.
+ * Providers: TextField, SearchField, ControlField, RadioGroup,
+ * CheckboxGroup.
  * Consumers: Label, Description, FieldError, Input.
  */
 export interface FormFieldContextValue {

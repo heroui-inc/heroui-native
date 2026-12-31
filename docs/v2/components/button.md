@@ -2,7 +2,7 @@
 
 > Work in progress
 
-API reference: [Button](../../../src/components/button/button.md), [LinkButton](../../../src/components/link-button/link-button.md), [CloseButton](../../../src/components/close-button/close-button.md). Shared rules: [Animations](../animations.md) and [PressableFeedback](./pressable-feedback.md).
+API reference: [Button](../../../packages/react-native/src/components/button/button.md), [LinkButton](../../../packages/react-native/src/components/link-button/link-button.md), [CloseButton](../../../packages/react-native/src/components/close-button/close-button.md). Shared rules: [Animations](../animations.md) and [PressableFeedback](./pressable-feedback.md).
 
 ## What changed
 

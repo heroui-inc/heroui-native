@@ -2,7 +2,7 @@
 
 > Work in progress
 
-API reference: [BottomSheet](../../../src/components/bottom-sheet/bottom-sheet.md). Shared rules: [Animations](../animations.md).
+API reference: [BottomSheet](../../../packages/react-native/src/components/bottom-sheet/bottom-sheet.md). Shared rules: [Animations](../animations.md).
 
 ## What changed
 

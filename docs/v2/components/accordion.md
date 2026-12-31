@@ -4,7 +4,7 @@ In v2 the Accordion keeps its state in an internal signal store instead of React
 
 The public API stays the same: `value`, `defaultValue`, `onValueChange`, `selectionMode` and the compound parts work as before. v2 also adds a data-driven `items` API and a ref that can read and listen to the value.
 
-API reference: [Accordion](../../../src/components/accordion/accordion.md).
+API reference: [Accordion](../../../packages/react-native/src/components/accordion/accordion.md).
 
 PR: https://github.com/heroui-inc/heroui-native/pull/565
 
@@ -161,6 +161,6 @@ These stay the same:
    />
    ```
 
-   `renderItem` can be an inline function, so it doesn't need `useCallback`. Keep the item objects stable: a new object re-renders its row. If `renderItem` reads state other than the item, pass that state as `extraData`. See [Rendering Items From Data](../../../src/components/accordion/accordion.md#rendering-items-from-data).
+   `renderItem` can be an inline function, so it doesn't need `useCallback`. Keep the item objects stable: a new object re-renders its row. If `renderItem` reads state other than the item, pass that state as `extraData`. See [Rendering Items From Data](../../../packages/react-native/src/components/accordion/accordion.md#rendering-items-from-data).
 
 6. Replace `AccordionContextValue` in your types. For the variant inside an item, use `useAccordionItem().variant`; for the root settings (`selectionMode`, `isDisabled`, `isCollapsible`), use `useAccordion()`.

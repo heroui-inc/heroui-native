@@ -389,13 +389,13 @@ export default function ToastExample() {
 }
 ```
 
-You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/toast.tsx>).
+You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/apps/react-native/src/app/(home)/components/toast.tsx>).
 
 ## Global Configuration
 
 Configure toast behavior globally using `HeroUINativeProvider` config prop. Global configs serve as defaults for all toasts unless overridden locally.
 
-> **Note**: For complete provider configuration options, see the [Provider documentation](../../providers/hero-ui-native/provider.md).
+> **Note**: For complete provider configuration options, see the [Provider documentation](../../../../../docs/provider.md).
 
 ### Insets
 
@@ -614,7 +614,7 @@ The list shows the newest toasts as rows, as many as the collapsed stack shows (
 
 ## Data attributes
 
-Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../../../docs/v2/data-attributes.md) for the rules.
 
 | Attribute       | `true` when                                              | Parts                      |
 | --------------- | -------------------------------------------------------- | -------------------------- |

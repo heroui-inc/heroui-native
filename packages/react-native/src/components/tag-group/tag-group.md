@@ -76,7 +76,7 @@ Allow multiple tags to be selected simultaneously.
 
 The group reads `defaultValue` once. Passing a defined `value` puts the parent in control. When the parent removes `value`, the group clears the selection and returns to uncontrolled mode. Pressing a selected tag again clears it in single mode.
 
-The root, `TagGroup.Item` and `TagGroup.ItemRemoveButton` support [render composition](../../../docs/v2/render-prop.md).
+The root, `TagGroup.Item` and `TagGroup.ItemRemoveButton` support [render composition](../../../../../docs/v2/render-prop.md).
 
 Use a string for single selection and a string array for multiple selection.
 
@@ -273,11 +273,11 @@ export default function TagGroupExample() {
 }
 ```
 
-You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/example/src/app/(home)/components/tag-group.tsx>).
+You can find more examples in the [GitHub repository](<https://github.com/heroui-inc/heroui-native/blob/main/apps/react-native/src/app/(home)/components/tag-group.tsx>).
 
 ## Data attributes
 
-Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../docs/v2/data-attributes.md) for the rules.
+Each part carries its state as `data-*` attributes, always `"true"` or `"false"`, so you style a state with a `data-[name=true]:` class. On animated parts the change animates. See [Data attributes](../../../../../docs/v2/data-attributes.md) for the rules.
 
 On `TagGroup.Item`, `TagGroup.ItemLabel`, `TagGroup.ItemRemoveButton` and its default remove icon:
 

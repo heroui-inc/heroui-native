@@ -2,7 +2,7 @@
 
 > Work in progress
 
-API reference: [Checkbox](../../../src/components/checkbox/checkbox.md). Shared rules: [Animations](../animations.md).
+API reference: [Checkbox](../../../packages/react-native/src/components/checkbox/checkbox.md). Shared rules: [Animations](../animations.md).
 
 ## What changed
 

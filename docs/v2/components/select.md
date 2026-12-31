@@ -2,12 +2,12 @@
 
 > Work in progress
 
-API reference: [Select](../../../src/components/select/select.md). Shared rules: [Animations](../animations.md), [Popups](../popups.md).
+API reference: [Select](../../../packages/react-native/src/components/select/select.md). Shared rules: [Animations](../animations.md), [Popups](../popups.md).
 
 ## What changed
 
 - Select keeps `{ value, label }` options. Use `defaultValue` for uncontrolled selection or `value` and `onValueChange` for controlled selection. Multiple selection uses an array.
-- Read the accepted selection with `ref.current?.getValue()`. Use [`useSelectSubscription`](../../../src/components/select/select.md#useselectsubscription) or `ref.current?.subscribe()` for notifications without rerendering the listener.
+- Read the accepted selection with `ref.current?.getValue()`. Use [`useSelectSubscription`](../../../packages/react-native/src/components/select/select.md#useselectsubscription) or `ref.current?.subscribe()` for notifications without rerendering the listener.
 - Replace function children and `SelectItemRenderProps` with JSX. Read `isSelected`, `isPressed`, `isDisabled`, `itemValue` and `label` with `useSelectItem()` inside a child. The `render` prop still composes the native element.
 - A disabled root disables its options. Pressing an already selected single option still calls `onPress` and respects `closeOnPress` without publishing a duplicate selection.
 

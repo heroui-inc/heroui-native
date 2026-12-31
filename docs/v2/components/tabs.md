@@ -4,7 +4,7 @@ In v2 the Tabs keep their state in an internal signal store shared through React
 
 The controlled API stays the same: `value`, `onValueChange` and the compound parts work as before. v2 adds an uncontrolled mode (`defaultValue`) and a ref that can read and listen to the selected tab.
 
-API reference: [Tabs](../../../src/components/tabs/tabs.md).
+API reference: [Tabs](../../../packages/react-native/src/components/tabs/tabs.md).
 
 ## What changed
 
@@ -99,7 +99,7 @@ These stay the same:
 For horizontal gestures on Android and iOS, wrap the panels in a bounded
 `Tabs.Pager` and install `react-native-pager-view`. The trigger strip can
 still use Legend List. Unlike standalone Activity panels, visited pages
-keep running effects while offscreen. See the [pager example](../../../src/components/tabs/tabs.md#swipeable-pages-android-and-ios).
+keep running effects while offscreen. See the [pager example](../../../packages/react-native/src/components/tabs/tabs.md#swipeable-pages-android-and-ios).
 
 Keep `value`, `defaultValue`, `onValueChange` and the ref on `Tabs` when
 adding a pager. The pager follows the root's accepted selection. Subscribe
@@ -109,7 +109,7 @@ can reject a request without publishing it to subscribers.
 In both modes, put a vertical `ScrollView`, `FlatList` or `LegendList`
 directly inside each `Tabs.Content`. Give the panel a bounded height.
 `Tabs.ScrollView` scrolls the horizontal trigger strip. See the
-[vertical list example](../../../src/components/tabs/tabs.md#vertical-lists-inside-panels).
+[vertical list example](../../../packages/react-native/src/components/tabs/tabs.md#vertical-lists-inside-panels).
 
 ## Migration
 

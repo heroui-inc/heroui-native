@@ -4,7 +4,7 @@ In v2 a toast can change after it is shown. `toast.update()` and `toast.promise(
 
 `toast.show()`, `toast.hide()`, the three ways to describe a toast (string, config object, custom component) and the compound parts work as before. A few behaviors changed; they are listed under [How it affects your app](#how-it-affects-your-app).
 
-API reference: [Toast](../../../src/components/toast/toast.md).
+API reference: [Toast](../../../packages/react-native/src/components/toast/toast.md).
 
 PR: https://github.com/heroui-inc/heroui-native/pull/572
 
@@ -209,7 +209,7 @@ These stay the same:
    </HeroUINativeProvider>;
    ```
 
-   See [Insets](../../../src/components/toast/toast.md#insets).
+   See [Insets](../../../packages/react-native/src/components/toast/toast.md#insets).
 
 10. Move `animation` to the v2 shape:
 

@@ -105,6 +105,8 @@ function useRoot({
         })),
 
         setValue(next) {
+          if (props.isDisabled.peek()) return;
+
           const controlled = props.value.peek() !== undefined;
           const current = controlled ? latest : selection.peek();
           const value = typeof next === 'function' ? next(current) : next;

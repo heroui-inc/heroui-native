@@ -2,7 +2,7 @@
 
 > Work in progress
 
-API reference: [Slider](../../../src/components/slider/slider.md). Shared rules: [Animations](../animations.md).
+API reference: [Slider](../../../packages/react-native/src/components/slider/slider.md). Shared rules: [Animations](../animations.md).
 
 ## What changed
 

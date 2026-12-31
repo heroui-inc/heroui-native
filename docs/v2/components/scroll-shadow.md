@@ -2,7 +2,7 @@
 
 > Work in progress
 
-API reference: [ScrollShadow](../../../src/components/scroll-shadow/scroll-shadow.md). Shared rules: [Animations](../animations.md).
+API reference: [ScrollShadow](../../../packages/react-native/src/components/scroll-shadow/scroll-shadow.md). Shared rules: [Animations](../animations.md).
 
 ## What changed
 

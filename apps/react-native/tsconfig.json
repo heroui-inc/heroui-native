@@ -1,6 +1,10 @@
 {
   "extends": "../../packages/react-native/tsconfig",
   "compilerOptions": {
-    // Avoid expo-cli auto-generating a tsconfig
+    // The app also compiles the library source, so the root is the repo
+    "rootDir": "../..",
+    "types": ["node"],
+    // TypeScript 6 turns this on, and rejects CSS and polyfill imports
+    "noUncheckedSideEffectImports": false
   }
 }

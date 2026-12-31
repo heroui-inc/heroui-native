@@ -34,7 +34,7 @@ Turning on React Compiler in your own app still helps. If your component re-rend
 
 ## Working on the library
 
-[`scripts/react-compiler.js`](../../scripts/react-compiler.js) holds the setup. The build, the unit tests and the example app share it, so all three run the code that is published.
+[`packages/react-native/scripts/react-compiler.js`](../../packages/react-native/scripts/react-compiler.js) holds the setup. The build, the unit tests and the example app share it, so all three run the code that is published.
 
 - **Code the compiler can't handle is published as written.** It reports no error. Reading a ref during render, `??=` and a disabled React ESLint rule are the usual reasons.
 - **Render components in tests.** A compiled component uses a hook, so a test can't call it as a plain function.

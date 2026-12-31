@@ -2,7 +2,7 @@
 
 > Work in progress
 
-API reference: [Description](../../../src/components/description/description.md). Shared rules: [Animations](../animations.md).
+API reference: [Description](../../../packages/react-native/src/components/description/description.md). Shared rules: [Animations](../animations.md).
 
 ## What changed
 

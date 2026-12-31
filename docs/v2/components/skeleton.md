@@ -1,6 +1,6 @@
 # Skeleton and SkeletonGroup: text lines, data, one sweep
 
-API reference: [Skeleton](../../../src/components/skeleton/skeleton.md), [SkeletonGroup](../../../src/components/skeleton-group/skeleton-group.md). Shared rules: [Animations](../animations.md).
+API reference: [Skeleton](../../../packages/react-native/src/components/skeleton/skeleton.md), [SkeletonGroup](../../../packages/react-native/src/components/skeleton-group/skeleton-group.md). Shared rules: [Animations](../animations.md).
 
 ## What changed
 

@@ -27,5 +27,5 @@ current selection, or `subscribe({ callback, signal })` for accepted changes.
 The callback receives the next and previous values and skips the initial
 selection. Call the returned function or abort the signal to stop listening.
 
-For analytics in React, [useRadioGroupSubscription](../../../src/components/radio-group/radio-group.md#useradiogroupsubscription)
+For analytics in React, [useRadioGroupSubscription](../../../packages/react-native/src/components/radio-group/radio-group.md#useradiogroupsubscription)
 manages cleanup without rendering the listener on each change.

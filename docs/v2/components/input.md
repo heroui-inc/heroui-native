@@ -1,6 +1,6 @@
 # Input
 
-[Input API and examples](../../../src/components/input/input.md)
+[Input API and examples](../../../packages/react-native/src/components/input/input.md)
 
 ## Migrating to the signal store
 

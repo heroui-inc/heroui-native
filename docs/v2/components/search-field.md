@@ -1,6 +1,6 @@
 # SearchField
 
-[SearchField API and examples](../../../src/components/search-field/search-field.md)
+[SearchField API and examples](../../../packages/react-native/src/components/search-field/search-field.md)
 
 ## Migrating to the signal store
 

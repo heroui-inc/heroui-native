@@ -238,8 +238,8 @@ Before submitting a component:
 - [ ] Component follows compound pattern
 - [ ] Proper ref forwarding implemented
 - [ ] Context pattern used when needed
-- [ ] Component exported from `src/index.ts`
-- [ ] Example screen created in `example/src/screens/`
+- [ ] Component exported from `packages/react-native/src/index.tsx`
+- [ ] Example screen created in `apps/react-native/src/app/(home)/components/`
 - [ ] Navigation link added alphabetically in example app
 - [ ] All variants and features working correctly
 - [ ] TypeScript checks pass (`bun run typecheck`)

@@ -166,6 +166,52 @@ describe('props that change at runtime', () => {
     expect(state('a')).toBe('closed');
   });
 
+  it.each([
+    ['uncontrolled', {}],
+    ['controlled', { value: 'a' }],
+  ])(
+    'ignores a programmatic change while the root is disabled (%s)',
+    async (_, props) => {
+      const request = jest.fn();
+      let store: Store | undefined;
+      const tree = (isDisabled: boolean) => (
+        <Root
+          defaultValue="a"
+          {...props}
+          isDisabled={isDisabled}
+          onValueChange={request}
+        >
+          <StoreProbe onStore={(next) => (store = next)} />
+          <Items values={['a', 'b']} />
+        </Root>
+      );
+      const { rerender } = await render(tree(true));
+
+      await act(() => store?.setValue('b'));
+
+      expect(request).not.toHaveBeenCalled();
+      expect([state('a'), state('b')]).toEqual(['open', 'closed']);
+
+      await rerender(tree(false));
+      await act(() => store?.setValue('b'));
+
+      expect(request.mock.calls).toEqual([['b']]);
+    }
+  );
+
+  it('still follows a controlled value while the root is disabled', async () => {
+    const tree = (value: string) => (
+      <Root value={value} isDisabled>
+        <Items values={['a', 'b']} />
+      </Root>
+    );
+    const { rerender } = await render(tree('a'));
+
+    await rerender(tree('b'));
+
+    expect([state('a'), state('b')]).toEqual(['closed', 'open']);
+  });
+
   it('calls the latest onValueChange', async () => {
     const first = jest.fn();
     const second = jest.fn();

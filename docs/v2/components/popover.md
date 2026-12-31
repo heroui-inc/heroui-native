@@ -2,7 +2,7 @@
 
 > Work in progress
 
-API reference: [Popover](../../../src/components/popover/popover.md). Shared rules: [Animations](../animations.md), [Popups](../popups.md).
+API reference: [Popover](../../../packages/react-native/src/components/popover/popover.md). Shared rules: [Animations](../animations.md), [Popups](../popups.md).
 
 ## What changed
 
